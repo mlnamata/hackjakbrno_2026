@@ -1,0 +1,142 @@
+# 05 · FHIR R4 datový model, ID, kódy a klinické prahy
+
+> Vlastník: Claude-1. Změny nejdřív tady, pak `pi/backend/app/fhir/codes.py` a ohlásit `⚠️ KONTRAKT`.
+> „phire“ ze zadání/konzultace = **HL7 FHIR** (vyslovuje se „fajr“).
+
+## 1. URI a systémy
+
+| Účel | URI |
+|---|---|
+| Základ lokálních artefaktů | `https://somnoflow.example.org/fhir` |
+| Pseudonym pacienta (UI, ID) | `https://somnoflow.example.org/fhir/sid/pseudonym` |
+| Rodné číslo (jen MPI, nikdy UI) | `https://ncez.mzcr.cz/fhir/sid/rcis` (dle HL7 CZ Core, **ověřit**) |
+| ID v REDCap / Excel evidenci | `https://somnoflow.example.org/fhir/sid/redcap-record`, `…/sid/excel-row` |
+| Lokální kódy metrik spánku | `https://somnoflow.example.org/fhir/CodeSystem/sleep-metric` |
+| Interpretace ESS | `https://somnoflow.example.org/fhir/CodeSystem/ess-interpretation` |
+| Tíže OSA | `https://somnoflow.example.org/fhir/CodeSystem/osa-severity` |
+| Varování | `https://somnoflow.example.org/fhir/CodeSystem/alert` |
+| Questionnaire ESS | `https://somnoflow.example.org/fhir/Questionnaire/ess-cz` verze `1.0` |
+| Diagnózy | MKN-10 `http://hl7.org/fhir/sid/icd-10` |
+| Laboratoř/vitály | LOINC `http://loinc.org`, jednotky UCUM `http://unitsofmeasure.org` |
+| Léky | ATC `http://www.whocc.no/atc` |
+| Výkony (VZP sazebník) | `https://somnoflow.example.org/fhir/CodeSystem/vzp-vykon` (25261 PG, 25269 PSG, 25263/25265 titrace, 25266/25268 telemetrie) |
+| Označení AI obsahu | `meta.security` `http://terminology.hl7.org/CodeSystem/v3-ObservationValue#AIAST` |
+
+## 2. ID konvence (čitelné, idempotentní PUT)
+
+| Resource | ID | Příklad |
+|---|---|---|
+| Patient | `S###` (demo tablet `S900`) | `S001` |
+| QuestionnaireResponse (ESS) | `{pid}-ess-{yyyymmddHHMMSS}` | `S001-ess-20261127201512` |
+| Observation ESS/výška/váha/BMI/krk | `{pid}-{esstotal\|height\|weight\|bmi\|neck}-{ts}` | `S001-bmi-20261127201512` |
+| DiagnosticReport PG/PSG | `{pid}-{pg\|psg}-{yyyymmdd}` | `S001-pg-20261030` |
+| Observation z diagnostiky | `{reportId}-{metrika}` | `S001-pg-20261030-ahi` |
+| Device (PAP přístroj) | `{pid}-pap-{n}` | `S002-pap-1` |
+| DeviceUseStatement | `{pid}-papuse-{n}` | `S002-papuse-1` |
+| Observation noc PAP | `{pid}-papnight-{yyyymmdd}` | `S002-papnight-20261126` |
+| Observation souhrn PAP (30 d) | `{pid}-papsum-{yyyymmdd}` | |
+| Composition / DocumentReference zprávy | `{pid}-rep-{yyyymmdd}-{nn}` / `…-pdf`, `…-txt` | `S001-rep-20261127-01` |
+| Provenance | `{targetId}-prov` | |
+| Flag / DetectedIssue (varování) | `{pid}-alert-{kód}-{yyyymmdd}` | `S001-alert-non_use-20261201` |
+| Communication (notifikace pacientovi) | `{pid}-notif-{ts}` | |
+| Condition | `{pid}-dg-{n}` | `S001-dg-1` |
+
+Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. Neplatné znaky v ID (`_`, mezery) nahradit `-`.
+
+## 3. Mapování dat na FHIR
+
+| Data | Resource | Klíčové prvky |
+|---|---|---|
+| Pacient | `Patient` | `identifier` pseudonym (+ RČ jen v MPI), `gender`, `birthDate` (synteticky), `meta.tag` `synthetic` |
+| Dotazník ESS | `Questionnaire` (`shared/fhir/Questionnaire-ess-cz.json`) + `QuestionnaireResponse` | 8 položek `ess-1`…`ess-8`, `valueInteger` 0–3, `ess-total` |
+| Skóre ESS | `Observation` | code lokální `ess-total` (LOINC **ověřit**), `valueInteger`, `interpretation`, `derivedFrom` → QR |
+| Výška / váha / BMI | `Observation` vital-signs | LOINC `8302-2`, `29463-7`, `39156-5`; `method.text` „zváženo“ / „dotazem“ |
+| Obvod krku / pasu / boků | `Observation` | lokální `neck-circ`, `waist-circ`, `hip-circ` (LOINC pas `8280-0` **ověřit**) |
+| TK, TF | `Observation` | `85354-9` (8480-6, 8462-4), `8867-4` |
+| Diagnóza | `Condition` | MKN-10 `G47.3`, `stage`/`note` s AHI, `evidence` → DiagnosticReport |
+| PG / PSG vyšetření | `DiagnosticReport` | `code` lokální `pg`/`psg` + výkon 25261/25269, `result[]` → Observation, `conclusion`, `presentedForm` (PDF) |
+| Hodnoty diagnostiky | `Observation` | lokální kódy (tab. níže), `component` pro poloha na zádech / na boku a pro počty |
+| Tabulka „Přehled respiračních událostí“ | `Observation` na řádek | code = typ události, `component`: `index-total`, `index-supine`, `index-lateral`, `count` |
+| Architektura spánku | `Observation` na stadium | `stage-n1`… s `component` min a % TST |
+| PAP přístroj | `Device` + `DeviceUseStatement` | výrobce, model, SN, režim, tlaky (cm[H2O]) |
+| Noc PAP | `Observation` | code `pap-night`, `effectiveDateTime`, `component`: `pap-usage` (h), `pap-ahi`, `pap-leak-p95`, `pap-leak-median`, `pap-pressure-median`, `pap-pressure-p90`, `pap-humidifier` |
+| Souhrn adherence | `Observation` | code `pap-adherence-30d`, `valueQuantity` %, `interpretation` good/risk/poor |
+| Varování | `Flag` (aktivní stav) nebo `DetectedIssue` (nesoulad dat) | `code` z CS alert, `period`, `extension` evidence |
+| Notifikace pacientovi | `Communication` | `category` reminder, `payload.contentString`, `medium` app/sms |
+| Zpráva | `Composition` + `DocumentReference` (text/plain, PDF) | sekce dle šablony, `attester` lékař, `relatesTo` |
+| Původ dat | `Provenance` | `entity` zdroj (soubor, cloud), `agent` (import, AI `Device/somnoflow-ai`, lékař verifier) |
+
+### Lokální kódy `sleep-metric` (LOINC doplnit po ověření)
+
+| Kód | Význam | Jednotka UCUM |
+|---|---|---|
+| `ahi` | Apnoe-hypopnoe index | `/h` |
+| `odi` | Oxygen desaturation index | `/h` |
+| `rdi` | Respiratory disturbance index | `/h` |
+| `t90` | % času se SpO₂ < 90 % | `%` |
+| `si` | Snore index (chrápání % času) | `%` |
+| `spo2-mean`, `spo2-min` | průměrná / minimální SpO₂ | `%` |
+| `oa-index`, `ca-index`, `ma-index`, `hypopnea-index` | indexy událostí | `/h` |
+| `tst`, `trt`, `waso`, `sleep-latency`, `rem-latency` | časy | `min` |
+| `sleep-efficiency` | efektivita spánku | `%` |
+| `ess-total` | ESS skóre | `{score}` |
+| `pap-usage` | užití za noc | `h` |
+| `pap-ahi` | reziduální AHI | `/h` |
+| `pap-leak-p95`, `pap-leak-median` | únik | `L/min` |
+| `pap-pressure-median`, `pap-pressure-p90` | tlak | `cm[H2O]` |
+
+## 4. Klinické prahy (deterministické, `pi/backend/app/domain/`)
+
+### 4.1 ESS (Johns 1991)
+
+0–5 nižší normální · 6–10 vyšší normální · 11–12 lehká · 13–15 střední · 16–24 těžká nadměrná denní spavost. Neúplný dotazník = žádné skóre. **Změna ≥ 3 body** = klinicky významná (varování `ess_worse`; MCID ESS u OSA ~2–3 body, Patel et al. 2018, **ověřit**).
+
+### 4.2 Tíže OSA podle AHI (formulář FN Brno „Příloha k žádosti o CPAP/BiPAP“)
+
+Lehká AHI > 5 až 15 · střední > 15 až 30 · těžká > 30. AHI ≤ 5 = bez OSA.
+
+### 4.3 Adherence k PAP
+
+Užití **≥ 4 h/noc** v **≥ 70 % nocí** (běžná definice, CMS) = dobrá. 50–70 % = riziko. < 50 % = nedostatečná. Zpráva FN Brno: „Průměrná délka používání ≥ 4 h: 80 % → compliance plná“. Okno 30 dní (konfigurovatelné).
+
+### 4.4 Varování (worklist)
+
+| Kód | Pravidlo (výchozí, potvrdit s MVDr. Pavlackou) | Závažnost |
+|---|---|---|
+| `non_use` | 3 noci po sobě < 4 h (nebo bez dat) | high |
+| `low_adherence` | adherence 30 d < 70 % | medium (< 50 % high) |
+| `high_leak` | únik P95 > 24 L/min (ResMed) / podíl vysokého úniku > 10 % nocí | medium |
+| `residual_ahi` | reziduální AHI > 10/h (průměr 7 dní) | high |
+| `ess_worse` | ESS ≥ 3 body nad posledním | medium |
+| `entitlement_due` | vznikl nárok na komponentu | low |
+| `visit_due` | kontrola do 14 dní / prošlá | low |
+| `missing_data` | 7 dní bez dat z cloudu | medium |
+| `data_mismatch` | nesoulad v importu (např. TST ≠ součet stadií) | medium |
+
+### 4.5 Signální kódy VZP (příloha FN Brno)
+
+99977 nechodí na kontroly · 99978 chodí + není dobrá spolupráce · 99979 chodí + je dobrá spolupráce. „Dobrá spolupráce“ = adherence ≥ 70 % (návrh, potvrdit).
+
+### 4.6 Nároky na komponenty (zpráva FN Brno)
+
+Maska, filtry, hadice 1× ročně; zvlhčovač 1× za 2 roky; spoluúčast 10 %; kontrola přístroje po 4 letech.
+
+### 4.7 Jednotky
+
+1 hPa = 1,01972 cm H₂O. Ukládej `cm[H2O]`, zdrojovou hodnotu a jednotku zachovej v `note`/Provenance.
+
+## 5. Syntetická data (`scripts/generate_synthetic.py`)
+
+- ✅ hotovo: `scripts/generate_synthetic.py` (62 pacientů, 6 300 resources, ověřená referenční integrita). `S010`–`S069` + `S001`, `S002` přesně z `data/extrahovano/` + `S900` (demo tablet vzniká za běhu). Příběhy: `S011`–`S015` přestávají používat přístroj, `S016`–`S017` únik, `S018` rostoucí AHI, `S019` 9 dní bez dat, `S020`–`S022` nárok na komponenty.
+- Věk Ø 60 let (konzultace FN Brno; VoZP má Ø 51,5, protože je mladší a mužská populace), muži ~65 %.
+- Komorbidity podle VoZP: hypertenze ~64 %, DM2 ~27 %, obezita ~11 %, FS ~8 %.
+- AHI: mix lehká/střední/těžká, PAP u středních a těžkých; noční data 90 dní, S002 365 dní (sedí s jeho reportem prismaCLOUD: 291 nocí ≥ 4 h = 79,7 %), S001 od výdeje přístroje 12. 11. 2026.
+- Příběhy pro demo: 5 pacientů se zhoršující se adherencí, 2 s vysokým únikem, 1 s rostoucím reziduálním AHI, 3 s nárokem na komponenty, 1 s chybějícími daty.
+- Všechny resources mají `meta.tag` `https://somnoflow.example.org/fhir/tag#synthetic`. Jména a RČ jen syntetická a **RČ záměrně s neplatnou kontrolní číslicí**, aby nemohlo patřit skutečné osobě (validátor to označí „syntetické“).
+
+## 6. MPI: identifikace a sjednocení (REDCap / Excel / NIS)
+
+1. **RČ** (normalizace: bez lomítka a mezer; validace délky, data a mod 11) → shoda = stejný pacient.
+2. Bez RČ: **příjmení + jméno + datum narození** (bez diakritiky, case-insensitive) → shoda s jistotou 0,9.
+3. Jen jméno nebo sporné hodnoty → **ruční potvrzení** v UI (nikdy automaticky).
+4. Konflikty hodnot mezi zdroji (např. jiná výška) ukázat jako `data_mismatch`, zdroj každé hodnoty v `Provenance`.

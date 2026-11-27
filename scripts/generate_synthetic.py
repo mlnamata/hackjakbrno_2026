@@ -1,0 +1,379 @@
+#!/usr/bin/env python3
+"""Generátor syntetické kohorty SomnoFlow → FHIR R4 transaction bundly (jen stdlib, deterministický).
+
+    python3 scripts/generate_synthetic.py            # zapíše data/synthetic/bundles/*.json + summary.json
+    python3 scripts/generate_synthetic.py --check    # jen vygeneruje do paměti a ověří strukturu (CI)
+
+Model a ID: docs/05_FHIR_MODEL.md. S001 a S002 přesně podle data/extrahovano/*.json.
+Všechno je syntetické (meta.tag synthetic), RČ záměrně s neplatnou kontrolní číslicí.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import random
+import sys
+from datetime import date, datetime, timedelta
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT = ROOT / "data/synthetic/bundles"
+TODAY = date(2026, 11, 27)
+BASE = "https://somnoflow.example.org/fhir"
+CS = f"{BASE}/CodeSystem/sleep-metric"
+TAG = {"system": f"{BASE}/tag", "code": "synthetic"}
+LOINC, UCUM, ICD10 = "http://loinc.org", "http://unitsofmeasure.org", "http://hl7.org/fhir/sid/icd-10"
+RCIS = "https://ncez.mzcr.cz/fhir/sid/rcis"
+SEED = 20261127
+
+FIRST_M = ["Jan", "Petr", "Josef", "Pavel", "Martin", "Tomáš", "Jiří", "Miroslav", "Zdeněk", "Václav", "Karel", "Milan"]
+FIRST_F = ["Jana", "Marie", "Eva", "Hana", "Anna", "Lenka", "Věra", "Alena", "Lucie", "Ivana", "Kateřina", "Jitka"]
+LAST_M = ["Novák", "Svoboda", "Dvořák", "Černý", "Procházka", "Kučera", "Veselý", "Horák", "Pokorný", "Marek",
+          "Pospíšil", "Hájek", "Jelínek", "Král", "Beneš", "Fiala", "Sedláček", "Doležal"]
+LAST_F = ["Nováková", "Svobodová", "Dvořáková", "Černá", "Procházková", "Kučerová", "Veselá", "Horáková", "Pokorná",
+          "Marková", "Pospíšilová", "Hájková", "Jelínková", "Králová", "Benešová", "Fialová", "Sedláčková", "Doležalová"]
+
+# Příběhy pro demo (docs/05 §5, docs/12): pevně přiřazené ID
+STORIES = {"S011": "declining", "S012": "declining", "S013": "declining", "S014": "declining", "S015": "declining",
+           "S016": "leaky", "S017": "leaky", "S018": "rising_ahi", "S019": "missing", "S020": "entitlement",
+           "S021": "entitlement", "S022": "entitlement"}
+
+
+def ref(rtype: str, rid: str) -> dict:
+    return {"reference": f"{rtype}/{rid}"}
+
+
+def qty(value: float, unit: str, code: str | None = None) -> dict:
+    return {"value": round(value, 2), "unit": unit, "system": UCUM, "code": code or unit}
+
+
+def obs(rid: str, pid: str, code: tuple[str, str, str], when: str, category: str, **kw) -> dict:
+    system, c, display = code
+    return {"resourceType": "Observation", "id": rid, "meta": {"tag": [TAG]}, "status": "final",
+            "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category",
+                                      "code": category}]}],
+            "code": {"coding": [{"system": system, "code": c, "display": display}], "text": display},
+            "subject": ref("Patient", pid), "effectiveDateTime": when, **kw}
+
+
+def m(code: str, display: str) -> tuple[str, str, str]:
+    return (CS, code, display)
+
+
+def fake_rc(rng: random.Random, sex: str, birth: date) -> str:
+    """RČ ve správném formátu, ale s NEPLATNOU kontrolní číslicí (nemůže patřit skutečné osobě)."""
+    mm = birth.month + (50 if sex == "female" else 0)
+    base = f"{birth.year % 100:02d}{mm:02d}{birth.day:02d}{rng.randint(0, 999):03d}"
+    valid = int(base) % 11 % 10
+    return f"{base[:6]}/{base[6:]}{(valid + 1 + rng.randint(0, 8)) % 10}"
+
+
+def patient(pid: str, sex: str, birth: date, name: tuple[str, str] | None, rc: str | None) -> dict:
+    p = {"resourceType": "Patient", "id": pid, "meta": {"tag": [TAG]},
+         "identifier": [{"system": f"{BASE}/sid/pseudonym", "value": pid}], "gender": sex,
+         "birthDate": birth.isoformat()}
+    if rc:
+        p["identifier"].append({"system": RCIS, "value": rc.replace("/", "")})
+    if name:
+        p["name"] = [{"family": name[1], "given": [name[0]]}]
+    return p
+
+
+def condition(pid: str, n: int, icd: str, text: str, onset: date, note: str | None = None) -> dict:
+    c = {"resourceType": "Condition", "id": f"{pid}-dg-{n}", "meta": {"tag": [TAG]},
+         "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+                                        "code": "active"}]},
+         "code": {"coding": [{"system": ICD10, "code": icd, "display": text}], "text": text},
+         "subject": ref("Patient", pid), "onsetDateTime": onset.isoformat()}
+    if note:
+        c["note"] = [{"text": note}]
+    return c
+
+
+def ess_resources(pid: str, when: datetime, total: int, rng: random.Random) -> list[dict]:
+    answers = [0] * 8
+    left = total
+    for i in rng.sample(range(8), 8):  # rozdělí součet do 8 položek po 0–3
+        v = min(3, left)
+        answers[i] = v
+        left -= v
+    ts = when.strftime("%Y%m%d%H%M%S")
+    iso = when.isoformat()
+    qr_id = f"{pid}-ess-{ts}"
+    qr = {"resourceType": "QuestionnaireResponse", "id": qr_id, "meta": {"tag": [TAG]},
+          "questionnaire": f"{BASE}/Questionnaire/ess-cz|1.0", "status": "completed",
+          "subject": ref("Patient", pid), "authored": iso,
+          "item": [{"linkId": f"ess-{i + 1}", "answer": [{"valueInteger": a}]} for i, a in enumerate(answers)]
+          + [{"linkId": "ess-total", "answer": [{"valueInteger": total}]}]}
+    o = obs(f"{pid}-esstotal-{ts}", pid, m("ess-total", "Epworthská škála spavosti – celkové skóre"), iso, "survey",
+            valueInteger=total, derivedFrom=[ref("QuestionnaireResponse", qr_id)])
+    return [qr, o]
+
+
+def anthropometry(pid: str, when: datetime, height: float, weight: float, neck: float | None) -> list[dict]:
+    ts, iso = when.strftime("%Y%m%d%H%M%S"), when.isoformat()
+    out = [obs(f"{pid}-height-{ts}", pid, (LOINC, "8302-2", "Body height"), iso, "vital-signs",
+               valueQuantity=qty(height, "cm")),
+           obs(f"{pid}-weight-{ts}", pid, (LOINC, "29463-7", "Body weight"), iso, "vital-signs",
+               valueQuantity=qty(weight, "kg")),
+           obs(f"{pid}-bmi-{ts}", pid, (LOINC, "39156-5", "Body mass index (BMI) [Ratio]"), iso, "vital-signs",
+               valueQuantity=qty(round(weight / (height / 100) ** 2, 1), "kg/m2"))]
+    if neck:
+        out.append(obs(f"{pid}-neck-{ts}", pid, m("neck-circ", "Obvod krku"), iso, "exam", valueQuantity=qty(neck, "cm")))
+    return out
+
+
+def diagnostic(pid: str, kind: str, day: date, values: dict[str, tuple[float, str]], conclusion: str) -> list[dict]:
+    rid = f"{pid}-{kind}-{day.strftime('%Y%m%d')}"
+    when = datetime.combine(day, datetime.min.time()).replace(hour=6).isoformat()
+    names = {"ahi": "Apnoe-hypopnoe index (AHI)", "odi": "Oxygen desaturation index (ODI)",
+             "t90": "Čas se SpO2 < 90 % (T90)", "si": "Snore index", "spo2-mean": "Průměrná SpO2",
+             "spo2-min": "Minimální SpO2", "oa-index": "Obstrukční apnoe index", "ca-index": "Centrální apnoe index",
+             "hypopnea-index": "Hypopnoe index", "tst": "Celková doba spánku (TST)", "rdi": "RDI"}
+    observations = [obs(f"{rid}-{k}", pid, m(k, names.get(k, k)), when, "procedure", valueQuantity=qty(v, u))
+                    for k, (v, u) in values.items()]
+    report = {"resourceType": "DiagnosticReport", "id": rid, "meta": {"tag": [TAG]}, "status": "final",
+              "code": {"coding": [{"system": CS, "code": kind,
+                                   "display": "Polygrafie" if kind == "pg" else "Polysomnografie"}],
+                       "text": "Limitovaná polygrafie" if kind == "pg" else "Polysomnografie"},
+              "subject": ref("Patient", pid), "effectiveDateTime": when, "issued": when,
+              "result": [ref("Observation", o["id"]) for o in observations], "conclusion": conclusion}
+    return [report, *observations]
+
+
+def device(pid: str, model: str, maker: str, mode: str, pmin: float, pmax: float | None, issued: date,
+           sn: str | None = None) -> list[dict]:
+    dev = {"resourceType": "Device", "id": f"{pid}-pap-1", "meta": {"tag": [TAG]}, "status": "active",
+           "manufacturer": maker, "deviceName": [{"name": model, "type": "model-name"}],
+           "type": {"text": f"PAP přístroj ({mode})"},
+           "property": [{"type": {"text": "Režim"}, "valueCode": [{"text": mode}]},
+                        {"type": {"text": "Tlak min"}, "valueQuantity": [qty(pmin, "cm[H2O]")]}],
+           "patient": ref("Patient", pid)}
+    if pmax:
+        dev["property"].append({"type": {"text": "Tlak max"}, "valueQuantity": [qty(pmax, "cm[H2O]")]})
+    if sn:
+        dev["serialNumber"] = sn
+    use = {"resourceType": "DeviceUseStatement", "id": f"{pid}-papuse-1", "meta": {"tag": [TAG]}, "status": "active",
+           "subject": ref("Patient", pid), "device": ref("Device", f"{pid}-pap-1"),
+           "timingPeriod": {"start": issued.isoformat()}}
+    return [dev, use]
+
+
+def night(pid: str, day: date, usage: float, ahi: float, leak95: float, pmed: float, humid: bool) -> dict:
+    comps = [("pap-usage", "Užití za noc", qty(usage, "h")), ("pap-ahi", "Reziduální AHI", qty(ahi, "/h")),
+             ("pap-leak-p95", "Únik P95", qty(leak95, "L/min")),
+             ("pap-pressure-median", "Tlak medián", qty(pmed, "cm[H2O]"))]
+    o = obs(f"{pid}-papnight-{day.strftime('%Y%m%d')}", pid, m("pap-night", "Noc PAP terapie"),
+            day.isoformat(), "therapy",
+            component=[{"code": {"coding": [{"system": CS, "code": c, "display": d}]}, "valueQuantity": v}
+                       for c, d, v in comps]
+            + [{"code": {"coding": [{"system": CS, "code": "pap-humidifier", "display": "Zvlhčovač"}]},
+                "valueBoolean": humid}])
+    return o
+
+
+def nights_for(pid: str, story: str, start: date, end: date, rng: random.Random, pmed: float) -> list[dict]:
+    out, n_days = [], (end - start).days + 1
+    for i in range(n_days):
+        day = start + timedelta(days=i)
+        frac = i / max(1, n_days - 1)
+        usage, ahi, leak = rng.gauss(6.4, 0.9), abs(rng.gauss(1.8, 0.8)), abs(rng.gauss(8, 4))
+        if story == "declining":
+            usage = 6.5 - 5.5 * max(0.0, (frac - 0.55) / 0.45) + rng.gauss(0, 0.6)
+            if end - day <= timedelta(days=2):
+                usage = rng.uniform(0, 2.5)  # poslední 3 noci < 4 h → varování non_use
+        elif story == "poor":
+            usage = rng.gauss(3.2, 1.6) if rng.random() > 0.35 else 0
+        elif story == "leaky":
+            leak = abs(rng.gauss(31, 6))
+        elif story == "rising_ahi":
+            ahi = 2 + 11 * frac + rng.gauss(0, 1.2)
+        elif story == "missing" and end - day < timedelta(days=9):
+            continue  # žádná data z cloudu 9 dní
+        if story in ("good", "entitlement", "leaky", "rising_ahi", "missing") and rng.random() < 0.06:
+            usage = 0
+        usage = max(0.0, min(10.5, usage))
+        if usage == 0:
+            out.append(night(pid, day, 0, 0, 0, 0, False))
+            continue
+        out.append(night(pid, day, usage, max(0.0, ahi), leak, pmed + rng.gauss(0, 0.4), rng.random() < 0.7))
+    return out
+
+
+def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], dict]:
+    pid = f"S{idx:03d}"
+    story = STORIES.get(pid) or rng.choices(["good", "poor", "none"], weights=[62, 18, 20])[0]
+    sex = "male" if rng.random() < 0.65 else "female"
+    age = int(min(85, max(25, rng.gauss(60, 11))))
+    birth = date(TODAY.year - age, rng.randint(1, 12), rng.randint(1, 28))
+    name = (rng.choice(FIRST_M), rng.choice(LAST_M)) if sex == "male" else (rng.choice(FIRST_F), rng.choice(LAST_F))
+    res = [patient(pid, sex, birth, name, fake_rc(rng, sex, birth))]
+    height = rng.gauss(178, 7) if sex == "male" else rng.gauss(165, 6)
+    bmi = min(48, max(21, rng.gauss(31, 5)))
+    weight = bmi * (height / 100) ** 2
+    neck = rng.gauss(43, 2.5) if sex == "male" else rng.gauss(37, 2)
+    if story == "entitlement":
+        dg_day = date(2025, rng.randint(6, 9), rng.randint(1, 28))
+    else:
+        dg_day = TODAY - timedelta(days=rng.randint(130, 640))
+    severity = rng.choices(["mild", "moderate", "severe"], weights=[25, 35, 40])[0]
+    if story != "none" and severity == "mild":
+        severity = "moderate"
+    ahi = {"mild": rng.uniform(5.5, 15), "moderate": rng.uniform(15.5, 30), "severe": rng.uniform(31, 75)}[severity]
+    odi = ahi * rng.uniform(0.75, 0.95)
+    t90 = min(60, ahi * rng.uniform(0.2, 0.6))
+    ess0 = int(min(24, max(0, rng.gauss(11, 4))))
+    when0 = datetime.combine(dg_day - timedelta(days=1), datetime.min.time()).replace(hour=9, minute=rng.randint(0, 59))
+    res += ess_resources(pid, when0, ess0, rng)
+    res += anthropometry(pid, when0, round(height, 1), round(weight, 1), round(neck, 1))
+    sev_cs = {"mild": "lehkého", "moderate": "středního", "severe": "těžkého"}[severity]
+    res += diagnostic(pid, "pg", dg_day, {"ahi": (round(ahi, 1), "/h"), "odi": (round(odi, 1), "/h"),
+                                          "t90": (round(t90, 1), "%"), "spo2-mean": (round(rng.uniform(88, 95), 1), "%"),
+                                          "spo2-min": (round(rng.uniform(62, 86)), "%"),
+                                          "si": (round(rng.uniform(2, 40), 1), "%")},
+                      f"Syndrom obstrukční spánkové apnoe {sev_cs} stupně, AHI {ahi:.1f}/h.")
+    n = 1
+    res.append(condition(pid, n, "G47.3", "Syndrom obstrukční spánkové apnoe", dg_day, f"AHI {ahi:.1f}/h"))
+    for icd, text, prev in (("I10", "Arteriální hypertenze", 0.635), ("E11", "Diabetes mellitus 2. typu", 0.265),
+                            ("I48", "Fibrilace síní", 0.08)):
+        if rng.random() < prev:
+            n += 1
+            res.append(condition(pid, n, icd, text, dg_day - timedelta(days=rng.randint(200, 3000))))
+    if bmi >= 30:
+        n += 1
+        res.append(condition(pid, n, "E66", "Obezita", dg_day - timedelta(days=rng.randint(200, 3000))))
+    meta = {"id": pid, "sex": sex, "age": age, "severity": severity, "ahi": round(ahi, 1), "story": story}
+    if story == "none":
+        return pid, res, meta
+    issued = dg_day + timedelta(days=int(min(400, max(14, rng.lognormvariate(math.log(85), 0.45)))))
+    if story in ("declining", "leaky", "rising_ahi", "missing"):
+        issued = min(issued, TODAY - timedelta(days=120))
+    if issued >= TODAY - timedelta(days=10):
+        issued = TODAY - timedelta(days=40)
+    resmed = rng.random() < 0.6
+    pmin = round(rng.uniform(5, 8), 1)
+    res += device(pid, "AirSense 10 AutoSet" if resmed else "prisma SMART max", "ResMed" if resmed else "Löwenstein",
+                  "APAP", pmin, pmin + rng.choice([4, 5, 6, 7]), issued)
+    res += diagnostic(pid, "psg", issued - timedelta(days=2), {"ahi": (round(rng.uniform(0.1, 4), 1), "/h"),
+                                                               "tst": (round(rng.uniform(300, 420)), "min")},
+                      "Titrace s dobrým efektem v režimu AutoCPAP.")
+    start = max(issued, TODAY - timedelta(days=90))
+    res += nights_for(pid, story, start, TODAY - timedelta(days=1), rng, pmin + 2)
+    good = story in ("good", "entitlement", "leaky")
+    ess1 = max(0, ess0 - (rng.randint(3, 7) if good else rng.randint(0, 2)))
+    when1 = datetime.combine(issued + timedelta(days=rng.randint(30, 60)), datetime.min.time()).replace(hour=10)
+    if when1.date() < TODAY:
+        res += ess_resources(pid, when1, ess1, rng)
+    if story == "declining":
+        res += ess_resources(pid, datetime.combine(TODAY - timedelta(days=3), datetime.min.time()).replace(hour=8),
+                             min(24, ess1 + 4), rng)
+    meta.update({"device_issued": issued.isoformat(), "device": "ResMed" if resmed else "Löwenstein"})
+    return pid, res, meta
+
+
+def s001() -> tuple[str, list[dict], dict]:
+    src = json.loads((ROOT / "data/extrahovano/S001_diagnostika_a_titrace.json").read_text(encoding="utf-8"))
+    pid, rng = "S001", random.Random(1)
+    dg, tit = src["vysetreni_1_diagnostika"], src["vysetreni_2_titrace"]
+    res = [patient(pid, "female", date(1954, 3, 1), None, None)]
+    pg_day, psg_day, issued = date(2026, 10, 30), date(2026, 11, 10), date(2026, 11, 12)
+    res += ess_resources(pid, datetime(2026, 10, 29, 9, 30), dg["ess"], random.Random(8))
+    a = dg["antropometrie"]
+    res += anthropometry(pid, datetime(2026, 10, 29, 9, 35), a["vyska_cm"], a["vaha_kg"], a["obvod_krku_cm"])
+    s = dg["spo2_tf"]
+    rows = {r["udalost"]: r for r in dg["respiracni_udalosti"]["radky"]}
+    res += diagnostic(pid, "pg", pg_day, {
+        "ahi": (dg["prehled"]["ahi"], "/h"), "odi": (dg["prehled"]["odi"], "/h"), "t90": (s["spo2_pod_90_pct"], "%"),
+        "si": (dg["prehled"]["si_pct"], "%"), "spo2-mean": (s["spo2_prumer_pct"], "%"),
+        "spo2-min": (s["spo2_min_pct"], "%"), "oa-index": (rows["Obstrukční (OA)"]["index_celkem_h"], "/h"),
+        "ca-index": (rows["Centrální (CA)"]["index_celkem_h"], "/h"),
+        "hypopnea-index": (rows["Hypopnoe"]["index_celkem_h"], "/h")}, dg["zaver"])
+    for i, d in enumerate(src["diagnozy"], start=1):
+        if d["mkn10"]:
+            res.append(condition(pid, i, d["mkn10"], d["text"], pg_day, d.get("detail")))
+    res += diagnostic(pid, "psg", psg_day, {"ahi": (tit["respiracni_na_terapii"]["ahi"], "/h"),
+                                            "odi": (tit["respiracni_na_terapii"]["odi"], "/h"),
+                                            "tst": (353, "min")}, tit["vysledek"])
+    res += device(pid, "prisma SMART max", "Löwenstein", "APAP", 5, 11, issued)
+    res += nights_for(pid, "good", issued, TODAY - timedelta(days=1), rng, 7.5)
+    return pid, res, {"id": pid, "sex": "female", "age": 72, "severity": "severe", "ahi": 38.8, "story": "S001 podklad"}
+
+
+def s002() -> tuple[str, list[dict], dict]:
+    src = json.loads((ROOT / "data/extrahovano/S002_kontrola_PAP.json").read_text(encoding="utf-8"))
+    pid, rng = "S002", random.Random(2)
+    rep = src["report_prismacloud"]
+    res = [patient(pid, "male", date(1966, 5, 1), None, None)]
+    res.append(condition(pid, 1, "G47.3", "Zástava dýchání ve spánku (apnoe)", date(2022, 9, 1)))
+    issued, end = date(2022, 11, 16), date(2026, 11, 15)
+    res += device(pid, rep["pristroj"]["model"], "Löwenstein", "CPAP", round(7 * 1.01972, 1), None, issued,
+                  rep["pristroj"]["sn"])
+    # 365 nocí: 292 použito (291 ≥ 4 h, průměr užitých ~7:14 h), 210 se zvlhčením, AHI ~1, únik P95 7,5
+    days = [end - timedelta(days=i) for i in range(365)][::-1]
+    used = set(rng.sample(range(365), 292))
+    short = rng.choice(sorted(used))
+    humid = set(rng.sample(sorted(used), 210))
+    for i, d in enumerate(days):
+        if i not in used:
+            res.append(night(pid, d, 0, 0, 0, 0, False))
+            continue
+        u = rng.uniform(2.5, 3.8) if i == short else min(10.5, max(4.2, rng.gauss(7.25, 0.9)))
+        res.append(night(pid, d, u, abs(rng.gauss(1.0, 0.6)), abs(rng.gauss(4.5, 2.5)), 7.1, i in humid))
+    when = datetime(2026, 11, 16, 9, 30)
+    res += ess_resources(pid, when, src["zprava_ambulantni"]["ess"], random.Random(9))
+    ts = when.strftime("%Y%m%d%H%M%S")
+    res.append(obs(f"{pid}-weight-{ts}", pid, (LOINC, "29463-7", "Body weight"), when.isoformat(), "vital-signs",
+                   valueQuantity=qty(118, "kg")))
+    return pid, res, {"id": pid, "sex": "male", "age": 60, "severity": None, "story": "S002 podklad (4 roky CPAP)"}
+
+
+def bundle(resources: list[dict]) -> dict:
+    return {"resourceType": "Bundle", "type": "transaction",
+            "entry": [{"fullUrl": f"{r['resourceType']}/{r['id']}", "resource": r,
+                       "request": {"method": "PUT", "url": f"{r['resourceType']}/{r['id']}"}} for r in resources]}
+
+
+def check(resources: list[dict]) -> None:
+    ids = set()
+    for r in resources:
+        key = f"{r['resourceType']}/{r['id']}"
+        assert key not in ids, f"duplicitní {key}"
+        assert all(ch.isalnum() or ch in "-." for ch in r["id"]) and len(r["id"]) <= 64, f"neplatné ID {key}"
+        ids.add(key)
+    for r in resources:
+        for v in json.dumps(r).split('"reference": "')[1:]:
+            target = v.split('"')[0]
+            assert target in ids, f"{r['resourceType']}/{r['id']} odkazuje na neexistující {target}"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--check", action="store_true", help="jen vygenerovat a ověřit (CI)")
+    ap.add_argument("--patients", type=int, default=60)
+    args = ap.parse_args()
+    rng = random.Random(SEED)
+    generated = [s001(), s002()] + [synthetic_patient(i, rng) for i in range(10, 10 + args.patients)]
+    all_res = [r for _, res, _ in generated for r in res]
+    check(all_res)
+    summary = {"generated_for": TODAY.isoformat(), "patients": len(generated), "resources": len(all_res),
+               "by_type": {}, "patients_meta": [m for _, _, m in generated]}
+    for r in all_res:
+        summary["by_type"][r["resourceType"]] = summary["by_type"].get(r["resourceType"], 0) + 1
+    if args.check:
+        print(json.dumps({k: v for k, v in summary.items() if k != "patients_meta"}, ensure_ascii=False, indent=1))
+        return 0
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("*.json"):
+        old.unlink()
+    for pid, res, _ in generated:
+        (OUT / f"{pid}.json").write_text(json.dumps(bundle(res), ensure_ascii=False), encoding="utf-8")
+    (OUT.parent / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"Zapsáno {len(generated)} bundlů ({len(all_res)} resources) do {OUT.relative_to(ROOT)}")
+    print(json.dumps(summary["by_type"], ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

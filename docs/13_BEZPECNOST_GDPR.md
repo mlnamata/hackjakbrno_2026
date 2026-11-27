@@ -1,0 +1,39 @@
+# 13 · Bezpečnost, GDPR, MDR a AI Act
+
+## Data v projektu
+
+| Data | Kde | Pravidlo |
+|---|---|---|
+| Podklady výzvy (FN Brno) | `data/zadani/` | jen anonymizované; diagnostika začerněná a přerasterizovaná (originál měl RČ a jméno na str. 1) |
+| Přepis vzorových pacientů | `data/extrahovano/` | pseudonym S001/S002, věk posunutý, bez identifikátorů |
+| Syntetická kohorta | `data/synthetic/`, FHIR na Pi | vygenerovaná, `meta.tag synthetic`, RČ s neplatnou kontrolní číslicí |
+| Data VoZP (jiná výzva) | **mimo git**, jen na Pi/noteboocích | do repa jen agregáty za celou kohortu (`data/externi/vozp_agregaty.json`) |
+
+Repo je **veřejné**. Cokoli s jménem, RČ, adresou nebo datem narození skutečné osoby do něj nikdy nepatří (ani v testech a screenshotech).
+
+## Principy (privacy by design)
+
+- **Minimalizace:** UI ukazuje pseudonym, věk a pohlaví. RČ a jméno jen v MPI pro párování.
+- **On-prem:** backend i FHIR server v síti nemocnice (demo: Raspberry Pi), ven jen přes šifrovaný tunel s tokenem.
+- **Audit:** `Provenance` u importů, zpráv a AI návrhů, audit log v SQLite.
+- **Člověk rozhoduje:** nic se nestane oficiálním záznamem bez potvrzení lékařem; AI obsah označen `AIAST` a vizuálně.
+- **Komunikace s pacientem:** notifikace jen se souhlasem (v produkci), v demu simulované.
+
+## AI
+
+- Výchozí `AI_PROVIDER=mock`. Reálný model (Claude přes API) jen nad syntetickými/anonymizovanými daty.
+- V produkci: zpracování v EU (např. Claude na AWS Bedrock nebo Google Cloud Vertex AI v EU regionu) nebo on-prem model, smlouva o zpracování.
+- AI nikdy nepočítá skóre, prahy ani varování.
+
+## Regulace (co říct porotě)
+
+- **GDPR:** zdravotní údaje = zvláštní kategorie (čl. 9), zpracování pro poskytování péče, DPIA před pilotem.
+- **MDR:** software pro administrativu, sběr dat a zobrazení bez diagnostických závěrů typicky není zdravotnický prostředek; varování o adherenci a výpočty skóre posoudit (pravidlo 11). Deterministická, testovaná logika usnadní certifikaci.
+- **AI Act:** asistenční AI pro extrakci a návrh textu s lidským dohledem; transparentnost (označení AI obsahu) splněna.
+- **ESS licence:** Epworth Sleepiness Scale je chráněná autorským právem (M. W. Johns, licence přes Mapi Research Trust), pro produkci ověřit licenci českého znění.
+
+## Provozní bezpečnost
+
+- Tajné hodnoty jen v `.env` (necommitují se), token Vercel ↔ Pi rotovat po hackathonu.
+- Porty FHIR jen `127.0.0.1`, výchozí heslo IRIS změněno.
+- Po hackathonu: vypnout Funnel, smazat syntetická data z veřejných míst, revokovat tokeny.

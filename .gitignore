@@ -27,3 +27,6 @@ data/synthetic/bundles/*.tmp
 # OS
 .DS_Store
 graphify-out/
+
+# syntetická data se generují (scripts/generate_synthetic.py), do gitu jen summary
+data/synthetic/bundles/

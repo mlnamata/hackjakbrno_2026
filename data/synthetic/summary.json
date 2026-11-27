@@ -1,0 +1,615 @@
+{
+ "generated_for": "2026-11-27",
+ "patients": 62,
+ "resources": 6300,
+ "by_type": {
+  "Patient": 62,
+  "QuestionnaireResponse": 118,
+  "Observation": 5749,
+  "DiagnosticReport": 114,
+  "Condition": 149,
+  "Device": 54,
+  "DeviceUseStatement": 54
+ },
+ "patients_meta": [
+  {
+   "id": "S001",
+   "sex": "female",
+   "age": 72,
+   "severity": "severe",
+   "ahi": 38.8,
+   "story": "S001 podklad"
+  },
+  {
+   "id": "S002",
+   "sex": "male",
+   "age": 60,
+   "severity": null,
+   "story": "S002 podklad (4 roky CPAP)"
+  },
+  {
+   "id": "S010",
+   "sex": "male",
+   "age": 53,
+   "severity": "moderate",
+   "ahi": 26.3,
+   "story": "good",
+   "device_issued": "2026-02-19",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S011",
+   "sex": "female",
+   "age": 58,
+   "severity": "severe",
+   "ahi": 49.3,
+   "story": "declining",
+   "device_issued": "2026-01-30",
+   "device": "ResMed"
+  },
+  {
+   "id": "S012",
+   "sex": "female",
+   "age": 50,
+   "severity": "severe",
+   "ahi": 72.7,
+   "story": "declining",
+   "device_issued": "2025-10-01",
+   "device": "ResMed"
+  },
+  {
+   "id": "S013",
+   "sex": "male",
+   "age": 75,
+   "severity": "moderate",
+   "ahi": 24.1,
+   "story": "declining",
+   "device_issued": "2026-07-30",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S014",
+   "sex": "male",
+   "age": 54,
+   "severity": "severe",
+   "ahi": 60.8,
+   "story": "declining",
+   "device_issued": "2026-02-28",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S015",
+   "sex": "female",
+   "age": 46,
+   "severity": "severe",
+   "ahi": 51.6,
+   "story": "declining",
+   "device_issued": "2026-04-18",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S016",
+   "sex": "male",
+   "age": 70,
+   "severity": "moderate",
+   "ahi": 22.2,
+   "story": "leaky",
+   "device_issued": "2025-09-03",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S017",
+   "sex": "male",
+   "age": 69,
+   "severity": "severe",
+   "ahi": 49.8,
+   "story": "leaky",
+   "device_issued": "2026-07-30",
+   "device": "ResMed"
+  },
+  {
+   "id": "S018",
+   "sex": "male",
+   "age": 52,
+   "severity": "moderate",
+   "ahi": 18.9,
+   "story": "rising_ahi",
+   "device_issued": "2025-12-12",
+   "device": "ResMed"
+  },
+  {
+   "id": "S019",
+   "sex": "male",
+   "age": 64,
+   "severity": "moderate",
+   "ahi": 29.5,
+   "story": "missing",
+   "device_issued": "2026-05-09",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S020",
+   "sex": "female",
+   "age": 62,
+   "severity": "moderate",
+   "ahi": 28.5,
+   "story": "entitlement",
+   "device_issued": "2025-08-03",
+   "device": "ResMed"
+  },
+  {
+   "id": "S021",
+   "sex": "female",
+   "age": 75,
+   "severity": "severe",
+   "ahi": 54.4,
+   "story": "entitlement",
+   "device_issued": "2025-12-01",
+   "device": "ResMed"
+  },
+  {
+   "id": "S022",
+   "sex": "male",
+   "age": 52,
+   "severity": "severe",
+   "ahi": 50.0,
+   "story": "entitlement",
+   "device_issued": "2026-01-05",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S023",
+   "sex": "male",
+   "age": 61,
+   "severity": "mild",
+   "ahi": 13.8,
+   "story": "none"
+  },
+  {
+   "id": "S024",
+   "sex": "male",
+   "age": 40,
+   "severity": "moderate",
+   "ahi": 17.3,
+   "story": "good",
+   "device_issued": "2025-07-22",
+   "device": "ResMed"
+  },
+  {
+   "id": "S025",
+   "sex": "female",
+   "age": 63,
+   "severity": "moderate",
+   "ahi": 20.6,
+   "story": "good",
+   "device_issued": "2025-05-23",
+   "device": "ResMed"
+  },
+  {
+   "id": "S026",
+   "sex": "female",
+   "age": 70,
+   "severity": "severe",
+   "ahi": 72.3,
+   "story": "good",
+   "device_issued": "2025-04-19",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S027",
+   "sex": "female",
+   "age": 58,
+   "severity": "moderate",
+   "ahi": 25.5,
+   "story": "poor",
+   "device_issued": "2025-07-04",
+   "device": "ResMed"
+  },
+  {
+   "id": "S028",
+   "sex": "male",
+   "age": 71,
+   "severity": "moderate",
+   "ahi": 25.3,
+   "story": "good",
+   "device_issued": "2026-08-05",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S029",
+   "sex": "male",
+   "age": 58,
+   "severity": "moderate",
+   "ahi": 27.5,
+   "story": "none"
+  },
+  {
+   "id": "S030",
+   "sex": "female",
+   "age": 47,
+   "severity": "severe",
+   "ahi": 52.4,
+   "story": "good",
+   "device_issued": "2025-11-18",
+   "device": "ResMed"
+  },
+  {
+   "id": "S031",
+   "sex": "male",
+   "age": 69,
+   "severity": "severe",
+   "ahi": 70.3,
+   "story": "good",
+   "device_issued": "2025-08-15",
+   "device": "ResMed"
+  },
+  {
+   "id": "S032",
+   "sex": "female",
+   "age": 76,
+   "severity": "moderate",
+   "ahi": 26.1,
+   "story": "poor",
+   "device_issued": "2025-05-30",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S033",
+   "sex": "female",
+   "age": 44,
+   "severity": "moderate",
+   "ahi": 25.9,
+   "story": "good",
+   "device_issued": "2026-05-27",
+   "device": "ResMed"
+  },
+  {
+   "id": "S034",
+   "sex": "male",
+   "age": 51,
+   "severity": "severe",
+   "ahi": 46.7,
+   "story": "poor",
+   "device_issued": "2026-10-18",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S035",
+   "sex": "male",
+   "age": 66,
+   "severity": "severe",
+   "ahi": 52.4,
+   "story": "good",
+   "device_issued": "2026-01-27",
+   "device": "ResMed"
+  },
+  {
+   "id": "S036",
+   "sex": "male",
+   "age": 64,
+   "severity": "moderate",
+   "ahi": 23.8,
+   "story": "good",
+   "device_issued": "2025-08-21",
+   "device": "ResMed"
+  },
+  {
+   "id": "S037",
+   "sex": "male",
+   "age": 65,
+   "severity": "moderate",
+   "ahi": 17.8,
+   "story": "good",
+   "device_issued": "2025-06-02",
+   "device": "ResMed"
+  },
+  {
+   "id": "S038",
+   "sex": "female",
+   "age": 54,
+   "severity": "severe",
+   "ahi": 32.2,
+   "story": "none"
+  },
+  {
+   "id": "S039",
+   "sex": "female",
+   "age": 43,
+   "severity": "severe",
+   "ahi": 65.0,
+   "story": "good",
+   "device_issued": "2025-11-02",
+   "device": "ResMed"
+  },
+  {
+   "id": "S040",
+   "sex": "female",
+   "age": 51,
+   "severity": "moderate",
+   "ahi": 17.8,
+   "story": "none"
+  },
+  {
+   "id": "S041",
+   "sex": "female",
+   "age": 41,
+   "severity": "severe",
+   "ahi": 71.4,
+   "story": "good",
+   "device_issued": "2026-08-02",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S042",
+   "sex": "female",
+   "age": 77,
+   "severity": "moderate",
+   "ahi": 20.1,
+   "story": "poor",
+   "device_issued": "2026-04-18",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S043",
+   "sex": "male",
+   "age": 61,
+   "severity": "severe",
+   "ahi": 49.3,
+   "story": "poor",
+   "device_issued": "2025-08-30",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S044",
+   "sex": "male",
+   "age": 68,
+   "severity": "severe",
+   "ahi": 47.9,
+   "story": "none"
+  },
+  {
+   "id": "S045",
+   "sex": "male",
+   "age": 63,
+   "severity": "severe",
+   "ahi": 32.7,
+   "story": "poor",
+   "device_issued": "2025-10-04",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S046",
+   "sex": "male",
+   "age": 49,
+   "severity": "moderate",
+   "ahi": 24.4,
+   "story": "good",
+   "device_issued": "2025-12-21",
+   "device": "ResMed"
+  },
+  {
+   "id": "S047",
+   "sex": "male",
+   "age": 46,
+   "severity": "moderate",
+   "ahi": 22.5,
+   "story": "good",
+   "device_issued": "2026-02-26",
+   "device": "ResMed"
+  },
+  {
+   "id": "S048",
+   "sex": "female",
+   "age": 74,
+   "severity": "severe",
+   "ahi": 33.6,
+   "story": "poor",
+   "device_issued": "2026-07-23",
+   "device": "ResMed"
+  },
+  {
+   "id": "S049",
+   "sex": "male",
+   "age": 56,
+   "severity": "moderate",
+   "ahi": 20.3,
+   "story": "good",
+   "device_issued": "2025-06-25",
+   "device": "ResMed"
+  },
+  {
+   "id": "S050",
+   "sex": "male",
+   "age": 61,
+   "severity": "severe",
+   "ahi": 67.5,
+   "story": "good",
+   "device_issued": "2025-10-17",
+   "device": "ResMed"
+  },
+  {
+   "id": "S051",
+   "sex": "female",
+   "age": 43,
+   "severity": "moderate",
+   "ahi": 22.0,
+   "story": "good",
+   "device_issued": "2026-09-21",
+   "device": "ResMed"
+  },
+  {
+   "id": "S052",
+   "sex": "male",
+   "age": 39,
+   "severity": "severe",
+   "ahi": 66.1,
+   "story": "good",
+   "device_issued": "2025-11-13",
+   "device": "ResMed"
+  },
+  {
+   "id": "S053",
+   "sex": "male",
+   "age": 43,
+   "severity": "moderate",
+   "ahi": 28.5,
+   "story": "good",
+   "device_issued": "2025-08-06",
+   "device": "ResMed"
+  },
+  {
+   "id": "S054",
+   "sex": "female",
+   "age": 85,
+   "severity": "severe",
+   "ahi": 32.7,
+   "story": "good",
+   "device_issued": "2025-06-14",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S055",
+   "sex": "male",
+   "age": 55,
+   "severity": "moderate",
+   "ahi": 25.3,
+   "story": "good",
+   "device_issued": "2025-07-27",
+   "device": "ResMed"
+  },
+  {
+   "id": "S056",
+   "sex": "male",
+   "age": 48,
+   "severity": "moderate",
+   "ahi": 29.7,
+   "story": "good",
+   "device_issued": "2026-09-13",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S057",
+   "sex": "male",
+   "age": 76,
+   "severity": "severe",
+   "ahi": 50.7,
+   "story": "good",
+   "device_issued": "2025-08-28",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S058",
+   "sex": "female",
+   "age": 70,
+   "severity": "severe",
+   "ahi": 42.1,
+   "story": "good",
+   "device_issued": "2026-10-18",
+   "device": "ResMed"
+  },
+  {
+   "id": "S059",
+   "sex": "male",
+   "age": 53,
+   "severity": "moderate",
+   "ahi": 16.4,
+   "story": "good",
+   "device_issued": "2026-07-02",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S060",
+   "sex": "male",
+   "age": 69,
+   "severity": "moderate",
+   "ahi": 29.9,
+   "story": "good",
+   "device_issued": "2026-05-06",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S061",
+   "sex": "female",
+   "age": 85,
+   "severity": "severe",
+   "ahi": 65.2,
+   "story": "good",
+   "device_issued": "2025-06-12",
+   "device": "Löwenstein"
+  },
+  {
+   "id": "S062",
+   "sex": "male",
+   "age": 63,
+   "severity": "moderate",
+   "ahi": 23.5,
+   "story": "none"
+  },
+  {
+   "id": "S063",
+   "sex": "male",
+   "age": 85,
+   "severity": "severe",
+   "ahi": 74.9,
+   "story": "good",
+   "device_issued": "2025-11-30",
+   "device": "ResMed"
+  },
+  {
+   "id": "S064",
+   "sex": "male",
+   "age": 82,
+   "severity": "moderate",
+   "ahi": 26.0,
+   "story": "good",
+   "device_issued": "2026-08-12",
+   "device": "ResMed"
+  },
+  {
+   "id": "S065",
+   "sex": "male",
+   "age": 49,
+   "severity": "moderate",
+   "ahi": 21.2,
+   "story": "none"
+  },
+  {
+   "id": "S066",
+   "sex": "female",
+   "age": 60,
+   "severity": "moderate",
+   "ahi": 23.1,
+   "story": "good",
+   "device_issued": "2026-09-01",
+   "device": "ResMed"
+  },
+  {
+   "id": "S067",
+   "sex": "male",
+   "age": 54,
+   "severity": "severe",
+   "ahi": 71.6,
+   "story": "good",
+   "device_issued": "2026-07-14",
+   "device": "ResMed"
+  },
+  {
+   "id": "S068",
+   "sex": "male",
+   "age": 57,
+   "severity": "severe",
+   "ahi": 49.5,
+   "story": "none"
+  },
+  {
+   "id": "S069",
+   "sex": "male",
+   "age": 61,
+   "severity": "severe",
+   "ahi": 58.4,
+   "story": "poor",
+   "device_issued": "2026-03-05",
+   "device": "ResMed"
+  }
+ ]
+}

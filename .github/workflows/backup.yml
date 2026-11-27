@@ -1,0 +1,22 @@
+name: Záloha main do backup/*
+on:
+  schedule:
+    - cron: "17 */2 * * *"   # každé 2 h
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, ref: main }
+      - name: Vytvořit větev backup/YYYYMMDD-HHMM a smazat zálohy starší než 2 dny
+        run: |
+          NAME="backup/$(date -u +%Y%m%d-%H%M)"
+          git push origin "HEAD:refs/heads/$NAME"
+          CUTOFF=$(date -u -d '2 days ago' +%Y%m%d)
+          for b in $(git ls-remote --heads origin 'backup/2*' | awk '{print $2}' | sed 's#refs/heads/##'); do
+            d=$(echo "$b" | sed -E 's#backup/([0-9]{8}).*#\1#')
+            if [ "$d" -lt "$CUTOFF" ]; then git push origin --delete "$b" || true; fi
+          done

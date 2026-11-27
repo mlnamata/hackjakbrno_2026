@@ -1,0 +1,206 @@
+# 04 · Architektura a API kontrakty
+
+> Zdroj pravdy pro architekturu a kontrakty FE ↔ BE. Změnu kontraktu (§5) udělej **nejdřív tady**, pak v kódu, a ohlas v R.U.Ch T1 jako `⚠️ KONTRAKT`.
+
+## 1. Přehled
+
+```
+                 ┌────────────────────────── VERCEL ──────────────────────────┐
+ Tablet (ESS) ──▶│ Next.js 16 (web/)                                          │
+ Telefon (PWA) ─▶│  • UI: tablet, pacientská aplikace, dashboard, zprávy      │
+ Lékař ─────────▶│  • /api/[...path] route handler = proxy + Bearer token     │
+                 └──────────────────────────────┬─────────────────────────────┘
+                                                │ HTTPS (Tailscale Funnel)
+                 ┌──────────────── RASPBERRY PI (Docker Compose) ─────────────┐
+                 │ FastAPI backend (pi/backend)                               │
+                 │  ├─ routers/   API v1 (§5)                                 │
+                 │  ├─ domain/    klinická logika (ESS, OSA, adherence, VZP)  │
+                 │  ├─ importers/ Nox, prismaCLOUD, AirView, REDCap/Excel     │
+                 │  ├─ reports/   šablony zpráv (Jinja2) → text/PDF/FHIR      │
+                 │  ├─ connectors/ NIS-A (HL7 v2), NIS-B (FHIR), MDTcore      │
+                 │  ├─ fhir/      klient, buildery, kódy                      │
+                 │  └─ store.py   SQLite: kiosk tokeny, outbox, doručenky     │
+                 │         │                                                  │
+                 │         ▼                                                  │
+                 │ InterSystems IRIS for Health (FHIR R4 /fhir/r4)            │
+                 │   fallback: HAPI FHIR (/fhir)  = JEDNA klinická databáze   │
+                 └────────────────────────────────────────────────────────────┘
+```
+
+## 2. Klíčová rozhodnutí
+
+| # | Rozhodnutí | Proč |
+|---|---|---|
+| D-01 | Web na **Vercelu**, backend a FHIR na **Raspberry Pi** | požadavek týmu; Pi = „běží v nemocnici on-prem za 2 tis. Kč“ (pitch), data neopouštějí zařízení |
+| D-02 | **FHIR R4 = jediný zdroj klinických dat**, SQLite jen stav aplikace | zadání: otevřené standardy, nezávislost na NIS, přenositelnost; stejný princip jako MDTcore |
+| D-03 | **IRIS for Health** jako FHIR server, **HAPI** jako fallback, backend používá jen standardní FHIR REST | InterSystems cena (HJB 2025 ji měl), kompatibilita s MDTcore, a přitom žádný vendor lock-in |
+| D-04 | Prohlížeč volá jen **same-origin `/api/*`**, route handler přidá `Authorization: Bearer` | žádné tajemství v prohlížeči, žádné CORS problémy |
+| D-05 | Pi ven přes **Tailscale Funnel** (stabilní HTTPS URL), nouzově cloudflared | funguje za NAT hackathonové sítě, bez domény |
+| D-06 | **Konektory NIS** za rozhraním `NisConnector`, aktivní NIS se přepíná za běhu | klíčová podmínka zadání (AMIS se bude měnit) + demo bod 4 |
+| D-07 | Klinická logika **deterministicky v `app/domain/`** s testy, LLM jen návrhy | důvěra, auditovatelnost, MDR |
+| D-08 | Zápis do FHIR jako **transaction s `PUT Type/id`** a čitelnými ID (`S001-…`) | idempotentní seed i importy, snadné citace a dohledání |
+| D-09 | Při výpadku FHIR jde zápis do **outboxu** (SQLite) a dosype se později | tablet u pacienta nesmí selhat |
+| D-10 | UI ukazuje **pseudonym** (`S001 · žena · 72 let`), RČ a jméno jen v MPI pro párování | GDPR, minimalizace |
+| D-11 | Generování zpráv a importy **synchronně** (< 5 s), dlouhé AI úlohy jako job + polling | Vercel proxy timeout 25 s |
+| D-12 | Web má **offline demo režim** (`NEXT_PUBLIC_DEMO_OFFLINE=1`) nad `shared/contracts/examples/` | pitch nesmí stát na Wi-Fi |
+
+## 3. Nasazení
+
+| Část | Kde | Konfigurace |
+|---|---|---|
+| Web | Vercel, Root Directory `web`, auto deploy z `main` | `BACKEND_URL`, `BACKEND_TOKEN`, `DEMO_PASSWORD` ([web/.env.example](../web/.env.example)) |
+| Backend + FHIR | Raspberry Pi, `pi/deploy/docker-compose.yml` | [pi/deploy/.env.example](../pi/deploy/.env.example), návod [RASPBERRY_PI.md](../RASPBERRY_PI.md) |
+| Autodeploy Pi | systemd timer → `pi/deploy/autodeploy.sh` | změny `pi/backend/` za ≤ 1 min |
+| R.U.Ch hub | Pi (`ruch-hub.service`, Funnel :8443) nebo Render | [10_RUCH.md](10_RUCH.md) |
+
+## 4. Bezpečnost toku
+
+1. Prohlížeč → Vercel: HTTPS, demo přihlášení personálu (cookie, `proxy.ts`), tablet jen s jednorázovým tokenem v URL.
+2. Vercel → Pi: HTTPS (Funnel), `Authorization: Bearer <API_TOKEN>`.
+3. Pi interně: backend → FHIR na Docker síti, porty FHIR jen `127.0.0.1`.
+4. Veřejné je jen `GET /api/v1/health`.
+
+## 5. API kontrakty v1 (prefix `/api/v1`)
+
+Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo text"}` s HTTP kódem. Pacient se vždy identifikuje pseudonymem `patient_id` (`S001`). OpenAPI běží na `/api/docs`.
+
+### 5.1 Systém
+
+| Metoda | Cesta | Odpověď | Stav |
+|---|---|---|---|
+| GET | `/health` | `{status, fhir: "ok"\|"down", version, nis_active}` | ✅ hotovo |
+
+### 5.2 Kiosk (tablet) a pacientská aplikace
+
+| Metoda | Cesta | Tělo → odpověď | Stav |
+|---|---|---|---|
+| POST | `/kiosk/sessions` | `{patient_id, questionnaire: "ess"}` → `{token, url, expires_at}` | C2 |
+| GET | `/kiosk/sessions/{token}` | → `{patient_display, questionnaire: <FHIR Questionnaire>, expires_at}` | C2 |
+| POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?}` → `{ess_total, interpretation:{code,label}, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
+| GET | `/patient-app/{token}/summary` | → `{patient_display, last_night:{date, usage_h, ok}, adherence_7d, adherence_30d, next_visit, notifications[]}` | C2 |
+| GET | `/patient-app/{token}/notifications` | → `[{id, created_at, kind: "non_use"\|"visit"\|"questionnaire", title, text, read}]` | C2 |
+
+### 5.3 Pacienti
+
+| Metoda | Cesta | Odpověď | Stav |
+|---|---|---|---|
+| GET | `/patients?q=&severity=&adherence=&has_alerts=` | `[PatientRow]` | C2 |
+| GET | `/patients/{id}` | `PatientDetail` | C2 |
+| GET | `/patients/{id}/timeline` | `[{date, kind: "questionnaire"\|"diagnostics"\|"titration"\|"device"\|"visit"\|"report"\|"alert", title, summary, fhir_ref}]` | C2 |
+| GET | `/patients/{id}/observations?code=ess-total,ahi,bmi&from=&to=` | `{code: [{date, value, unit, source}]}` | C2 |
+| GET | `/patients/{id}/pap/nightly?days=90` | `[{date, usage_h, ahi, leak_p95_l_min, pressure_median_cmh2o, humidifier}]` | C2 |
+| GET | `/patients/{id}/pap/summary?days=30` | `PapSummary` | C2 |
+
+```jsonc
+// PatientRow
+{ "id": "S001", "display": "S001 · žena · 72 let", "sex": "female", "age": 72,
+  "dg": {"code": "G47.3", "text": "OSA"}, "severity": "severe", "ahi_diag": 38.8, "ahi_residual": 0.1,
+  "ess_last": 8, "ess_delta": -2, "on_pap": true, "adherence_30d_pct": 63.3, "adherence_category": "risk",
+  "alerts": [{"code": "non_use", "severity": "high", "text": "3 noci po sobě < 4 h"}], "next_visit": "2026-12-03" }
+// PatientDetail = PatientRow + { "conditions": [...], "medications": [...], "device": {"model","mode","settings","issued"},
+//   "anthropometry": {"height_cm","weight_kg","bmi","neck_cm","date"}, "entitlements": {...}, "vzp_code": {"code","text"} }
+// PapSummary
+{ "days": 30, "nights_total": 30, "nights_used": 26, "nights_ge4h": 19, "pct_ge4h": 63.3, "category": "risk",
+  "avg_usage_h_all": 4.6, "avg_usage_h_used": 5.3, "ahi_mean": 2.1, "leak_p95_l_min": 18.0,
+  "pressure_median_cmh2o": 8.2, "vzp_code": {"code": "99978", "text": "…"} }
+```
+
+### 5.4 Varování (worklist lékaře)
+
+| Metoda | Cesta | Odpověď | Stav |
+|---|---|---|---|
+| GET | `/alerts?status=open` | `[{id, patient_id, patient_display, code, severity: "high"\|"medium"\|"low", text, evidence: {...}, created_at, status}]` | C2 |
+| POST | `/alerts/{id}/ack` | `{note?}` → alert se stavem `acknowledged` (nezmizí z historie) | C2 |
+
+Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](05_FHIR_MODEL.md) §4): `non_use`, `low_adherence`, `high_leak`, `residual_ahi`, `ess_worse`, `entitlement_due`, `visit_due`, `missing_data`, `data_mismatch`.
+
+### 5.5 Importy
+
+| Metoda | Cesta | Tělo → odpověď | Stav |
+|---|---|---|---|
+| POST | `/imports` | multipart `file` + `kind: "nox"\|"prismacloud"\|"airview"\|"redcap"\|"excel"` + `patient_id?` → `ImportPreview` | C2 |
+| GET | `/imports/{id}` | → `ImportPreview` | C2 |
+| POST | `/imports/{id}/confirm` | `{edits?}` → `{status: "imported", fhir_ids[], provenance_id}` | C2 |
+
+```jsonc
+// ImportPreview
+{ "id": "imp-…", "kind": "nox", "status": "needs_review", "patient_id": "S001",
+  "match": {"method": "rc"|"name_dob"|"manual", "confidence": 1.0},
+  "tables": [{"key": "respiracni_udalosti", "title": "Přehled respiračních událostí",
+              "columns": ["Událost", "Celkem /h", "Na zádech", "Na boku", "Počet"], "rows": [[...]]}],
+  "values": {"ahi": 38.8, "odi": 34.6, "t90_pct": 17.8},
+  "warnings": [{"code": "tst_mismatch", "text": "Součet stadií 313.4 min ≠ TST 353 min", "severity": "medium"}],
+  "source": {"filename": "…", "extraction": "parser"|"ocr"|"ai"} }
+```
+
+### 5.6 Zprávy
+
+| Metoda | Cesta | Tělo → odpověď | Stav |
+|---|---|---|---|
+| GET | `/report-templates` | `[{id: "ambulantni-kontrola-pap"\|"pg"\|"psg-titrace"\|"zaverecna"\|"zadost-pap", title}]` | C2 |
+| POST | `/reports` | `{patient_id, template, encounter_date?}` → `Report` (draft) | C2 |
+| GET/PUT | `/reports/{id}` | `Report` / `{sections}` | C2 |
+| POST | `/reports/{id}/ai-draft` | `{section_keys[]}` → `Report` (sekce s `ai: true`) | C2 (P2) |
+| POST | `/reports/{id}/finalize` | `{signed_by}` → `{status: "final", composition_id}` | C2 |
+| GET | `/reports/{id}/export?format=text\|pdf\|fhir\|hl7` | soubor | C2 |
+| POST | `/reports/{id}/send` | `{nis?: "nis-a"\|"nis-b"}` → `Delivery` | C2 |
+
+```jsonc
+// Report
+{ "id": "S001-rep-20261127-01", "patient_id": "S001", "template": "pg", "status": "draft"|"final",
+  "title": "Zpráva z polygrafického vyšetření",
+  "sections": [{"key": "zaver", "title": "Závěr", "text": "…", "ai": false, "edited": true}],
+  "tables": [ /* stejný tvar jako ImportPreview.tables */ ],
+  "text_mono": "celá zpráva v neproporcionálním písmu, tabulky zarovnané mezerami",
+  "warnings": [], "provenance": {"sources": ["DiagnosticReport/S001-pg-20261030"], "ai_model": null} }
+```
+
+### 5.7 Integrace (NIS)
+
+| Metoda | Cesta | Odpověď | Stav |
+|---|---|---|---|
+| GET | `/connectors` | `[{id, name, description, active}]` | ✅ hotovo |
+| PUT | `/connectors/active` | `{nis: "nis-a"\|"nis-b"}` → `{nis_active}` | ✅ hotovo |
+| POST | `/connectors/test-send?nis=` | → `Delivery` | ✅ hotovo |
+| GET | `/sim/{nis}/inbox?limit=20` | `[{id, created_at, nis, patient_id, content_type, payload, status}]` | ✅ hotovo |
+
+`Delivery = {nis, status: "delivered"|"queued"|"failed", content_type, delivery_id, payload_preview}`
+
+### 5.8 Analytika a výzkum
+
+| Metoda | Cesta | Odpověď | Stav |
+|---|---|---|---|
+| GET | `/analytics/overview` | `{patients, on_pap, severity: {mild,moderate,severe}, adherence: {good,risk,poor}, ess_mean_change, open_alerts, minutes_saved_estimate}` | C2 |
+| GET | `/analytics/cohort?ahi_min=&adherence_max=&age_min=&age_max=` | `[PatientRow]` | C2 |
+| GET | `/analytics/benchmark` | obsah `data/externi/vozp_agregaty.json` | C1 |
+| GET | `/export/csv` · `/export/fhir-ndjson` | pseudonymizovaný export | C2 (P2) |
+
+## 6. Frontend: routy
+
+| Route | Kdo | Obsah |
+|---|---|---|
+| `/` | personál | přihlášení (demo heslo) → přesměrování na `/dashboard` |
+| `/dashboard` | lékař | KPI, worklist varování, rychlé akce |
+| `/pacienti` · `/pacienti/[id]` | lékař | seznam s filtry · detail (záložky Přehled, Diagnostika, PAP terapie, Dotazníky, Zprávy) |
+| `/pacienti/[id]/zprava/[reportId]` | lékař | editor zprávy, export, odeslat do NIS |
+| `/import` | lékař/sestra | nahrání souboru → kontrola → potvrzení |
+| `/kiosk` | sestra | vytvoření QR pro pacienta |
+| `/dotaznik/[token]` | pacient (tablet) | ESS krokovaně + antropometrie |
+| `/aplikace/[token]` | pacient (telefon) | pacientská aplikace (PWA) |
+| `/integrace` | demo | přepínač NIS, schránky NIS-A/NIS-B vedle sebe |
+| `/vyzkum` | lékař | kohorty, benchmark VoZP, export |
+
+## 7. Struktura backendu (cílová)
+
+```
+pi/backend/app/
+  main.py, config.py, auth.py, store.py
+  routers/     health, kiosk, patient_app, patients, alerts, imports, reports, connectors, analytics
+  domain/      ess.py, sleep.py, alerts.py, mpi.py (RČ mod 11, párování)
+  importers/   nox.py, prismacloud.py, airview.py, redcap.py, excel.py
+  reports/     templates/*.j2, render.py (text_mono, html→pdf), fhir_export.py
+  connectors/  base.py, registry.py, nis_a_hl7v2.py, nis_b_fhir.py, mdtcore.py
+  fhir/        client.py, codes.py, resources.py (C1)
+  seed/        (C1)
+  ai/          provider.py (mock | anthropic), prompts/
+```
