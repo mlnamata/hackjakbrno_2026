@@ -47,6 +47,25 @@ def center_metrics(views: list[PatientView]) -> dict:
     return out
 
 
+@router.get("/cohort")
+def cohort(ahi_min: float | None = None, ahi_max: float | None = None, adherence_max: float | None = None,
+           adherence_min: float | None = None, age_min: int | None = None, age_max: int | None = None,
+           on_pap: bool | None = None, severity: str = "") -> list[dict]:
+    """Kohorta pro výzkum (docs/04 §5.8): [PatientRow]. Pacient bez hodnoty filtru (např. bez PAP) filtrem neprojde."""
+    data = datastore.snapshot()
+    today = datastore.demo_today(data)
+    rows = [PatientView(res, today).row() for _, res in sorted(data.items())]
+
+    def within(v, lo, hi) -> bool:
+        if lo is None and hi is None:
+            return True
+        return v is not None and (lo is None or v >= lo) and (hi is None or v <= hi)
+
+    return [r for r in rows if within(r["ahi_diag"], ahi_min, ahi_max)
+            and within(r["adherence_30d_pct"], adherence_min, adherence_max) and within(r["age"], age_min, age_max)
+            and (on_pap is None or r["on_pap"] == on_pap) and (not severity or r["severity"] in severity.split(","))]
+
+
 @router.get("/benchmark")
 def benchmark() -> dict:
     vozp = json.loads(VOZP.read_text(encoding="utf-8"))

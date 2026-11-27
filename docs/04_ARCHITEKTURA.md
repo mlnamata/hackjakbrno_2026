@@ -175,7 +175,7 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | Metoda | Cesta | Odpověď | Stav |
 |---|---|---|---|
 | GET | `/analytics/overview` | `{patients, on_pap, severity: {mild,moderate,severe}, adherence: {good,risk,poor}, ess_mean_change, open_alerts, minutes_saved_estimate}` | C2 |
-| GET | `/analytics/cohort?ahi_min=&adherence_max=&age_min=&age_max=` | `[PatientRow]` | C2 |
+| GET | `/analytics/cohort?ahi_min=&ahi_max=&adherence_min=&adherence_max=&age_min=&age_max=&on_pap=&severity=` | `[PatientRow]` | ✅ hotovo (#30) |
 | GET | `/analytics/benchmark` | `{source, today, vozp: <data/externi/vozp_agregaty.json>, center: {stejné klíče z kohorty centra}, comparison: [{label, center, vozp, unit, note}]}` | ✅ hotovo (#19) |
 | GET | `/analytics/time-saved?period=today\|week\|all` | `{minutes, by_activity: {questionnaire, diagnostics_import, pap_import, report}, assumptions}` | C2 (docs/05 §4.8) |
 | GET | `/telemetry/eligible` | `[{patient_id, patient_display, last_data, nights, summary, last_25268}]` = kandidáti na telemetrickou kontrolu | C2 (docs/05 §4.9) |
