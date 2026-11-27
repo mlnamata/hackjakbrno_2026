@@ -1,0 +1,29 @@
+# tajné hodnoty a stav agentů
+.env
+.env.*
+!.env.example
+.ruch/
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+*.db
+pi/deploy/deploy.log
+
+# Node / Next
+node_modules/
+web/.next/
+web/out/
+.vercel
+
+# data: surová externí data nikdy do gitu (veřejné repo)
+data/externi/raw/
+data/synthetic/bundles/*.tmp
+
+# OS
+.DS_Store
+graphify-out/

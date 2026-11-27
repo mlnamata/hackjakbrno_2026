@@ -1,0 +1,11 @@
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# FastAPI Depends() v defaultech je idiomatické
+ignore = ["B008"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

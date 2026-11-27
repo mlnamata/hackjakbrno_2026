@@ -1,0 +1,61 @@
+{
+  "_meta": {
+    "popis": "Strukturovaný přepis podkladu 03_Kontrola_pacienta (zpráva o ambulantním vyšetření + report prismaCLOUD, str. 1/11). Hodnoty 1:1.",
+    "pseudonym": "S002",
+    "anonymizace": "Jméno, adresa, ZP a datum odstraněny už ve zdroji. Nevkládej identifikátory.",
+    "zdroj_pdf": "data/zadani/03_Kontrola_pacienta_report_z_cloudu_a_zprava.pdf",
+    "stav": "ověřeno proti skenu 27. 11. 2026"
+  },
+  "pacient": { "pseudonym": "S002", "pohlavi": "male" },
+  "zprava_ambulantni": {
+    "typ": "Zpráva o ambulantním vyšetření – kontrola PAP terapie",
+    "diagnoza": { "mkn10": "G47.3", "text": "Zástava dýchání ve spánku (apnoe)" },
+    "nalez": "Kontrola užívání přístroje po 4 letech od výdeje.",
+    "compliance": { "dny_nad_4h_pct": 80, "celkem_pct": 80, "prumer_uziti": "5 h 47 min", "hodnoceni": "compliance plná" },
+    "rahi_h": 1, "efekt": "výborný",
+    "unik": { "median_l_min": 0, "p95_l_min": 7.5 },
+    "nastaveni": "CPAP 7 cm H2O, rampa, softPAP 2, nastavení neměněno",
+    "subj": "Bez problémů, zvykl si. S přístrojem bez potíží, maska sedí, úfuky neguje. Používá druhou masku, další nepotřebuje. Častější infekty DC neguje, měl jednou chřipku (vynechal 7–10 dní), záněty spojivek neguje.",
+    "ess": 0,
+    "obj": { "tk_sys": 127, "tk_dia": 83, "tf": 66, "vaha_kg": 118, "kp": "komp." },
+    "doporuceni": "Používat přístroj více než 4 h denně i nadále. Příští kontrola 3. 12. 2027 v 9:45. V rámci 4leté kontroly vzniká nárok na náhradní komponenty (maska, filtry, hadice, zvlhčovač), 10% spoluúčast. Pacient si přeje jen filtry a zvlhčovač. Nárok: maska, filtry, hadice 1× ročně, zvlhčovač 1× za 2 roky. Vypsány poukazy (filtry, zvlhčovač).",
+    "lekar": "MUDr. Lucie Riegerová"
+  },
+  "report_prismacloud": {
+    "vyrobce": "Löwenstein Medical",
+    "vygenerovano": "2026-11-16T09:04",
+    "strana": "1/11 (k dispozici jen přehled)",
+    "pristroj": { "model": "prisma SOFT max", "typ": "CPAP", "sn": "26171288", "fw": "3.19.6" },
+    "nastaveni": { "rezim": "CPAP", "p_hpa": 7, "softpap": 2, "blokace_softpap": "Vypnout", "softstart_max_min": 15, "softstart_min": 15, "softstart_tlak_hpa": 4 },
+    "plneni": {
+      "prumerne_uziti": "5:47 h",
+      "delka_terapie": "2112:16 h",
+      "rozdeleni_doby_vyuziti_pct_dnu": { ">=5h": 79, "4-5h": 1, "3-4h": 0, "<3h": 20 },
+      "dny": [
+        { "polozka": "Zvoleno", "dnu": 365, "pct": 100, "prumer_uziti": "5:47 h" },
+        { "polozka": "Užito", "dnu": 292, "pct": 80, "prumer_uziti": "7:14 h" },
+        { "polozka": "z toho se zvlhčením", "dnu": 210, "pct": 72, "prumer_uziti": "5:02 h" },
+        { "polozka": ">= 4 h", "dnu": 291, "pct": 80, "prumer_uziti": "7:15 h" }
+      ]
+    },
+    "terapie": {
+      "ahi_h": 1,
+      "rozdeleni_ahi_pct_dnu": { "<5/h": 99, "5-10/h": 1, "10-15/h": 0, ">=15/h": 0 },
+      "periodicke_dychani_pct": 0,
+      "oai_h": 0, "ohi_h": 1, "cai_h": 0, "chi_h": 3, "ahi_vc_ch_h": 4,
+      "tlak_median_hpa": 7, "tlak_p90_hpa": 7,
+      "chrapani_pct": 1,
+      "hluboky_spanek_trvani": "1:12 h", "hluboky_spanek_podil_pct": 17
+    },
+    "unik": {
+      "podil_s_vysokym_unikem_pct": 0,
+      "rozdeleni_pct_dnu": { "zadny": 93, "maly": 6, "vyrazny": 1, "silny": 0 },
+      "median_l_min": 0, "p95_l_min": 7.5,
+      "sel_index_h": 0
+    },
+    "_poznamky_k_validaci": [
+      "Přístroj uvádí tlak v hPa, zpráva v cm H2O (1 hPa = 1,0197 cm H2O). Konektor musí jednotky převádět a ukládat v UCUM.",
+      "AHI 1/h vs. 'AHI vč. cH' 4/h: rozdíl tvoří centrální hypopnoe (cHI 3/h). Zpráva přebírá AHI 1/h; dashboard má ukázat obě hodnoty."
+    ]
+  }
+}

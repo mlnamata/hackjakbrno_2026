@@ -1,0 +1,40 @@
+"""Konfigurace z prostředí (pi/deploy/.env). Žádné tajné hodnoty v kódu."""
+
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_version: str = "0.1.0"
+    # Sdílený token s Vercelem (web BACKEND_TOKEN). Prázdný = auth vypnutá (jen lokální vývoj).
+    api_token: str = ""
+    cors_origins: str = "http://localhost:3000"
+
+    # FHIR server: IRIS for Health (výchozí) nebo HAPI (fallback). Jen standardní FHIR REST.
+    fhir_base_url: str = "http://iris:52773/fhir/r4"
+    fhir_user: str = ""
+    fhir_password: str = ""
+    fhir_timeout_s: float = 15.0
+
+    # Stav aplikace (kiosk tokeny, outbox, doručenky, nastavení konektorů). Klinická data jen ve FHIR.
+    db_path: str = "/data/somnoflow.db"
+
+    # Aktivní NIS konektor: nis-a (AMIS-like, HL7 v2) | nis-b (FHIR-native). Přepíná se i za běhu přes API.
+    active_nis: str = "nis-a"
+    nis_b_fhir_url: str = ""  # prázdné = simulátor uvnitř backendu
+
+    # AI (volitelné): mock | anthropic. Jen syntetická / anonymizovaná data.
+    ai_provider: str = "mock"
+    ai_model: str = "claude-opus-5-5"
+
+    @property
+    def cors_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

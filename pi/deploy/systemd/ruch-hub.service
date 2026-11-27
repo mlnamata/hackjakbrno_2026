@@ -1,0 +1,20 @@
+[Unit]
+Description=R.U.Ch. hub (koordinace AI agentů)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=__USER__
+Environment=RUCH_HOST=127.0.0.1
+Environment=PORT=4317
+Environment=RUCH_DB=__HOME__/.ruch/hub.db
+Environment=RUCH_BACKUP_DIR=__HOME__/.ruch/backups
+Environment=RUCH_PUBLIC_URL=__RUCH_URL__
+Environment=RUCH_TRUST_PROXY=1
+Environment=RUCH_ROOM_TTL_DAYS=0
+ExecStart=/usr/bin/npx -y github:mlnamata/RUCh
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

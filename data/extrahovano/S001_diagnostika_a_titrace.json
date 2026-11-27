@@ -1,0 +1,144 @@
+{
+  "_meta": {
+    "popis": "Strukturovaný přepis podkladu 02_Diagnostika_pacienta (FN Brno, výzva 3). Ručně přepsáno ze skenu, hodnoty 1:1.",
+    "pseudonym": "S001",
+    "anonymizace": "Jméno, RČ, adresa a data pobytu odstraněna. Věk je posunutý (±2 roky). Nikdy sem nevkládej identifikátory.",
+    "zdroj_pdf": "data/zadani/02_Diagnostika_pacienta_zpravy_a_reporty_ANONYMIZOVANO.pdf",
+    "stav": "ověřeno proti skenu 27. 11. 2026"
+  },
+  "pacient": {
+    "pseudonym": "S001",
+    "pohlavi": "female",
+    "vek_let": 72,
+    "pojistovna_kod": "205",
+    "rizeni_vozidla": "sk. B, do 5 tis. km/rok",
+    "abusus": { "koureni": "3 cig./den, později e-cigarety příležitostně", "alkohol": "t. č. abstinuje" },
+    "alergie": ["Tramal", "Morfin", "Náplast", "Mesocain", "Depomedrol"]
+  },
+  "diagnozy": [
+    { "mkn10": "G47.3", "text": "Syndrom obstrukční spánkové apnoe těžkého stupně", "detail": "AHI 38.8/h, ODI 34.6/h, T90 17.8 %, ESS 8; indikována PAP terapie", "hlavni": true },
+    { "mkn10": "R06.5", "text": "Ronchopatie", "detail": "SI 23.2 %" },
+    { "mkn10": "K57.3", "text": "Divertikulóza colon", "detail": "st. p. op. tlustého střeva, parc. resekce 5/2026" },
+    { "mkn10": null, "text": "St. p. pádu ze stromu, fr. žeber, pneumothorax" },
+    { "mkn10": "I10", "text": "Arteriální hypertenze" },
+    { "mkn10": "E11", "text": "Diabetes mellitus 2. typu na PAD" },
+    { "mkn10": "E79.0", "text": "Hyperurikémie" },
+    { "mkn10": "K21.9", "text": "GERD" }
+  ],
+  "medikace": [
+    { "nazev": "Zorem", "sila": "10 mg", "davkovani": "1-0-0", "atc": "C08CA01" },
+    { "nazev": "Tezeo", "sila": "80 mg", "davkovani": "1-0-0", "atc": "C09CA07" },
+    { "nazev": "Betamed", "sila": "20 mg", "davkovani": "1-0-0", "atc": null, "poznamka": "ATC ověřit" },
+    { "nazev": "Glucophage", "sila": "750 mg", "davkovani": "1-0-0", "atc": "A10BA02" },
+    { "nazev": "Milurit", "sila": "100 mg", "davkovani": "1-0-0", "atc": "M04AA01" },
+    { "nazev": "Emselex", "sila": "15 mg", "davkovani": "1-0-0", "atc": "G04BD10" },
+    { "nazev": "Nolpaza", "sila": "40 mg", "davkovani": "1-0-0", "atc": "A02BC02" }
+  ],
+  "anamneza_subj": "Zásadní potíže se spánkem nevnímá, v noci se budí na WC (3×), ráno bývá nevyspalá. Spát chodí ve 22:00, před spaním se dívá na TV. Budí se v noci s extrémním suchem v puse, nechrápe ani dle manžela. Přes den únava, bolesti hlavy. Po obědě u TV usne na 10–30 min. Bolesti, dušnost, nachlazení, kašel a febrilie neguje.",
+  "vysetreni_1_diagnostika": {
+    "typ": "limitovaná polygrafie (PG) s monitorací, celonoční",
+    "pristroj": "NOX T3",
+    "doba_analyzy": "8 h 21 min",
+    "kvalita_zaznamu_pct": 98.2,
+    "antropometrie": { "vyska_cm": 158, "vaha_kg": 72, "bmi": 28.8, "obvod_krku_cm": 34 },
+    "vitalni": { "tk_sys": 136, "tk_dia": 60, "tep": 64 },
+    "ess": 8,
+    "prehled": { "ahi": 38.8, "odi": 34.6, "si_pct": 23.2 },
+    "respiracni_udalosti": {
+      "_poznamka": "Sloupce 'Na zádech' a 'Na boku' jsou ve zdrojové zprávě prázdné.",
+      "radky": [
+        { "udalost": "Apnoe a hypopnoe (AH)", "index_celkem_h": 38.8, "pocet": 286 },
+        { "udalost": "Apnoe", "index_celkem_h": 19.4, "pocet": 143 },
+        { "udalost": "Obstrukční (OA)", "index_celkem_h": 19.0, "pocet": 140 },
+        { "udalost": "Smíšená (MA)", "index_celkem_h": 0.0, "pocet": 0 },
+        { "udalost": "Centrální (CA)", "index_celkem_h": 0.4, "pocet": 3 },
+        { "udalost": "Hypopnoe", "index_celkem_h": 19.4, "pocet": 143 },
+        { "udalost": "Hypoventilace", "index_celkem_h": 0.0, "pocet": 0 }
+      ],
+      "dechova_frekvence_min": 14.7,
+      "chrapani_pct": 23.2,
+      "chrapani_trvani_min": 102.4,
+      "omezeni_prutoku_pct": 0,
+      "cheyne_stokes_pct": 0
+    },
+    "spo2_tf": {
+      "odi_h": 34.6,
+      "spo2_prumer_pct": 91.7,
+      "spo2_min_pct": 69,
+      "spo2_pod_90_pct": 17.8, "spo2_pod_90_min": 78.8,
+      "spo2_do_88_pct": 11.0, "spo2_do_88_min": 48.6,
+      "spo2_pod_85_pct": 2.9, "spo2_pod_85_min": 12.7,
+      "tf_prumer": 54.6, "tf_max": 78, "tf_min": 47
+    },
+    "ekg": "AS reg., SR, TF 58/min, osa intermed., PQ 160 ms, QRS 80 ms, ST úsek bez denivelací, vlna T bez patolog. inverze, QTc v normě, PZ V3. Závěr: fyziologická křivka.",
+    "zaver": "Těžký stupeň obstrukční spánkové apnoe, ronchopatie, ESS 8 b., obvod krku 34 cm.",
+    "doporuceni": "Indikována léčba PAP. K nastavení terapie příjem 5. 1. 2027 ve 13:00 do spánkového centra. Přinést výsledek ORL vyšetření s indikací léčby PAP. Režimová opatření (hygiena spánku)."
+  },
+  "vysetreni_2_titrace": {
+    "typ": "polysomnografie (PSG) – titrace přetlakové léčby, celonoční hospitalizace",
+    "antropometrie": { "vyska_cm": 158, "vaha_kg": 74, "bmi": 29.6, "obvod_krku_cm": 34, "obvod_pasu_cm": 81, "obvod_boku_cm": 112, "obvod_stehna_cm": 49 },
+    "vitalni": { "tk_sys": 121, "tk_dia": 67, "tep": 68 },
+    "ess": 8,
+    "architektura_spanku": {
+      "zacatek": "20:53", "konec": "04:51",
+      "trt_min": 478.9, "doba_mimo_luzko_min": 118, "efektivita_pct": 81.4,
+      "spankova_latence_min": 7.5, "rem_latence_min": 186.5, "waso_min": 118,
+      "stadia": [
+        { "stadium": "NREM1", "min": 108.4, "tst_pct": 34.6 },
+        { "stadium": "NREM2", "min": 103.0, "tst_pct": 32.9 },
+        { "stadium": "NREM3", "min": 53.5, "tst_pct": 17.1 },
+        { "stadium": "REM", "min": 48.5, "tst_pct": 15.5 }
+      ],
+      "tst_text": "5h 53m",
+      "_nesoulad_k_overeni": "Součet stadií = 313.4 min (5 h 13 min) a procenta TST odpovídají 313.4 min, ale zpráva uvádí TST 5 h 53 min (353 min). Validátor má nesoulad ukázat lékaři, ne opravit."
+    },
+    "arousal": { "index_h": 0, "pohyby": 0, "respiracni": 0 },
+    "tepova_frekvence": [
+      { "faze": "TRT", "prumer": 58.3, "min": 29.1, "max": 200 },
+      { "faze": "TST", "prumer": 56.9, "min": 43, "max": 200 },
+      { "faze": "NREM", "prumer": 56.6, "min": 43, "max": 200 },
+      { "faze": "REM", "prumer": 58.5, "min": 51.5, "max": 78.4 }
+    ],
+    "respiracni_na_terapii": {
+      "ahi": 0.1, "odi": 0, "si": 0,
+      "radky_tst_nrem_rem": [
+        { "udalost": "Apnoe/Hypopnoe (AHI)", "tst": 0, "nrem": 0, "rem": 0 },
+        { "udalost": "Apnoe (AI)", "tst": 0, "nrem": 0, "rem": 0 },
+        { "udalost": "Obstrukční (OSA)", "tst": 0, "nrem": 0, "rem": 0 },
+        { "udalost": "Centrální (CSA)", "tst": 0, "nrem": 0, "rem": 0 },
+        { "udalost": "Smíšená (MSA)", "tst": 0, "nrem": 0, "rem": 0 },
+        { "udalost": "Hypopnoe", "tst": 0, "nrem": 0, "rem": 0 },
+        { "udalost": "RERA", "tst": 0, "nrem": 0, "rem": 0 },
+        { "udalost": "Respirační porucha (RDI)", "tst": 0.1, "nrem": 0, "rem": 0.1 }
+      ],
+      "cheyne_stokes": { "tst_pct": 0, "tst_min": 0 }
+    },
+    "spo2_distribuce": [
+      { "rozsah": "<90 %", "tst": 1.0, "nrem": 0.6, "rem": 3.4 },
+      { "rozsah": "<88 %", "tst": 0.6, "nrem": 0.1, "rem": 2.6 },
+      { "rozsah": "<85 %", "tst": 0.1, "nrem": 0.0, "rem": 0.3 },
+      { "rozsah": "<70 %", "tst": 0, "nrem": 0, "rem": 0 },
+      { "rozsah": "<60 %", "tst": 0, "nrem": 0, "rem": 0 }
+    ],
+    "spo2": [
+      { "faze": "Sleep", "prumer": 93.8, "min": 84 },
+      { "faze": "NREM", "prumer": 93.9, "min": 87 },
+      { "faze": "REM", "prumer": 93.5, "min": 84 }
+    ],
+    "plms": { "index_h": 0, "nrem": 0, "rem": 0 },
+    "nahravane_signaly": "EEG, EOG, EMG (tibial, submental), EKG, thermistor dýchání, nasální tlaková kanyla, pohyby hrudníku a břicha, indukční pletysmografie, mikrofon, pulzní oxymetrie, video záznam",
+    "prubeh_titrace": "Start v režimu CPAP 4 cm H2O, režim s efektem, dochází k vymizení dechových událostí a chrápání. V průběhu měření při fixním CPAP probouzecí reakce a intolerance PAP terapie, proto nastaven AutoCPAP, v supinaci nutné užití vyššího ventilačního režimu, proto kombinace PAP terapie s poziční terapií. rAHI 0.1/h, T90 1 %.",
+    "vysledek": "Titrace s výborným efektem v režimu AutoCPAP 5–11 cm H2O, softPAP 2, rampa.",
+    "nastaveni": { "rezim": "APAP", "tlak_min_cmh2o": 5, "tlak_max_cmh2o": 11, "softpap": 2, "rampa": true, "polohova_terapie": true },
+    "maska": "FF AirFit F40, vel. SW (celoobličejová)",
+    "zvlhcovac": "nutný – vysychání sliznic HCD",
+    "pristroj_k_vydeji": "Kardio-line – Prisma Smart max, včetně příslušenství a masky",
+    "doporuceni": "Kontrola u ošetřujícího lékaře do týdne. Dispenzarizace. Žádost o schválení výdeje přístroje pojišťovnou. Léčba PAP je trvalá, min. 4 h denně. Režimová opatření, vyhýbat se spánku na zádech."
+  },
+  "lekari": {
+    "prednosta": "Prof. MUDr. Ondřej Ludka, Ph.D.",
+    "primar": "MUDr. Katarína Bielaková, Ph.D., MHA",
+    "vedouci_lekarka": "MUDr. Tereza Gregorová",
+    "osetrujici": "MUDr. L. Riegerová"
+  }
+}

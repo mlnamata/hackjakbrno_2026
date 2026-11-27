@@ -1,0 +1,10 @@
+[Unit]
+Description=SomnoFlow autodeploy z GitHub main
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__USER__
+Environment=REPO=__REPO__
+ExecStart=/usr/bin/env bash __REPO__/pi/deploy/autodeploy.sh

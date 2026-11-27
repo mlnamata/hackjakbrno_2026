@@ -1,0 +1,16 @@
+ zn "HSLIB"
+ set namespace="FHIRSERVER"
+ set appKey="/fhir/r4"
+ set strategyClass="HS.FHIRServer.Storage.JsonAdvSQL.InteractionsStrategy"
+ set metadataPackages=$lb("hl7.fhir.r4.core@4.0.1")
+ do ##class(HS.Util.Installer.Foundation).Install(namespace)
+ zn namespace
+ do ##class(HS.FHIRServer.Installer).InstallNamespace()
+ do ##class(HS.FHIRServer.Installer).InstallInstance(appKey, strategyClass, metadataPackages)
+ set strategy=##class(HS.FHIRServer.API.InteractionsStrategy).GetStrategyForEndpoint(appKey)
+ set config=strategy.GetServiceConfigData()
+ set config.DebugMode=4
+ do strategy.SaveServiceConfigData(config)
+ zn "%SYS"
+ do ##class(Security.Users).UnExpireUserPasswords("*")
+ halt

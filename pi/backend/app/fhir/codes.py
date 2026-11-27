@@ -1,0 +1,26 @@
+"""Kódy a URI. Jediný zdroj pravdy je docs/05_FHIR_MODEL.md – změny dělej nejdřív tam."""
+
+BASE = "https://somnoflow.example.org/fhir"
+SID_PSEUDONYM = f"{BASE}/sid/pseudonym"
+CS_SLEEP = f"{BASE}/CodeSystem/sleep-metric"
+CS_ESS_INTERP = f"{BASE}/CodeSystem/ess-interpretation"
+CS_OSA_SEVERITY = f"{BASE}/CodeSystem/osa-severity"
+Q_ESS = f"{BASE}/Questionnaire/ess-cz"
+Q_ESS_VERSION = "1.0"
+
+LOINC = "http://loinc.org"
+UCUM = "http://unitsofmeasure.org"
+ICD10 = "http://hl7.org/fhir/sid/icd-10"
+OBS_CAT = "http://terminology.hl7.org/CodeSystem/observation-category"
+V3_OBS_VALUE = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue"  # AIAST = AI asistovaný obsah
+
+# (system, code, display) – LOINC jen tam, kde je kód ověřený; jinak lokální kód (viz docs/05 §3).
+HEIGHT = (LOINC, "8302-2", "Body height")
+WEIGHT = (LOINC, "29463-7", "Body weight")
+BMI = (LOINC, "39156-5", "Body mass index (BMI) [Ratio]")
+ESS_TOTAL = (CS_SLEEP, "ess-total", "Epworthská škála spavosti – celkové skóre")
+
+
+def coding(t: tuple[str, str, str]) -> dict:
+    system, code, display = t
+    return {"system": system, "code": code, "display": display}

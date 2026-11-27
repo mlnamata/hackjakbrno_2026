@@ -1,0 +1,75 @@
+"""SQLite pro stav aplikace (ne klinická data): kiosk tokeny, outbox FHIR zápisů, doručenky NIS, nastavení."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+from app.config import get_settings
+
+_lock = threading.Lock()
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS kiosk_sessions (
+  token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL,
+  expires_at TEXT, used_at TEXT
+);
+CREATE TABLE IF NOT EXISTS outbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, kind TEXT NOT NULL,
+  payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', error TEXT
+);
+CREATE TABLE IF NOT EXISTS deliveries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, nis TEXT NOT NULL,
+  patient_id TEXT, content_type TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL
+);
+"""
+
+
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def connect() -> sqlite3.Connection:
+    path = get_settings().db_path
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.executescript(_SCHEMA)
+    return conn
+
+
+def get_setting(key: str, default: str | None = None) -> str | None:
+    with _lock, connect() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        return row["value"] if row else default
+
+
+def set_setting(key: str, value: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     (key, value))
+
+
+def add_outbox(kind: str, payload: Any, error: str | None = None) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO outbox(created_at,kind,payload,error) VALUES(?,?,?,?)",
+                           (_now(), kind, json.dumps(payload, ensure_ascii=False), error))
+        return int(cur.lastrowid)
+
+
+def add_delivery(nis: str, patient_id: str | None, content_type: str, payload: str, status: str) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute(
+            "INSERT INTO deliveries(created_at,nis,patient_id,content_type,payload,status) VALUES(?,?,?,?,?,?)",
+            (_now(), nis, patient_id, content_type, payload, status))
+        return int(cur.lastrowid)
+
+
+def list_deliveries(nis: str, limit: int = 20) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM deliveries WHERE nis=? ORDER BY id DESC LIMIT ?", (nis, limit)).fetchall()
+        return [dict(r) for r in rows]

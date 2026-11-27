@@ -1,0 +1,41 @@
+# SomnoFlow na Raspberry Pi. Spouštěj z kořene repa:
+#   docker compose -f pi/deploy/docker-compose.yml up -d --build
+# Profil FHIR serveru je v pi/deploy/.env (COMPOSE_PROFILES=iris | hapi).
+name: somnoflow
+
+services:
+  backend:
+    build: ../backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/somnoflow.db
+    volumes:
+      - backend_data:/data
+    ports:
+      - "127.0.0.1:8000:8000"   # ven jen přes Tailscale Funnel / tunel
+
+  # InterSystems IRIS for Health Community (FHIR R4 na /fhir/r4). Výchozí volba při RAM >= 8 GB.
+  iris:
+    profiles: ["iris"]
+    build: ./iris
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:52773:52773"  # FHIR + Management Portal jen z Pi (ssh -L pro přístup zvenku)
+    # Data žijí v kontejneru: přežijí restart i reboot, NEpřežijí `docker compose down` / rebuild iris.
+    # Po rebuildu stačí znovu: python3 scripts/seed_fhir.py
+
+  # Fallback: HAPI FHIR (Java), méně RAM, bez autentizace. Base URL http://hapi:8080/fhir
+  hapi:
+    profiles: ["hapi"]
+    image: hapiproject/hapi:v9.0.0-1
+    restart: unless-stopped
+    environment:
+      hapi.fhir.fhir_version: R4
+      hapi.fhir.allow_external_references: "true"
+      hapi.fhir.cors.allow_Credentials: "false"
+    ports:
+      - "127.0.0.1:8080:8080"
+
+volumes:
+  backend_data:
