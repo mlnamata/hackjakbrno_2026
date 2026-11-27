@@ -277,7 +277,7 @@ def s001() -> tuple[str, list[dict], dict]:
     src = json.loads((ROOT / "data/extrahovano/S001_diagnostika_a_titrace.json").read_text(encoding="utf-8"))
     pid, rng = "S001", random.Random(1)
     dg, tit = src["vysetreni_1_diagnostika"], src["vysetreni_2_titrace"]
-    res = [patient(pid, "female", date(1954, 3, 1), None, None)]
+    res = [patient(pid, "female", date(1954, 3, 1), ("Alena", "Hrubá"), "545301/4170")]  # fiktivní identita z PDF
     pg_day, psg_day, issued = date(2026, 10, 30), date(2026, 11, 10), date(2026, 11, 12)
     res += ess_resources(pid, datetime(2026, 10, 29, 9, 30), dg["ess"], random.Random(8))
     a = dg["antropometrie"]
@@ -305,7 +305,7 @@ def s002() -> tuple[str, list[dict], dict]:
     src = json.loads((ROOT / "data/extrahovano/S002_kontrola_PAP.json").read_text(encoding="utf-8"))
     pid, rng = "S002", random.Random(2)
     rep = src["report_prismacloud"]
-    res = [patient(pid, "male", date(1966, 5, 1), None, None)]
+    res = [patient(pid, "male", date(1966, 5, 1), ("Petr", "Kratochvíl"), "660501/2280")]  # fiktivní identita z PDF
     res.append(condition(pid, 1, "G47.3", "Zástava dýchání ve spánku (apnoe)", date(2022, 9, 1)))
     issued, end = date(2022, 11, 16), date(2026, 11, 15)
     res += device(pid, rep["pristroj"]["model"], "Löwenstein", "CPAP", round(7 * 1.01972, 1), None, issued,

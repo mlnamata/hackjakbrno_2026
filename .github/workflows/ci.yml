@@ -38,5 +38,5 @@ jobs:
           if [ -f scripts/generate_synthetic.py ]; then python3 scripts/generate_synthetic.py --check; fi
       - name: Žádné osobní údaje ani tajné hodnoty v repu
         run: |
-          ! git grep -n -I -E '\b[0-9]{6}/[0-9]{3,4}\b' -- ':!*.lock' ':!package-lock.json' ':!.claude/skills' || { echo "Nalezen vzor RČ – zkontroluj"; exit 1; }
+          python3 scripts/check_pii.py
           ! git ls-files | grep -E '(^|/)\.env$' || { echo ".env v repu!"; exit 1; }

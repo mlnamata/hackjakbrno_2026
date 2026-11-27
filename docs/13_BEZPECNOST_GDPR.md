@@ -4,10 +4,12 @@
 
 | Data | Kde | Pravidlo |
 |---|---|---|
-| Podklady výzvy (FN Brno) | `data/zadani/` | jen anonymizované; diagnostika začerněná a přerasterizovaná (originál měl RČ a jméno na str. 1) |
+| Podklady výzvy (FN Brno) | `data/zadani/` | přerasterizované, osobní údaje nahrazené fiktivní identitou (originál měl RČ a jméno skutečné pacientky na str. 1) |
 | Přepis vzorových pacientů | `data/extrahovano/` | pseudonym S001/S002, věk posunutý, bez identifikátorů |
 | Syntetická kohorta | `data/synthetic/`, FHIR na Pi | vygenerovaná, `meta.tag synthetic`, RČ s neplatnou kontrolní číslicí |
 | Data VoZP (jiná výzva) | **mimo git**, jen na Pi/noteboocích | do repa jen agregáty za celou kohortu (`data/externi/vozp_agregaty.json`) |
+
+Fiktivní RČ v repu mají vždy neplatnou kontrolní číslici; CI (`scripts/check_pii.py`) zablokuje každé platné nebo devítimístné RČ.
 
 Repo je **veřejné**. Cokoli s jménem, RČ, adresou nebo datem narození skutečné osoby do něj nikdy nepatří (ani v testech a screenshotech).
 
