@@ -72,6 +72,8 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 |---|---|---|---|
 | GET | `/health` | `{status, fhir: "ok"\|"down", version, nis_active}` | ✅ hotovo |
 
+> ⚠️ **IRIS (ověřeno živě 27. 11.):** každý search s > 1000 výsledky vrací **HTTP 413 `SearchTooCostly`** (nezáleží na `_count`), např. `Observation?` bez filtru. Observation vždy filtruj `subject=`, nebo načti pacienta přes `Patient/{id}/$everything` (tak to dělá `app/services/datastore.py`: 62 pacientů / 6 543 resources < 1 s). Na Windows volej backend i IRIS přes `127.0.0.1`, ne `localhost` (fallback z IPv6 přidá ~2 s na každý dotaz).
+
 ### 5.2 Kiosk (tablet) a pacientská aplikace
 
 | Metoda | Cesta | Tělo → odpověď | Stav |
