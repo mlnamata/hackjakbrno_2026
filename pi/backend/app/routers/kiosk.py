@@ -1,11 +1,18 @@
-"""Tabletový dotazník (kiosk). Kostra: token 'demo' → demo pacient S900.
+"""Tabletový dotazník (kiosk) a pacientská aplikace (docs/04 §5.2).
 
-TODO Claude-2 (issue „Kiosk sessions“): POST /kiosk/sessions (personál vytvoří QR pro pacienta),
-expirace tokenu, jednorázové použití, GET /kiosk/sessions/{token} s pseudonymem pacienta.
+- Personál: POST /kiosk/sessions → QR s jednorázovým tokenem (platnost KIOSK_TTL_MIN), vede na /dotaznik/{token}.
+- Tablet: GET /kiosk/sessions/{token} (pseudonym + Questionnaire), POST …/submit (jednou).
+- Token `demo` platí vždy a neomezeně (porota přes QR na slidu) → demo pacient S900.
+- Pacientská aplikace: GET /patient-app/{token}/summary a /notifications; token `demo-<Sxxx>` nebo vytvořený
+  přes POST /patient-app/tokens.
 """
 
 from __future__ import annotations
 
+import json
+import secrets
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Literal
 
 import httpx
@@ -14,18 +21,74 @@ from pydantic import BaseModel, Field
 
 from app import store
 from app.domain import ess
+from app.fhir import codes as c
 from app.fhir.client import FhirClient, FhirError
 from app.fhir.resources import ess_bundle_resources
+from app.services import datastore
+from app.services.patient_view import PatientView, comp
 
-router = APIRouter(prefix="/kiosk", tags=["kiosk"])
+router = APIRouter(tags=["kiosk"])
 
+KIOSK_TTL_MIN = 120
+QUESTIONNAIRE = json.loads((Path(__file__).resolve().parents[1] / "fhir/questionnaire_ess_cz.json").read_text("utf-8"))
 DEMO_PATIENT = {
     "resourceType": "Patient",
     "id": "S900",
-    "identifier": [{"system": "https://somnoflow.example.org/fhir/sid/pseudonym", "value": "S900"}],
+    "identifier": [{"system": c.SID_PSEUDONYM, "value": "S900"}],
     "gender": "unknown",
     "meta": {"tag": [{"system": "https://somnoflow.example.org/fhir/tag", "code": "demo"}]},
 }
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _display(pid: str) -> str:
+    try:
+        data = datastore.snapshot()
+    except Exception:  # FHIR nedostupný: tablet musí fungovat i tak
+        return pid
+    if pid not in data:
+        return f"{pid} · demo" if pid == "S900" else pid
+    return PatientView(data[pid], datastore.demo_today(data)).display
+
+
+class SessionIn(BaseModel):
+    patient_id: str = Field(pattern=r"^S\d{3,4}$")
+    questionnaire: Literal["ess"] = "ess"
+
+
+@router.post("/kiosk/sessions")
+def create_session(body: SessionIn) -> dict:
+    token = secrets.token_urlsafe(9)
+    expires = (_now() + timedelta(minutes=KIOSK_TTL_MIN)).isoformat(timespec="seconds")
+    store.create_kiosk_session(token, body.patient_id, expires)
+    return {"token": token, "url": f"/dotaznik/{token}", "expires_at": expires,
+            "patient_display": _display(body.patient_id)}
+
+
+def _session_patient(token: str, consume: bool = False) -> str:
+    if token == "demo":
+        return DEMO_PATIENT["id"]
+    s = store.get_kiosk_session(token)
+    if not s:
+        raise HTTPException(404, "unknown_token")
+    if s["used_at"]:
+        raise HTTPException(410, "token_used")
+    if s["expires_at"] and datetime.fromisoformat(s["expires_at"]) < _now():
+        raise HTTPException(410, "token_expired")
+    if consume and not store.use_kiosk_session(token):
+        raise HTTPException(410, "token_used")
+    return s["patient_id"]
+
+
+@router.get("/kiosk/sessions/{token}")
+def get_session(token: str) -> dict:
+    pid = _session_patient(token)
+    s = store.get_kiosk_session(token) if token != "demo" else None
+    return {"patient_display": _display(pid), "questionnaire": QUESTIONNAIRE,
+            "expires_at": s["expires_at"] if s else None}
 
 
 class SubmitIn(BaseModel):
@@ -36,24 +99,33 @@ class SubmitIn(BaseModel):
     neck_cm: float | None = Field(default=None, ge=20, le=80)
 
 
-@router.post("/sessions/{token}/submit")
+@router.post("/kiosk/sessions/{token}/submit")
 def submit(token: str, body: SubmitIn) -> dict:
-    if token != "demo":
-        raise HTTPException(404, "unknown_token")
-    patient_id = DEMO_PATIENT["id"]
     try:
         result = ess.score(body.answers)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
+    patient_id = _session_patient(token, consume=True)  # spotřebuje token až po validních odpovědích
     bmi_value = ess.bmi(body.height_cm, body.weight_kg)
+    now = _now()
     resources = ess_bundle_resources(patient_id, body.answers, result, body.height_cm, body.weight_kg,
-                                     body.weight_method, bmi_value)
+                                     body.weight_method, bmi_value, now=now)
+    if body.neck_cm:
+        resources.append({
+            "resourceType": "Observation", "id": f"{patient_id}-neck-{resources[0]['id'].rsplit('-', 1)[1]}",
+            "status": "final", "category": [{"coding": [{"system": c.OBS_CAT, "code": "exam"}]}],
+            "code": {"coding": [{"system": c.CS_SLEEP, "code": "neck-circ", "display": "Obvod krku"},
+                                c.coding(c.LOINC_ALIAS["neck-circ"])], "text": "Obvod krku"},
+            "subject": {"reference": f"Patient/{patient_id}"}, "effectiveDateTime": now.isoformat(timespec="seconds"),
+            "valueQuantity": {"value": body.neck_cm, "unit": "cm", "system": c.UCUM, "code": "cm"}})
+    bundle = ([DEMO_PATIENT] if patient_id == DEMO_PATIENT["id"] else []) + resources
     client = FhirClient()
     stored = "fhir"
     try:
-        client.transaction([DEMO_PATIENT, *resources])
+        client.transaction(bundle)
+        datastore.invalidate()
     except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox (dosype ho health), chyby v kódu nepolykáme
-        store.add_outbox("fhir-transaction", [DEMO_PATIENT, *resources], error=str(e)[:500])
+        store.add_outbox("fhir-transaction", bundle, error=str(e)[:500])
         stored = "outbox"
     finally:
         client.close()
@@ -64,3 +136,68 @@ def submit(token: str, body: SubmitIn) -> dict:
         "stored": stored,
         "fhir_ids": [f"{r['resourceType']}/{r['id']}" for r in resources],
     }
+
+
+# --- pacientská aplikace
+
+class AppTokenIn(BaseModel):
+    patient_id: str = Field(pattern=r"^S\d{3,4}$")
+
+
+@router.post("/patient-app/tokens")
+def create_app_token(body: AppTokenIn) -> dict:
+    token = secrets.token_urlsafe(12)
+    store.create_app_token(token, body.patient_id)
+    return {"token": token, "url": f"/aplikace/{token}"}
+
+
+def _app_view(token: str) -> PatientView:
+    pid = token.removeprefix("demo-") if token.startswith("demo-") else store.app_token_patient(token)
+    data = datastore.snapshot()
+    if not pid or pid not in data:
+        raise HTTPException(404, "unknown_token")
+    return PatientView(data[pid], datastore.demo_today(data))
+
+
+NON_USE_TEXT = ("Přístroj jste {n} noci po sobě používal(a) méně než 4 hodiny. Pokud máte potíže s maskou nebo "
+                "tlakem, ozvěte se prosím spánkové ambulanci.")
+
+
+def _notifications(v: PatientView) -> list[dict]:
+    out = []
+    for cm in v.r.get("Communication", []):
+        text = (cm.get("payload") or [{}])[0].get("contentString", "")
+        out.append({"id": cm["id"], "created_at": cm.get("sent"), "kind": "non_use" if "nepoužíval" in text or
+                    "méně než 4" in text else "info", "title": "Zpráva ze spánkové ambulance", "text": text,
+                    "read": False})
+    for a in v.alerts():
+        if a["code"] == "non_use" and not any(n["kind"] == "non_use" for n in out):
+            n = len(a["evidence"].get("nights", {})) or 3
+            out.append({"id": f"{v.id}-notif-live-{v.today.strftime('%Y%m%d')}", "created_at": a["created_at"],
+                        "kind": "non_use", "title": "Přístroj jste nepoužíval(a)", "text": NON_USE_TEXT.format(n=n),
+                        "read": False})
+        if a["code"] == "visit_due":
+            out.append({"id": f"{v.id}-notif-visit", "created_at": a["created_at"], "kind": "visit",
+                        "title": "Blíží se kontrola", "text": a["text"], "read": False})
+    for n in out:
+        if n["kind"] == "non_use":
+            n["title"] = "Přístroj jste nepoužíval(a)"
+    return sorted(out, key=lambda n: n["created_at"] or "", reverse=True)
+
+
+@router.get("/patient-app/{token}/summary")
+def app_summary(token: str) -> dict:
+    v = _app_view(token)
+    last = v.nights[-1] if v.nights else None
+    s7, s30 = v.pap_summary(7), v.pap_summary(30)
+    usage = comp(last, "pap-usage") if last else None
+    return {"patient_display": v.display,
+            "last_night": {"date": last["effectiveDateTime"][:10], "usage_h": usage, "ok": bool(usage and usage >= 4)}
+            if last else None,
+            "adherence_7d": s7["pct_ge4h"] if s7 else None, "adherence_30d": s30["pct_ge4h"] if s30 else None,
+            "next_visit": v.next_visit(), "notifications": _notifications(v)}
+
+
+@router.get("/patient-app/{token}/notifications")
+def app_notifications(token: str) -> list[dict]:
+    return _notifications(_app_view(token))
