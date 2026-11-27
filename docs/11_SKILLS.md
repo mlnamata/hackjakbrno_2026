@@ -25,7 +25,7 @@ Skills v `.claude/skills/` jsou **součástí repa**, takže je mají všechny 4
 | `design:accessibility-review`, `a11y-enforcer` | WCAG kontrola tabletu (pacienti Ø 60 let) |
 | `design:ux-copy` | texty tlačítek a chyb v češtině |
 | `code-review`, `security-review` | kontrola před freeze |
-| `claude-api` | AI extrakce ze skenů (model, structured outputs) |
+| `claude-api` | jen pokud by tým místo Gemini použil Claude API |
 
 ## Doporučené externí (volitelně doinstalovat)
 

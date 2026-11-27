@@ -24,7 +24,7 @@ cat /proc/device-tree/model; uname -m; free -h; df -h /; cat /etc/os-release | h
 
 - `uname -m` **musí být `aarch64`** (64bitový OS). Na 32bitovém OS IRIS ani HAPI nepoběží → řekni člověku, ať nahraje Raspberry Pi OS 64-bit (Bookworm) nebo Ubuntu 24.04.
 - Volné místo na disku **≥ 15 GB** (image IRIS má přes 1,5 GB, build potřebuje rezervu).
-- **RAM ≥ 7,5 GB → IRIS** (`COMPOSE_PROFILES=iris`). Méně → **HAPI** (`COMPOSE_PROFILES=hapi`). Pod 4 GB řekni člověku, že poběží jen HAPI a pomalu.
+- **RAM ≥ 7,5 GB → IRIS** (`COMPOSE_PROFILES=iris`). Tým má **Pi 5 s 8 GB → IRIS** (cílíme i na cenu InterSystems). Méně → **HAPI** (`COMPOSE_PROFILES=hapi`). Pod 4 GB řekni člověku, že poběží jen HAPI a pomalu.
 - Chlazení: Pi 5 bez aktivního chladiče při buildu throttluje (`vcgencmd get_throttled` ≠ `0x0`). Upozorni člověka.
 
 ## 1. Systém, Docker, Node 22, git
@@ -100,10 +100,10 @@ docker compose -f pi/deploy/docker-compose.yml logs -f --tail 50
 
 ```bash
 python3 scripts/generate_synthetic.py
-source pi/deploy/.env && FHIR_BASE_URL=http://127.0.0.1:52773/fhir/r4 python3 scripts/seed_fhir.py
+set -a; source pi/deploy/.env; set +a; FHIR_BASE_URL=http://127.0.0.1:52773/fhir/r4 python3 scripts/seed_fhir.py
 ```
 
-(HAPI: `FHIR_BASE_URL=http://127.0.0.1:8080/fhir`.) Skript je idempotentní (PUT), můžeš ho pouštět opakovaně. Když `scripts/generate_synthetic.py` ještě neexistuje, data připravuje Claude-1: počkej na jeho zprávu v R.U.Ch a mezitím pokračuj krokem 5.
+(HAPI: `FHIR_BASE_URL=http://127.0.0.1:8080/fhir FHIR_USER= python3 scripts/seed_fhir.py`.) Skript je idempotentní (PUT), můžeš ho pouštět opakovaně. Když `scripts/generate_synthetic.py` ještě neexistuje, data připravuje Claude-1: počkej na jeho zprávu v R.U.Ch a mezitím pokračuj krokem 5.
 
 ## 5. Veřejné HTTPS: Tailscale Funnel
 

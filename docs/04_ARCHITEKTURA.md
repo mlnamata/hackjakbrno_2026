@@ -42,6 +42,8 @@
 | D-09 | Při výpadku FHIR jde zápis do **outboxu** (SQLite) a dosype se později | tablet u pacienta nesmí selhat |
 | D-10 | UI ukazuje **pseudonym** (`S001 · žena · 72 let`), RČ a jméno jen v MPI pro párování | GDPR, minimalizace |
 | D-11 | Generování zpráv a importy **synchronně** (< 5 s), dlouhé AI úlohy jako job + polling | Vercel proxy timeout 25 s |
+| D-13 | **IRIS for Health na Pi 5 (8 GB)** je potvrzený FHIR server; cílíme i na **cenu InterSystems** (FHIR + Vector Search) | rozhodnutí týmu 27. 11. |
+| D-14 | **AI provider = Google Gemini** (klíč dodá tým), přepínač `AI_PROVIDER=mock\|gemini\|anthropic`, model ID jen v env; bez klíče běží `mock` | rozhodnutí týmu 27. 11.; stejné jako MDTcore (Gemini) |
 | D-12 | Web má **offline demo režim** (`NEXT_PUBLIC_DEMO_OFFLINE=1`) nad `shared/contracts/examples/` | pitch nesmí stát na Wi-Fi |
 
 ## 3. Nasazení
@@ -173,6 +175,10 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | GET | `/analytics/overview` | `{patients, on_pap, severity: {mild,moderate,severe}, adherence: {good,risk,poor}, ess_mean_change, open_alerts, minutes_saved_estimate}` | C2 |
 | GET | `/analytics/cohort?ahi_min=&adherence_max=&age_min=&age_max=` | `[PatientRow]` | C2 |
 | GET | `/analytics/benchmark` | obsah `data/externi/vozp_agregaty.json` | C1 |
+| GET | `/analytics/time-saved?period=today\|week\|all` | `{minutes, by_activity: {questionnaire, diagnostics_import, pap_import, report}, assumptions}` | C2 (docs/05 §4.8) |
+| GET | `/telemetry/eligible` | `[{patient_id, patient_display, last_data, nights, summary, last_25268}]` = kandidáti na telemetrickou kontrolu | C2 (docs/05 §4.9) |
+| POST | `/telemetry/{patient_id}/record` | `{note?}` → záznam telemetrické kontroly (Composition + výkon 25268) | C2 |
+| GET | `/search/similar?patient_id=` · `/search/reports?q=` | podobní pacienti / sémantické hledání ve zprávách (IRIS Vector Search) | C1 + C2 |
 | GET | `/export/csv` · `/export/fhir-ndjson` | pseudonymizovaný export | C2 (P2) |
 
 ## 6. Frontend: routy
@@ -202,5 +208,5 @@ pi/backend/app/
   connectors/  base.py, registry.py, nis_a_hl7v2.py, nis_b_fhir.py, mdtcore.py
   fhir/        client.py, codes.py, resources.py (C1)
   seed/        (C1)
-  ai/          provider.py (mock | anthropic), prompts/
+  ai/          provider.py (mock | gemini | anthropic), prompts/, embeddings.py (pro IRIS Vector Search)
 ```

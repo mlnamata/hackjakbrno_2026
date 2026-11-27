@@ -12,7 +12,7 @@
 | Pitche | __. 11. ____ |
 | Vyhlášení | ne 29. 11. ____ |
 | Hodnoticí kritéria (váhy) | ____ |
-| InterSystems cena: podmínky | ____ |
+| InterSystems cena: podmínky (cílíme na ni, rozhodnutí 27. 11.) | ____ |
 
 ## M0 (první 1,5 h)
 

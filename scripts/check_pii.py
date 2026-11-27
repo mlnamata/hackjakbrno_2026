@@ -8,7 +8,7 @@ import re
 import subprocess
 import sys
 
-RC = re.compile(r"(?<![\d/])(\d{2})(\d{2})(\d{2})\s?/\s?(\d{3,4})(?![\d/])")
+RC = re.compile(r"(?<![\d/.:-])(\d{2})(\d{2})(\d{2})\s?/?\s?(\d{3,4})(?![\d/.:-])")  # s lomítkem i bez
 SKIP = ("package-lock.json", ".claude/skills/", ".pdf", ".png", ".jpg", ".xlsx", ".pptx")
 
 

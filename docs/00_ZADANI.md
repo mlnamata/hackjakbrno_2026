@@ -33,7 +33,7 @@
 | `02_Diagnostika_…FIKTIVNI_IDENTITA.pdf` | pacientka S001: závěrečná zpráva (PG: AHI 38,8), polygrafie NOX T3, prohlášení o lécích, závěrečná zpráva z titrace, PSG titrace (AutoCPAP 5–11), příloha k žádosti o CPAP/BiPAP (prahy AHI, signální kódy VZP), protokol PSG | import M2, zprávy M4, prahy |
 | `03_Kontrola_…FIKTIVNI_IDENTITA.pdf` | pacient S002: zpráva o ambulantní kontrole PAP po 4 letech + report prismaCLOUD (prisma SOFT max) | import M3, šablona kontroly |
 
-> ⚠️ Originál `02_Diagnostika` od organizátorů měl na str. 1 nezačerněné jméno, RČ a adresu skutečné pacientky. V repu jsou obě PDF přerasterizovaná a **všechna začerněná i nezačerněná osobní data nahrazená fiktivní identitou** (S001 = Alena Hrubá, RČ 545301/4170; S002 = Petr Kratochvíl, RČ 660501/2280; obě RČ mají záměrně neplatnou kontrolní číslici). Zadní strany skenu s prosvítajícím textem jsou vyřazené. Fiktivní identita slouží k demu identifikace pacienta (RČ/jméno) a importu PDF → FHIR.
+> ℹ️ Podklady jsou vymyšlená data připravená pro soutěž. V repu jsou obě PDF přerasterizovaná a začerněná místa doplněná **jednotnou fiktivní identitou** (S001 = Alena Hrubá, RČ 545301/4170; S002 = Petr Kratochvíl, RČ 660501/2280; RČ mají záměrně neplatnou kontrolní číslici). Fiktivní identita slouží k demu identifikace pacienta (RČ/jméno) a importu PDF → FHIR.
 
 ## 3. Poznámky z konzultace se zadavatelem (27. 11.)
 
@@ -52,16 +52,16 @@
 | | Upozornění o nepoužívání přístroje | M1.8 |
 | | Elektronický dotazník: Epworthská škála | M1.2 |
 | | Průměrný věk pacientů Ø 60 let | UX (velké písmo, jednoduché ovládání), syntetická data |
-| Metriky a čísla | 1 pacient = 20 min administrativy | pitch |
-| | Celková časová úspora 1 200 hodin (ročně) | pitch (= ~3 600 pacientů × 20 min, ověřit počet pacientů/rok) |
+| Metriky a čísla | 1 pacient = 20 min administrativy | pitch; údaj zadavatelky, neověřujeme |
+| | Celková časová úspora 1 200 hodin (ročně) | pitch; údaj zadavatelky, neověřujeme (odpovídá ~3 600 pacientům × 20 min) |
 | | Cena přístrojů 35–100 tis. Kč | pitch: nepoužívaný přístroj = vyhozené peníze |
 
 ## 4. Otázky, které je dobré doptat u MVDr. Pavlacké (zapisuj odpovědi sem)
 
-- [ ] Kolik pacientů ročně (diagnostika, nové PAP, kontroly)? Ověření 1 200 h.
-- [ ] Jaké exporty umí Nox (Noxturnal: PDF, EDF, CSV?) a prismaCLOUD / AirView (PDF, CSV, API)?
-- [ ] Práh pro varování o nepoužívání (kolik nocí < 4 h)? Kdo pacienta kontaktuje?
-- [ ] Které sloupce mají v REDCap a Excelu? Kolik duplicit?
+> Exporty přístrojů, prahy varování a pole REDCap jsme dohledali sami: [18_ZJISTENO.md](18_ZJISTENO.md).
+
+
 - [ ] Jaké zprávy píší nejčastěji (kontrola PAP, PG, PSG, závěrečná)? Mají vzory?
 - [ ] Mohou pacienti dostávat SMS/e-mail z nemocnice (souhlas)?
 - [ ] Co by pro ně byl „úspěch pilotu“?
+- [ ] Podmínky vykázání telemetrické kontroly 25268 (frekvence, co musí obsahovat záznam)? Kolik jich dnes vykazují?

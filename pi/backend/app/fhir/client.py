@@ -25,13 +25,14 @@ class FhirError(RuntimeError):
 
 
 class FhirClient:
-    def __init__(self, settings: Settings | None = None, transport: httpx.BaseTransport | None = None):
+    def __init__(self, settings: Settings | None = None, transport: httpx.BaseTransport | None = None,
+                 timeout: float | None = None):
         s = settings or get_settings()
         auth = (s.fhir_user, s.fhir_password) if s.fhir_user else None
         self._client = httpx.Client(
             base_url=s.fhir_base_url.rstrip("/") + "/",
             auth=auth,
-            timeout=s.fhir_timeout_s,
+            timeout=timeout or s.fhir_timeout_s,
             headers={"Accept": FHIR_JSON, "Content-Type": FHIR_JSON},
             transport=transport,
         )

@@ -27,7 +27,7 @@ def replay_outbox(client: FhirClient) -> None:
 @router.get("/health")
 def health() -> dict:
     """Veřejný (bez tokenu): stav backendu, FHIR serveru a aktivní NIS konektor."""
-    client = FhirClient()
+    client = FhirClient(timeout=3.0)  # Docker healthcheck má limit 5 s
     try:
         fhir = "ok" if fhir_available(client) else "down"
         if fhir == "ok":

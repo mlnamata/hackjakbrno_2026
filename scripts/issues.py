@@ -81,8 +81,8 @@ I = [
      "docs/06 §4, mapování YAML.\n\nHotovo: dva zdroje se stejným pacientem → jeden Patient, konflikt vyznačený."),
     ("claude-2", "M2", "P1", "[C2] Analytika: /analytics/overview a /analytics/cohort",
      "docs/04 §5.8.\n\nHotovo: KPI pro dashboard, filtr kohorty."),
-    ("claude-2", "M2", "P2", "[C2] AI extrakce ze skenu PDF (volitelně)",
-     "AI_PROVIDER=anthropic, AI_MODEL z env, structured outputs, jen syntetická data, výsledek jako ImportPreview k potvrzení.\n\nHotovo: sken reportu prisma → hodnoty k potvrzení, Provenance s modelem."),
+    ("claude-2", "M2", "P1", "[C2] Import PDF reportu (Nox, prismaCLOUD) → FHIR: textové PDF parserem, skeny OCR/AI",
+     "Konzultace chce „Report PDF → FHIR“. Textová PDF pdfplumber, skeny OCR (tesseract ces) nebo AI (AI_MODEL z env), vždy ImportPreview k potvrzení + Provenance, pacient z hlavičky přes MPI.\n\nHotovo: PDF S001 přiřazeno podle RČ, hodnoty PG k potvrzení."),
     # --- Claude-3
     ("claude-3", "M0", "P0", "[C3] shadcn, layout aplikace, přihlášení personálu",
      "skills nextjs-shadcn, frontend-design; demo heslo (DEMO_PASSWORD) přes proxy.ts.\n\nHotovo: navigace (Dashboard, Pacienti, Import, Integrace, Výzkum), přihlášení funguje na Vercelu."),
@@ -106,11 +106,20 @@ I = [
      "/vyzkum, docs/15.\n\nHotovo: graf vaše centrum vs. VoZP."),
     ("claude-3", "M3", "P0", "[C3] UX polish, přístupnost a offline režim",
      "skills web-design-guidelines, a11y; NEXT_PUBLIC_DEMO_OFFLINE.\n\nHotovo: audit bez kritických chyb, demo bez sítě."),
+    # --- vylepšení vybraná týmem 27. 11. (docs/16)
+    ("claude-2", "M2", "P1", "[C2+C3] Telemetrická kontrola 25268 na klik",
+     "A1, docs/05 §4.9, GET /telemetry/eligible + POST /telemetry/{id}/record; podmínky 25268 ověřit.\n\nHotovo: kandidáti v dashboardu, záznam ve FHIR."),
+    ("claude-2", "M2", "P1", "[C2+C3] Prvních 30 dní terapie: přísnější varování a filtr „nováčci“",
+     "A2, docs/05 §4.10.\n\nHotovo: S001 mezi nováčky, varování po 2 špatných nocích."),
+    ("claude-2", "M2", "P1", "[C2+C3] Počítadlo ušetřeného času v dashboardu",
+     "A4, docs/05 §4.8, GET /analytics/time-saved.\n\nHotovo: po ESS na tabletu +5 min."),
+    ("claude-1", "M2", "P1", "[C1+C2] IRIS Vector Search: podobní pacienti a hledání ve zprávách (cena InterSystems)",
+     "B2, Gemini embeddingy (AI_EMBED_MODEL), IRIS SQL VECTOR, GET /search/similar, /search/reports.\n\nHotovo: dotaz najde zprávy S016/S017."),
     # --- člověk
     ("human", "M0", "P0", "[H] Doplnit harmonogram, kritéria a odpovědi z konzultace",
      "docs/14_CHECKLIST.md (časy, formát odevzdání, délka pitche), docs/00_ZADANI.md §4 (otázky na MVDr. Pavlackou)."),
-    ("human", "M0", "P1", "[H] Upozornit organizátory na nezačerněné RČ v podkladu Diagnostika (str. 1)",
-     "V repu je jen začerněná verze. Odpovědné nakládání s daty = plus u poroty."),
+    ("human", "M1", "P1", "[H] InterSystems Challenge: zjistit podmínky a přihlásit se + dodat Gemini klíč",
+     "Podmínky ceny do docs/14; Gemini klíč a model ID předat Claude-Pi do pi/deploy/.env (nikdy do gitu)."),
 ]
 
 

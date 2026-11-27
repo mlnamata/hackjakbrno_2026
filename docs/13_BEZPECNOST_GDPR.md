@@ -4,7 +4,7 @@
 
 | Data | Kde | Pravidlo |
 |---|---|---|
-| Podklady výzvy (FN Brno) | `data/zadani/` | přerasterizované, osobní údaje nahrazené fiktivní identitou (originál měl RČ a jméno skutečné pacientky na str. 1) |
+| Podklady výzvy (FN Brno) | `data/zadani/` | vymyšlená data pro soutěž, přerasterizovaná, začerněná místa doplněná jednotnou fiktivní identitou |
 | Přepis vzorových pacientů | `data/extrahovano/` | pseudonym S001/S002, věk posunutý, bez identifikátorů |
 | Syntetická kohorta | `data/synthetic/`, FHIR na Pi | vygenerovaná, `meta.tag synthetic`, RČ s neplatnou kontrolní číslicí |
 | Data VoZP (jiná výzva) | **mimo git**, jen na Pi/noteboocích | do repa jen agregáty za celou kohortu (`data/externi/vozp_agregaty.json`) |
@@ -23,8 +23,8 @@ Repo je **veřejné**. Cokoli s jménem, RČ, adresou nebo datem narození skute
 
 ## AI
 
-- Výchozí `AI_PROVIDER=mock`. Reálný model (Claude přes API) jen nad syntetickými/anonymizovanými daty.
-- V produkci: zpracování v EU (např. Claude na AWS Bedrock nebo Google Cloud Vertex AI v EU regionu) nebo on-prem model, smlouva o zpracování.
+- Výchozí `AI_PROVIDER=mock`. Tým použije **Google Gemini** (klíč dodá), jen nad syntetickými/fiktivními daty.
+- Bezplatná úroveň Gemini API může data použít ke zlepšování služeb a v EHP nemusí být dostupná: používej placenou úroveň (ověřit podmínky u klíče). V produkci zpracování v EU (Vertex AI v EU regionu) nebo on-prem model a smlouva o zpracování.
 - AI nikdy nepočítá skóre, prahy ani varování.
 
 ## Regulace (co říct porotě)

@@ -34,7 +34,7 @@ Priorita: **P0** = bez toho neprojdeme (slide 5) · **P1** = konzultace, výrazn
 | M2.2 | Parser exportu → DiagnosticReport + Observation pro **každý řádek tabulky** (respirační události, SpO₂, architektura spánku, TF) | P0 | C2 |
 | M2.3 | Validace: TST vs. součet stadií, jednotky, chybějící sloupce; varování ukázat, neopravovat | P0 | C2 (logika hotová v `domain/sleep.py`) |
 | M2.4 | Obrazovka „Kontrola importu“: náhled tabulek, varování, potvrzení lékařem | P0 | C3 |
-| M2.5 | Upload PDF reportu: text-based PDF → parser (pdfplumber); sken → OCR (tesseract `ces`) nebo AI extrakce | P2 | C2 |
+| M2.5 | **Report PDF → FHIR** (konzultace): textové PDF → parser (pdfplumber); sken → OCR (tesseract `ces`) nebo AI extrakce; pacient z hlavičky PDF přes MPI | P1 | C2 |
 
 ### M3 · Domácí PAP terapie (prismaCLOUD, AirView)
 
@@ -76,6 +76,10 @@ Priorita: **P0** = bez toho neprojdeme (slide 5) · **P1** = konzultace, výrazn
 | M6.3 | Detail pacienta: hlavička s pseudonymem, časová osa (diagnostika → titrace → PAP → kontroly), grafy AHI před/po, ESS v čase, heatmapa užívání, únik, tlak, BMI | P0 | C3 |
 | M6.4 | **Efektivita léčby**: AHI diagnostické vs. reziduální, ESS před/po, adherence trend | P0 | C3 |
 | M6.5 | Kohortová analytika a benchmark z dat VoZP (populační pohled) | P2 | C1, C3 |
+| M6.6 | **Telemetrická kontrola 25268 na klik** (vylepšení A1, docs/05 §4.9) | P1 | C2, C3 |
+| M6.7 | **Prvních 30 dní terapie**: přísnější varování, filtr „nováčci“ (A2, docs/05 §4.10) | P1 | C2, C3 |
+| M6.8 | **Počítadlo ušetřeného času** v dashboardu (A4, docs/05 §4.8) | P1 | C2, C3 |
+| M6.9 | **IRIS Vector Search**: podobní pacienti a hledání ve zprávách (cena InterSystems) | P1 | C1, C2, C3 |
 
 ### M7 · Integrační vrstva a přenositelnost
 

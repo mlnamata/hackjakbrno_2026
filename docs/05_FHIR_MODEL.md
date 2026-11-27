@@ -101,16 +101,18 @@ Užití **≥ 4 h/noc** v **≥ 70 % nocí** (běžná definice, CMS) = dobrá. 
 
 ### 4.4 Varování (worklist)
 
-| Kód | Pravidlo (výchozí, potvrdit s MVDr. Pavlackou) | Závažnost |
+Výchozí prahy podle výrobců, AASM, ATS a Úhradového katalogu VZP (rešerše a zdroje: [18_ZJISTENO.md](18_ZJISTENO.md) §2). Všechny jsou konfigurovatelné.
+
+| Kód | Pravidlo | Závažnost |
 |---|---|---|
-| `non_use` | 3 noci po sobě < 4 h (nebo bez dat) | high |
-| `low_adherence` | adherence 30 d < 70 % | medium (< 50 % high) |
-| `high_leak` | únik P95 > 24 L/min (ResMed) / podíl vysokého úniku > 10 % nocí | medium |
-| `residual_ahi` | reziduální AHI > 10/h (průměr 7 dní) | high |
+| `non_use` | 3 noci po sobě < 4 h nebo bez dat (v prvních 30 dnech terapie už 2 noci, §4.10) | high |
+| `low_adherence` | < 70 % nocí ≥ 4 h za 30 dní (< 50 % = high) | medium / high |
+| `residual_ahi` | reziduální AHI (AHI flow) > 10/h 3 noci po sobě; k posouzení, ne diagnóza | high |
+| `high_leak` | ResMed: únik P95 > 24 l/min 3 noci po sobě; Löwenstein: podíl s vysokým únikem > 10 % za 7 dní | medium |
 | `ess_worse` | ESS ≥ 3 body nad posledním | medium |
-| `entitlement_due` | vznikl nárok na komponentu | low |
-| `visit_due` | kontrola do 14 dní / prošlá | low |
-| `missing_data` | 7 dní bez dat z cloudu | medium |
+| `entitlement_due` | vznikl nárok na komponentu (§4.6) | low |
+| `visit_due` | 1. kontrola 1–3 měsíce po zahájení PAP, pak 1× ročně (VZP); upozornit 14 dní předem | low |
+| `missing_data` | 7 dní bez dat z cloudu (AirView drží podrobná data jen 30 dní) | medium |
 | `data_mismatch` | nesoulad v importu (např. TST ≠ součet stadií) | medium |
 
 ### 4.5 Signální kódy VZP (příloha FN Brno)
@@ -120,6 +122,18 @@ Užití **≥ 4 h/noc** v **≥ 70 % nocí** (běžná definice, CMS) = dobrá. 
 ### 4.6 Nároky na komponenty (zpráva FN Brno)
 
 Maska, filtry, hadice 1× ročně; zvlhčovač 1× za 2 roky; spoluúčast 10 %; kontrola přístroje po 4 letech.
+
+### 4.8 Počítadlo ušetřeného času (vylepšení A4)
+
+Základ: **1 pacient = 20 min administrativy, úspora 1 200 h ročně** (údaje zadavatelky MVDr. Pavlacké z konzultace, bereme je jako dané). Rozpad je náš vlastní odhad, aby počítadlo rostlo po jednotlivých krocích: dotazník ESS + antropometrie bez přepisu **5 min**, import diagnostiky (tabulky do zprávy) **8 min**, import reportu z PAP cloudu **4 min**, zpráva ze šablony **3 min** (součet 20). Počítá se z událostí v systému (QuestionnaireResponse, potvrzené importy, finalizované zprávy) × minuty. Konfigurace v `pi/backend/app/domain/time_saved.py`, předpoklady vrací API.
+
+### 4.9 Telemetrická kontrola 25268 (vylepšení A1)
+
+Kandidát: pacient na PAP s daty z cloudu za posledních ≥ 14 nocí a bez záznamu telemetrické kontroly v aktuálním období. Systém připraví souhrn (adherence, AHI, únik, tlak, varování) a po potvrzení lékařem uloží záznam (Composition + `Procedure` s kódem výkonu 25268). **Podmínky vykázání výkonu 25268 (frekvence, odbornost, povinný obsah záznamu) ověřit v sazebníku / u MVDr. Pavlacké**, než je ukážeme jako hotové.
+
+### 4.10 Prvních 30 dní terapie (vylepšení A2)
+
+Pacient v prvních 30 dnech od výdeje přístroje (`DeviceUseStatement.timingPeriod.start`): varování `non_use` už po **2 nocích po sobě < 4 h**, filtr „nováčci“ v dashboardu, týdenní souhrn. Po 30 dnech platí standardní pravidla §4.4.
 
 ### 4.7 Jednotky
 
