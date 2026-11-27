@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     mdtcore_fhir_password: str = ""
     mdtcore_patient_map: str = "S001:P03,S002:P07"
 
+    # Telemetrie 25268 (#44): období, ve kterém se výkon nevykazuje znovu. NEOVĚŘENO, docs/05 §4.9.
+    telemetry_period_days: int = 90
+
     # Stav aplikace (kiosk tokeny, outbox, doručenky, nastavení konektorů). Klinická data jen ve FHIR.
     db_path: str = "/data/somnoflow.db"
 

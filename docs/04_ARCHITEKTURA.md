@@ -178,8 +178,8 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | GET | `/analytics/cohort?ahi_min=&ahi_max=&adherence_min=&adherence_max=&age_min=&age_max=&on_pap=&severity=` | `[PatientRow]` | ✅ hotovo (#30) |
 | GET | `/analytics/benchmark` | `{source, today, vozp: <data/externi/vozp_agregaty.json>, center: {stejné klíče z kohorty centra}, comparison: [{label, center, vozp, unit, note}]}` | ✅ hotovo (#19) |
 | GET | `/analytics/time-saved?period=today\|week\|all` | `{period, minutes, by_activity: {questionnaire, diagnostics_import, pap_import, report}, counts, assumptions}`: jen akce v SomnoFlow (ESS bez tagu synthetic, potvrzené importy, finalizované zprávy) | ✅ hotovo (#46) |
-| GET | `/telemetry/eligible` | `[{patient_id, patient_display, last_data, nights, summary, last_25268}]` = kandidáti na telemetrickou kontrolu | C2 (docs/05 §4.9) |
-| POST | `/telemetry/{patient_id}/record` | `{note?}` → záznam telemetrické kontroly (Composition + výkon 25268) | C2 |
+| GET | `/telemetry/eligible` | `[{patient_id, patient_display, last_data, nights, summary, last_25268, alerts, status: "proposal", note}]` = kandidáti (≥ 14 z 30 nocí s daty, bez 25268 za `TELEMETRY_PERIOD_DAYS`=90, **podmínky neověřeny**) | ✅ hotovo (#44) |
+| POST | `/telemetry/{patient_id}/record` | `{note?, signed_by?}` → `{status, stored, procedure_id, composition_id, text}` (Procedure 25268 + Composition), 409 když není kandidát | ✅ hotovo (#44) |
 | GET | `/search/similar?patient_id=&top=5` | `{engine: "iris"\|"python", patient_id, features[], results: [{patient_id, patient_display, score, severity, ahi_diag, age, on_pap, adherence_30d_pct, adherence_category, ahi_residual}]}` | ✅ hotovo (#47) |
 | GET | `/search/reports?q=&top=5` | `{engine, model, query, results: [{id, patient_id, patient_display, source, date, title, text, score}]}` | ✅ hotovo (#47) |
 | POST | `/search/reindex` | `{engine, reports, patients, model, dim?}`: přeindexuje IRIS tabulky `SOMNO.ReportChunk` a `SOMNO.PatientVector` | ✅ hotovo |
