@@ -1,0 +1,95 @@
+{
+ "_simulovano": "Struktura odvozená z reportu Noxturnal (docs/06 §2). Fiktivní identita.",
+ "software": "Noxturnal",
+ "device": "NOX T3",
+ "study_type": "PG",
+ "recording_date": "2026-10-30",
+ "patient": {
+  "last_name": "Hrubá",
+  "first_name": "Alena",
+  "date_of_birth": "1954-03-01",
+  "sex": "F",
+  "national_id": "545301/4170"
+ },
+ "recording": {
+  "analysis_time": "8 h 21 min",
+  "signal_quality_pct": 98.2
+ },
+ "anthropometry": {
+  "vyska_cm": 158,
+  "vaha_kg": 72,
+  "bmi": 28.8,
+  "obvod_krku_cm": 34
+ },
+ "vitals": {
+  "tk_sys": 136,
+  "tk_dia": 60,
+  "tep": 64
+ },
+ "ess": 8,
+ "summary": {
+  "ahi": 38.8,
+  "odi": 34.6,
+  "si_pct": 23.2
+ },
+ "respiratory_events": {
+  "_poznamka": "Sloupce 'Na zádech' a 'Na boku' jsou ve zdrojové zprávě prázdné.",
+  "radky": [
+   {
+    "udalost": "Apnoe a hypopnoe (AH)",
+    "index_celkem_h": 38.8,
+    "pocet": 286
+   },
+   {
+    "udalost": "Apnoe",
+    "index_celkem_h": 19.4,
+    "pocet": 143
+   },
+   {
+    "udalost": "Obstrukční (OA)",
+    "index_celkem_h": 19.0,
+    "pocet": 140
+   },
+   {
+    "udalost": "Smíšená (MA)",
+    "index_celkem_h": 0.0,
+    "pocet": 0
+   },
+   {
+    "udalost": "Centrální (CA)",
+    "index_celkem_h": 0.4,
+    "pocet": 3
+   },
+   {
+    "udalost": "Hypopnoe",
+    "index_celkem_h": 19.4,
+    "pocet": 143
+   },
+   {
+    "udalost": "Hypoventilace",
+    "index_celkem_h": 0.0,
+    "pocet": 0
+   }
+  ],
+  "dechova_frekvence_min": 14.7,
+  "chrapani_pct": 23.2,
+  "chrapani_trvani_min": 102.4,
+  "omezeni_prutoku_pct": 0,
+  "cheyne_stokes_pct": 0
+ },
+ "oximetry_pulse": {
+  "odi_h": 34.6,
+  "spo2_prumer_pct": 91.7,
+  "spo2_min_pct": 69,
+  "spo2_pod_90_pct": 17.8,
+  "spo2_pod_90_min": 78.8,
+  "spo2_do_88_pct": 11.0,
+  "spo2_do_88_min": 48.6,
+  "spo2_pod_85_pct": 2.9,
+  "spo2_pod_85_min": 12.7,
+  "tf_prumer": 54.6,
+  "tf_max": 78,
+  "tf_min": 47
+ },
+ "conclusion": "Těžký stupeň obstrukční spánkové apnoe, ronchopatie, ESS 8 b., obvod krku 34 cm."
+}

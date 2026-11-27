@@ -1,0 +1,154 @@
+{
+ "_simulovano": "Struktura odvozená z reportu Noxturnal (docs/06 §2). Fiktivní identita.",
+ "software": "Noxturnal",
+ "device": "NOX T3",
+ "study_type": "PSG",
+ "subtype": "titration",
+ "recording_date": "2026-11-10",
+ "patient": {
+  "last_name": "Hrubá",
+  "first_name": "Alena",
+  "date_of_birth": "1954-03-01",
+  "sex": "F"
+ },
+ "anthropometry": {
+  "vyska_cm": 158,
+  "vaha_kg": 74,
+  "bmi": 29.6,
+  "obvod_krku_cm": 34,
+  "obvod_pasu_cm": 81,
+  "obvod_boku_cm": 112,
+  "obvod_stehna_cm": 49
+ },
+ "vitals": {
+  "tk_sys": 121,
+  "tk_dia": 67,
+  "tep": 68
+ },
+ "ess": 8,
+ "sleep_architecture": {
+  "zacatek": "20:53",
+  "konec": "04:51",
+  "trt_min": 478.9,
+  "doba_mimo_luzko_min": 118,
+  "efektivita_pct": 81.4,
+  "spankova_latence_min": 7.5,
+  "rem_latence_min": 186.5,
+  "waso_min": 118,
+  "stadia": [
+   {
+    "stadium": "NREM1",
+    "min": 108.4,
+    "tst_pct": 34.6
+   },
+   {
+    "stadium": "NREM2",
+    "min": 103.0,
+    "tst_pct": 32.9
+   },
+   {
+    "stadium": "NREM3",
+    "min": 53.5,
+    "tst_pct": 17.1
+   },
+   {
+    "stadium": "REM",
+    "min": 48.5,
+    "tst_pct": 15.5
+   }
+  ],
+  "tst_text": "5h 53m",
+  "_nesoulad_k_overeni": "Součet stadií = 313.4 min (5 h 13 min) a procenta TST odpovídají 313.4 min, ale zpráva uvádí TST 5 h 53 min (353 min). Validátor má nesoulad ukázat lékaři, ne opravit."
+ },
+ "arousal": {
+  "index_h": 0,
+  "pohyby": 0,
+  "respiracni": 0
+ },
+ "heart_rate": [
+  {
+   "faze": "TRT",
+   "prumer": 58.3,
+   "min": 29.1,
+   "max": 200
+  },
+  {
+   "faze": "TST",
+   "prumer": 56.9,
+   "min": 43,
+   "max": 200
+  },
+  {
+   "faze": "NREM",
+   "prumer": 56.6,
+   "min": 43,
+   "max": 200
+  },
+  {
+   "faze": "REM",
+   "prumer": 58.5,
+   "min": 51.5,
+   "max": 78.4
+  }
+ ],
+ "respiratory_on_therapy": {
+  "ahi": 0.1,
+  "odi": 0,
+  "si": 0,
+  "radky_tst_nrem_rem": [
+   {
+    "udalost": "Apnoe/Hypopnoe (AHI)",
+    "tst": 0,
+    "nrem": 0,
+    "rem": 0
+   },
+   {
+    "udalost": "Apnoe (AI)",
+    "tst": 0,
+    "nrem": 0,
+    "rem": 0
+   },
+   {
+    "udalost": "Obstrukční (OSA)",
+    "tst": 0,
+    "nrem": 0,
+    "rem": 0
+   },
+   {
+    "udalost": "Centrální (CSA)",
+    "tst": 0,
+    "nrem": 0,
+    "rem": 0
+   },
+   {
+    "udalost": "Smíšená (MSA)",
+    "tst": 0,
+    "nrem": 0,
+    "rem": 0
+   },
+   {
+    "udalost": "Hypopnoe",
+    "tst": 0,
+    "nrem": 0,
+    "rem": 0
+   },
+   {
+    "udalost": "RERA",
+    "tst": 0,
+    "nrem": 0,
+    "rem": 0
+   },
+   {
+    "udalost": "Respirační porucha (RDI)",
+    "tst": 0.1,
+    "nrem": 0,
+    "rem": 0.1
+   }
+  ],
+  "cheyne_stokes": {
+   "tst_pct": 0,
+   "tst_min": 0
+  }
+ },
+ "conclusion": "Titrace s výborným efektem v režimu AutoCPAP 5–11 cm H2O, softPAP 2, rampa."
+}

@@ -1,0 +1,25 @@
+Noxturnal                                            Report limitované polygrafie
+Pacient: Hrubá Alena    Datum narození: 1954-03-01    RČ: 545301/4170
+Datum záznamu: 30.10.2026    Přístroj: NOX T3    Doba analýzy: 8 h 21 min
+Kvalita záznamu: 98.2 %
+
+Přehled respiračních událostí
+Událost                    Celkem /h  Na zádech  Na boku  Počet
+Apnoe a hypopnoe (AH)           38.8                        286
+Apnoe                           19.4                        143
+Obstrukční (OA)                 19.0                        140
+Smíšená (MA)                     0.0                          0
+Centrální (CA)                   0.4                          3
+Hypopnoe                        19.4                        143
+Hypoventilace                    0.0                          0
+
+Saturace kyslíkem a tepová frekvence
+ODI 34.6 /h   SpO2 průměr 91.7 %   SpO2 min 69 %
+SpO2 < 90 %: 17.8 % (78.8 min)   SpO2 ≤ 88 %: 11.0 % (48.6 min)
+TF průměr 54.6 /min   max 78   min 47
+Chrápání: 23.2 % (102.4 min)   Dechová frekvence 14.7 /min
+
+AHI 38.8 /h    ODI 34.6 /h    SI 23.2 %
+
+Závěr:
+Těžký stupeň obstrukční spánkové apnoe, ronchopatie, ESS 8 b., obvod krku 34 cm.

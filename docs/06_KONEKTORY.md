@@ -16,7 +16,7 @@ Vše, co přichází zvenku nebo odchází ven, jde přes konektor. Jádro Somno
 
 ## 2. Diagnostika: Nox (PG NOX T3, PSG)
 
-- **Vstup v demu:** „digitální export“ (JSON/CSV) odvozený 1:1 z reportu S001 (`data/extrahovano/S001_*.json`, připraví Claude-1 jako `data/vzory/nox_S001_pg.json`, `…_psg.json`).
+- **Vstup v demu:** „digitální export“ odvozený 1:1 z reportu S001: `data/vzory/nox_S001_pg.json` (s RČ → párování `rc`), `data/vzory/nox_S001_psg.json` (titrace, bez RČ → párování `name_dob`, nesoulad TST 313,4 vs. 353 min) a `data/vzory/nox_S001_pg_report.txt` (textová vrstva PDF reportu pro parser PDF). Generuje `scripts/make_vzory_devices.py`.
 - **V produkci:** Noxturnal exportuje reporty jako **PDF** (výchozí), HTML nebo RTF, signály jako EDF/EDF+ a tabulky přes Export v datových pohledech ([18_ZJISTENO.md](18_ZJISTENO.md) §1). Hlavní cesta je **PDF report → parser**, tabulkový export jako doplněk.
 - **Výstup:** `DiagnosticReport` + `Observation` na každý řádek tabulek: respirační události (celkem / na zádech / na boku / počet), SpO₂ a TF, architektura spánku (min, % TST), arousal, PLMS.
 - **Validace:** součet stadií vs. TST (v S001 nesoulad 313,4 vs. 353 min), chybějící sloupce poloh, rozsahy hodnot (SpO₂ 50–100, AHI 0–150).
@@ -29,8 +29,8 @@ Vše, co přichází zvenku nebo odchází ven, jde přes konektor. Jádro Somno
 | Zdroj | Vstup v demu | Data |
 |---|---|---|
 | prismaCLOUD | report „PŘEHLED“ (S002, `data/extrahovano/S002_kontrola_PAP.json`) + CSV nocí (syntetické) | nastavení (CPAP 7 hPa, softPAP), užití, AHI, oAI/cAI/oHI/cHI, únik medián/P95, tlak medián/P90, zvlhčení |
-| AirView | compliance export (soubor pro Excel) v demu jako CSV (simulovaný formát: date, usage_hours, ahi, leak_95, pressure_95); v produkci AirView Extract (XML) nebo AirView Exchange (API přes integrační tým ResMed) | totéž; podrobná data drží AirView jen 30 dní (AirSense 11: 90) → import aspoň týdně |
-| prismaTS | **CSV export terapeutických dat** + PDF reporty (z PC softwaru k prisma přístrojům) | noční data; sloupce mapovat v YAML podle prvního skutečného exportu |
+| AirView | compliance export (soubor pro Excel) v demu jako CSV `data/vzory/airview_S011_compliance.csv` (simulovaný formát, oddělovač `,`, desetinná tečka: `patient_last_name, patient_first_name, date_of_birth, device, date, usage_hours, ahi, leak_95_l_min, pressure_median_cmh2o`; nepoužitá noc = `usage_hours` 0 a prázdné hodnoty; 30 nocí S011, po importu naskočí `non_use` + `low_adherence`); v produkci AirView Extract (XML) nebo AirView Exchange (API přes integrační tým ResMed) | totéž; podrobná data drží AirView jen 30 dní (AirSense 11: 90) → import aspoň týdně |
+| prismaTS | **CSV export terapeutických dat** + PDF reporty (z PC softwaru k prisma přístrojům). Demo: `data/vzory/prismats_S002_noci.csv` (simulovaný formát: UTF-8 s BOM, hlavička 5 řádků `klíč;hodnota` (pacient, datum narození, přístroj, SN, období), prázdný řádek, pak tabulka s `;` a desetinnou čárkou: `Datum; Doba užití [h:mm]; AHI [1/h]; Únik medián [l/min]; Únik P95 [l/min]; Tlak medián [hPa]; Tlak P90 [hPa]; Zvlhčovač`. **Tlak v hPa → převést na cm[H2O]**. 365 nocí sedí s reportem S002: 292 užito, 291 ≥ 4 h) | noční data; sloupce mapovat v YAML podle prvního skutečného exportu |
 
 V datech VoZP dominují **ResMed AirSense 10** a **Löwenstein prisma** ([15_DATA_VOZP.md](15_DATA_VOZP.md)): přesně tyto dva konektory pokryjí většinu pacientů.
 
