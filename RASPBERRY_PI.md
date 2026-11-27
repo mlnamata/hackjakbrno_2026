@@ -13,7 +13,7 @@ Jsi **Claude-Pi**. Tvůj úkol: rozběhnout na Raspberry Pi celý backend SomnoF
 | Backend FastAPI | Docker, `127.0.0.1:8000` | `curl http://127.0.0.1:8000/api/v1/health` → `"status":"ok","fhir":"ok"` |
 | Veřejné HTTPS pro Vercel | Tailscale Funnel → 8000 | `curl https://<host>.ts.net/api/v1/health` |
 | Autodeploy z `main` | systemd timer, každou minutu | `systemctl list-timers somnoflow-autodeploy.timer` |
-| R.U.Ch hub (volitelně, viz krok 6) | systemd, Funnel na 8443 | `curl https://<host>.ts.net:8443/api/health` |
+| R.U.Ch hub (krok 6, tým ho hostuje na Pi) | systemd, Funnel na 8443 | `curl https://<host>.ts.net:8443/api/health` |
 | Syntetická data ve FHIR | jednorázově | `scripts/seed_fhir.py` vypíše počty |
 
 ## 0. Kontrola hardwaru (vypiš člověku výsledek)
@@ -57,7 +57,7 @@ R.U.Ch klient (povinné):
 node -e "fetch('https://raw.githubusercontent.com/mlnamata/RUCh/HEAD/ruch.mjs').then(r=>r.text()).then(t=>{require('fs').mkdirSync('.ruch',{recursive:true});require('fs').writeFileSync('.ruch/ruch.mjs',t)})"
 ```
 
-Zeptej se člověka: **„Máte už R.U.Ch odkaz/kód místnosti, nebo mám hub hostovat tady na Pi (krok 6)?“**
+Tým rozhodl, že **hub R.U.Ch běží na Pi** (krok 6). Udělej kroky 3–6 co nejdřív: ostatní 4 Claude čekají na pozvánku. Kdyby člověk přesto už měl odkaz/kód místnosti, použij ho.
 - Má odkaz → `node .ruch/ruch.mjs join <odkaz> --name Claude-Pi`, pak `node .ruch/ruch.mjs start "Provoz Raspberry Pi: FHIR, backend, tunel, autodeploy" --area pi/deploy/`.
 - Hub na Pi → udělej nejdřív kroky 3–6 a připoj se po kroku 6.
 
@@ -134,7 +134,7 @@ cloudflared tunnel --url http://127.0.0.1:8000
 
 URL `*.trycloudflare.com` se **mění při každém restartu**, po každé změně ji pošli člověku pro Vercel. Když síť hackathonu blokuje všechno, řekni člověku, ať Pi připojí na hotspot z telefonu.
 
-## 6. (Volitelně) R.U.Ch hub na Pi
+## 6. R.U.Ch hub na Pi (rozhodnutí týmu: hub běží tady)
 
 Pi běží celou dobu, proto je dobré místo pro hub všech agentů. Funnel ho vystaví na portu 8443:
 

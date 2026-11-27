@@ -1,26 +1,30 @@
 # 12 · Pitch a demo
 
-> Vlastník: Claude-4 + člověk. Délka pitche **doplň z briefingu** (plánujeme 4:00 + 1 min rezerva). Deck: `pitch/`.
+> Vlastník: Claude-4 + člověk. **Pitch má 3 minuty** (rozhodnutí 27. 11.). Deck: `pitch/`.
 
-## 1. Struktura pitche (4:00)
+## 1. Struktura pitche (3:00)
+
+**Trik:** QR kód je už na **prvním slidu**. Porotci vyplní ESS na telefonu, zatímco mluvíme o problému, a v demu jejich odpovědi už „čekají“ v dashboardu.
 
 | Čas | Slide / akce | Obsah (mluvené) |
 |---|---|---|
-| 0:00–0:30 | **Problém** | „Paní S001 vyplní dotazník na papír, sestra ho přepíše. Technik vloží výsledky jako text. Data z přístroje se tisknou. **20 minut na pacienta, 1 200 hodin ročně.** A přístroj za 35–100 tisíc často leží ve skříni a nikdo to neví.“ |
-| 0:30–0:45 | **Řešení** | SomnoFlow: jeden datový tok, nezávislý na NIS, na otevřeném standardu FHIR. |
-| 0:45–1:15 | **Demo 1: tablet** | QR na plátně → porotci vyplní ESS na telefonu → skóre a BMI → přepnout na dashboard, odpovědi naskakují. |
-| 1:15–2:00 | **Demo 2: diagnostika → zpráva** | import Nox S001 → kompletní tabulka → **varování: TST nesedí se součtem stadií (skutečný nesoulad v podkladech FN Brno)** → zpráva podle šablony → „Kopírovat do AMIS“. |
-| 2:00–2:40 | **Demo 3: PAP terapie** | worklist: S0xx 3 noci bez přístroje, pacient už dostal upozornění v aplikaci (ukázat telefon) → detail: grafy efektivity (AHI 38,8 → 0,1, ESS, adherence) → návrh kódu VZP, nárok na zvlhčovač. |
-| 2:40–3:10 | **Demo 4: přenositelnost** | `/integrace`: odeslat do NIS-A (HL7 v2) → přepnout → stejná zpráva do NIS-B (FHIR). „Až FN Brno vymění AMIS, vyměníme jeden konektor.“ |
-| 3:10–3:40 | **Dopad** | 20 min → ~2 min/pacienta; VoZP: 29,9 % pacientů bez aktivity ve 2. roce, 13,8–39,3 mil. Kč v přístrojích jen u VoZP kohorty; telemetrická kontrola (25268) je hrazená, SomnoFlow ji připraví. |
-| 3:40–4:00 | **Proč my / další krok** | běží na Raspberry Pi on-prem (zvednout), FHIR na InterSystems IRIS, kompatibilní s dalšími projekty (MDTcore); „pilot ve Spánkovém centru FN Brno v Q1 2027“. |
+| 0:00–0:25 | **Problém** (QR na slidu: „Vyplňte si dotazník spavosti“) | „Dotazník na papír a přepis. Výsledky vyšetření kopírované jako text. Data z přístroje vytištěná a přepsaná. **20 minut na pacienta, 1 200 hodin ročně.** A přístroj za 35–100 tisíc často leží ve skříni: u VoZP nemá ve 2. roce žádnou aktivitu 29,9 % pacientů.“ |
+| 0:25–0:35 | **Řešení** + checklist slidu 5 (4 ✓) | „SomnoFlow: jeden datový tok, nezávislý na nemocničním systému, postavený na standardu FHIR.“ |
+| 0:35–1:05 | **Demo 1: dotazník** | dashboard: vaše odpovědi z telefonů, skóre a BMI spočítané, **počítadlo ušetřeného času** roste; iPad v ruce = stejný dotazník pro pacienta v čekárně |
+| 1:05–1:45 | **Demo 2: PDF → zpráva** | nahrát PDF z Noxu (S001) → pacient přiřazen podle RČ → **varování: TST nesedí se součtem stadií** → zpráva podle šablony s celou tabulkou → „Kopírovat do AMIS“ |
+| 1:45–2:15 | **Demo 3: přenositelnost** | odeslat do NIS-A (HL7 v2, dnešní AMIS) → přepnout → stejná zpráva do NIS-B (FHIR, budoucí NIS). „Výměna NIS = výměna jednoho konektoru.“ |
+| 2:15–2:35 | **Worklist (jeden pohled)** | 3 noci bez přístroje → pacient už má upozornění v aplikaci; „telemetrie 25268 připravena k vykázání (n)“ = peníze pro nemocnici |
+| 2:35–3:00 | **Dopad a další krok** | Raspberry Pi nad hlavou: „celé spánkové centrum on-prem, data neopustí nemocnici, FHIR na InterSystems IRIS“; „pilot ve FN Brno v Q1 2027“ |
 
-Na jednom slidu **checklist slidu 5** (4 body ✓) a **checklist konzultace** (varování ✓, pacientská aplikace ✓, REDCap/Excel ✓, RČ/jméno ✓, stejná šablona ✓).
+**Co se do 3 minut nevejde** (ukázat jen při Q&A nebo u stolu): pacientská aplikace podrobně, prvních 30 dní terapie, REDCap/Excel sjednocení, grafy efektivity léčby, Vector Search.
+
+**InterSystems:** samostatná 60s verze pro mentory/porotu InterSystems u stolu: IRIS for Health na Pi jako FHIR server + Vector Search (podobní pacienti, hledání ve zprávách) + FHIR write-back zprávy.
 
 ## 2. Demo: příprava
 
 - [ ] Data nahraná (seed), S001 bez importu Nox (import naživo), S0xx s pěti nocemi nepoužívání.
 - [ ] Prohlížeč 1 (projektor): dashboard přihlášený, záložky v pořadí demo kroků, zoom 125 %.
+- [ ] iPad s dotazníkem v režimu **Řízený přístup** (Nastavení → Zpřístupnění → Řízený přístup), přidaný na plochu jako aplikace.
 - [ ] Telefon (pacientská aplikace S0xx) zrcadlený nebo screenshot na slidu.
 - [ ] QR kód s demo tokenem na slidu (vede na `/dotaznik/demo`).
 - [ ] Soubor `nox_S001_pg.json` na ploše pro upload.
@@ -39,6 +43,7 @@ Na jednom slidu **checklist slidu 5** (4 body ✓) a **checklist konzultace** (v
 | 393 přístrojů × 35–100 tis. = 13,8–39,3 mil. Kč | výpočet z výše uvedeného, říkat „až“ a „proxy“ |
 | hypertenze 63,5 %, DM 26,5 % u pacientů po spánkové diagnostice | data VoZP |
 | ~2 min místo 20 min | **změřit** (Claude-4: stopky papír vs. SomnoFlow) |
+| data VoZP smíme použít veřejně | potvrzeno týmem 27. 11. |
 
 ## 4. Mluvené zásady
 

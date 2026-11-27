@@ -17,14 +17,14 @@ Priorita: **P0** = bez toho neprojdeme (slide 5) · **P1** = konzultace, výrazn
 | ID | Požadavek | P | Vlastník |
 |---|---|---|---|
 | M1.1 | Personál vytvoří relaci pro pacienta: QR kód s jednorázovým tokenem (platnost 2 h). Tablet nepíše jméno ani RČ. | P0 | C2 (API), C3 (UI) |
-| M1.2 | ESS podle formuláře FN Brno: 8 situací, odpovědi 0–3, velká tlačítka, jedna otázka na obrazovku, návrat zpět | P0 | C3 |
+| M1.2 | ESS podle formuláře FN Brno: 8 situací, odpovědi 0–3, velká tlačítka, jedna otázka na obrazovku, návrat zpět; **cílové zařízení iPad (Safari, PWA na ploše, režim Řízený přístup)** | P0 | C3 |
 | M1.3 | Antropometrie: výška, váha (zváženo / dotazem), obvod krku (vyplní sestra), BMI automaticky | P0 | C3, C2 |
 | M1.4 | Okamžité skóre + interpretace pro personál, pro pacienta jen „Děkujeme“ | P0 | C3 |
 | M1.5 | Zápis do FHIR: QuestionnaireResponse + Observation (ESS, výška, váha, BMI). Při výpadku outbox. | P0 | C2 (hotová kostra) |
 | M1.6 | Offline fronta na tabletu (localStorage) a odeslání po obnovení sítě | P1 | C3 |
 | M1.7 | **Pacientská aplikace (PWA)**: moje terapie (adherence za 7/30 dní, včerejší noc), termín kontroly, ESS před kontrolou | P1 | C3 |
 | M1.8 | **Upozornění na nepoužívání přístroje**: pravidlo (např. 3 noci po sobě < 4 h) → notifikace v aplikaci + simulovaná SMS/e-mail (log) | P1 | C2 (pravidla), C3 (UI) |
-| M1.9 | Živé demo s porotou: QR na slidu, porotci vyplní ESS na telefonu, dashboard se aktualizuje | P1 | C3, C4 |
+| M1.9 | Živé demo s porotou: QR na **prvním** slidu, porotci vyplní ESS na telefonu, dashboard se aktualizuje (pitch 3 min) | P0 | C3, C4 |
 
 ### M2 · Import diagnostiky (Nox PG/PSG)
 

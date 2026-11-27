@@ -12,7 +12,7 @@ Kostra existuje: Next.js 16.4 (App Router, Tailwind 4), proxy `web/src/app/api/[
 
 Tvoje odpovědnost:
 - shadcn init, design systém (klidný klinický vzhled, ne generický „AI“), čeština, přístupnost, tablet ≥ 48 px dotykové prvky,
-- tablet ESS krokovaný (1 otázka/obrazovka) + antropometrie + QR/token + offline fronta,
+- tablet ESS krokovaný (1 otázka/obrazovka) + antropometrie + QR/token + offline fronta; **cíl je iPad v Safari** (PWA manifest, `apple-mobile-web-app-capable`, bez hover efektů, safe-area, test na šířce 820/1024 px), kiosk přes iPadOS „Řízený přístup“,
 - pacientská aplikace (PWA): moje terapie, upozornění na nepoužívání, ESS před kontrolou,
 - dashboard: KPI, worklist varování, seznam pacientů; detail pacienta: časová osa, grafy (AHI před/po, ESS v čase, heatmapa užívání, únik, tlak, BMI) = efektivita léčby,
 - kontrola importu (náhled tabulek, varování), editor zprávy (AI návrh odlišený, potvrzení lékařem, kopírovat pro AMIS),

@@ -43,6 +43,8 @@ Formát: oddělovač `|`, kódování `cp1250`. Bonus podle slovníku: náklady 
 
 ## Pravidla nakládání
 
+- **Použití čísel z dat VoZP v pitchi a v aplikaci je povolené** (potvrdil tým 27. 11.).
+
 - Surová data **nejsou v gitu** (veřejné repo, data poskytnutá pro hackathon). Na Pi je zkopíruj ručně do `~/data/vozp/` (`scp`), cesta mimo repo.
 - Do repa jen agregáty za celou kohortu (žádná buňka s méně než 10 pacienty).
 - Reprodukce: `python3 -I scripts/analyze_vozp.py /cesta/k/rozbalenemu/zipu data/externi/vozp_agregaty.json`.

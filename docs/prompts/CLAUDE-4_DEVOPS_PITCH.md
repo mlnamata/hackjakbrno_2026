@@ -13,5 +13,5 @@ Tvoje odpovědnost:
 - **CI** (`.github/workflows/ci.yml`) hlídat zelené, **zálohy** (`backup.yml`).
 - **E2E smoke** v `tests/e2e/` (Playwright, skill `webapp-testing`): health, tablet → dashboard, import → zpráva → NIS-A/NIS-B. Pouštěj proti produkci po každém milníku, výsledky do T1.
 - **Demo**: scénář krok za krokem (`docs/12`), předem připravená data, záložní video 2–3 min, offline režim, checklist techniky (HDMI, hotspot, nabíječky).
-- **Pitch**: deck v `pitch/` (skill `frontend-slides`, případně `pptx`), 4 min, čísla jen se zdrojem (konzultace FN Brno, data VoZP `docs/15`, vlastní měření), Q&A poroty (`docs/12` §5). Změř časy: papírový ESS + přepis vs. tablet, kopírování tabulky vs. automatická zpráva.
+- **Pitch**: deck v `pitch/` (skill `frontend-slides`, případně `pptx`), **3 min** (QR na prvním slidu, scénář docs/12 §1), čísla jen se zdrojem (konzultace FN Brno, data VoZP `docs/15`, vlastní měření), Q&A poroty (`docs/12` §5). Změř časy: papírový ESS + přepis vs. tablet, kopírování tabulky vs. automatická zpráva.
 - Kontrola přístupnosti a výkonu před finálem, koordinace freeze a odevzdání s Claude-1.

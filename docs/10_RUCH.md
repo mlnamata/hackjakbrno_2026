@@ -8,7 +8,7 @@ Lokální hub je dostupný jen z jednoho počítače, my máme 5 strojů, proto 
 
 | Varianta | Kdy | Postup |
 |---|---|---|
-| **A · Hub na Raspberry Pi** (doporučeno) | Pi běží celou dobu, Funnel už máme | [RASPBERRY_PI.md](../RASPBERRY_PI.md) krok 6 → `https://somnoflow-pi.<tailnet>.ts.net:8443` |
+| **A · Hub na Raspberry Pi** (✅ rozhodnutí týmu 27. 11.) | Pi běží celou dobu, Funnel už máme | [RASPBERRY_PI.md](../RASPBERRY_PI.md) krok 6 → `https://somnoflow-pi.<tailnet>.ts.net:8443` |
 | B · Render | Pi ještě neběží | tlačítko „Deploy to Render“ v README repa RUCh |
 | C · Hub už existuje | – | použij odkaz, který máte |
 
