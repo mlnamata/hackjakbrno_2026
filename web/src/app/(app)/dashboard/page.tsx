@@ -2,6 +2,7 @@
 
 // Dashboard lékaře (issue #34): KPI, worklist varování dle závažnosti, kontroly.
 // Data: PatientRow z docs/04 §5.3; worklist se odvozuje z alerts u pacientů.
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   ALERT_TITLE,
@@ -119,12 +120,12 @@ export default function DashboardPage() {
                     {w.patient.display} · {w.text}
                   </div>
                 </div>
-                <a
+                <Link
                   href={`/pacienti/${w.patient.id}`}
                   className="inline-flex h-9 items-center rounded-[10px] border border-[#B9CFD1] px-3.5 text-sm font-semibold text-[#0A5B63] hover:bg-[#F2F6F6]"
                 >
                   Otevřít
-                </a>
+                </Link>
               </li>
             ))}
             {state && shown.length === 0 && (

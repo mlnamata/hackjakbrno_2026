@@ -3,7 +3,9 @@ import { Nav } from "@/components/nav";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-[#F2F6F6] text-[#10282B] md:flex-row">
+    <>
+      <a href="#obsah" className="sr-only z-50 rounded-lg bg-white px-4 py-2 font-semibold focus:not-sr-only focus:absolute focus:left-3 focus:top-3">Přeskočit na obsah</a>
+      <div className="flex min-h-screen flex-col bg-[#F2F6F6] text-[#10282B] md:flex-row">
       <nav
         aria-label="Hlavní navigace"
         className="flex shrink-0 flex-col gap-4 bg-[#0B3A40] p-4 text-[#E3F1F2] md:w-56 md:gap-7 md:p-6"
@@ -19,7 +21,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           Demo prostředí. Zobrazena jsou jen syntetická data a pseudonymy.
         </p>
       </nav>
-      <div className="min-w-0 flex-1">{children}</div>
-    </div>
+      <div id="obsah" tabIndex={-1} className="min-w-0 flex-1 outline-none">{children}</div>
+      </div>
+    </>
   );
 }

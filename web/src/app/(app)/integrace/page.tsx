@@ -88,7 +88,7 @@ export default function IntegrationPage() {
                     <span className="font-semibold text-[#10282B]">{m.patient_id} · {m.content_type}</span>
                     <time>{new Date(m.created_at).toLocaleTimeString("cs-CZ")}</time>
                   </div>
-                  <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">{text(m.payload)}</pre>
+                  <pre tabIndex={0} aria-label="Obsah zprávy" className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs leading-relaxed">{text(m.payload)}</pre>
                 </li>
               ))}
             </ul>

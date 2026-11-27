@@ -73,7 +73,7 @@ export default function PatientsPage() {
         ))}
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#DCE7E8] bg-white">
+      <div tabIndex={0} role="region" aria-label="Seznam pacientů" className="overflow-x-auto rounded-2xl border border-[#DCE7E8] bg-white">
         <table className="w-full min-w-[760px] border-collapse text-[14px]">
           <thead>
             <tr className="text-left text-xs uppercase tracking-wider text-[#4B6468]">

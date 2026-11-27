@@ -115,7 +115,7 @@ export default function ResearchPage() {
           <p className="ml-auto text-[15px] font-semibold" aria-live="polite">{cohort.length} z {all.length} pacientů</p>
           <button type="button" onClick={exportCsv} disabled={cohort.length === 0} className="h-10 rounded-xl bg-[#0E7C86] px-4 text-sm font-semibold text-white hover:bg-[#0A5B63] disabled:opacity-40">Export CSV (pseudonymizovaný)</button>
         </div>
-        <div className="mt-4 max-h-96 overflow-auto rounded-xl border border-[#E5EEEE]">
+        <div tabIndex={0} role="region" aria-label="Tabulka kohorty" className="mt-4 max-h-96 overflow-auto rounded-xl border border-[#E5EEEE]">
           <table className="w-full min-w-[560px] border-collapse text-sm">
             <thead className="sticky top-0 bg-[#F2F6F6] text-left text-xs uppercase tracking-wider text-[#4B6468]">
               <tr>{["Pacient", "Tíže", "AHI diag.", "ESS", "Adherence"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>

@@ -125,7 +125,7 @@ export function ReportEditor({ patientId, reportId }: { patientId: string; repor
             </div>
           </Card>
           <Card title="Náhled pro AMIS">
-            <pre className="max-h-96 overflow-auto whitespace-pre font-mono text-[11px] leading-relaxed">{mono}</pre>
+            <pre tabIndex={0} aria-label="Náhled textu pro AMIS" className="max-h-96 overflow-auto whitespace-pre font-mono text-[11px] leading-relaxed">{mono}</pre>
           </Card>
           <Card title="Původ údajů">
             <p className="text-sm text-[#4B6468]">{report.provenance.sources.join(", ") || "údaj chybí"}{report.provenance.ai_model ? ` · AI: ${report.provenance.ai_model}` : ""}</p>

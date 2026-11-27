@@ -123,7 +123,7 @@ export default function ImportPage() {
             <div className="flex min-w-0 flex-[2_1_480px] flex-col gap-5">
               {p.tables.map((t) => (
                 <Card key={t.key} title={t.title}>
-                  <div className="overflow-x-auto">
+                  <div tabIndex={0} role="region" aria-label="Tabulka" className="overflow-x-auto">
                     <table className="w-full border-collapse font-mono text-[13px]">
                       <thead><tr className="text-left text-[#4B6468]">{t.columns.map((c) => <th key={c} className="px-3 py-2 font-semibold">{c}</th>)}</tr></thead>
                       <tbody>{t.rows.map((r, i) => <tr key={i} className="border-t border-[#E5EEEE]">{r.map((c, j) => <td key={j} className="px-3 py-1.5">{c ?? "–"}</td>)}</tr>)}</tbody>
