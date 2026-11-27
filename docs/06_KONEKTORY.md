@@ -44,6 +44,7 @@ Převod jednotek: hPa → cm H₂O (×1,01972), všechno v UCUM.
 - **Excel:** `.xlsx` evidence centra (libovolné sloupce) → mapování v UI nebo YAML. Vzor s nástrahami: `data/vzory/excel_evidence_spankove_centrum.xlsx`.
 - **Postup:** načíst → mapovat na FHIR (Patient, Observation, Condition) → **MPI** (RČ, jméno + datum narození, viz [05](05_FHIR_MODEL.md) §6) → náhled duplicit a konfliktů → potvrzení → FHIR + Provenance (zdroj každé hodnoty).
 - **Demo:** stejný pacient v REDCap i Excelu (jiný zápis jména, stejné RČ) → jeden záznam, konflikt výšky vyznačený.
+- ✅ **Hotovo (#29):** `POST /api/v1/imports` s `kind=redcap` (CSV export) nebo `kind=excel` (.xlsx) → náhled po řádcích (`records[]`: MPI metoda a jistota, hodnoty, konflikty; v náhledu jen iniciály a rok narození) → `confirm` přidá k existujícímu `Patient` identifikátor zdroje (`sid/redcap-record`, `sid/excel-row`), konflikty zapíše jako `DetectedIssue` (data_mismatch) a Provenance; hodnoty ve FHIR nepřepisuje, nespárované řádky nezapíše. Konflikt = hodnota ze zdroje neodpovídá **žádné** zaznamenané hodnotě (REDCap nese vstupní ESS). Ověřeno nad IRIS: S001 má po obou importech identifikátory `redcap-record=1` i `excel-row=row-2` a jeden DetectedIssue „výška: excel 157 cm ≠ záznam 158 cm“. Mapování sloupců je v `app/importers/evidence.py` (YAML až pro druhé centrum).
 
 ## 5. Pacientská komunikace
 

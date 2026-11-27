@@ -103,7 +103,8 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
             "code": {"coding": [{"system": c.CS_SLEEP, "code": "pap-adherence-30d", "display": "Adherence k PAP"}],
                      "text": f"Adherence k PAP {p['period']['from']} – {p['period']['to']}"},
             "subject": {"reference": f"Patient/{pid}"},
-            "effectivePeriod": {"start": p["period"]["from"], "end": p["period"]["to"]},
+            # effectiveDateTime (ne effectivePeriod): patient_view řadí Observation podle effectiveDateTime
+            "effectiveDateTime": p["period"]["to"],
             "valueQuantity": {"value": s["pct_ge4h"], "unit": "%", "system": c.UCUM, "code": "%"},
             "interpretation": [{"coding": [{"system": f"{c.BASE}/CodeSystem/adherence", "code": s["category"],
                                             "display": interp}]}]}

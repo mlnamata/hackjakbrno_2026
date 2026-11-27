@@ -56,3 +56,17 @@ def test_prismats_with_windows_line_endings():
     raw = (VZORY / "prismats_S002_noci.csv").read_bytes().replace(b"\r\n", b"\n")
     p = pap.parse("prismacloud", raw.replace(b"\n", b"\r\n"))
     assert len(p.nights) == 365 and p.identity["birth_date"] == "1966-05-01"
+
+
+def test_imported_resources_render_in_patient_view():
+    from datetime import date
+
+    from app.services import datastore, pap_import
+    from app.services.patient_view import PatientView
+
+    p = upload("airview_S011_compliance.csv", "airview")
+    res = datastore.snapshot()["S011"]
+    new = pap_import.fhir_resources(p, "test")
+    merged = {**res, "Observation": res["Observation"] + [r for r in new if r["resourceType"] == "Observation"]}
+    d = PatientView(merged, date(2026, 11, 27)).detail()  # dřív KeyError na effectivePeriod
+    assert d["id"] == "S011"
