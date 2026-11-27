@@ -23,6 +23,8 @@ class PapParsed:
     device: dict  # {model, serial}
     nights: list[dict] = field(default_factory=list)  # [{date, usage_h, ahi, leak_p95, …}] cm[H2O], L/min
     warnings: list[dict] = field(default_factory=list)
+    report_summary: dict | None = None  # souhrn z PDF reportu (sken → OCR), když chybí noční data
+    period: dict | None = None
 
 
 def _num(s: str | None) -> float | None:
@@ -90,7 +92,23 @@ def parse(kind: str, data: bytes) -> PapParsed:
     src = KINDS.get(kind)
     if not src:
         raise ValueError(f"Nepodporovaný typ PAP importu: {kind}")
+    if data[:4] == b"%PDF":
+        return parse_report_pdf(data)
     p = parse_prismats(data) if src == "prismats" else parse_airview(data)
     p.nights.sort(key=lambda n: n["date"])
     validate(p)
     return p
+
+
+def parse_report_pdf(data: bytes) -> PapParsed:
+    """PDF report prismaCLOUD (S002): sken → OCR → souhrn terapie bez nočních dat (#31)."""
+    from app.importers import ocr
+
+    text = ocr.pdf_text(data, done=ocr.prisma_ready, max_pages=3)
+    if not text or not ocr.prisma_ready(text):
+        raise ValueError("PDF report bez čitelného textu: OCR nedostupné nebo nenašlo souhrn (zkuste CSV export).")
+    r = ocr.parse_prisma(text)
+    return PapParsed("prismacloud-pdf", r["identity"], r["device"], report_summary=r["summary"], period=r["period"],
+                     warnings=[_warn("ocr_review", "Souhrn přečtený OCR ze skenu reportu: ověřte proti originálu."),
+                               _warn("no_nightly_data", "Report obsahuje jen souhrn, noční data nejsou (pro grafy "
+                                                        "importujte CSV z prismaTS).", "low")])

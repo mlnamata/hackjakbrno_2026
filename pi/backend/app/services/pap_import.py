@@ -39,24 +39,43 @@ def summary(nights: list[dict], device_issued: date | None, today: date) -> dict
             "entitlements": component_entitlements(device_issued, {}, today) if device_issued else None}
 
 
+def from_report(rs: dict, device_issued: date | None, today: date) -> dict:
+    """Souhrn z PDF reportu (bez nocí) ve stejném tvaru jako summary(); co report neuvádí, je None."""
+    pct = rs.get("pct_ge4h")
+    if pct is None:
+        raise ValueError("Report neuvádí podíl nocí ≥ 4 h: adherenci nelze spočítat.")
+    category = "good" if pct >= 70 else "risk" if pct >= 50 else "poor"
+    code, text = vzp_signal_code(True, pct >= 70)
+    return {"nights_total": None, "nights_used": None, "nights_ge4h": None, "pct_ge4h": pct, "category": category,
+            "avg_usage_h_all": rs.get("avg_usage_h_all"), "avg_usage_h_used": None, "ahi_mean": rs.get("ahi_mean"),
+            "leak_p95_l_min": rs.get("leak_p95_l_min"), "pressure_median_cmh2o": rs.get("pressure_median_cmh2o"),
+            "vzp_code": {"code": code, "text": text},
+            "entitlements": component_entitlements(device_issued, {}, today) if device_issued else None}
+
+
 def create_preview(kind: str, filename: str, data: bytes, patient_id: str | None,
                    identities: dict[str, mpi.Identity]) -> dict:
     p = pap.parse(kind, data)
-    if not p.nights:
+    if not p.nights and not p.report_summary:
         raise ValueError("Soubor neobsahuje žádné noci")
     bd = p.identity.get("birth_date")
-    m = mpi.match(mpi.Identity(name=p.identity.get("name"), birth_date=date.fromisoformat(bd) if bd else None),
-                  identities)
+    m = mpi.match(mpi.Identity(rc=p.identity.get("rc"), name=p.identity.get("name"),
+                               birth_date=date.fromisoformat(bd) if bd else None), identities)
     pid = patient_id or m.patient_id
     snap = datastore.snapshot()
     dus = snap.get(pid or "", {}).get("DeviceUseStatement", [])
     issued = date.fromisoformat(dus[0]["timingPeriod"]["start"][:10]) if dus else None
-    s = summary(p.nights, issued, datastore.demo_today(snap))
-    first, last = p.nights[0]["date"], p.nights[-1]["date"]
+    if p.nights:
+        s = summary(p.nights, issued, datastore.demo_today(snap))
+        first, last = p.nights[0]["date"], p.nights[-1]["date"]
+    else:  # jen souhrn z PDF reportu (OCR)
+        s = from_report(p.report_summary, issued, datastore.demo_today(snap))
+        first, last = (p.period or {}).get("from"), (p.period or {}).get("to") or datastore.demo_today(snap).isoformat()
     tables = [{"key": "pap_souhrn", "title": f"Souhrn terapie {first} – {last}",
                "columns": ["Položka", "Hodnota"],
-               "rows": [["Nocí v období", s["nights_total"]], ["Použito", s["nights_used"]],
-                        ["Nocí ≥ 4 h", f"{s['nights_ge4h']} ({s['pct_ge4h']} %)"],
+               "rows": [["Nocí v období", s["nights_total"] or "údaj chybí"],
+                        ["Použito", s["nights_used"] or "údaj chybí"],
+                        ["Nocí ≥ 4 h", f"{s['nights_ge4h'] or '–'} ({s['pct_ge4h']} %)"],
                         ["Průměrné užití (všechny noci)", f"{s['avg_usage_h_all']} h"],
                         ["Reziduální AHI průměr", s["ahi_mean"]], ["Únik P95 průměr (l/min)", s["leak_p95_l_min"]],
                         ["Tlak medián (cm H2O)", s["pressure_median_cmh2o"]],
@@ -64,7 +83,7 @@ def create_preview(kind: str, filename: str, data: bytes, patient_id: str | None
               {"key": "pap_noci", "title": "Posledních 14 nocí",
                "columns": ["Datum", "Užití h", "AHI", "Únik P95", "Tlak medián"],
                "rows": [[n["date"], n["usage_h"], n["ahi"], n["leak_p95"], n["pressure_median"]]
-                        for n in p.nights[-14:]]}]
+                        for n in p.nights[-14:]]}][: 2 if p.nights else 1]
     warnings = p.warnings + [{"code": "identity_conflict", "severity": "medium", "text": x} for x in m.conflicts]
     status = "needs_review" if pid else "needs_patient"
     preview = {"id": f"imp-{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}-{secrets.token_hex(2)}", "kind": kind,
@@ -101,7 +120,7 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
     summ = {"resourceType": "Observation", "id": f"{pid}-papsum-{last}", "status": "final",
             "category": [{"coding": [{"system": c.OBS_CAT, "code": "therapy"}]}],
             "code": {"coding": [{"system": c.CS_SLEEP, "code": "pap-adherence-30d", "display": "Adherence k PAP"}],
-                     "text": f"Adherence k PAP {p['period']['from']} – {p['period']['to']}"},
+                     "text": f"Adherence k PAP {p['period']['from'] or '…'} – {p['period']['to']}"},
             "subject": {"reference": f"Patient/{pid}"},
             # effectiveDateTime (ne effectivePeriod): patient_view řadí Observation podle effectiveDateTime
             "effectiveDateTime": p["period"]["to"],

@@ -146,7 +146,7 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
         "effectiveDateTime": when,
         "issued": datetime.now(UTC).isoformat(timespec="seconds"),
         "result": [{"reference": f"Observation/{o['id']}"} for o in obs],
-        "conclusion": p.get("conclusion"),
+        **({"conclusion": p["conclusion"]} if p.get("conclusion") else {}),  # IRIS odmítne null (EmptyValue)
     }
     prov = {
         "resourceType": "Provenance",

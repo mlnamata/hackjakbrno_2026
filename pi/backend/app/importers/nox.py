@@ -1,7 +1,7 @@
 """Import diagnostiky z Noxturnalu (PG / PSG titrace) → neutrální náhled (ImportPreview, docs/04 §5.5).
 
 Vstupy: strukturovaný export (JSON, data/vzory/nox_S001_*.json), textový report (TXT) a PDF report s textovou
-vrstvou (Noxturnal exportuje PDF digitálně). Sken bez textu vrátí stav `needs_ocr` (OCR/AI je další krok).
+vrstvou (Noxturnal exportuje PDF digitálně). Sken projde OCR (app/importers/ocr.py), bez tesseractu `needs_ocr`.
 Nic se neopravuje: nesoulady jdou do `warnings` (např. TST ≠ součet stadií).
 """
 
@@ -213,6 +213,11 @@ def parse_pdf(data: bytes) -> NoxParsed:
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         text = "\n".join((p.extract_text(layout=True) or "") for p in pdf.pages)
     if len(text.strip()) < 40:
+        from app.importers import ocr  # sken: OCR on-prem (#31), bez tesseractu zůstane needs_ocr
+
+        scanned = ocr.pdf_text(data, done=ocr.pg_ready)
+        if scanned and ocr.pg_ready(scanned):
+            return from_ocr(ocr.parse_pg(scanned))
         p = NoxParsed("pg", None, {"rc": None, "name": None, "birth_date": None}, extraction="none")
         p.warnings.append(
             {
@@ -223,6 +228,22 @@ def parse_pdf(data: bytes) -> NoxParsed:
         )
         return p
     return parse_text(text)
+
+
+def from_ocr(r: dict) -> NoxParsed:
+    """Výsledek OCR skenu (app/importers/ocr.parse_pg) → náhled; hodnoty vždy k ověření lékařem."""
+    v = r["values"]
+    out = NoxParsed(r["study_type"], r["recording_date"], r["identity"], values=v, extraction="ocr")
+    out.tables.append(table("spo2", "Saturace a tepová frekvence (OCR)", ["Parametr", "Hodnota"],
+                            [["ODI /h", v.get("odi")], ["SpO2 průměr %", v.get("spo2_mean_pct")],
+                             ["SpO2 min %", v.get("spo2_min_pct")], ["SpO2 < 90 % (% času)", v.get("t90_pct")],
+                             ["Výška cm", v.get("height_cm")], ["Váha kg", v.get("weight_kg")]]))
+    out.warnings.append({"code": "ocr_review", "severity": "medium",
+                         "text": "Hodnoty přečtené OCR ze skenu: před potvrzením je ověřte proti originálu."})
+    for key in ("ahi", "odi"):
+        if key not in v:
+            out.warnings.append({"code": "missing_value", "severity": "medium", "text": f"OCR nenašlo {key.upper()}."})
+    return out
 
 
 def parse(filename: str, data: bytes) -> NoxParsed:
