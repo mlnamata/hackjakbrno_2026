@@ -28,6 +28,9 @@ CREATE TABLE IF NOT EXISTS app_tokens (
 CREATE TABLE IF NOT EXISTS imports (
   id TEXT PRIMARY KEY, created_at TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, payload TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS reports (
+  id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
@@ -151,3 +154,27 @@ def get_import(import_id: str) -> dict | None:
     with _lock, connect() as conn:
         r = conn.execute("SELECT payload FROM imports WHERE id=?", (import_id,)).fetchone()
         return json.loads(r["payload"]) if r else None
+
+
+def save_report(report: dict) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO reports(id,patient_id,created_at,payload) VALUES(?,?,?,?) "
+                     "ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
+                     (report["id"], report["patient_id"], _now(), json.dumps(report, ensure_ascii=False)))
+
+
+def get_report(report_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT payload FROM reports WHERE id=?", (report_id,)).fetchone()
+        return json.loads(r["payload"]) if r else None
+
+
+def count_reports(prefix: str) -> int:
+    with _lock, connect() as conn:
+        return int(conn.execute("SELECT COUNT(*) FROM reports WHERE id LIKE ?", (prefix + "%",)).fetchone()[0])
+
+
+def list_reports(patient_id: str) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT payload FROM reports WHERE patient_id=? ORDER BY created_at DESC", (patient_id,))
+        return [json.loads(r["payload"]) for r in rows.fetchall()]

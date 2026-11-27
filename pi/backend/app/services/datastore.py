@@ -92,7 +92,7 @@ def demo_today(data: Grouped) -> date:
     last = None
     for res in data.values():
         for o in res.get("Observation", []):
-            if o["code"]["coding"][0]["code"] == "pap-night":
+            if (o.get("code", {}).get("coding") or [{}])[0].get("code") == "pap-night":
                 d = o["effectiveDateTime"][:10]
                 last = d if last is None or d > last else last
     real = date.today()
