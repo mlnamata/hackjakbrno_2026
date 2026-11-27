@@ -4,7 +4,8 @@
 // Filtr běží nad PatientRow (stejný tvar jako GET /analytics/cohort); data VoZP jsou orientační agregáty (docs/15).
 import { useEffect, useMemo, useState } from "react";
 import { Card, Kpi } from "@/components/ui";
-import { loadPatients, type PatientRow } from "@/lib/patients";
+import { api } from "@/lib/api";
+import type { PatientRow } from "@/lib/types";
 import vozp from "@/mock/vozp.json";
 
 const OSA: Record<string, string> = { mild: "lehká", moderate: "střední", severe: "těžká" };
@@ -33,14 +34,14 @@ export default function ResearchPage() {
   const [ageMin, setAgeMin] = useState("");
   const [ageMax, setAgeMax] = useState("");
 
-  useEffect(() => { loadPatients().then((r) => setRows(r.patients)); }, []);
+  useEffect(() => { api<PatientRow[]>("/patients").then(setRows).catch(() => setRows([])); }, []);
 
   const cohort = useMemo(() => {
     const n = (s: string) => (s.trim() === "" ? null : Number(s.replace(",", ".")));
     const [a, d, lo, hi] = [n(ahiMin), n(adhMax), n(ageMin), n(ageMax)];
     return (rows ?? []).filter((p) =>
       (a === null || (p.ahi_diag ?? -1) >= a) && (d === null || (p.adherence_30d_pct !== null && p.adherence_30d_pct <= d)) &&
-      (lo === null || p.age >= lo) && (hi === null || p.age <= hi));
+      (lo === null || (p.age !== null && p.age >= lo)) && (hi === null || (p.age !== null && p.age <= hi)));
   }, [rows, ahiMin, adhMax, ageMin, ageMax]);
 
   const all = rows ?? [];

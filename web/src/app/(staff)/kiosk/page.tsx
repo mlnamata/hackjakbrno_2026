@@ -4,7 +4,8 @@
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui";
-import { loadPatients, type PatientRow } from "@/lib/patients";
+import { api } from "@/lib/api";
+import type { PatientRow } from "@/lib/types";
 
 type Session = { token: string; url: string; expires_at: string | null; patient_display: string; sim: boolean };
 type Status = "waiting" | "filled" | "expired";
@@ -20,7 +21,7 @@ export default function KioskPage() {
   const [now, setNow] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  useEffect(() => { loadPatients().then((r) => setPatients(r.patients)); }, []);
+  useEffect(() => { api<PatientRow[]>("/patients").then(setPatients).catch(() => setPatients([])); }, []);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
 
   const create = useCallback(async (demo = false) => {
