@@ -1,0 +1,134 @@
+"use client";
+
+// Pacientská aplikace (PWA, issue #39): jak jsem na tom s terapií, upozornění, další kontrola.
+// Jazyk pro laiky, velké písmo. Bez sítě se zobrazí poslední uložená data.
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info"; title: string; text: string; read: boolean };
+type Summary = {
+  patient_display: string;
+  last_night: { date: string; usage_h: number | null; ok: boolean } | null;
+  adherence_7d: number | null; adherence_30d: number | null; next_visit: string | null;
+  notifications: Notification[];
+};
+
+const cacheKey = (t: string) => `sf-app-${t}`;
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* bez úložiště */ } },
+};
+
+const hours = (h: number) => `${Math.floor(h)} h ${String(Math.round((h % 1) * 60)).padStart(2, "0")} min`;
+const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" });
+
+function Ring({ value, ok }: { value: number; ok: boolean }) {
+  const r = 52, c = 2 * Math.PI * r, pct = Math.min(value / 8, 1);
+  return (
+    <svg viewBox="0 0 128 128" width="150" height="150" role="img" aria-label={`Včera v noci ${hours(value)} s přístrojem`}>
+      <circle cx="64" cy="64" r={r} fill="none" stroke="#DCE7E8" strokeWidth="12" />
+      <circle cx="64" cy="64" r={r} fill="none" stroke={ok ? "#0E7C86" : "#C07A00"} strokeWidth="12" strokeLinecap="round"
+        strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 64 64)" />
+      <text x="64" y="64" textAnchor="middle" fontSize="26" fontWeight="700" fill="#10282B">{Math.floor(value)}h {String(Math.round((value % 1) * 60)).padStart(2, "0")}</text>
+      <text x="64" y="86" textAnchor="middle" fontSize="12" fill="#4B6468">cíl 4 h a více</text>
+    </svg>
+  );
+}
+
+export function PatientApp({ token }: { token: string }) {
+  const [data, setData] = useState<Summary | null>(null);
+  const [state, setState] = useState<"loading" | "ok" | "cached" | "error">("loading");
+  const [read, setRead] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    let alive = true;
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    (async () => {
+      try {
+        const r = await fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/summary`, { cache: "no-store" });
+        if (r.ok) { const d = (await r.json()) as Summary; store.set(cacheKey(token), JSON.stringify(d)); if (alive) { setData(d); setState("ok"); } return; }
+        if (r.status === 404) { if (alive) setState("error"); return; }
+      } catch { /* offline */ }
+      const cached = store.get(cacheKey(token));
+      if (cached && alive) { setData(JSON.parse(cached)); setState("cached"); return; }
+      if (token.startsWith("demo-")) {
+        const m = (await import("@/mock/patient-app-summary-S011.json")).default as Summary;
+        if (alive) { setData(m); setState("cached"); }
+      } else if (alive) setState("error");
+    })();
+    return () => { alive = false; };
+  }, [token]);
+
+  if (state === "loading") return <main className="mx-auto max-w-md p-8 text-xl text-[#4B6468]">Načítám…</main>;
+  if (state === "error" || !data) return <main className="mx-auto max-w-md p-8 text-xl" role="alert">Odkaz není platný. Požádejte ambulanci o nový.</main>;
+
+  const unread = data.notifications.filter((n) => !n.read && !read.has(n.id));
+  const night = data.last_night;
+  const pct = data.adherence_30d;
+
+  return (
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-5 bg-[#F2F6F6] px-4 py-6 text-[#10282B]">
+      <header>
+        <p className="text-sm font-semibold uppercase tracking-wide text-[#0A5B63]">SomnoFlow</p>
+        <h1 className="mt-1 text-3xl font-bold leading-tight">Vaše terapie</h1>
+        <p className="mt-1 text-[#4B6468]">{data.patient_display}{state === "cached" && " · zobrazena poslední uložená data"}</p>
+      </header>
+
+      {unread.map((n) => (
+        <section key={n.id} role="alert" className="rounded-2xl border-2 border-[#E0A33A] bg-[#FFF3DC] p-4">
+          <h2 className="text-lg font-bold text-[#6B3F00]">{n.title}</h2>
+          <p className="mt-1 text-[17px] leading-relaxed text-[#4A2F00]">{n.text}</p>
+          <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="mt-3 h-12 rounded-xl bg-[#6B3F00] px-5 text-base font-semibold text-white">Rozumím</button>
+        </section>
+      ))}
+
+      <section className="flex items-center gap-5 rounded-2xl border border-[#DCE7E8] bg-white p-5">
+        {night && night.usage_h !== null ? <Ring value={night.usage_h} ok={night.ok} /> : <div className="size-[150px] shrink-0" />}
+        <div>
+          <h2 className="text-lg font-bold">Poslední noc</h2>
+          {night && night.usage_h !== null ? (
+            <p className="mt-1 text-[17px] leading-snug">
+              {night.ok ? "Skvěle, přístroj jste používal(a) dost dlouho." : "Přístroj jste používal(a) kratší dobu, než je cílem."}
+              <span className="mt-1 block text-sm text-[#4B6468]">{fmtDate(night.date)}</span>
+            </p>
+          ) : <p className="mt-1 text-[#4B6468]">údaj chybí</p>}
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-[#DCE7E8] bg-white p-5">
+        <h2 className="text-lg font-bold">Poslední měsíc</h2>
+        <p className="mt-1 text-[17px] leading-snug">
+          {pct === null ? "údaj chybí" : <>V <strong>{Math.round(pct)} %</strong> nocí jste přístroj používal(a) alespoň 4 hodiny. {pct >= 70 ? "To je dobrý výsledek." : "Cílem je alespoň 70 % nocí."}</>}
+        </p>
+        <div className="mt-3 h-3 overflow-hidden rounded-full bg-[#DCE7E8]" aria-hidden="true">
+          <div className={`h-full rounded-full ${pct !== null && pct >= 70 ? "bg-[#0E7C86]" : "bg-[#E0A33A]"}`} style={{ width: `${Math.min(pct ?? 0, 100)}%` }} />
+        </div>
+      </section>
+
+      <section className="rounded-2xl border border-[#DCE7E8] bg-white p-5">
+        <h2 className="text-lg font-bold">Další kontrola</h2>
+        <p className="mt-1 text-[17px]">{data.next_visit ? fmtDate(data.next_visit) : "údaj chybí"}</p>
+        {token.startsWith("demo-") && (
+          <Link href="/dotaznik" className="mt-3 flex min-h-14 items-center justify-center rounded-xl bg-[#0E7C86] px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník spavosti před kontrolou</Link>
+        )}
+      </section>
+
+      {data.notifications.length > 0 && (
+        <section className="rounded-2xl border border-[#DCE7E8] bg-white p-5">
+          <h2 className="text-lg font-bold">Zprávy z ambulance</h2>
+          <ul className="mt-2 flex flex-col divide-y divide-[#E5EEEE]">
+            {data.notifications.map((n) => (
+              <li key={n.id} className="py-3">
+                <div className="font-semibold">{n.title}</div>
+                <div className="text-[15px] text-[#4B6468]">{n.text}</div>
+                {n.created_at && <div className="mt-1 text-xs text-[#4B6468]">{fmtDate(n.created_at)}</div>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <p className="mt-auto text-center text-xs text-[#4B6468]">Při zdravotních potížích volejte ambulanci nebo linku 155. Aplikace nenahrazuje lékaře.</p>
+    </main>
+  );
+}
