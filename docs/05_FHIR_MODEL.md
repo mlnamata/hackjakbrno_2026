@@ -123,7 +123,7 @@ Maska, filtry, hadice 1× ročně; zvlhčovač 1× za 2 roky; spoluúčast 10 %;
 
 ### 4.8 Počítadlo ušetřeného času (vylepšení A4)
 
-Základ: konzultace FN Brno, 1 pacient = 20 min administrativy. Rozpad (výchozí, potvrdit s MVDr. Pavlackou): dotazník ESS + antropometrie bez přepisu **5 min**, import diagnostiky (tabulky do zprávy) **8 min**, import reportu z PAP cloudu **4 min**, zpráva ze šablony **3 min** (součet 20). Počítá se z událostí v systému (QuestionnaireResponse, potvrzené importy, finalizované zprávy) × minuty. Konfigurace v `pi/backend/app/domain/time_saved.py`, předpoklady vrací API.
+Základ: **1 pacient = 20 min administrativy, úspora 1 200 h ročně** (údaje zadavatelky MVDr. Pavlacké z konzultace, bereme je jako dané). Rozpad je náš vlastní odhad, aby počítadlo rostlo po jednotlivých krocích: dotazník ESS + antropometrie bez přepisu **5 min**, import diagnostiky (tabulky do zprávy) **8 min**, import reportu z PAP cloudu **4 min**, zpráva ze šablony **3 min** (součet 20). Počítá se z událostí v systému (QuestionnaireResponse, potvrzené importy, finalizované zprávy) × minuty. Konfigurace v `pi/backend/app/domain/time_saved.py`, předpoklady vrací API.
 
 ### 4.9 Telemetrická kontrola 25268 (vylepšení A1)
 

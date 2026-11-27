@@ -52,13 +52,12 @@
 | | Upozornění o nepoužívání přístroje | M1.8 |
 | | Elektronický dotazník: Epworthská škála | M1.2 |
 | | Průměrný věk pacientů Ø 60 let | UX (velké písmo, jednoduché ovládání), syntetická data |
-| Metriky a čísla | 1 pacient = 20 min administrativy | pitch |
-| | Celková časová úspora 1 200 hodin (ročně) | pitch (= ~3 600 pacientů × 20 min, ověřit počet pacientů/rok) |
+| Metriky a čísla | 1 pacient = 20 min administrativy | pitch; údaj zadavatelky, neověřujeme |
+| | Celková časová úspora 1 200 hodin (ročně) | pitch; údaj zadavatelky, neověřujeme (odpovídá ~3 600 pacientům × 20 min) |
 | | Cena přístrojů 35–100 tis. Kč | pitch: nepoužívaný přístroj = vyhozené peníze |
 
 ## 4. Otázky, které je dobré doptat u MVDr. Pavlacké (zapisuj odpovědi sem)
 
-- [ ] Kolik pacientů ročně (diagnostika, nové PAP, kontroly)? Ověření 1 200 h.
 - [ ] Jaké exporty umí Nox (Noxturnal: PDF, EDF, CSV?) a prismaCLOUD / AirView (PDF, CSV, API)?
 - [ ] Práh pro varování o nepoužívání (kolik nocí < 4 h)? Kdo pacienta kontaktuje?
 - [ ] Které sloupce mají v REDCap a Excelu? Kolik duplicit?
@@ -66,4 +65,3 @@
 - [ ] Mohou pacienti dostávat SMS/e-mail z nemocnice (souhlas)?
 - [ ] Co by pro ně byl „úspěch pilotu“?
 - [ ] Podmínky vykázání telemetrické kontroly 25268 (frekvence, co musí obsahovat záznam)? Kolik jich dnes vykazují?
-- [ ] Rozpad 20 min na pacienta (dotazník, diagnostika, cloud, zpráva) pro počítadlo ušetřeného času?
