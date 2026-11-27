@@ -2,6 +2,7 @@
 
 // Detail pacienta (issue #35): přehled, efektivita léčby (AHI, užití PAP, heatmapa), časová osa, přístroj a nároky.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AhiChart, UsageBars, UsageHeatmap } from "@/components/charts";
 import { Card, MISSING, SeverityChip, Stat } from "@/components/ui";
@@ -10,6 +11,7 @@ import {
   type Detail, type Night, type Obs, type PapSummary, type TimelineItem,
 } from "@/lib/api";
 import { ALERT_TITLE } from "@/lib/patients";
+import { createReport } from "@/lib/reports";
 
 type Bundle = {
   detail: Detail | null; timeline: TimelineItem[] | null; obs: Record<string, Obs[]> | null;
@@ -25,6 +27,8 @@ const ESS_BAND = (s: number) => (s <= 5 ? "nižší normální" : s <= 10 ? "vy�
 
 export function PatientDetail({ id }: { id: string }) {
   const [b, setB] = useState<Bundle | null>(null);
+  const router = useRouter();
+  const [reportErr, setReportErr] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -68,7 +72,16 @@ export function PatientDetail({ id }: { id: string }) {
               {b.source === "mock" && " · vzorová data"}
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                const rid = await createReport(id, b.pap || d.on_pap ? "ambulantni-kontrola-pap" : "pg");
+                if (rid) router.push(`/pacienti/${id}/zprava/${rid}`); else setReportErr(true);
+              }}
+              className="h-10 rounded-xl bg-[#0E7C86] px-4 text-sm font-semibold text-white hover:bg-[#0A5B63]"
+            >Navrhnout zprávu</button>
+            {reportErr && <span role="alert" className="text-sm text-[#9B1C12]">Zprávu nejde vytvořit (backend neodpovídá).</span>}
             {d.alerts.map((a) => (
               <span key={a.code} className="flex items-center gap-2 rounded-xl border border-[#DCE7E8] bg-white px-3 py-1.5 text-sm">
                 <SeverityChip severity={a.severity} />{ALERT_TITLE[a.code] ?? a.code}

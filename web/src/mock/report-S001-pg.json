@@ -1,0 +1,143 @@
+{
+ "id": "S001-rep-20261127-01",
+ "patient_id": "S001",
+ "template": "pg",
+ "status": "draft",
+ "title": "Zpráva z polygrafického vyšetření",
+ "sections": [
+  {
+   "key": "anamneza",
+   "title": "Subjektivně",
+   "text": "Zásadní potíže se spánkem nevnímá, v noci se budí na WC (3×), ráno bývá nevyspalá. Spát chodí ve 22:00, před spaním se dívá na TV. Budí se v noci s extrémním suchem v puse, nechrápe ani dle manžela. Přes den únava, bolesti hlavy. Po obědě u TV usne na 10–30 min. Bolesti, dušnost, nachlazení, kašel a febrilie neguje.",
+   "ai": false,
+   "edited": false
+  },
+  {
+   "key": "vysetreni",
+   "title": "Vyšetření",
+   "text": "limitovaná polygrafie (PG) s monitorací, celonoční, přístroj NOX T3, doba analýzy 8 h 21 min, kvalita záznamu 98.2 %.",
+   "ai": false,
+   "edited": false
+  },
+  {
+   "key": "zaver",
+   "title": "Závěr",
+   "text": "Těžký stupeň obstrukční spánkové apnoe, ronchopatie, ESS 8 b., obvod krku 34 cm.",
+   "ai": false,
+   "edited": false
+  },
+  {
+   "key": "doporuceni",
+   "title": "Doporučení",
+   "text": "Indikována léčba PAP. K nastavení terapie příjem 5. 1. 2027 ve 13:00 do spánkového centra. Přinést výsledek ORL vyšetření s indikací léčby PAP. Režimová opatření (hygiena spánku).",
+   "ai": true,
+   "edited": false
+  }
+ ],
+ "tables": [
+  {
+   "key": "respiracni_udalosti",
+   "title": "Přehled respiračních událostí",
+   "columns": [
+    "Událost",
+    "Celkem /h",
+    "Na zádech",
+    "Na boku",
+    "Počet"
+   ],
+   "rows": [
+    [
+     "Apnoe a hypopnoe (AH)",
+     38.8,
+     null,
+     null,
+     286
+    ],
+    [
+     "Apnoe",
+     19.4,
+     null,
+     null,
+     143
+    ],
+    [
+     "Obstrukční (OA)",
+     19.0,
+     null,
+     null,
+     140
+    ],
+    [
+     "Smíšená (MA)",
+     0.0,
+     null,
+     null,
+     0
+    ],
+    [
+     "Centrální (CA)",
+     0.4,
+     null,
+     null,
+     3
+    ],
+    [
+     "Hypopnoe",
+     19.4,
+     null,
+     null,
+     143
+    ],
+    [
+     "Hypoventilace",
+     0.0,
+     null,
+     null,
+     0
+    ]
+   ]
+  },
+  {
+   "key": "spo2",
+   "title": "Saturace a tepová frekvence",
+   "columns": [
+    "Parametr",
+    "Hodnota"
+   ],
+   "rows": [
+    [
+     "ODI /h",
+     34.6
+    ],
+    [
+     "SpO2 průměr %",
+     91.7
+    ],
+    [
+     "SpO2 min %",
+     69
+    ],
+    [
+     "SpO2 < 90 % (% času)",
+     17.8
+    ],
+    [
+     "SpO2 < 90 % (min)",
+     78.8
+    ],
+    [
+     "TF průměr /min",
+     54.6
+    ]
+   ]
+  }
+ ],
+ "text_mono": "Zpráva z polygrafického vyšetření\nS001 · žena · 72 let\n\nSubjektivně:\nZásadní potíže se spánkem nevnímá, v noci se budí na WC (3×), ráno bývá nevyspalá. Spát chodí ve 22:00, před spaním se dívá na TV. Budí se v noci s extrémním suchem v puse, nechrápe ani dle manžela. Přes den únava, bolesti hlavy. Po obědě u TV usne na 10–30 min. Bolesti, dušnost, nachlazení, kašel a febrilie neguje.\n\nVyšetření:\nlimitovaná polygrafie (PG) s monitorací, celonoční, přístroj NOX T3, doba analýzy 8 h 21 min, kvalita záznamu 98.2 %.\n\nPřehled respiračních událostí\nUdálost                Celkem /h  Na zádech  Na boku  Počet\nApnoe a hypopnoe (AH)       38,8                        286\nApnoe                       19,4                        143\nObstrukční (OA)             19,0                        140\nSmíšená (MA)                 0,0                          0\nCentrální (CA)               0,4                          3\nHypopnoe                    19,4                        143\nHypoventilace                0,0                          0\n\nSaturace a tepová frekvence\nParametr              Hodnota\nODI /h                   34,6\nSpO2 průměr %            91,7\nSpO2 min %                 69\nSpO2 < 90 % (% času)     17,8\nSpO2 < 90 % (min)        78,8\nTF průměr /min           54,6\nZávěr:\nTěžký stupeň obstrukční spánkové apnoe, ronchopatie, ESS 8 b., obvod krku 34 cm.\n\nDoporučení:\nIndikována léčba PAP. K nastavení terapie příjem 5. 1. 2027 ve 13:00 do spánkového centra. Přinést výsledek ORL vyšetření s indikací léčby PAP. Režimová opatření (hygiena spánku).\n",
+ "warnings": [],
+ "provenance": {
+  "sources": [
+   "DiagnosticReport/S001-pg-20261030"
+  ],
+  "ai_model": "mock"
+ }
+}
