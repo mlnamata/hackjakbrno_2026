@@ -13,6 +13,7 @@
  "ess_last": 8,
  "ess_delta": null,
  "on_pap": true,
+ "new_on_pap": true,
  "adherence_30d_pct": 93.3,
  "adherence_category": "good",
  "alerts": [],

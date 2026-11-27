@@ -1,7 +1,7 @@
 """Snímek klinických dat seskupený po pacientech. Zdroj: FHIR server (výchozí) nebo bundly (offline / testy).
 
-Pro ~60 pacientů a ~7 tis. resources je nejrychlejší načíst vše po typech a držet to v paměti s krátkým TTL
-(na Pi < 2 s). Po zápisu do FHIR volej invalidate().
+Pro ~60 pacientů a ~7 tis. resources: paralelní $everything po pacientech a krátký TTL v paměti
+(IRIS lokálně < 1 s). Po zápisu do FHIR volej invalidate().
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import json
 import threading
 import time
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -55,15 +56,26 @@ def load_bundles(directory: str | Path) -> list[dict]:
     return res
 
 
-def load_fhir() -> list[dict]:
-    client = FhirClient()
+def load_fhir(client: FhirClient | None = None) -> list[dict]:
+    """Po pacientech přes Patient/{id}/$everything (paralelně). Hromadný search po typech nejde: IRIS odmítne
+    každý dotaz s > 1000 výsledky (HTTP 413 SearchTooCostly) a Observation je ~5 800."""
+    own = client is None
+    client = client or FhirClient()
     try:
+        ids = [p["id"] for p in client.search("Patient", {"_elements": "id"}, max_pages=50)]
+        with ThreadPoolExecutor(max_workers=8) as pool:  # httpx.Client je thread-safe
+            parts = list(pool.map(lambda pid: client.search(f"Patient/{pid}/$everything", max_pages=50), ids))
+        seen: set[tuple[str, str]] = set()
         out = []
-        for t in TYPES:
-            out.extend(client.search(t, {"_count": 1000}, max_pages=50))
+        for r in (r for part in parts for r in part):
+            key = (r["resourceType"], r["id"])
+            if key not in seen and r["resourceType"] in TYPES:
+                seen.add(key)
+                out.append(r)
         return out
     finally:
-        client.close()
+        if own:
+            client.close()
 
 
 def snapshot(force: bool = False) -> Grouped:

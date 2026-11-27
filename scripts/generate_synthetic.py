@@ -15,9 +15,8 @@ import json
 import math
 import random
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/synthetic/bundles"
@@ -28,11 +27,18 @@ TAG = {"system": f"{BASE}/tag", "code": "synthetic"}
 LOINC, UCUM, ICD10 = "http://loinc.org", "http://unitsofmeasure.org", "http://hl7.org/fhir/sid/icd-10"
 RCIS = "https://ncez.mzcr.cz/fhir/sid/rcis"
 SEED = 20261127
-PRAGUE = ZoneInfo("Europe/Prague")  # FHIR dateTime s časem musí mít zónu (IRIS to vynucuje)
+
+
+def _last_sunday(year: int, month: int) -> date:
+    d = date(year, month, 31)
+    return d - timedelta(days=(d.weekday() + 1) % 7)
 
 
 def iso(dt: datetime) -> str:
-    return dt.replace(tzinfo=PRAGUE).isoformat()
+    """Místní čas Europe/Prague s offsetem (FHIR dateTime s časem musí mít zónu, IRIS to vynucuje).
+    ponytail: pravidlo EU letního času místo zoneinfo, které bez balíčku tzdata (Windows, slim image) nefunguje."""
+    summer = _last_sunday(dt.year, 3) <= dt.date() < _last_sunday(dt.year, 10)
+    return dt.replace(tzinfo=timezone(timedelta(hours=2 if summer else 1))).isoformat()
 
 
 FIRST_M = ["Jan", "Petr", "Josef", "Pavel", "Martin", "Tomáš", "Jiří", "Miroslav", "Zdeněk", "Václav", "Karel", "Milan"]
