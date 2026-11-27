@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import require_token
 from app.config import get_settings
-from app.routers import analytics, connectors, health, imports, kiosk, patients, reports, search
+from app.routers import analytics, connectors, health, imports, kiosk, mdtcore, patients, reports, search
 
 settings = get_settings()
 app = FastAPI(title="SomnoFlow API", version=settings.app_version, docs_url="/api/docs",
@@ -16,6 +16,7 @@ app.add_middleware(CORSMiddleware, allow_origins=settings.cors_list, allow_metho
 app.include_router(health.router, prefix="/api/v1")
 protected = [Depends(require_token)]
 app.include_router(kiosk.router, prefix="/api/v1", dependencies=protected)
+app.include_router(mdtcore.router, prefix="/api/v1", dependencies=protected)
 app.include_router(connectors.router, prefix="/api/v1", dependencies=protected)
 app.include_router(patients.router, prefix="/api/v1", dependencies=protected)
 app.include_router(imports.router, prefix="/api/v1", dependencies=protected)

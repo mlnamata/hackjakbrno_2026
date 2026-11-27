@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     iris_sql_port: int = 1972
     iris_namespace: str = "FHIRSERVER"
 
+    # Most do MDTcore (docs/07 §3): prázdná URL = simulátor. Párování pseudonymů „S001:P03,…“.
+    mdtcore_fhir_url: str = ""
+    mdtcore_fhir_user: str = ""
+    mdtcore_fhir_password: str = ""
+    mdtcore_patient_map: str = "S001:P03,S002:P07"
+
     # Stav aplikace (kiosk tokeny, outbox, doručenky, nastavení konektorů). Klinická data jen ve FHIR.
     db_path: str = "/data/somnoflow.db"
 

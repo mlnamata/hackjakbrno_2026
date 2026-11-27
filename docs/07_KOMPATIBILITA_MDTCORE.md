@@ -24,6 +24,8 @@ Rozdíl: backend MDTcore je Django, náš FastAPI (lehčí pro Raspberry Pi). Ro
 
 ## 3. Kontrakt mostu (P2, `pi/backend/app/connectors/mdtcore.py`, vlastník Claude-1)
 
+✅ **Hotovo (#18), ověřeno živě nad IRIS (scénář 2, sdílený server):** `POST /api/v1/connectors/mdtcore/send?patient_id=S001` → transaction do `MDTCORE_FHIR_URL` (prázdné = simulátor, schránka `GET /api/v1/sim/mdtcore/inbox` pro stránku /integrace), `GET /api/v1/connectors/mdtcore` = cíl a párování. Párování `MDTCORE_PATIENT_MAP` (výchozí `S001:P03,S002:P07`), nespárovaný pacient se neodešle (404). Pacient `P03` musí v cílovém serveru existovat (IRIS kontroluje reference). V MDTcore se objeví jen jejich ID, pseudonym SomnoFlow je jen v Provenance.entity.
+
 - Konfigurace: `MDTCORE_FHIR_URL`, `MDTCORE_FHIR_USER`, `MDTCORE_FHIR_PASSWORD`.
 - Párování pacienta: `Patient.identifier` (RČ v produkci, v demu mapovací tabulka `S001 ↔ P03`).
 - Odesílané resources (transaction PUT): `Condition/{mdtPid}-sleep-osa`, `Observation/{mdtPid}-sleep-ahi`, `…-sleep-ess`, `…-sleep-pap-adherence`, `Device/{mdtPid}-sleep-pap`, `Provenance/{mdtPid}-sleep-prov` (agent `Device/somnoflow`).
