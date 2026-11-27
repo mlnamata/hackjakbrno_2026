@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE, safeEqual, sessionToken } from "@/lib/auth";
 
-const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/patient-app\//];
+const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications)$/];
 
 export async function proxy(request: NextRequest) {
   const password = process.env.DEMO_PASSWORD;
