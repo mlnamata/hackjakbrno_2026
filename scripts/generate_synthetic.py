@@ -17,6 +17,7 @@ import random
 import sys
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/synthetic/bundles"
@@ -27,6 +28,12 @@ TAG = {"system": f"{BASE}/tag", "code": "synthetic"}
 LOINC, UCUM, ICD10 = "http://loinc.org", "http://unitsofmeasure.org", "http://hl7.org/fhir/sid/icd-10"
 RCIS = "https://ncez.mzcr.cz/fhir/sid/rcis"
 SEED = 20261127
+PRAGUE = ZoneInfo("Europe/Prague")  # FHIR dateTime s časem musí mít zónu (IRIS to vynucuje)
+
+
+def iso(dt: datetime) -> str:
+    return dt.replace(tzinfo=PRAGUE).isoformat()
+
 
 FIRST_M = ["Jan", "Petr", "Josef", "Pavel", "Martin", "Tomáš", "Jiří", "Miroslav", "Zdeněk", "Václav", "Karel", "Milan"]
 FIRST_F = ["Jana", "Marie", "Eva", "Hana", "Anna", "Lenka", "Věra", "Alena", "Lucie", "Ivana", "Kateřina", "Jitka"]
@@ -109,34 +116,34 @@ def ess_resources(pid: str, when: datetime, total: int, rng: random.Random) -> l
         answers[i] = v
         left -= v
     ts = when.strftime("%Y%m%d%H%M%S")
-    iso = when.isoformat()
+    at = iso(when)
     qr_id = f"{pid}-ess-{ts}"
     qr = {"resourceType": "QuestionnaireResponse", "id": qr_id, "meta": {"tag": [TAG]},
           "questionnaire": f"{BASE}/Questionnaire/ess-cz|1.0", "status": "completed",
-          "subject": ref("Patient", pid), "authored": iso,
+          "subject": ref("Patient", pid), "authored": at,
           "item": [{"linkId": f"ess-{i + 1}", "answer": [{"valueInteger": a}]} for i, a in enumerate(answers)]
           + [{"linkId": "ess-total", "answer": [{"valueInteger": total}]}]}
-    o = obs(f"{pid}-esstotal-{ts}", pid, m("ess-total", "Epworthská škála spavosti – celkové skóre"), iso, "survey",
+    o = obs(f"{pid}-esstotal-{ts}", pid, m("ess-total", "Epworthská škála spavosti – celkové skóre"), at, "survey",
             valueInteger=total, derivedFrom=[ref("QuestionnaireResponse", qr_id)])
     return [qr, o]
 
 
 def anthropometry(pid: str, when: datetime, height: float, weight: float, neck: float | None) -> list[dict]:
-    ts, iso = when.strftime("%Y%m%d%H%M%S"), when.isoformat()
-    out = [obs(f"{pid}-height-{ts}", pid, (LOINC, "8302-2", "Body height"), iso, "vital-signs",
+    ts, at = when.strftime("%Y%m%d%H%M%S"), iso(when)
+    out = [obs(f"{pid}-height-{ts}", pid, (LOINC, "8302-2", "Body height"), at, "vital-signs",
                valueQuantity=qty(height, "cm")),
-           obs(f"{pid}-weight-{ts}", pid, (LOINC, "29463-7", "Body weight"), iso, "vital-signs",
+           obs(f"{pid}-weight-{ts}", pid, (LOINC, "29463-7", "Body weight"), at, "vital-signs",
                valueQuantity=qty(weight, "kg")),
-           obs(f"{pid}-bmi-{ts}", pid, (LOINC, "39156-5", "Body mass index (BMI) [Ratio]"), iso, "vital-signs",
+           obs(f"{pid}-bmi-{ts}", pid, (LOINC, "39156-5", "Body mass index (BMI) [Ratio]"), at, "vital-signs",
                valueQuantity=qty(round(weight / (height / 100) ** 2, 1), "kg/m2"))]
     if neck:
-        out.append(obs(f"{pid}-neck-{ts}", pid, m("neck-circ", "Obvod krku"), iso, "exam", valueQuantity=qty(neck, "cm")))
+        out.append(obs(f"{pid}-neck-{ts}", pid, m("neck-circ", "Obvod krku"), at, "exam", valueQuantity=qty(neck, "cm")))
     return out
 
 
 def diagnostic(pid: str, kind: str, day: date, values: dict[str, tuple[float, str]], conclusion: str) -> list[dict]:
     rid = f"{pid}-{kind}-{day.strftime('%Y%m%d')}"
-    when = datetime.combine(day, datetime.min.time()).replace(hour=6).isoformat()
+    when = iso(datetime.combine(day, datetime.min.time()).replace(hour=6))
     names = {"ahi": "Apnoe-hypopnoe index (AHI)", "odi": "Oxygen desaturation index (ODI)",
              "t90": "Čas se SpO2 < 90 % (T90)", "si": "Snore index", "spo2-mean": "Průměrná SpO2",
              "spo2-min": "Minimální SpO2", "oa-index": "Obstrukční apnoe index", "ca-index": "Centrální apnoe index",
@@ -188,13 +195,13 @@ def encounter(pid: str, when: datetime, kind: str, inpatient: bool = False) -> d
     return {"resourceType": "Encounter", "id": f"{pid}-enc-{when.strftime('%Y%m%d')}", "meta": {"tag": [TAG]},
             "status": "finished",
             "class": {"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode", "code": cls[0], "display": cls[1]},
-            "type": [{"text": kind}], "subject": ref("Patient", pid), "period": {"start": when.isoformat()}}
+            "type": [{"text": kind}], "subject": ref("Patient", pid), "period": {"start": iso(when)}}
 
 
 def appointment(pid: str, when: datetime, text: str) -> dict:
     return {"resourceType": "Appointment", "id": f"{pid}-appt-{when.strftime('%Y%m%d')}", "meta": {"tag": [TAG]},
-            "status": "booked", "description": text, "start": when.isoformat(),
-            "end": (when + timedelta(minutes=20)).isoformat(),
+            "status": "booked", "description": text, "start": iso(when),
+            "end": iso(when + timedelta(minutes=20)),
             "participant": [{"actor": ref("Patient", pid), "status": "accepted"}]}
 
 
@@ -216,7 +223,7 @@ def communication(pid: str, when: datetime, text: str) -> dict:
                                       "code": "reminder"}]}],
             "medium": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationMode",
                                     "code": "ELECTRONIC", "display": "app"}], "text": "app"}],
-            "subject": ref("Patient", pid), "recipient": [ref("Patient", pid)], "sent": when.isoformat(),
+            "subject": ref("Patient", pid), "recipient": [ref("Patient", pid)], "sent": iso(when),
             "payload": [{"contentString": text}]}
 
 
@@ -356,10 +363,11 @@ def s001() -> tuple[str, list[dict], dict]:
     res += device(pid, "prisma SMART max", "Löwenstein", "APAP", 5, 11, issued)
     res += nights_for(pid, "good", issued, TODAY - timedelta(days=1), rng, 7.5)
     for i, med in enumerate(src["medikace"], start=1):
-        coding = [{"system": "http://www.whocc.no/atc", "code": med["atc"]}] if med["atc"] else []
+        concept = {"text": f"{med['nazev']} {med['sila']}"}
+        if med["atc"]:  # FHIR nedovolí prázdné coding: [] (bez ATC jen text)
+            concept["coding"] = [{"system": "http://www.whocc.no/atc", "code": med["atc"]}]
         res.append({"resourceType": "MedicationStatement", "id": f"{pid}-med-{i}", "meta": {"tag": [TAG]},
-                    "status": "active", "subject": ref("Patient", pid),
-                    "medicationCodeableConcept": {"coding": coding, "text": f"{med['nazev']} {med['sila']}"},
+                    "status": "active", "subject": ref("Patient", pid), "medicationCodeableConcept": concept,
                     "dosage": [{"text": med["davkovani"]}]})
     res += [encounter(pid, datetime(2026, 10, 29, 9, 30), "vstupní vyšetření"),
             encounter(pid, datetime(2026, 11, 10, 19, 0), "titrace PAP (PSG)", inpatient=True),
@@ -397,7 +405,7 @@ def s002() -> tuple[str, list[dict], dict]:
     res += [encounter(pid, when, "kontrola PAP (4 roky od výdeje)"),
             appointment(pid, datetime(2027, 12, 3, 9, 45), "Kontrola PAP terapie")]  # dle zprávy S002
     ts = when.strftime("%Y%m%d%H%M%S")
-    res.append(obs(f"{pid}-weight-{ts}", pid, (LOINC, "29463-7", "Body weight"), when.isoformat(), "vital-signs",
+    res.append(obs(f"{pid}-weight-{ts}", pid, (LOINC, "29463-7", "Body weight"), iso(when), "vital-signs",
                    valueQuantity=qty(118, "kg")))
     return pid, res, {"id": pid, "sex": "male", "age": 60, "severity": None, "story": "S002 podklad (4 roky CPAP)"}
 

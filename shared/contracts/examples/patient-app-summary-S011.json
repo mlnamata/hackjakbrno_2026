@@ -11,7 +11,7 @@
  "notifications": [
   {
    "id": "S011-notif-20261126090000",
-   "created_at": "2026-11-26T09:00:00",
+   "created_at": "2026-11-26T09:00:00+01:00",
    "kind": "non_use",
    "title": "Přístroj jste nepoužíval(a)",
    "text": "Přístroj jste 2 noci po sobě používal(a) méně než 4 hodiny. Pokud máte potíže s maskou nebo tlakem, ozvěte se prosím spánkové ambulanci.",

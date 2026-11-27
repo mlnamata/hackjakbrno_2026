@@ -187,7 +187,7 @@ class Pt:
                             "onset": c.get("onsetDateTime"), "note": (c.get("note") or [{}])[0].get("text")}
                            for c in self.r.get("Condition", [])]
         d["medications"] = [{"text": m["medicationCodeableConcept"]["text"],
-                             "atc": (m["medicationCodeableConcept"]["coding"] or [{}])[0].get("code"),
+                             "atc": (m["medicationCodeableConcept"].get("coding") or [{}])[0].get("code"),
                              "dosage": m["dosage"][0]["text"]} for m in self.r.get("MedicationStatement", [])]
         dev = (self.r.get("Device") or [None])[0]
         d["device"] = None if not dev else {
