@@ -18,7 +18,8 @@ from app.config import get_settings
 from app.fhir.client import FhirClient
 
 TYPES = ["Patient", "Observation", "DiagnosticReport", "Condition", "Device", "DeviceUseStatement",
-         "QuestionnaireResponse", "Encounter", "Appointment", "MedicationStatement", "Communication"]
+         "QuestionnaireResponse", "Encounter", "Appointment", "MedicationStatement", "Communication",
+         "DocumentReference"]
 
 Grouped = dict[str, dict[str, list[dict]]]
 

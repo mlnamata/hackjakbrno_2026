@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     # „Dnešek“ pro výpočty adherence a varování (YYYY-MM-DD). Prázdné = den po poslední noci v datech.
     clock_today: str = ""
 
+    # IRIS SQL pro Vector Search (#47): stejná instance jako FHIR, port 1972 jen uvnitř sítě docker.
+    # vector_engine: auto (iris při DATA_SOURCE=fhir, jinak python) | iris | python
+    vector_engine: str = "auto"
+    iris_sql_host: str = "iris"
+    iris_sql_port: int = 1972
+    iris_namespace: str = "FHIRSERVER"
+
     # Stav aplikace (kiosk tokeny, outbox, doručenky, nastavení konektorů). Klinická data jen ve FHIR.
     db_path: str = "/data/somnoflow.db"
 

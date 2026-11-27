@@ -180,7 +180,9 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | GET | `/analytics/time-saved?period=today\|week\|all` | `{minutes, by_activity: {questionnaire, diagnostics_import, pap_import, report}, assumptions}` | C2 (docs/05 §4.8) |
 | GET | `/telemetry/eligible` | `[{patient_id, patient_display, last_data, nights, summary, last_25268}]` = kandidáti na telemetrickou kontrolu | C2 (docs/05 §4.9) |
 | POST | `/telemetry/{patient_id}/record` | `{note?}` → záznam telemetrické kontroly (Composition + výkon 25268) | C2 |
-| GET | `/search/similar?patient_id=` · `/search/reports?q=` | podobní pacienti / sémantické hledání ve zprávách (IRIS Vector Search) | C1 + C2 |
+| GET | `/search/similar?patient_id=&top=5` | `{engine: "iris"\|"python", patient_id, features[], results: [{patient_id, patient_display, score, severity, ahi_diag, age, on_pap, adherence_30d_pct, adherence_category, ahi_residual}]}` | ✅ hotovo (#47) |
+| GET | `/search/reports?q=&top=5` | `{engine, model, query, results: [{id, patient_id, patient_display, source, date, title, text, score}]}` | ✅ hotovo (#47) |
+| POST | `/search/reindex` | `{engine, reports, patients, model, dim?}`: přeindexuje IRIS tabulky `SOMNO.ReportChunk` a `SOMNO.PatientVector` | ✅ hotovo |
 | GET | `/export/csv` · `/export/fhir-ndjson` | pseudonymizovaný export | C2 (P2) |
 
 ## 6. Frontend: routy

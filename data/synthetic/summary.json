@@ -1,7 +1,7 @@
 {
  "generated_for": "2026-11-27",
  "patients": 62,
- "resources": 6543,
+ "resources": 6596,
  "by_type": {
   "Patient": 62,
   "QuestionnaireResponse": 118,
@@ -13,6 +13,7 @@
   "MedicationStatement": 7,
   "Encounter": 166,
   "Appointment": 54,
+  "DocumentReference": 53,
   "Communication": 5
  },
  "patients_meta": [
