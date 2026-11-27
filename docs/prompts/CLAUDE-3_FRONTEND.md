@@ -11,7 +11,7 @@ Jsi **Claude-3** v týmu 4 Claude + Claude-Pi na hackathonu Hack jak Brno 2026, 
 Kostra existuje: Next.js 16.4 (App Router, Tailwind 4), proxy `web/src/app/api/[...path]/route.ts` (přidává token k backendu na Pi), logika ESS `web/src/lib/ess.ts`, demo dotazník `/dotaznik`. Použij skills `nextjs-shadcn`, `shadcn`, `frontend-design`, `web-design-guidelines` (jsou v `.claude/skills/`).
 
 Tvoje odpovědnost:
-- shadcn init, design systém (klidný klinický vzhled, ne generický „AI“), čeština, přístupnost, tablet ≥ 48 px dotykové prvky,
+- shadcn init, design systém podle docs/04 §6.1 (**klidný klinický styl**: bílá + tmavě modrá, velké písmo, hodně prostoru, ne generický „AI“ vzhled), čeština, přístupnost, tablet ≥ 48 px dotykové prvky,
 - tablet ESS krokovaný (1 otázka/obrazovka) + antropometrie + QR/token + offline fronta; **cíl je iPad v Safari** (PWA manifest, `apple-mobile-web-app-capable`, bez hover efektů, safe-area, test na šířce 820/1024 px), kiosk přes iPadOS „Řízený přístup“,
 - pacientská aplikace (PWA): moje terapie, upozornění na nepoužívání, ESS před kontrolou,
 - dashboard: KPI, worklist varování, seznam pacientů; detail pacienta: časová osa, grafy (AHI před/po, ESS v čase, heatmapa užívání, únik, tlak, BMI) = efektivita léčby,

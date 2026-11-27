@@ -196,6 +196,13 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | `/integrace` | demo | přepínač NIS, schránky NIS-A/NIS-B vedle sebe |
 | `/vyzkum` | lékař | kohorty, benchmark VoZP, export |
 
+### 6.1 Vzhled (rozhodnutí 27. 11.: klidný klinický styl)
+
+- Bílá plocha, tmavě modrá jako hlavní barva, hodně prostoru, velké písmo (základ 18 px, na iPadu 20 px), kontrast WCAG AA.
+- Tři oddělené barevné systémy: **tíže OSA** (lehká/střední/těžká), **adherence** (dobrá/riziko/nedostatečná), **AI obsah** (vlastní odstín + štítek „návrh AI“). Barvu vždy počítá kód.
+- Žádné dekorace bez funkce; čísla a stav pacienta na první pohled (pacienti a lékaři kolem 60 let).
+- Stejný styl má pitch deck (`pitch/`), aby demo a slidy vypadaly jako jeden produkt.
+
 ## 7. Struktura backendu (cílová)
 
 ```

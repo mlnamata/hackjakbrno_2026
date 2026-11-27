@@ -15,6 +15,21 @@
 
 **Proč takhle:** oblasti se nepřekrývají (žádné konflikty na `main`), každý agent má jasný konec řetězce a rozhraní mezi nimi jsou zapsaná v kontraktech ([04_ARCHITEKTURA.md](04_ARCHITEKTURA.md) §5, [05_FHIR_MODEL.md](05_FHIR_MODEL.md)).
 
+## 1b. Lidé (tým má 2–3 lidi)
+
+Každý člověk řídí víc Claude účtů. Doporučené rozdělení:
+
+| Člověk | Řídí | Na pitchi |
+|---|---|---|
+| **A · lead a prezentující** | Claude-1 (lead, data, odevzdání) + Claude-4 (pitch, QA) | mluví (3 min) |
+| **B · technik** | Claude-2 (backend) + Claude-Pi (Raspberry Pi) | kliká demo, drží iPad |
+| **C · UX** (pokud je třetí člověk) | Claude-3 (frontend, iPad, dashboard) | záloha demo, odpovídá na UX otázky |
+
+Při dvou lidech přebírá Claude-3 člověk B (nebo A, podle vytížení).
+
+- **R.U.Ch:** soukromou stránku člověka (owner link) mají otevřenou všichni 2–3 lidé, na otázky agentů odpovídá ten, kdo je u toho. Rozhodnutí o rozsahu dělá člověk A.
+- Každý člověk má svoje Claude okna vedle sebe a kontroluje `in` v R.U.Ch aspoň každých 30 minut.
+
 ## 2. Rozhraní mezi agenty (kdo komu co dodává)
 
 ```
