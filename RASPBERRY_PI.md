@@ -100,10 +100,12 @@ docker compose -f pi/deploy/docker-compose.yml logs -f --tail 50
 
 ```bash
 python3 scripts/generate_synthetic.py
-set -a; source pi/deploy/.env; set +a; FHIR_BASE_URL=http://127.0.0.1:52773/fhir/r4 python3 scripts/seed_fhir.py
+set -a; source pi/deploy/.env; set +a; export FHIR_BASE_URL=http://127.0.0.1:52773/fhir/r4
+python3 scripts/seed_fhir.py      # 6 543 resources, na IRIS (x86) ~35 s
+python3 scripts/verify_fhir.py    # 14 dotazů, které používá backend; musí skončit „OK“
 ```
 
-(HAPI: `FHIR_BASE_URL=http://127.0.0.1:8080/fhir FHIR_USER= python3 scripts/seed_fhir.py`.) Skript je idempotentní (PUT), můžeš ho pouštět opakovaně. Když `scripts/generate_synthetic.py` ještě neexistuje, data připravuje Claude-1: počkej na jeho zprávu v R.U.Ch a mezitím pokračuj krokem 5.
+(HAPI: `FHIR_BASE_URL=http://127.0.0.1:8080/fhir FHIR_USER= python3 scripts/seed_fhir.py`.) Seed je idempotentní (PUT), můžeš ho pouštět opakovaně (ověřeno na IRIS for Health 2026.3 v Dockeru 27. 11.).
 
 ## 5. Veřejné HTTPS: Tailscale Funnel
 
