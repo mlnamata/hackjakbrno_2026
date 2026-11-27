@@ -64,7 +64,7 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 | PAP přístroj | `Device` + `DeviceUseStatement` | výrobce, model, SN, režim, tlaky (cm[H2O]) |
 | Noc PAP | `Observation` | code `pap-night`, `effectiveDateTime`, `component`: `pap-usage` (h), `pap-ahi`, `pap-leak-p95`, `pap-leak-median`, `pap-pressure-median`, `pap-pressure-p90`, `pap-humidifier` |
 | Souhrn adherence | `Observation` | code `pap-adherence-30d`, `valueQuantity` %, `interpretation` good/risk/poor |
-| Varování | `Flag` (aktivní stav) nebo `DetectedIssue` (nesoulad dat) | `code` z CS alert, `period`, `extension` evidence |
+| Varování | `Flag` (aktivní stav) nebo `DetectedIssue` (nesoulad dat) | `code` z CS alert, `period`; extension `…/StructureDefinition/alert-severity` (valueCode high/medium/low), `…/alert-evidence` (valueString JSON), po potvrzení `…/alert-acknowledged` (by, at, note) a Flag `inactive` / DetectedIssue `final`. Buildery: `pi/backend/app/fhir/alerts.py` |
 | Notifikace pacientovi | `Communication` | `category` reminder, `payload.contentString`, `medium` app/sms |
 | Návštěva | `Encounter` | `class` AMB/IMP, `type.text` „vstupní vyšetření“ / „titrace PSG“ / „kontrola PAP“, `period.start` |
 | Příští kontrola | `Appointment` | `status` booked, `start`, `description`; zdroj pro `next_visit` a varování `visit_due` |
