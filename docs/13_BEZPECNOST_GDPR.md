@@ -4,7 +4,7 @@
 
 | Data | Kde | Pravidlo |
 |---|---|---|
-| Podklady výzvy (FN Brno) | `data/zadani/` | přerasterizované, osobní údaje nahrazené fiktivní identitou (originál měl RČ a jméno skutečné pacientky na str. 1) |
+| Podklady výzvy (FN Brno) | `data/zadani/` | vymyšlená data pro soutěž, přerasterizovaná, začerněná místa doplněná jednotnou fiktivní identitou |
 | Přepis vzorových pacientů | `data/extrahovano/` | pseudonym S001/S002, věk posunutý, bez identifikátorů |
 | Syntetická kohorta | `data/synthetic/`, FHIR na Pi | vygenerovaná, `meta.tag synthetic`, RČ s neplatnou kontrolní číslicí |
 | Data VoZP (jiná výzva) | **mimo git**, jen na Pi/noteboocích | do repa jen agregáty za celou kohortu (`data/externi/vozp_agregaty.json`) |

@@ -11,7 +11,7 @@ Přesná kritéria HJB 2026 doplň z briefingu do [14_CHECKLIST.md](14_CHECKLIST
 | **UX** | lékař a sestra se zorientují za pár sekund, pacient Ø 60 let zvládne tablet | velká tlačítka, jedna otázka na obrazovku, worklist seřazený podle naléhavosti |
 | **Standardy a interoperabilita** | FHIR, nezávislost na NIS | FHIR R4 v IRIS, HL7 v2 pro AMIS, přepnutí NIS jedním kliknutím, FHIR export |
 | **Dopad a realizovatelnost** | čísla, cesta k pilotu | 1 200 h/rok, 35–100 tis. Kč/přístroj, VoZP: 29,9 % bez aktivity ve 2. roce; běží na Pi on-prem, NIS-agnostické |
-| **Zodpovědnost (data, AI)** | GDPR, člověk rozhoduje | pseudonymizace, AI jen návrh s Provenance, upozornění na nezačerněné RČ v podkladech |
+| **Zodpovědnost (data, AI)** | GDPR, člověk rozhoduje | pseudonymizace, AI jen návrh s Provenance, CI kontrola, že v repu není platné RČ |
 | **Prezentace** | jasný příběh, čas | 4 min, jeden pacient, žádné technické žvatlání |
 | **InterSystems (souběžná cena)** | GenAI/FHIR na IRIS | IRIS for Health jako FHIR server; bonus: vektorové hledání nad zprávami (P2) |
 

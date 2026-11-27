@@ -33,7 +33,7 @@
 | `02_Diagnostika_…FIKTIVNI_IDENTITA.pdf` | pacientka S001: závěrečná zpráva (PG: AHI 38,8), polygrafie NOX T3, prohlášení o lécích, závěrečná zpráva z titrace, PSG titrace (AutoCPAP 5–11), příloha k žádosti o CPAP/BiPAP (prahy AHI, signální kódy VZP), protokol PSG | import M2, zprávy M4, prahy |
 | `03_Kontrola_…FIKTIVNI_IDENTITA.pdf` | pacient S002: zpráva o ambulantní kontrole PAP po 4 letech + report prismaCLOUD (prisma SOFT max) | import M3, šablona kontroly |
 
-> ⚠️ Originál `02_Diagnostika` od organizátorů měl na str. 1 nezačerněné jméno, RČ a adresu skutečné pacientky. V repu jsou obě PDF přerasterizovaná a **všechna začerněná i nezačerněná osobní data nahrazená fiktivní identitou** (S001 = Alena Hrubá, RČ 545301/4170; S002 = Petr Kratochvíl, RČ 660501/2280; obě RČ mají záměrně neplatnou kontrolní číslici). Zadní strany skenu s prosvítajícím textem jsou vyřazené. Fiktivní identita slouží k demu identifikace pacienta (RČ/jméno) a importu PDF → FHIR.
+> ℹ️ Podklady jsou vymyšlená data připravená pro soutěž. V repu jsou obě PDF přerasterizovaná a začerněná místa doplněná **jednotnou fiktivní identitou** (S001 = Alena Hrubá, RČ 545301/4170; S002 = Petr Kratochvíl, RČ 660501/2280; RČ mají záměrně neplatnou kontrolní číslici). Fiktivní identita slouží k demu identifikace pacienta (RČ/jméno) a importu PDF → FHIR.
 
 ## 3. Poznámky z konzultace se zadavatelem (27. 11.)
 

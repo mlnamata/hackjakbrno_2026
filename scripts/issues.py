@@ -109,8 +109,6 @@ I = [
     # --- člověk
     ("human", "M0", "P0", "[H] Doplnit harmonogram, kritéria a odpovědi z konzultace",
      "docs/14_CHECKLIST.md (časy, formát odevzdání, délka pitche), docs/00_ZADANI.md §4 (otázky na MVDr. Pavlackou)."),
-    ("human", "M0", "P1", "[H] Upozornit organizátory na nezačerněné RČ v podkladu Diagnostika (str. 1)",
-     "V repu je jen začerněná verze. Odpovědné nakládání s daty = plus u poroty."),
 ]
 
 
