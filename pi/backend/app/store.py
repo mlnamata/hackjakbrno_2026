@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, kind TEXT NOT NULL,
   payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', error TEXT
 );
+CREATE TABLE IF NOT EXISTS alert_acks (
+  alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
+);
 CREATE TABLE IF NOT EXISTS deliveries (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, nis TEXT NOT NULL,
   patient_id TEXT, content_type TEXT NOT NULL, payload TEXT NOT NULL, status TEXT NOT NULL
@@ -85,3 +88,17 @@ def list_deliveries(nis: str, limit: int = 20) -> list[dict]:
     with _lock, connect() as conn:
         rows = conn.execute("SELECT * FROM deliveries WHERE nis=? ORDER BY id DESC LIMIT ?", (nis, limit)).fetchall()
         return [dict(r) for r in rows]
+
+
+def ack_alert(alert_id: str, note: str | None) -> str:
+    at = _now()
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO alert_acks(alert_id,acked_at,note) VALUES(?,?,?) "
+                     "ON CONFLICT(alert_id) DO UPDATE SET acked_at=excluded.acked_at, note=excluded.note",
+                     (alert_id, at, note))
+    return at
+
+
+def alert_acks() -> dict[str, dict]:
+    with _lock, connect() as conn:
+        return {r["alert_id"]: dict(r) for r in conn.execute("SELECT * FROM alert_acks").fetchall()}

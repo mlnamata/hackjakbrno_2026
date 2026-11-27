@@ -6,3 +6,13 @@ os.environ.setdefault("DB_PATH", os.path.join(tempfile.mkdtemp(), "test.db"))
 os.environ.setdefault("FHIR_BASE_URL", "http://127.0.0.1:9/fhir/r4")
 os.environ.setdefault("API_TOKEN", "test-token")
 os.environ.setdefault("FHIR_TIMEOUT_S", "0.5")
+
+# Čtení pacientů v testech ze syntetických bundlů (deterministické), „dnešek“ = den generování dat.
+_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+os.environ.setdefault("DATA_SOURCE", "bundles")
+os.environ.setdefault("BUNDLES_DIR", os.path.join(_ROOT, "data/synthetic/bundles"))
+os.environ.setdefault("CLOCK_TODAY", "2026-11-27")
+if not os.path.isdir(os.environ["BUNDLES_DIR"]) or not os.listdir(os.environ["BUNDLES_DIR"]):
+    import subprocess
+    import sys
+    subprocess.run([sys.executable, os.path.join(_ROOT, "scripts/generate_synthetic.py")], check=True)

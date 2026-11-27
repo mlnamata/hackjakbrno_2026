@@ -19,6 +19,13 @@ class Settings(BaseSettings):
     fhir_password: str = ""
     fhir_timeout_s: float = 15.0
 
+    # Zdroj klinických dat pro čtení: fhir (výchozí) | bundles (offline demo, testy: BUNDLES_DIR).
+    data_source: str = "fhir"
+    bundles_dir: str = "../../data/synthetic/bundles"
+    snapshot_ttl_s: float = 20.0
+    # „Dnešek“ pro výpočty adherence a varování (YYYY-MM-DD). Prázdné = den po poslední noci v datech.
+    clock_today: str = ""
+
     # Stav aplikace (kiosk tokeny, outbox, doručenky, nastavení konektorů). Klinická data jen ve FHIR.
     db_path: str = "/data/somnoflow.db"
 
