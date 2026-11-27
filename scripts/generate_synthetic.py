@@ -49,12 +49,21 @@ def qty(value: float, unit: str, code: str | None = None) -> dict:
     return {"value": round(value, 2), "unit": unit, "system": UCUM, "code": code or unit}
 
 
+# = pi/backend/app/fhir/codes.py LOINC_ALIAS (docs/05 §3): LOINC jako 2. coding jen při přesné shodě
+LOINC_ALIAS = {"odi": ("90567-9", "Oxygen desaturation index"), "rdi": ("90566-1", "Respiratory disturbance index"),
+               "neck-circ": ("56074-8", "Circumference Neck"),
+               "waist-circ": ("8280-0", "Waist Circumference at umbilicus by Tape measure")}
+
+
 def obs(rid: str, pid: str, code: tuple[str, str, str], when: str, category: str, **kw) -> dict:
     system, c, display = code
+    coding = [{"system": system, "code": c, "display": display}]
+    if system == CS and c in LOINC_ALIAS:
+        coding.append({"system": LOINC, "code": LOINC_ALIAS[c][0], "display": LOINC_ALIAS[c][1]})
     return {"resourceType": "Observation", "id": rid, "meta": {"tag": [TAG]}, "status": "final",
             "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category",
                                       "code": category}]}],
-            "code": {"coding": [{"system": system, "code": c, "display": display}], "text": display},
+            "code": {"coding": coding, "text": display},
             "subject": ref("Patient", pid), "effectiveDateTime": when, **kw}
 
 

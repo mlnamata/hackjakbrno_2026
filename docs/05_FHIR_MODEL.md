@@ -9,7 +9,7 @@
 |---|---|
 | Základ lokálních artefaktů | `https://somnoflow.example.org/fhir` |
 | Pseudonym pacienta (UI, ID) | `https://somnoflow.example.org/fhir/sid/pseudonym` |
-| Rodné číslo (jen MPI, nikdy UI) | `https://ncez.mzcr.cz/fhir/sid/rcis` (dle HL7 CZ Core, **ověřit**) |
+| Rodné číslo (jen MPI, nikdy UI) | `https://ncez.mzcr.cz/fhir/sid/rcis` (✅ HL7 CZ Core profil `cz-rodcis-identifier` 1.1.0: `system` fixedUri, `use` official) |
 | ID v REDCap / Excel evidenci | `https://somnoflow.example.org/fhir/sid/redcap-record`, `…/sid/excel-row` |
 | Lokální kódy metrik spánku | `https://somnoflow.example.org/fhir/CodeSystem/sleep-metric` |
 | Interpretace ESS | `https://somnoflow.example.org/fhir/CodeSystem/ess-interpretation` |
@@ -52,9 +52,9 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 |---|---|---|
 | Pacient | `Patient` | `identifier` pseudonym (+ RČ jen v MPI), `gender`, `birthDate` (synteticky), `meta.tag` `synthetic` |
 | Dotazník ESS | `Questionnaire` (`shared/fhir/Questionnaire-ess-cz.json`) + `QuestionnaireResponse` | 8 položek `ess-1`…`ess-8`, `valueInteger` 0–3, `ess-total` |
-| Skóre ESS | `Observation` | code lokální `ess-total` (LOINC **ověřit**), `valueInteger`, `interpretation`, `derivedFrom` → QR |
+| Skóre ESS | `Observation` | code lokální `ess-total` (LOINC kód pro ESS v LOINC neexistuje, ověřeno 27. 11., zůstává lokální), `valueInteger`, `interpretation`, `derivedFrom` → QR |
 | Výška / váha / BMI | `Observation` vital-signs | LOINC `8302-2`, `29463-7`, `39156-5`; `method.text` „zváženo“ / „dotazem“ |
-| Obvod krku / pasu / boků | `Observation` | lokální `neck-circ`, `waist-circ`, `hip-circ` (LOINC pas `8280-0` **ověřit**) |
+| Obvod krku / pasu / boků | `Observation` | lokální `neck-circ`, `waist-circ`, `hip-circ` + LOINC jako 2. coding: krk `56074-8`, pas `8280-0`; boky bez vhodného kódu (jen PhenX protokol 62409-8) |
 | TK, TF | `Observation` | `85354-9` (8480-6, 8462-4), `8867-4` |
 | Diagnóza | `Condition` | MKN-10 `G47.3`, `stage`/`note` s AHI, `evidence` → DiagnosticReport |
 | PG / PSG vyšetření | `DiagnosticReport` | `code` lokální `pg`/`psg` + výkon 25261/25269, `result[]` → Observation, `conclusion`, `presentedForm` (PDF) |
@@ -71,7 +71,9 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 | Zpráva | `Composition` + `DocumentReference` (text/plain, PDF) | sekce dle šablony, `attester` lékař, `relatesTo` |
 | Původ dat | `Provenance` | `entity` zdroj (soubor, cloud), `agent` (import, AI `Device/somnoflow-ai`, lékař verifier) |
 
-### Lokální kódy `sleep-metric` (LOINC doplnit po ověření)
+### Lokální kódy `sleep-metric` a LOINC (ověřeno 27. 11. 2026)
+
+Primární coding je vždy lokální `sleep-metric` (stabilní pro dotazy). LOINC se přidává jako **druhý coding** jen tam, kde významově přesně sedí (zdroj: LOINC přes NLM Clinical Tables API, loinc.org blokuje automatické dotazy): `odi` → `90567-9` Oxygen desaturation index, `rdi` → `90566-1` Respiratory disturbance index, `neck-circ` → `56074-8` Circumference Neck, `waist-circ` → `8280-0` Waist Circumference at umbilicus by Tape measure. Bez přesného LOINC (zůstává jen lokální): `ahi` (LOINC má jen obstrukční AHI `90563-8`, centrální `90564-6` a `69990-0` „24 hour“), `ess-total`, `t90`, `tst`, `sleep-efficiency`, latence, PAP metriky. Výška/váha/BMI/TK/TF (`8302-2`, `29463-7`, `39156-5`, `85354-9`, `8480-6`, `8462-4`, `8867-4`) ověřeny. Mapování je v `pi/backend/app/fhir/codes.py` (`LOINC_ALIAS`).
 
 | Kód | Význam | Jednotka UCUM |
 |---|---|---|
@@ -94,7 +96,7 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 
 ### 4.1 ESS (Johns 1991)
 
-0–5 nižší normální · 6–10 vyšší normální · 11–12 lehká · 13–15 střední · 16–24 těžká nadměrná denní spavost. Neúplný dotazník = žádné skóre. **Změna ≥ 3 body** = klinicky významná (varování `ess_worse`; MCID ESS u OSA ~2–3 body, Patel et al. 2018, **ověřit**).
+0–5 nižší normální · 6–10 vyšší normální · 11–12 lehká · 13–15 střední · 16–24 těžká nadměrná denní spavost. Neúplný dotazník = žádné skóre. **Změna ≥ 3 body** = klinicky významná (varování `ess_worse`; MCID ESS u OSA ~2–3 body: Patel S et al., Am J Respir Crit Care Med 2018;197:961–963, PMID 28961021; Crook S et al., Thorax 2019;74:390–396, PMID 30100576 uvádí ~2 body. Práh 3 je konzervativní).
 
 ### 4.2 Tíže OSA podle AHI (formulář FN Brno „Příloha k žádosti o CPAP/BiPAP“)
 

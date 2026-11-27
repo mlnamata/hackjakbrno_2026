@@ -24,6 +24,14 @@ WEIGHT = (LOINC, "29463-7", "Body weight")
 BMI = (LOINC, "39156-5", "Body mass index (BMI) [Ratio]")
 ESS_TOTAL = (CS_SLEEP, "ess-total", "Epworthská škála spavosti – celkové skóre")
 
+# Lokální kód → přesně odpovídající LOINC (2. coding vedle lokálního). Ověřeno 27. 11. 2026, docs/05 §3.
+LOINC_ALIAS = {
+    "odi": (LOINC, "90567-9", "Oxygen desaturation index"),
+    "rdi": (LOINC, "90566-1", "Respiratory disturbance index"),
+    "neck-circ": (LOINC, "56074-8", "Circumference Neck"),
+    "waist-circ": (LOINC, "8280-0", "Waist Circumference at umbilicus by Tape measure"),
+}
+
 
 def coding(t: tuple[str, str, str]) -> dict:
     system, code, display = t
