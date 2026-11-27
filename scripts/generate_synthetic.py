@@ -349,9 +349,12 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
         if rng.random() < prev:
             n += 1
             res.append(condition(pid, n, icd, text, dg_day - timedelta(days=rng.randint(200, 3000))))
+    # E66 vykázaná jen u části obézních (VoZP: 10,5 % kohorty, docs/15)
     if bmi >= 30:
-        n += 1
-        res.append(condition(pid, n, "E66", "Obezita", dg_day - timedelta(days=rng.randint(200, 3000))))
+        onset = dg_day - timedelta(days=rng.randint(200, 3000))  # rng volat vždy, jinak se posune zbytek kohorty
+        if random.Random(f"{pid}-e66").random() < 0.25:
+            n += 1
+            res.append(condition(pid, n, "E66", "Obezita", onset))
     meta = {"id": pid, "sex": sex, "age": age, "severity": severity, "ahi": round(ahi, 1), "story": story}
     if story == "none":
         return pid, res, meta
