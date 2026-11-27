@@ -1,0 +1,99 @@
+"""Snímek klinických dat seskupený po pacientech. Zdroj: FHIR server (výchozí) nebo bundly (offline / testy).
+
+Pro ~60 pacientů a ~7 tis. resources je nejrychlejší načíst vše po typech a držet to v paměti s krátkým TTL
+(na Pi < 2 s). Po zápisu do FHIR volej invalidate().
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+import time
+from collections import defaultdict
+from datetime import date, timedelta
+from pathlib import Path
+
+from app.config import get_settings
+from app.fhir.client import FhirClient
+
+TYPES = ["Patient", "Observation", "DiagnosticReport", "Condition", "Device", "DeviceUseStatement",
+         "QuestionnaireResponse", "Encounter", "Appointment", "MedicationStatement", "Communication"]
+
+Grouped = dict[str, dict[str, list[dict]]]
+
+_lock = threading.Lock()
+_cache: dict = {"at": 0.0, "data": None}
+
+
+def _patient_of(r: dict) -> str | None:
+    if r["resourceType"] == "Patient":
+        return r["id"]
+    for key in ("subject", "patient"):
+        ref = (r.get(key) or {}).get("reference", "")
+        if ref.startswith("Patient/"):
+            return ref.split("/", 1)[1]
+    for p in r.get("participant", []):  # Appointment
+        ref = (p.get("actor") or {}).get("reference", "")
+        if ref.startswith("Patient/"):
+            return ref.split("/", 1)[1]
+    return None
+
+
+def group(resources: list[dict]) -> Grouped:
+    out: Grouped = defaultdict(lambda: defaultdict(list))
+    for r in resources:
+        pid = _patient_of(r)
+        if pid:
+            out[pid][r["resourceType"]].append(r)
+    return {pid: dict(v) for pid, v in out.items() if "Patient" in v}
+
+
+def load_bundles(directory: str | Path) -> list[dict]:
+    res = []
+    for f in sorted(Path(directory).glob("*.json")):
+        res.extend(e["resource"] for e in json.loads(f.read_text(encoding="utf-8"))["entry"])
+    return res
+
+
+def load_fhir() -> list[dict]:
+    client = FhirClient()
+    try:
+        out = []
+        for t in TYPES:
+            out.extend(client.search(t, {"_count": 1000}, max_pages=50))
+        return out
+    finally:
+        client.close()
+
+
+def snapshot(force: bool = False) -> Grouped:
+    s = get_settings()
+    with _lock:
+        if not force and _cache["data"] is not None and time.time() - _cache["at"] < s.snapshot_ttl_s:
+            return _cache["data"]
+    resources = load_bundles(s.bundles_dir) if s.data_source == "bundles" else load_fhir()
+    data = group(resources)
+    with _lock:
+        _cache.update(at=time.time(), data=data)
+    return data
+
+
+def invalidate() -> None:
+    with _lock:
+        _cache.update(at=0.0, data=None)
+
+
+def demo_today(data: Grouped) -> date:
+    """„Dnešek“ pro výpočty: CLOCK_TODAY z env, jinak den po poslední noci v datech (syntetická data stárnou,
+    bez toho by po pár dnech měli všichni pacienti varování „nepoužívá“). Nikdy později než skutečný dnešek."""
+    s = get_settings()
+    if s.clock_today:
+        return date.fromisoformat(s.clock_today)
+    last = None
+    for res in data.values():
+        for o in res.get("Observation", []):
+            if o["code"]["coding"][0]["code"] == "pap-night":
+                d = o["effectiveDateTime"][:10]
+                last = d if last is None or d > last else last
+    real = date.today()
+    return min(date.fromisoformat(last) + timedelta(days=1), real) if last else real

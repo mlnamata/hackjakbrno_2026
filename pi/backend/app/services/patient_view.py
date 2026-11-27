@@ -1,0 +1,218 @@
+"""Pohled na pacienta nad jeho FHIR resources → tvary API z docs/04 §5.3–5.4 (PatientRow, PatientDetail, …).
+
+Logika převzatá ze scripts/make_examples.py (Claude-1), „dnešek“ je parametr. Výpočty dělá app/domain.
+"""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
+from app.domain.sleep import adherence, ahi_severity, component_entitlements, vzp_signal_code
+
+SEX_CS = {"female": "žena", "male": "muž"}
+ANTHRO = {"8302-2": "height_cm", "29463-7": "weight_kg", "39156-5": "bmi", "neck-circ": "neck_cm"}
+
+
+def code_of(r: dict) -> str:
+    return r["code"]["coding"][0]["code"]
+
+
+def comp(o: dict, code: str):
+    for c in o.get("component", []):
+        if c["code"]["coding"][0]["code"] == code:
+            return c.get("valueQuantity", {}).get("value", c.get("valueBoolean"))
+    return None
+
+
+class PatientView:
+    def __init__(self, res: dict[str, list[dict]], today: date):
+        self.r, self.today = res, today
+        self.p = res["Patient"][0]
+        self.id = self.p["id"]
+        obs = res.get("Observation", [])
+        self.nights = sorted((o for o in obs if code_of(o) == "pap-night"), key=lambda o: o["effectiveDateTime"])
+        self.night_by_day = {o["effectiveDateTime"][:10]: o for o in self.nights}
+        self.ess = sorted((o for o in obs if code_of(o) == "ess-total"), key=lambda o: o["effectiveDateTime"])
+        self.reports = sorted(res.get("DiagnosticReport", []), key=lambda r: r["effectiveDateTime"])
+        self.obs_by_id = {o["id"]: o for o in obs}
+        dus = res.get("DeviceUseStatement", [])
+        self.issued = date.fromisoformat(dus[0]["timingPeriod"]["start"][:10]) if dus else None
+
+    # --- základní údaje
+    @property
+    def age(self) -> int | None:
+        if "birthDate" not in self.p:
+            return None
+        b = date.fromisoformat(self.p["birthDate"])
+        return self.today.year - b.year - ((self.today.month, self.today.day) < (b.month, b.day))
+
+    @property
+    def display(self) -> str:
+        sex = SEX_CS.get(self.p.get("gender"), "neuvedeno")
+        return f"{self.id} · {sex}" + (f" · {self.age} let" if self.age is not None else "")
+
+    def report_value(self, kind: str, metric: str) -> float | None:
+        for rep in reversed(self.reports):
+            if code_of(rep) == kind and f"{rep['id']}-{metric}" in self.obs_by_id:
+                return self.obs_by_id[f"{rep['id']}-{metric}"]["valueQuantity"]["value"]
+        return None
+
+    def usage(self, d: date) -> float | None:
+        o = self.night_by_day.get(d.isoformat())
+        return comp(o, "pap-usage") if o else None
+
+    def window(self, days: int) -> list[date]:
+        start = self.today - timedelta(days=days)
+        if self.issued and self.issued > start:
+            start = self.issued
+        return [start + timedelta(days=i) for i in range((self.today - start).days)]
+
+    # --- PAP
+    def pap_summary(self, days: int = 30) -> dict | None:
+        win = self.window(days)
+        if not self.issued or not win:
+            return None
+        a = adherence([self.usage(d) for d in win])
+        used = [self.night_by_day[d.isoformat()] for d in win if self.usage(d)]
+
+        def mean(code: str) -> float | None:
+            vals = [v for v in (comp(o, code) for o in used) if v is not None]
+            return round(sum(vals) / len(vals), 1) if vals else None
+
+        code, text = self.vzp(a.compliant)
+        return {"days": days, "nights_total": a.nights_total, "nights_used": a.nights_used,
+                "nights_ge4h": a.nights_ge4h, "pct_ge4h": a.pct_ge4h, "category": a.category,
+                "avg_usage_h_all": a.avg_usage_h_all, "avg_usage_h_used": a.avg_usage_h_used,
+                "ahi_mean": mean("pap-ahi"), "leak_p95_l_min": mean("pap-leak-p95"),
+                "pressure_median_cmh2o": mean("pap-pressure-median"), "vzp_code": {"code": code, "text": text}}
+
+    def vzp(self, good: bool) -> tuple[str, str]:
+        controls = [e for e in self.r.get("Encounter", []) if "kontrola" in e["type"][0]["text"].lower()]
+        last = max((date.fromisoformat(e["period"]["start"][:10]) for e in controls), default=None)
+        # „chodí na kontroly“ = kontrola za posledních 13 měsíců nebo terapie mladší 13 měsíců
+        attends = (last and (self.today - last).days <= 400) or (self.issued and (self.today - self.issued).days <= 400)
+        return vzp_signal_code(bool(attends), good)
+
+    def next_visit(self) -> str | None:
+        future = sorted(a["start"] for a in self.r.get("Appointment", []) if a["start"][:10] >= self.today.isoformat())
+        return future[0][:10] if future else None
+
+    def nightly(self, days: int = 90) -> list[dict]:
+        since = (self.today - timedelta(days=days)).isoformat()
+        return [{"date": n["effectiveDateTime"][:10], "usage_h": comp(n, "pap-usage"), "ahi": comp(n, "pap-ahi"),
+                 "leak_p95_l_min": comp(n, "pap-leak-p95"), "pressure_median_cmh2o": comp(n, "pap-pressure-median"),
+                 "humidifier": comp(n, "pap-humidifier")}
+                for n in self.nights if since <= n["effectiveDateTime"][:10] < self.today.isoformat()]
+
+    # --- varování
+    def alerts(self) -> list[dict]:
+        s = self.pap_summary(30)
+        nights = {}
+        for n in self.nights:
+            d = date.fromisoformat(n["effectiveDateTime"][:10])
+            if d < self.today:
+                nights[d] = Night(d, comp(n, "pap-usage"), comp(n, "pap-ahi"), comp(n, "pap-leak-p95"))
+        nv = self.next_visit()
+        found = evaluate(AlertInput(
+            today=self.today, device_issued=self.issued, nights=nights,
+            adherence_30d_pct=s["pct_ge4h"] if s else None,
+            ess_values=[o["valueInteger"] for o in self.ess],
+            next_visit=date.fromisoformat(nv) if nv else None))
+        day = self.today.strftime("%Y%m%d")
+        return [{"id": f"{self.id}-alert-{a.code.replace('_', '-')}-{day}", "patient_id": self.id,
+                 "patient_display": self.display, "code": a.code, "severity": a.severity, "text": a.text,
+                 "evidence": a.evidence, "created_at": f"{self.today.isoformat()}T07:00:00Z", "status": "open"}
+                for a in found]
+
+    # --- tvary API
+    def row(self) -> dict:
+        dg = next((c for c in self.r.get("Condition", []) if c["code"]["coding"][0]["code"] == "G47.3"), None)
+        ahi_diag = self.report_value("pg", "ahi")
+        s = self.pap_summary(30)
+        ess = [o["valueInteger"] for o in self.ess]
+        return {"id": self.id, "display": self.display, "sex": self.p.get("gender"), "age": self.age,
+                "dg": {"code": "G47.3", "text": dg["code"].get("text")} if dg else None,
+                "severity": ahi_severity(ahi_diag), "ahi_diag": ahi_diag,
+                "ahi_residual": s["ahi_mean"] if s else self.report_value("psg", "ahi"),
+                "ess_last": ess[-1] if ess else None, "ess_delta": ess[-1] - ess[-2] if len(ess) > 1 else None,
+                "on_pap": self.issued is not None, "new_on_pap": is_new_on_pap(self.issued, self.today),
+                "adherence_30d_pct": s["pct_ge4h"] if s else None,
+                "adherence_category": s["category"] if s else None,
+                "alerts": [{"code": a["code"], "severity": a["severity"], "text": a["text"]} for a in self.alerts()],
+                "next_visit": self.next_visit()}
+
+    def detail(self) -> dict:
+        d = self.row()
+        d["conditions"] = [{"code": c["code"]["coding"][0]["code"], "text": c["code"].get("text"),
+                            "onset": c.get("onsetDateTime"), "note": (c.get("note") or [{}])[0].get("text")}
+                           for c in self.r.get("Condition", [])]
+        d["medications"] = [{"text": m["medicationCodeableConcept"].get("text"),
+                             "atc": (m["medicationCodeableConcept"].get("coding") or [{}])[0].get("code"),
+                             "dosage": (m.get("dosage") or [{}])[0].get("text")}
+                            for m in self.r.get("MedicationStatement", [])]
+        dev = (self.r.get("Device") or [None])[0]
+        d["device"] = None if not dev else {
+            "manufacturer": dev.get("manufacturer"), "model": dev["deviceName"][0]["name"],
+            "serial": dev.get("serialNumber"),
+            "mode": dev["property"][0]["valueCode"][0]["text"],
+            "settings": {p["type"]["text"]: f"{p['valueQuantity'][0]['value']} cm H2O"
+                         for p in dev["property"] if "valueQuantity" in p},
+            "issued": self.issued.isoformat() if self.issued else None}
+        anthro: dict = {}
+        for o in sorted(self.r.get("Observation", []), key=lambda o: o["effectiveDateTime"]):
+            key = ANTHRO.get(code_of(o))
+            if key and "valueQuantity" in o:
+                anthro[key] = o["valueQuantity"]["value"]
+                anthro["date"] = o["effectiveDateTime"][:10]
+        d["anthropometry"] = anthro or None
+        d["entitlements"] = component_entitlements(self.issued, {}, self.today) if self.issued else None
+        s = self.pap_summary(30)
+        d["vzp_code"] = s["vzp_code"] if s else None
+        return d
+
+    def timeline(self) -> list[dict]:
+        ev = []
+        for qr in self.r.get("QuestionnaireResponse", []):
+            total = next((i["answer"][0]["valueInteger"] for i in qr["item"] if i["linkId"] == "ess-total"), None)
+            ev.append((qr["authored"], "questionnaire", "Dotazník ESS", f"ESS {total} b.",
+                       f"QuestionnaireResponse/{qr['id']}"))
+        for rep in self.reports:
+            kind = code_of(rep)
+            ev.append((rep["effectiveDateTime"], "diagnostics" if kind == "pg" else "titration",
+                       rep["code"].get("text"), rep.get("conclusion"), f"DiagnosticReport/{rep['id']}"))
+        for dev in self.r.get("Device", []):
+            if self.issued:
+                ev.append((self.issued.isoformat(), "device", "Výdej PAP přístroje",
+                           f"{dev.get('manufacturer')} {dev['deviceName'][0]['name']}", f"Device/{dev['id']}"))
+        for e in self.r.get("Encounter", []):
+            ev.append((e["period"]["start"], "visit", e["type"][0]["text"].capitalize(), "Proběhlá návštěva",
+                       f"Encounter/{e['id']}"))
+        for a in self.r.get("Appointment", []):
+            ev.append((a["start"], "visit", a.get("description", "Kontrola"), "Plánovaná kontrola",
+                       f"Appointment/{a['id']}"))
+        for al in self.alerts():
+            ev.append((al["created_at"], "alert", f"Varování: {al['code']}", al["text"], f"Flag/{al['id']}"))
+        ev.sort(key=lambda e: e[0], reverse=True)
+        return [{"date": d[:10], "kind": k, "title": t, "summary": s, "fhir_ref": f} for d, k, t, s, f in ev]
+
+    def observations(self, codes: list[str] | None = None) -> dict:
+        want = codes or ["ess-total", "ahi", "bmi"]
+        out: dict[str, list] = {c: [] for c in want}
+        if "ess-total" in out:
+            out["ess-total"] = [{"date": o["effectiveDateTime"][:10], "value": o["valueInteger"], "unit": "{score}",
+                                 "source": "ESS dotazník"} for o in self.ess]
+        if "ahi" in out:
+            for rep in self.reports:
+                o = self.obs_by_id.get(f"{rep['id']}-ahi")
+                if o:
+                    out["ahi"].append({"date": rep["effectiveDateTime"][:10], "value": o["valueQuantity"]["value"],
+                                       "unit": "/h", "source": code_of(rep).upper()})
+            for n in self.nights[-90:]:
+                if comp(n, "pap-usage"):
+                    out["ahi"].append({"date": n["effectiveDateTime"][:10], "value": comp(n, "pap-ahi"),
+                                       "unit": "/h", "source": "PAP"})
+        if "bmi" in out:
+            out["bmi"] = [{"date": o["effectiveDateTime"][:10], "value": o["valueQuantity"]["value"], "unit": "kg/m2",
+                           "source": "antropometrie"} for o in self.r.get("Observation", []) if code_of(o) == "39156-5"]
+        return out
