@@ -12,7 +12,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<div className="h-40" />}>
           <Nav />
         </Suspense>
-        <p className="mt-auto hidden rounded-xl bg-[#0F4A51] p-3 text-[13px] leading-snug text-[#CFE6E8] md:block">
+        <form action="/api/auth/logout" method="post" className="mt-auto">
+          <button type="submit" className="w-full rounded-lg px-3 py-2.5 text-left text-[15px] font-medium text-[#B9D6D9] hover:bg-[#0F4A51]">Odhlásit</button>
+        </form>
+        <p className="hidden rounded-xl bg-[#0F4A51] p-3 text-[13px] leading-snug text-[#CFE6E8] md:block">
           Demo prostředí. Zobrazena jsou jen syntetická data a pseudonymy.
         </p>
       </nav>
