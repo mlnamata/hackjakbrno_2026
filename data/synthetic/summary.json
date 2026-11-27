@@ -1,15 +1,19 @@
 {
  "generated_for": "2026-11-27",
  "patients": 62,
- "resources": 6300,
+ "resources": 6543,
  "by_type": {
   "Patient": 62,
   "QuestionnaireResponse": 118,
-  "Observation": 5749,
+  "Observation": 5760,
   "DiagnosticReport": 114,
   "Condition": 149,
   "Device": 54,
-  "DeviceUseStatement": 54
+  "DeviceUseStatement": 54,
+  "MedicationStatement": 7,
+  "Encounter": 166,
+  "Appointment": 54,
+  "Communication": 5
  },
  "patients_meta": [
   {
@@ -134,7 +138,7 @@
    "severity": "moderate",
    "ahi": 28.5,
    "story": "entitlement",
-   "device_issued": "2025-08-03",
+   "device_issued": "2025-11-20",
    "device": "ResMed"
   },
   {
@@ -144,7 +148,7 @@
    "severity": "severe",
    "ahi": 54.4,
    "story": "entitlement",
-   "device_issued": "2025-12-01",
+   "device_issued": "2025-11-19",
    "device": "ResMed"
   },
   {
@@ -154,7 +158,7 @@
    "severity": "severe",
    "ahi": 50.0,
    "story": "entitlement",
-   "device_issued": "2026-01-05",
+   "device_issued": "2025-11-18",
    "device": "Löwenstein"
   },
   {

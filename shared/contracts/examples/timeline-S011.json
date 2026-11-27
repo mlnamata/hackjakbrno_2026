@@ -1,0 +1,93 @@
+[
+ {
+  "date": "2027-03-31",
+  "kind": "visit",
+  "title": "Kontrola PAP terapie",
+  "summary": "Plánovaná kontrola",
+  "fhir_ref": "Appointment/S011-appt-20270331"
+ },
+ {
+  "date": "2026-11-27",
+  "kind": "alert",
+  "title": "Varování: non_use",
+  "summary": "3 noci po sobě < 4 h",
+  "fhir_ref": "Flag/S011-alert-non-use-20261127"
+ },
+ {
+  "date": "2026-11-27",
+  "kind": "alert",
+  "title": "Varování: low_adherence",
+  "summary": "Adherence 30.0 % nocí ≥ 4 h za 30 dní",
+  "fhir_ref": "Flag/S011-alert-low-adherence-20261127"
+ },
+ {
+  "date": "2026-11-27",
+  "kind": "alert",
+  "title": "Varování: ess_worse",
+  "summary": "ESS 5 → 9 (+4 b.)",
+  "fhir_ref": "Flag/S011-alert-ess-worse-20261127"
+ },
+ {
+  "date": "2026-11-24",
+  "kind": "questionnaire",
+  "title": "Dotazník ESS",
+  "summary": "ESS 9 b.",
+  "fhir_ref": "QuestionnaireResponse/S011-ess-20261124080000"
+ },
+ {
+  "date": "2026-03-10",
+  "kind": "questionnaire",
+  "title": "Dotazník ESS",
+  "summary": "ESS 5 b.",
+  "fhir_ref": "QuestionnaireResponse/S011-ess-20260310100000"
+ },
+ {
+  "date": "2026-03-10",
+  "kind": "visit",
+  "title": "Kontrola pap",
+  "summary": "Proběhlá návštěva",
+  "fhir_ref": "Encounter/S011-enc-20260310"
+ },
+ {
+  "date": "2026-01-30",
+  "kind": "device",
+  "title": "Výdej PAP přístroje",
+  "summary": "ResMed AirSense 10 AutoSet",
+  "fhir_ref": "Device/S011-pap-1"
+ },
+ {
+  "date": "2026-01-28",
+  "kind": "visit",
+  "title": "Titrace pap (psg)",
+  "summary": "Proběhlá návštěva",
+  "fhir_ref": "Encounter/S011-enc-20260128"
+ },
+ {
+  "date": "2026-01-28",
+  "kind": "titration",
+  "title": "Polysomnografie",
+  "summary": "Titrace s dobrým efektem v režimu AutoCPAP.",
+  "fhir_ref": "DiagnosticReport/S011-psg-20260128"
+ },
+ {
+  "date": "2025-11-20",
+  "kind": "diagnostics",
+  "title": "Limitovaná polygrafie",
+  "summary": "Syndrom obstrukční spánkové apnoe těžkého stupně, AHI 49.3/h.",
+  "fhir_ref": "DiagnosticReport/S011-pg-20251120"
+ },
+ {
+  "date": "2025-11-19",
+  "kind": "questionnaire",
+  "title": "Dotazník ESS",
+  "summary": "ESS 6 b.",
+  "fhir_ref": "QuestionnaireResponse/S011-ess-20251119094200"
+ },
+ {
+  "date": "2025-11-19",
+  "kind": "visit",
+  "title": "Vstupní vyšetření",
+  "summary": "Proběhlá návštěva",
+  "fhir_ref": "Encounter/S011-enc-20251119"
+ }
+]

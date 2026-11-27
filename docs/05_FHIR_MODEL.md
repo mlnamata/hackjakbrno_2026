@@ -40,6 +40,9 @@
 | Flag / DetectedIssue (varování) | `{pid}-alert-{kód}-{yyyymmdd}` | `S001-alert-non_use-20261201` |
 | Communication (notifikace pacientovi) | `{pid}-notif-{ts}` | |
 | Condition | `{pid}-dg-{n}` | `S001-dg-1` |
+| Encounter (proběhlá návštěva / hospitalizace) | `{pid}-enc-{yyyymmdd}` | `S001-enc-20261029` |
+| Appointment (příští kontrola) | `{pid}-appt-{yyyymmdd}` | `S002-appt-20271203` |
+| MedicationStatement | `{pid}-med-{n}` | `S001-med-1` |
 
 Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. Neplatné znaky v ID (`_`, mezery) nahradit `-`.
 
@@ -63,6 +66,8 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 | Souhrn adherence | `Observation` | code `pap-adherence-30d`, `valueQuantity` %, `interpretation` good/risk/poor |
 | Varování | `Flag` (aktivní stav) nebo `DetectedIssue` (nesoulad dat) | `code` z CS alert, `period`, `extension` evidence |
 | Notifikace pacientovi | `Communication` | `category` reminder, `payload.contentString`, `medium` app/sms |
+| Návštěva | `Encounter` | `class` AMB/IMP, `type.text` „vstupní vyšetření“ / „titrace PSG“ / „kontrola PAP“, `period.start` |
+| Příští kontrola | `Appointment` | `status` booked, `start`, `description`; zdroj pro `next_visit` a varování `visit_due` |
 | Zpráva | `Composition` + `DocumentReference` (text/plain, PDF) | sekce dle šablony, `attester` lékař, `relatesTo` |
 | Původ dat | `Provenance` | `entity` zdroj (soubor, cloud), `agent` (import, AI `Device/somnoflow-ai`, lékař verifier) |
 

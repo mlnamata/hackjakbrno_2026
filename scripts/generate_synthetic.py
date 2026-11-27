@@ -174,6 +174,43 @@ def night(pid: str, day: date, usage: float, ahi: float, leak95: float, pmed: fl
     return o
 
 
+def encounter(pid: str, when: datetime, kind: str, inpatient: bool = False) -> dict:
+    cls = ("IMP", "inpatient encounter") if inpatient else ("AMB", "ambulatory")
+    return {"resourceType": "Encounter", "id": f"{pid}-enc-{when.strftime('%Y%m%d')}", "meta": {"tag": [TAG]},
+            "status": "finished",
+            "class": {"system": "http://terminology.hl7.org/CodeSystem/v3-ActCode", "code": cls[0], "display": cls[1]},
+            "type": [{"text": kind}], "subject": ref("Patient", pid), "period": {"start": when.isoformat()}}
+
+
+def appointment(pid: str, when: datetime, text: str) -> dict:
+    return {"resourceType": "Appointment", "id": f"{pid}-appt-{when.strftime('%Y%m%d')}", "meta": {"tag": [TAG]},
+            "status": "booked", "description": text, "start": when.isoformat(),
+            "end": (when + timedelta(minutes=20)).isoformat(),
+            "participant": [{"actor": ref("Patient", pid), "status": "accepted"}]}
+
+
+def next_control(pid: str, issued: date) -> datetime:
+    """1. kontrola ~2 měsíce po výdeji PAP, pak 1× ročně (VZP, docs/05 §4.4 visit_due); jen pracovní dny."""
+    d = issued + timedelta(days=60)
+    while d <= TODAY:
+        d += timedelta(days=365)
+    while d.weekday() >= 5:
+        d += timedelta(days=1)
+    slot = random.Random(f"{pid}-slot").randint(0, 15)  # vlastní RNG: neposune hlavní kohortu
+    return datetime.combine(d, datetime.min.time()).replace(hour=8 + slot // 3, minute=(slot % 3) * 20)
+
+
+def communication(pid: str, when: datetime, text: str) -> dict:
+    return {"resourceType": "Communication", "id": f"{pid}-notif-{when.strftime('%Y%m%d%H%M%S')}",
+            "meta": {"tag": [TAG]}, "status": "completed",
+            "category": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/communication-category",
+                                      "code": "reminder"}]}],
+            "medium": [{"coding": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ParticipationMode",
+                                    "code": "ELECTRONIC", "display": "app"}], "text": "app"}],
+            "subject": ref("Patient", pid), "recipient": [ref("Patient", pid)], "sent": when.isoformat(),
+            "payload": [{"contentString": text}]}
+
+
 def nights_for(pid: str, story: str, start: date, end: date, rng: random.Random, pmed: float) -> list[dict]:
     out, n_days = [], (end - start).days + 1
     for i in range(n_days):
@@ -187,7 +224,7 @@ def nights_for(pid: str, story: str, start: date, end: date, rng: random.Random,
         elif story == "poor":
             usage = rng.gauss(3.2, 1.6) if rng.random() > 0.35 else 0
         elif story == "leaky":
-            leak = abs(rng.gauss(31, 6))
+            leak = 25 + abs(rng.gauss(6, 4))  # vždy nad prahem 24 l/min (high_leak, docs/05 §4.4)
         elif story == "rising_ahi":
             ahi = 2 + 11 * frac + rng.gauss(0, 1.2)
         elif story == "missing" and end - day < timedelta(days=9):
@@ -228,6 +265,7 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
     when0 = datetime.combine(dg_day - timedelta(days=1), datetime.min.time()).replace(hour=9, minute=rng.randint(0, 59))
     res += ess_resources(pid, when0, ess0, rng)
     res += anthropometry(pid, when0, round(height, 1), round(weight, 1), round(neck, 1))
+    res.append(encounter(pid, when0, "vstupní vyšetření"))
     sev_cs = {"mild": "lehkého", "moderate": "středního", "severe": "těžkého"}[severity]
     res += diagnostic(pid, "pg", dg_day, {"ahi": (round(ahi, 1), "/h"), "odi": (round(odi, 1), "/h"),
                                           "t90": (round(t90, 1), "%"), "spo2-mean": (round(rng.uniform(88, 95), 1), "%"),
@@ -252,6 +290,8 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
         issued = min(issued, TODAY - timedelta(days=120))
     if issued >= TODAY - timedelta(days=10):
         issued = TODAY - timedelta(days=40)
+    if story == "entitlement":  # nárok na komponenty (1 rok od výdeje) vznikl v posledních ~2 týdnech
+        issued = TODAY - timedelta(days=366 + idx % 14)
     resmed = rng.random() < 0.6
     pmin = round(rng.uniform(5, 8), 1)
     res += device(pid, "AirSense 10 AutoSet" if resmed else "prisma SMART max", "ResMed" if resmed else "Löwenstein",
@@ -259,6 +299,9 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
     res += diagnostic(pid, "psg", issued - timedelta(days=2), {"ahi": (round(rng.uniform(0.1, 4), 1), "/h"),
                                                                "tst": (round(rng.uniform(300, 420)), "min")},
                       "Titrace s dobrým efektem v režimu AutoCPAP.")
+    res.append(encounter(pid, datetime.combine(issued - timedelta(days=2), datetime.min.time()).replace(hour=19),
+                         "titrace PAP (PSG)", inpatient=True))
+    res.append(appointment(pid, next_control(pid, issued), "Kontrola PAP terapie"))
     start = max(issued, TODAY - timedelta(days=90))
     res += nights_for(pid, story, start, TODAY - timedelta(days=1), rng, pmin + 2)
     good = story in ("good", "entitlement", "leaky")
@@ -266,9 +309,14 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
     when1 = datetime.combine(issued + timedelta(days=rng.randint(30, 60)), datetime.min.time()).replace(hour=10)
     if when1.date() < TODAY:
         res += ess_resources(pid, when1, ess1, rng)
+        res.append(encounter(pid, when1, "kontrola PAP"))
     if story == "declining":
         res += ess_resources(pid, datetime.combine(TODAY - timedelta(days=3), datetime.min.time()).replace(hour=8),
                              min(24, ess1 + 4), rng)
+        # notifikace z pacientské aplikace po 2. krátké noci (docs/05 §3, pravidlo #28)
+        res.append(communication(pid, datetime.combine(TODAY - timedelta(days=1), datetime.min.time()).replace(hour=9),
+                                 "Přístroj jste 2 noci po sobě používal(a) méně než 4 hodiny. "
+                                 "Pokud máte potíže s maskou nebo tlakem, ozvěte se prosím spánkové ambulanci."))
     meta.update({"device_issued": issued.isoformat(), "device": "ResMed" if resmed else "Löwenstein"})
     return pid, res, meta
 
@@ -298,6 +346,15 @@ def s001() -> tuple[str, list[dict], dict]:
                                             "tst": (353, "min")}, tit["vysledek"])
     res += device(pid, "prisma SMART max", "Löwenstein", "APAP", 5, 11, issued)
     res += nights_for(pid, "good", issued, TODAY - timedelta(days=1), rng, 7.5)
+    for i, med in enumerate(src["medikace"], start=1):
+        coding = [{"system": "http://www.whocc.no/atc", "code": med["atc"]}] if med["atc"] else []
+        res.append({"resourceType": "MedicationStatement", "id": f"{pid}-med-{i}", "meta": {"tag": [TAG]},
+                    "status": "active", "subject": ref("Patient", pid),
+                    "medicationCodeableConcept": {"coding": coding, "text": f"{med['nazev']} {med['sila']}"},
+                    "dosage": [{"text": med["davkovani"]}]})
+    res += [encounter(pid, datetime(2026, 10, 29, 9, 30), "vstupní vyšetření"),
+            encounter(pid, datetime(2026, 11, 10, 19, 0), "titrace PAP (PSG)", inpatient=True),
+            appointment(pid, next_control(pid, issued), "1. kontrola PAP terapie")]
     return pid, res, {"id": pid, "sex": "female", "age": 72, "severity": "severe", "ahi": 38.8, "story": "S001 podklad"}
 
 
@@ -321,8 +378,15 @@ def s002() -> tuple[str, list[dict], dict]:
             continue
         u = rng.uniform(2.5, 3.8) if i == short else min(10.5, max(4.2, rng.gauss(7.25, 0.9)))
         res.append(night(pid, d, u, abs(rng.gauss(1.0, 0.6)), abs(rng.gauss(4.5, 2.5)), 7.1, i in humid))
+    # noci po reportu (16. 11. → včera), vlastní RNG: 365 nocí výše zůstává 1:1 s prismaCLOUD
+    rng2 = random.Random("S002-after")
+    for i in range(1, (TODAY - end).days):
+        res.append(night(pid, end + timedelta(days=i), min(10.5, max(4.2, rng2.gauss(7.25, 0.9))),
+                         abs(rng2.gauss(1.0, 0.6)), abs(rng2.gauss(4.5, 2.5)), 7.1, rng2.random() < 0.72))
     when = datetime(2026, 11, 16, 9, 30)
     res += ess_resources(pid, when, src["zprava_ambulantni"]["ess"], random.Random(9))
+    res += [encounter(pid, when, "kontrola PAP (4 roky od výdeje)"),
+            appointment(pid, datetime(2027, 12, 3, 9, 45), "Kontrola PAP terapie")]  # dle zprávy S002
     ts = when.strftime("%Y%m%d%H%M%S")
     res.append(obs(f"{pid}-weight-{ts}", pid, (LOINC, "29463-7", "Body weight"), when.isoformat(), "vital-signs",
                    valueQuantity=qty(118, "kg")))
