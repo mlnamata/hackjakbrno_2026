@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     app_version: str = "0.1.0"
-    # Sdílený token s Vercelem (web BACKEND_TOKEN). Prázdný = auth vypnutá (jen lokální vývoj).
+    # Sdílený token s Vercelem (web BACKEND_TOKEN). Prázdný = chráněné routy vrací 503 (lokálně: cp .env.example .env).
     api_token: str = ""
     cors_origins: str = "http://localhost:3000"
 

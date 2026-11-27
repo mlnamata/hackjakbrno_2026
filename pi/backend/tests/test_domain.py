@@ -66,6 +66,7 @@ def test_hpa_conversion_and_time_parse():
     assert sleep.hpa_to_cmh2o(7) == 7.1
     assert sleep.parse_hm("5h 53m") == 353
     assert sleep.parse_hm("5:47") == 347
+    assert sleep.parse_hm("53m") == 53 and sleep.parse_hm("30 min") == 30
 
 
 def test_architecture_mismatch_from_s001_is_flagged():

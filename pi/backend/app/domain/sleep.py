@@ -127,6 +127,8 @@ def parse_hm(text: str) -> float:
     if ":" in t:
         h, m = t.split(":")[:2]
         return int(h) * 60 + int(m.rstrip("hm") or 0)
+    if "h" not in t:  # jen minuty: '53m', '30 min'
+        return int(t.rstrip("m"))
     h, _, rest = t.partition("h")
     m = rest.rstrip("m") or "0"
     return int(h or 0) * 60 + int(m)

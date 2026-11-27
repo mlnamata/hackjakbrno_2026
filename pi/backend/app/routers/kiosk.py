@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from typing import Literal
 
+import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -51,7 +52,7 @@ def submit(token: str, body: SubmitIn) -> dict:
     stored = "fhir"
     try:
         client.transaction([DEMO_PATIENT, *resources])
-    except (FhirError, Exception) as e:  # FHIR nedostupný → outbox, pacient o nic nepřijde
+    except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox (dosype ho health), chyby v kódu nepolykáme
         store.add_outbox("fhir-transaction", [DEMO_PATIENT, *resources], error=str(e)[:500])
         stored = "outbox"
     finally:

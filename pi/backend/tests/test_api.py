@@ -28,6 +28,31 @@ def test_kiosk_submit_falls_back_to_outbox_when_fhir_down():
     assert any(i.startswith("QuestionnaireResponse/S900-ess-") for i in body["fhir_ids"])
 
 
+def test_outbox_replay_sends_pending_and_parks_rejected():
+    from app import store
+    from app.fhir.client import FhirError
+    from app.routers.health import replay_outbox
+
+    ok = store.add_outbox("fhir-transaction", [{"resourceType": "Patient", "id": "S900"}])
+    bad = store.add_outbox("fhir-transaction", [{"resourceType": "Patient", "id": "bad"}])
+
+    class Fhir:
+        def transaction(self, resources):
+            if resources[0]["id"] == "bad":
+                raise FhirError(400, "invalid")
+
+    replay_outbox(Fhir())
+    assert not {ok, bad} & {r["id"] for r in store.pending_outbox(1000)}
+
+
+def test_same_second_submissions_get_distinct_ids():
+    from datetime import UTC, datetime
+
+    from app.fhir.resources import ts_id
+
+    assert ts_id(datetime(2026, 11, 29, 10, 0, 0, 1000, UTC)) != ts_id(datetime(2026, 11, 29, 10, 0, 0, 2000, UTC))
+
+
 def test_kiosk_rejects_incomplete():
     r = client.post("/api/v1/kiosk/sessions/demo/submit", headers=AUTH, json={"answers": {"ess-1": 1}})
     assert r.status_code == 422

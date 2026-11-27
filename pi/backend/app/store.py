@@ -61,6 +61,18 @@ def add_outbox(kind: str, payload: Any, error: str | None = None) -> int:
         return int(cur.lastrowid)
 
 
+def pending_outbox(limit: int = 20) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT id, payload FROM outbox WHERE status='pending' ORDER BY id LIMIT ?",
+                            (limit,)).fetchall()
+        return [{"id": r["id"], "payload": json.loads(r["payload"])} for r in rows]
+
+
+def mark_outbox(outbox_id: int, status: str, error: str | None = None) -> None:
+    with _lock, connect() as conn:
+        conn.execute("UPDATE outbox SET status=?, error=? WHERE id=?", (status, error, outbox_id))
+
+
 def add_delivery(nis: str, patient_id: str | None, content_type: str, payload: str, status: str) -> int:
     with _lock, connect() as conn:
         cur = conn.execute(

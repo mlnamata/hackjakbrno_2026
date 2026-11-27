@@ -9,7 +9,8 @@ from app.fhir import codes as c
 
 
 def ts_id(now: datetime) -> str:
-    return now.strftime("%Y%m%d%H%M%S")
+    # Milisekundy: dva lidé, kteří odešlou dotazník ve stejné sekundě, by si jinak přes PUT přepsali záznam.
+    return now.strftime("%Y%m%d%H%M%S") + f"{now.microsecond // 1000:03d}"
 
 
 def _obs(rid: str, patient_id: str, code: tuple[str, str, str], when: str, category: str, **value) -> dict:

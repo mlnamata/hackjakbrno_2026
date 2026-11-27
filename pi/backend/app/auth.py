@@ -8,8 +8,8 @@ from app.config import Settings, get_settings
 
 
 def require_token(request: Request, settings: Settings = Depends(get_settings)) -> None:
-    if not settings.api_token:  # lokální vývoj
-        return
+    if not settings.api_token:  # fail-closed: zapomenutý API_TOKEN na Pi nesmí otevřít celé API přes Funnel
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="api_token_not_configured")
     header = request.headers.get("authorization", "")
     token = header.removeprefix("Bearer ").strip()
     if not token or not hmac.compare_digest(token, settings.api_token):
