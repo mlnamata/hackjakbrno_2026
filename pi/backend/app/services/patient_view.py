@@ -15,7 +15,8 @@ ANTHRO = {"8302-2": "height_cm", "29463-7": "weight_kg", "39156-5": "bmi", "neck
 
 
 def code_of(r: dict) -> str:
-    return r["code"]["coding"][0]["code"]
+    coding = r.get("code", {}).get("coding") or [{}]
+    return coding[0].get("code", "")
 
 
 def comp(o: dict, code: str):

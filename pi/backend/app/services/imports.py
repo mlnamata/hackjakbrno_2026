@@ -115,7 +115,10 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
                     "id": f"{rid}-{t['key'].replace('_', '-')}-{n}",
                     "status": "final",
                     "category": [{"coding": [{"system": c.OBS_CAT, "code": "procedure"}]}],
-                    "code": {"text": f"{t['title']}: {row[0]}"},
+                    "code": {
+                        "coding": [{"system": c.CS_SLEEP, "code": f"table-{t['key']}", "display": t["title"]}],
+                        "text": f"{t['title']}: {row[0]}",
+                    },
                     "subject": {"reference": f"Patient/{pid}"},
                     "effectiveDateTime": when,
                     "component": [
