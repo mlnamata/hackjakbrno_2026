@@ -203,7 +203,8 @@ def build(v: PatientView, template: str) -> dict:
         due = [k for k, x in (d.get("entitlements") or {}).items() if x["entitled_now"]]
         rec = ["Pacient poučen o nutnosti používání přístroje více než 4 h denně."]
         if due:
-            rec.append(f"Vzniká nárok na náhradní komponenty: {', '.join(COMPONENT_CS.get(x, x) for x in due)} (spoluúčast 10 %).")
+            names = ", ".join(COMPONENT_CS.get(x, x) for x in due)
+            rec.append(f"Vzniká nárok na náhradní komponenty: {names} (spoluúčast 10 %).")
         if s["category"] != "good":
             rec.append("Nedostatečné užívání: probrat potíže s maskou a tlakem, zvážit edukaci a kontrolu za 1 měsíc.")
         if d.get("next_visit"):
