@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS outbox (
 CREATE TABLE IF NOT EXISTS app_tokens (
   token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS imports (
+  id TEXT PRIMARY KEY, created_at TEXT NOT NULL, kind TEXT NOT NULL, status TEXT NOT NULL, payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
@@ -135,3 +138,16 @@ def app_token_patient(token: str) -> str | None:
     with _lock, connect() as conn:
         r = conn.execute("SELECT patient_id FROM app_tokens WHERE token=?", (token,)).fetchone()
         return r["patient_id"] if r else None
+
+
+def save_import(import_id: str, kind: str, status: str, payload: dict) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO imports(id,created_at,kind,status,payload) VALUES(?,?,?,?,?) "
+                     "ON CONFLICT(id) DO UPDATE SET status=excluded.status, payload=excluded.payload",
+                     (import_id, _now(), kind, status, json.dumps(payload, ensure_ascii=False)))
+
+
+def get_import(import_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT payload FROM imports WHERE id=?", (import_id,)).fetchone()
+        return json.loads(r["payload"]) if r else None
