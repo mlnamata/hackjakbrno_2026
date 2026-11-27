@@ -1,0 +1,17 @@
+{
+ "days": 30,
+ "nights_total": 30,
+ "nights_used": 27,
+ "nights_ge4h": 27,
+ "pct_ge4h": 90.0,
+ "category": "good",
+ "avg_usage_h_all": 6.63,
+ "avg_usage_h_used": 7.36,
+ "ahi_mean": 1.1,
+ "leak_p95_l_min": 3.9,
+ "pressure_median_cmh2o": 7.1,
+ "vzp_code": {
+  "code": "99979",
+  "text": "Pacient chodí na kontroly + je dobrá spolupráce"
+ }
+}

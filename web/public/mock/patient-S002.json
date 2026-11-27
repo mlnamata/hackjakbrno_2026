@@ -1,0 +1,71 @@
+{
+ "id": "S002",
+ "display": "S002 · muž · 60 let",
+ "sex": "male",
+ "age": 60,
+ "dg": {
+  "code": "G47.3",
+  "text": "Zástava dýchání ve spánku (apnoe)"
+ },
+ "severity": null,
+ "ahi_diag": null,
+ "ahi_residual": 1.1,
+ "ess_last": 0,
+ "ess_delta": null,
+ "on_pap": true,
+ "adherence_30d_pct": 90.0,
+ "adherence_category": "good",
+ "alerts": [
+  {
+   "code": "entitlement_due",
+   "severity": "low",
+   "text": "Nárok na komponenty: maska, filtry, hadice, zvlhcovac"
+  }
+ ],
+ "next_visit": "2027-12-03",
+ "conditions": [
+  {
+   "code": "G47.3",
+   "text": "Zástava dýchání ve spánku (apnoe)",
+   "onset": "2022-09-01",
+   "note": null
+  }
+ ],
+ "medications": [],
+ "device": {
+  "manufacturer": "Löwenstein",
+  "model": "prisma SOFT max",
+  "serial": "26171288",
+  "mode": "CPAP",
+  "settings": {
+   "Tlak min": "7.1 cm H2O"
+  },
+  "issued": "2022-11-16"
+ },
+ "anthropometry": {
+  "weight_kg": 118,
+  "date": "2026-11-16"
+ },
+ "entitlements": {
+  "maska": {
+   "due": "2023-11-16",
+   "entitled_now": true
+  },
+  "filtry": {
+   "due": "2023-11-16",
+   "entitled_now": true
+  },
+  "hadice": {
+   "due": "2023-11-16",
+   "entitled_now": true
+  },
+  "zvlhcovac": {
+   "due": "2024-11-16",
+   "entitled_now": true
+  }
+ },
+ "vzp_code": {
+  "code": "99979",
+  "text": "Pacient chodí na kontroly + je dobrá spolupráce"
+ }
+}

@@ -1,0 +1,121 @@
+{
+ "id": "imp-20261127-0001",
+ "kind": "nox",
+ "status": "needs_review",
+ "patient_id": "S001",
+ "match": {
+  "method": "rc",
+  "confidence": 1.0
+ },
+ "tables": [
+  {
+   "key": "respiracni_udalosti",
+   "title": "Přehled respiračních událostí",
+   "columns": [
+    "Událost",
+    "Celkem /h",
+    "Na zádech",
+    "Na boku",
+    "Počet"
+   ],
+   "rows": [
+    [
+     "Apnoe a hypopnoe (AH)",
+     38.8,
+     null,
+     null,
+     286
+    ],
+    [
+     "Apnoe",
+     19.4,
+     null,
+     null,
+     143
+    ],
+    [
+     "Obstrukční (OA)",
+     19.0,
+     null,
+     null,
+     140
+    ],
+    [
+     "Smíšená (MA)",
+     0.0,
+     null,
+     null,
+     0
+    ],
+    [
+     "Centrální (CA)",
+     0.4,
+     null,
+     null,
+     3
+    ],
+    [
+     "Hypopnoe",
+     19.4,
+     null,
+     null,
+     143
+    ],
+    [
+     "Hypoventilace",
+     0.0,
+     null,
+     null,
+     0
+    ]
+   ]
+  },
+  {
+   "key": "spo2",
+   "title": "Saturace a tepová frekvence",
+   "columns": [
+    "Parametr",
+    "Hodnota"
+   ],
+   "rows": [
+    [
+     "ODI /h",
+     34.6
+    ],
+    [
+     "SpO2 průměr %",
+     91.7
+    ],
+    [
+     "SpO2 min %",
+     69
+    ],
+    [
+     "SpO2 < 90 % (% času)",
+     17.8
+    ],
+    [
+     "SpO2 < 90 % (min)",
+     78.8
+    ],
+    [
+     "TF průměr /min",
+     54.6
+    ]
+   ]
+  }
+ ],
+ "values": {
+  "ahi": 38.8,
+  "odi": 34.6,
+  "t90_pct": 17.8,
+  "si_pct": 23.2,
+  "spo2_mean_pct": 91.7,
+  "spo2_min_pct": 69
+ },
+ "warnings": [],
+ "source": {
+  "filename": "S001_PG_20261030_Noxturnal.pdf",
+  "extraction": "parser"
+ }
+}

@@ -1,61 +1,76 @@
-// Tenký klient: same-origin /api/v1/* (proxy na Pi), při výpadku nebo
-// NEXT_PUBLIC_DEMO_OFFLINE=1 vzorová data z kontraktu (src/mock, kopie shared/contracts/examples).
-import type { PatientRow } from "./patients";
+// Volání backendu přes same-origin proxy /api/* (token přidá server). Při výpadku Pi nebo v offline režimu
+// (NEXT_PUBLIC_DEMO_OFFLINE=1) vrací GET dotazy uložené ukázkové odpovědi z /mock (shared/contracts/examples).
 
-export type Result<T> = { data: T | null; source: "api" | "mock" | "none" };
+const OFFLINE = process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1";
 
-export type Detail = PatientRow & {
-  conditions: { code: string; text: string; onset: string | null; note: string | null }[];
-  medications: unknown[];
-  device: { manufacturer?: string; model: string; mode?: string; settings?: Record<string, string>; issued?: string } | null;
-  anthropometry: { height_cm?: number; weight_kg?: number; bmi?: number; neck_cm?: number; date?: string } | null;
-  entitlements: Record<string, { due: string | null; entitled_now: boolean }> | null;
-  vzp_code: { code: string; text: string } | null;
-};
-export type TimelineItem = { date: string; kind: string; title: string; summary: string | null; fhir_ref?: string };
-export type Obs = { date: string; value: number; unit: string; source: string };
-export type Night = { date: string; usage_h: number; ahi: number | null; leak_p95_l_min: number | null; pressure_median_cmh2o: number | null; humidifier: boolean };
-export type PapSummary = {
-  days: number; nights_total: number; nights_used: number; nights_ge4h: number; pct_ge4h: number;
-  category: "good" | "risk" | "poor"; avg_usage_h_all: number; avg_usage_h_used: number;
-  ahi_mean: number | null; leak_p95_l_min: number | null; pressure_median_cmh2o: number | null;
-  vzp_code: { code: string; text: string } | null;
-};
+const MOCK: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^\/patients\?.*|^\/patients$/, () => "patients.json"],
+  [/^\/patients\/(S\d+)$/, (m) => `patient-${m[1]}.json`],
+  [/^\/patients\/(S\d+)\/timeline$/, (m) => `timeline-${m[1]}.json`],
+  [/^\/patients\/(S\d+)\/observations.*$/, (m) => `observations-${m[1]}.json`],
+  [/^\/patients\/(S\d+)\/pap\/nightly.*$/, (m) => `pap-nightly-${m[1]}.json`],
+  [/^\/patients\/(S\d+)\/pap\/summary.*$/, (m) => `pap-summary-${m[1]}.json`],
+  [/^\/alerts.*$/, () => "alerts.json"],
+  [/^\/analytics\/overview$/, () => "analytics-overview.json"],
+  [/^\/patient-app\/demo-(S\d+)\/summary$/, (m) => `patient-app-summary-${m[1]}.json`],
+];
 
-const offline = () => process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1";
-
-async function get<T>(path: string, mock: () => Promise<{ default: unknown }>): Promise<Result<T>> {
-  if (!offline()) {
-    try {
-      const r = await fetch(`/api/v1${path}`, { cache: "no-store" });
-      if (r.ok) return { data: (await r.json()) as T, source: "api" };
-    } catch {
-      /* vzorová data */
-    }
-  }
-  try {
-    return { data: (await mock()).default as T, source: "mock" };
-  } catch {
-    return { data: null, source: "none" };
+export class ApiError extends Error {
+  constructor(public status: number, message: string) {
+    super(message);
   }
 }
 
-// Vzorová data existují jen pro S001, S002, S011 (shared/contracts/examples).
-const has = (id: string, ids: string[]) => ids.includes(id);
-const fail = () => Promise.reject(new Error("no mock"));
+async function mock<T>(path: string): Promise<T> {
+  for (const [re, file] of MOCK) {
+    const m = path.match(re);
+    if (m) {
+      const r = await fetch(`/mock/${file(m)}`);
+      if (r.ok) return (await r.json()) as T;
+    }
+  }
+  throw new ApiError(503, "Backend nedostupný a pro tuto stránku nejsou offline data.");
+}
 
-export const getDetail = (id: string) =>
-  get<Detail>(`/patients/${id}`, () =>
-    has(id, ["S001", "S002", "S011"]) ? import(`@/mock/patient-${id}.json`) : fail());
-export const getTimeline = (id: string) =>
-  get<TimelineItem[]>(`/patients/${id}/timeline`, () =>
-    has(id, ["S001", "S011"]) ? import(`@/mock/timeline-${id}.json`) : fail());
-export const getObservations = (id: string) =>
-  get<Record<string, Obs[]>>(`/patients/${id}/observations?code=ess-total,ahi,bmi`, () =>
-    has(id, ["S001"]) ? import(`@/mock/observations-${id}.json`) : fail());
-export const getNightly = (id: string) =>
-  get<Night[]>(`/patients/${id}/pap/nightly?days=90`, () =>
-    has(id, ["S002", "S011"]) ? import(`@/mock/pap-nightly-${id}.json`) : fail());
-export const getPapSummary = (id: string) =>
-  get<PapSummary>(`/patients/${id}/pap/summary?days=30`, () =>
-    has(id, ["S002", "S011"]) ? import(`@/mock/pap-summary-${id}.json`) : fail());
+export let lastSource: "live" | "offline" = "live";
+
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = (init?.method ?? "GET").toUpperCase();
+  if (OFFLINE && method === "GET") {
+    lastSource = "offline";
+    return mock<T>(path);
+  }
+  try {
+    const r = await fetch(`/api/v1${path}`, { cache: "no-store", ...init });
+    const body = r.headers.get("content-type")?.includes("json") ? await r.json() : await r.text();
+    if (!r.ok) {
+      if (method === "GET" && r.status >= 500) {
+        lastSource = "offline";
+        return mock<T>(path);
+      }
+      const detail = typeof body === "object" && body ? (body.detail ?? body.error) : body;
+      throw new ApiError(r.status, typeof detail === "string" ? detail : `HTTP ${r.status}`);
+    }
+    lastSource = "live";
+    return body as T;
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    if (method === "GET") {
+      lastSource = "offline";
+      return mock<T>(path);
+    }
+    throw new ApiError(0, e instanceof Error ? e.message : String(e));
+  }
+}
+
+export const postJson = <T,>(path: string, body: unknown, method = "POST") =>
+  api<T>(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+export function czDate(iso: string | null | undefined): string {
+  if (!iso) return "–";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return `${Number(d)}. ${Number(m)}. ${y}`;
+}
+
+export const fmt = (v: number | null | undefined, digits = 1) =>
+  v === null || v === undefined ? "–" : v.toLocaleString("cs-CZ", { maximumFractionDigits: digits });

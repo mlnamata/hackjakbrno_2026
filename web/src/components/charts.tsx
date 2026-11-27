@@ -1,88 +1,85 @@
-// Jednoduché SVG grafy bez závislostí. Barvy nesou význam i tvarem/popiskem (přístupnost).
-import type { Night, Obs } from "@/lib/api";
+// Jednoduché přístupné grafy v SVG (bez knihoven): užívání po nocích, časová řada, porovnání před/po.
+import type { Night } from "@/lib/types";
 
-const INK = "#10282B";
-const MUTED = "#4B6468";
-
-/** Sloupce užití PAP za noc, čára 4 h = práh adherence (docs/05 §4.3). */
-export function UsageBars({ nights }: { nights: Night[] }) {
-  const w = 640, h = 150, pad = 22;
-  const max = 10;
-  const bw = (w - pad) / nights.length;
-  const y = (v: number) => h - 18 - (Math.min(v, max) / max) * (h - 28);
+export function UsageBars({ nights, threshold = 4 }: { nights: Night[]; threshold?: number }) {
+  if (!nights.length) return <p className="text-muted">Bez dat z přístroje.</p>;
+  const w = 720, h = 140, max = 10, bw = w / nights.length;
+  const y = (v: number) => h - (Math.min(v, max) / max) * h;
+  const ge = nights.filter((n) => (n.usage_h ?? 0) >= threshold).length;
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label={`Užití PAP za posledních ${nights.length} nocí v hodinách, práh 4 hodiny`}>
-      {[0, 4, 8].map((t) => (
-        <g key={t}>
-          <line x1={pad} x2={w} y1={y(t)} y2={y(t)} stroke={t === 4 ? "#0E7C86" : "#DCE7E8"} strokeDasharray={t === 4 ? "5 4" : undefined} />
-          <text x={0} y={y(t) + 4} fontSize="11" fill={MUTED}>{t} h</text>
-        </g>
-      ))}
-      {nights.map((n, i) => (
-        <rect key={n.date} x={pad + i * bw + 0.5} width={Math.max(bw - 1.5, 1)} y={y(n.usage_h)} height={h - 18 - y(n.usage_h)}
-          rx="1.5" fill={n.usage_h >= 4 ? "#0E7C86" : n.usage_h > 0 ? "#E0A33A" : "#B42318"}>
-          <title>{`${n.date}: ${n.usage_h} h`}</title>
-        </rect>
-      ))}
-      <text x={pad} y={h - 3} fontSize="11" fill={MUTED}>{nights[0]?.date}</text>
-      <text x={w} y={h - 3} fontSize="11" fill={MUTED} textAnchor="end">{nights[nights.length - 1]?.date}</text>
-    </svg>
-  );
-}
-
-/** Heatmapa užívání: týdny ve sloupcích, dny v řádcích. */
-export function UsageHeatmap({ nights }: { nights: Night[] }) {
-  const cell = 16, gap = 3;
-  const first = new Date(nights[0].date);
-  const offset = (first.getDay() + 6) % 7; // pondělí = 0
-  const cols = Math.ceil((nights.length + offset) / 7);
-  const shade = (h: number) => (h >= 6 ? "#0A5B63" : h >= 4 ? "#0E7C86" : h >= 2 ? "#E0A33A" : h > 0 ? "#F0C987" : "#F3D4D0");
-  return (
-    <svg viewBox={`0 0 ${cols * (cell + gap)} ${7 * (cell + gap)}`} width="100%" preserveAspectRatio="xMinYMid meet" style={{ maxHeight: 170 }} role="img" aria-label="Heatmapa užívání PAP po dnech">
-      {nights.map((n, i) => {
-        const idx = i + offset;
-        return (
-          <rect key={n.date} x={Math.floor(idx / 7) * (cell + gap)} y={(idx % 7) * (cell + gap)} width={cell} height={cell} rx="3" fill={shade(n.usage_h)}>
-            <title>{`${n.date}: ${n.usage_h} h`}</title>
-          </rect>
-        );
-      })}
-    </svg>
-  );
-}
-
-const SRC_COLOR: Record<string, string> = { PG: "#B42318", PSG: "#5B4BD6", PAP: "#0E7C86" };
-
-/** Vývoj AHI v čase, barva podle zdroje (PG diagnostika → PSG titrace → PAP doma). */
-export function AhiChart({ points }: { points: Obs[] }) {
-  const w = 640, h = 170, pad = 30;
-  const max = Math.max(10, ...points.map((p) => p.value)) * 1.05;
-  const x = (i: number) => pad + (i / Math.max(points.length - 1, 1)) * (w - pad - 8);
-  const y = (v: number) => h - 22 - (v / max) * (h - 34);
-  const line = points.map((p, i) => `${x(i)},${y(p.value)}`).join(" ");
-  return (
-    <figure className="m-0">
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" role="img" aria-label="Vývoj AHI od diagnostiky přes titraci po domácí PAP">
-        <line x1={pad} x2={w} y1={y(5)} y2={y(5)} stroke="#0E7C86" strokeDasharray="5 4" />
-        <text x={0} y={y(5) + 4} fontSize="11" fill={MUTED}>5</text>
-        <line x1={pad} x2={w} y1={h - 22} y2={h - 22} stroke="#DCE7E8" />
-        <polyline points={line} fill="none" stroke="#9FB6B9" strokeWidth="1.5" />
-        {points.map((p, i) => (
-          <g key={p.date + i}>
-            <circle cx={x(i)} cy={y(p.value)} r={p.source === "PAP" ? 3.5 : 6} fill={SRC_COLOR[p.source] ?? INK}>
-              <title>{`${p.date} · ${p.source}: ${p.value} ${p.unit}`}</title>
-            </circle>
-            {p.source !== "PAP" && (
-              <text x={x(i) + 9} y={y(p.value) - 6} fontSize="12" fontWeight="700" fill={INK}>{p.value}</text>
-            )}
-          </g>
-        ))}
+    <figure>
+      <svg viewBox={`0 0 ${w} ${h + 18}`} className="h-40 w-full" role="img"
+        aria-label={`Užívání přístroje po nocích: ${ge} z ${nights.length} nocí alespoň ${threshold} hodiny`}>
+        <line x1="0" x2={w} y1={y(threshold)} y2={y(threshold)} stroke="#94a3b8" strokeDasharray="4 4" />
+        <text x={w - 4} y={y(threshold) - 4} textAnchor="end" fontSize="11" fill="#5b6b80">4 h</text>
+        {nights.map((n, i) => {
+          const u = n.usage_h ?? 0;
+          return (
+            <rect key={n.date} x={i * bw + 0.5} width={Math.max(bw - 1, 1)} y={y(u)} height={h - y(u) || 1}
+              fill={u >= threshold ? "#157f3d" : u > 0 ? "#b7791f" : "#b42318"} opacity={u > 0 ? 0.9 : 0.35}>
+              <title>{`${n.date}: ${u.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} h`}</title>
+            </rect>
+          );
+        })}
+        <text x="0" y={h + 14} fontSize="11" fill="#5b6b80">{nights[0].date}</text>
+        <text x={w} y={h + 14} fontSize="11" fill="#5b6b80" textAnchor="end">{nights[nights.length - 1].date}</text>
       </svg>
-      <figcaption className="mt-1 flex flex-wrap gap-4 text-xs text-[#4B6468]">
-        {Object.entries(SRC_COLOR).map(([k, c]) => (
-          <span key={k} className="flex items-center gap-1.5"><i className="inline-block size-2.5 rounded-full" style={{ background: c }} />{k === "PAP" ? "PAP doma" : k}</span>
-        ))}
+      <figcaption className="text-sm text-muted">
+        Zelená ≥ 4 h · oranžová &lt; 4 h · červená nepoužito. {ge}/{nights.length} nocí ≥ 4 h.
       </figcaption>
     </figure>
+  );
+}
+
+export function LineSeries({ points, unit, label, color = "#1e3a5f", refLine }: {
+  points: { date: string; value: number }[]; unit: string; label: string; color?: string; refLine?: number;
+}) {
+  if (points.length === 0) return <p className="text-muted">{label}: údaj chybí.</p>;
+  const w = 360, h = 110, pad = 6;
+  const vals = points.map((p) => p.value).concat(refLine ?? []);
+  const lo = Math.min(...vals, 0), hi = Math.max(...vals) || 1;
+  const x = (i: number) => (points.length === 1 ? w / 2 : pad + (i / (points.length - 1)) * (w - 2 * pad));
+  const y = (v: number) => h - pad - ((v - lo) / (hi - lo || 1)) * (h - 2 * pad);
+  const d = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(" ");
+  const last = points[points.length - 1];
+  return (
+    <figure>
+      <figcaption className="flex items-baseline justify-between text-sm text-muted">
+        <span>{label}</span>
+        <span className="text-lg font-semibold text-foreground tabular-nums">
+          {last.value.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} {unit}
+        </span>
+      </figcaption>
+      <svg viewBox={`0 0 ${w} ${h}`} className="h-28 w-full" role="img" aria-label={`${label}: poslední hodnota ${last.value} ${unit}`}>
+        {refLine !== undefined && <line x1="0" x2={w} y1={y(refLine)} y2={y(refLine)} stroke="#94a3b8" strokeDasharray="4 4" />}
+        <path d={d} fill="none" stroke={color} strokeWidth="2.5" />
+        {points.map((p, i) => (
+          <circle key={i} cx={x(i)} cy={y(p.value)} r={points.length > 30 ? 1.5 : 3.5} fill={color}>
+            <title>{`${p.date}: ${p.value} ${unit}`}</title>
+          </circle>
+        ))}
+      </svg>
+    </figure>
+  );
+}
+
+export function BeforeAfter({ before, after, unit, label }: { before: number | null; after: number | null; unit: string; label: string }) {
+  if (before === null && after === null) return null;
+  const max = Math.max(before ?? 0, after ?? 0, 1);
+  const bar = (v: number | null, cls: string, text: string) => (
+    <div className="flex items-center gap-3">
+      <span className="w-28 text-sm text-muted">{text}</span>
+      <div className="h-6 flex-1 rounded bg-surface">
+        <div className={`h-6 rounded ${cls}`} style={{ width: `${((v ?? 0) / max) * 100}%` }} />
+      </div>
+      <span className="w-20 text-right font-semibold tabular-nums">{v === null ? "–" : `${v.toLocaleString("cs-CZ")} ${unit}`}</span>
+    </div>
+  );
+  return (
+    <div className="space-y-2" aria-label={`${label}: před ${before ?? "–"}, na léčbě ${after ?? "–"} ${unit}`}>
+      <p className="text-sm font-medium">{label}</p>
+      {bar(before, "bg-red-700/80", "diagnostika")}
+      {bar(after, "bg-emerald-700/80", "na léčbě")}
+    </div>
   );
 }

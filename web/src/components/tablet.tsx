@@ -94,21 +94,21 @@ export function Tablet({ token }: { token: string }) {
     setPhase("done"); setBusy(false);
   }
 
-  const shell = "mx-auto flex min-h-screen max-w-3xl flex-col px-5 py-6 text-[#10282B]";
+  const shell = "mx-auto flex min-h-screen max-w-3xl flex-col px-5 py-6 text-foreground";
   const big = "min-h-16 rounded-2xl px-8 text-xl font-semibold disabled:opacity-40";
-  const primary = `${big} bg-[#0E7C86] text-white active:bg-[#0A5B63]`;
-  const secondary = `${big} border-2 border-[#0B3A40] bg-white text-[#0B3A40]`;
+  const primary = `${big} bg-primary text-white active:bg-[#16304f]`;
+  const secondary = `${big} border-2 border-primary bg-white text-primary`;
 
-  if (phase === "loading") return <main className={shell}><p className="m-auto text-xl text-[#4B6468]">Načítám…</p></main>;
+  if (phase === "loading") return <main className={shell}><p className="m-auto text-xl text-muted">Načítám…</p></main>;
   if (phase === "error") return <main className={shell}><p role="alert" className="m-auto max-w-md text-center text-2xl font-semibold">{error}</p></main>;
 
   if (phase === "intro") return (
     <main className={shell}>
       <div className="m-auto flex max-w-xl flex-col gap-6 text-center">
-        <p className="text-lg font-semibold uppercase tracking-wide text-[#0A5B63]">Spánkové centrum</p>
+        <p className="text-lg font-semibold uppercase tracking-wide text-primary">Spánkové centrum</p>
         <h1 className="text-4xl font-bold leading-tight">Dotazník spavosti</h1>
         <p className="text-xl leading-relaxed text-[#2F4A4E]">Dřímáte nebo usínáte v situacích, které budou následovat? Nejedná se o únavu. Otázky se týkají Vašeho běžného života v poslední době. Zabere to asi minutu.</p>
-        {who && <p className="text-lg text-[#4B6468]">Pacient: {who}</p>}
+        {who && <p className="text-lg text-muted">Pacient: {who}</p>}
         <button type="button" className={primary} onClick={() => setPhase("ess")}>Začít</button>
       </div>
     </main>
@@ -120,17 +120,17 @@ export function Tablet({ token }: { token: string }) {
       <main className={shell}>
         <div className="mb-6" aria-label={`Otázka ${step + 1} z ${ESS_ITEMS.length}`}>
           <div className="flex justify-between text-lg font-semibold"><span>Otázka {step + 1} z {ESS_ITEMS.length}</span></div>
-          <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#DCE7E8]"><div className="h-full rounded-full bg-[#0E7C86] transition-all" style={{ width: `${((step + 1) / ESS_ITEMS.length) * 100}%` }} /></div>
+          <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#DCE7E8]"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((step + 1) / ESS_ITEMS.length) * 100}%` }} /></div>
         </div>
         <fieldset className="flex flex-1 flex-col gap-5">
           <legend className="mb-2 text-3xl font-bold leading-snug">{item.text}</legend>
-          <p className="-mt-2 text-lg text-[#4B6468]">Jak je pravděpodobné, že byste dřímal/a nebo usnul/a?</p>
+          <p className="-mt-2 text-lg text-muted">Jak je pravděpodobné, že byste dřímal/a nebo usnul/a?</p>
           <div className="flex flex-col gap-3">
             {ESS_ANSWERS.map((a) => {
               const selected = answers[item.linkId] === a.value;
               return (
                 <button key={a.value} type="button" aria-pressed={selected} onClick={() => pick(item.linkId, a.value)}
-                  className={`flex min-h-20 items-center gap-5 rounded-2xl border-2 px-6 text-left text-xl ${selected ? "border-[#0B3A40] bg-[#0B3A40] text-white" : "border-[#B9CFD1] bg-white active:bg-[#E7F3F4]"}`}>
+                  className={`flex min-h-20 items-center gap-5 rounded-2xl border-2 px-6 text-left text-xl ${selected ? "border-primary bg-primary text-white" : "border-line bg-white active:bg-primary-soft"}`}>
                   <span className="text-3xl font-bold">{a.value}</span><span>{a.label}</span>
                 </button>
               );
@@ -148,13 +148,13 @@ export function Tablet({ token }: { token: string }) {
   if (phase === "body") return (
     <main className={shell}>
       <h1 className="text-3xl font-bold">Výška a váha</h1>
-      <p className="mt-2 text-lg text-[#4B6468]">Můžete přeskočit, sestra to změří. Hodnoty stačí přibližné.</p>
+      <p className="mt-2 text-lg text-muted">Můžete přeskočit, sestra to změří. Hodnoty stačí přibližné.</p>
       <div className="mt-6 flex flex-col gap-5">
         {[["Výška (cm)", height, setHeight, "numeric", "h"], ["Váha (kg)", weight, setWeight, "decimal", "w"], ["Obvod krku (cm), volitelné", neck, setNeck, "decimal", "n"]].map(([label, val, set, mode, id]) => (
           <label key={id as string} className="flex flex-col gap-2 text-xl font-semibold">
             {label as string}
             <input inputMode={mode as "numeric" | "decimal"} value={val as string} onChange={(e) => (set as (v: string) => void)(e.target.value)}
-              className="h-16 rounded-2xl border-2 border-[#B9CFD1] px-5 text-2xl font-normal" />
+              className="h-16 rounded-2xl border-2 border-line px-5 text-2xl font-normal" />
           </label>
         ))}
         {!bodyOk && <p role="alert" className="text-lg font-medium text-[#9B1C12]">Zkontrolujte prosím zadané hodnoty.</p>}
@@ -170,7 +170,7 @@ export function Tablet({ token }: { token: string }) {
   if (phase === "review") return (
     <main className={shell}>
       <h1 className="text-3xl font-bold">Zkontrolujte odpovědi</h1>
-      <ul className="mt-5 flex flex-col divide-y divide-[#DCE7E8] rounded-2xl border border-[#DCE7E8] bg-white">
+      <ul className="mt-5 flex flex-col divide-y divide-line rounded-2xl border border-line bg-white">
         {ESS_ITEMS.map((it, i) => (
           <li key={it.linkId}>
             <button type="button" onClick={() => { setStep(i); setPhase("ess"); }} className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-lg">
@@ -179,7 +179,7 @@ export function Tablet({ token }: { token: string }) {
           </li>
         ))}
       </ul>
-      <p className="mt-4 text-lg text-[#4B6468]">Dotkněte se řádku, pokud chcete odpověď změnit.</p>
+      <p className="mt-4 text-lg text-muted">Dotkněte se řádku, pokud chcete odpověď změnit.</p>
       <div className="mt-auto flex justify-between pt-8">
         <button type="button" className={secondary} onClick={() => setPhase("body")}>← Zpět</button>
         <button type="button" className={primary} disabled={total === null || busy} onClick={submit}>{busy ? "Odesílám…" : "Odeslat"}</button>
@@ -196,7 +196,7 @@ export function Tablet({ token }: { token: string }) {
           <p className="text-2xl">Skóre spavosti <strong>{result.ess_total}</strong> z 24</p>
           {result.label && <p className="text-xl text-[#2F4A4E]">{result.label}</p>}
           {result.bmi !== null && <p className="text-xl text-[#2F4A4E]">BMI {result.bmi}</p>}
-          <p className="text-lg text-[#4B6468]">Výsledek s vámi probere lékař.</p>
+          <p className="text-lg text-muted">Výsledek s vámi probere lékař.</p>
           {result.queued && <p className="rounded-xl bg-[#FFF3DC] px-4 py-3 text-lg text-[#6B3F00]">Spojení se serverem chybí. Odpovědi jsou uložené v tabletu a odešlou se po obnovení spojení.</p>}
         </>}
       </div>

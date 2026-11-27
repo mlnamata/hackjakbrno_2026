@@ -19,11 +19,11 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/")) {
     return Response.json({ error: "unauthorized", detail: "Přihlaste se heslem demo." }, { status: 401 });
   }
-  const url = new URL("/", request.url);
+  const url = new URL("/prihlaseni", request.url);
   url.searchParams.set("next", pathname);
   return NextResponse.redirect(url);
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/integrace/:path*", "/vyzkum/:path*", "/kiosk/:path*", "/status", "/api/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/integrace/:path*", "/vyzkum/:path*", "/kiosk/:path*", "/status", "/api/:path*"],
 };

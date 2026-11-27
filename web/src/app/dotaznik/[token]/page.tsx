@@ -8,7 +8,7 @@ async function Inner({ params }: PageProps<"/dotaznik/[token]">) {
 
 export default function Page(props: PageProps<"/dotaznik/[token]">) {
   return (
-    <Suspense fallback={<main className="p-9 text-xl text-[#4B6468]">Načítám…</main>}>
+    <Suspense fallback={<main className="p-9 text-xl text-muted">Načítám…</main>}>
       <Inner {...props} />
     </Suspense>
   );

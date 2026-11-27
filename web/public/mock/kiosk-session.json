@@ -1,0 +1,113 @@
+{
+ "patient_display": "S001 · žena · 72 let",
+ "questionnaire": {
+  "resourceType": "Questionnaire",
+  "id": "ess-cz",
+  "url": "https://somnoflow.example.org/fhir/Questionnaire/ess-cz",
+  "version": "1.0",
+  "name": "EpworthSleepinessScaleCz",
+  "title": "Epworthská škála spavosti",
+  "status": "active",
+  "date": "2026-11-27",
+  "publisher": "SomnoFlow (Hack jak Brno 2026) dle formuláře FN Brno 4-1051/26/1",
+  "description": "Dřímáte nebo usínáte v níže popsaných situacích? (nejedná se o únavu) Otázky se týkají Vašeho běžného života v poslední době. Pokud jste nějakou situaci neprožil, zkuste si představit, jak by Vás ovlivnila.",
+  "copyright": "Epworth Sleepiness Scale © M. W. Johns 1990–1997. Pro produkční použití ověřit licenci českého znění (Mapi Research Trust).",
+  "item": [
+   {
+    "linkId": "ess-1",
+    "text": "Četba vsedě",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-2",
+    "text": "Sledování televize",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-3",
+    "text": "Nečinné sezení na veřejném místě",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-4",
+    "text": "Při hodinové jízdě jako spolujezdec",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-5",
+    "text": "Při odpoledním ležení, když to okolnosti dovolují",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-6",
+    "text": "Při hovoru vsedě",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-7",
+    "text": "Vsedě, v klidu, po jídle bez alkoholu",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-8",
+    "text": "V automobilu stojícím několik minut v dopravní zácpě",
+    "type": "choice",
+    "required": true,
+    "answerValueSet": "#ess-answers"
+   },
+   {
+    "linkId": "ess-total",
+    "text": "Celkové skóre (0–24)",
+    "type": "integer",
+    "readOnly": true
+   }
+  ],
+  "contained": [
+   {
+    "resourceType": "ValueSet",
+    "id": "ess-answers",
+    "status": "active",
+    "compose": {
+     "include": [
+      {
+       "system": "https://somnoflow.example.org/fhir/CodeSystem/ess-answer",
+       "concept": [
+        {
+         "code": "0",
+         "display": "nikdy bych nedřímal, neusínal (0 bodů)"
+        },
+        {
+         "code": "1",
+         "display": "slabá pravděpodobnost dřímoty, spánku (1 bod)"
+        },
+        {
+         "code": "2",
+         "display": "střední pravděpodobnost dřímoty, spánku (2 body)"
+        },
+        {
+         "code": "3",
+         "display": "značná pravděpodobnost dřímoty, spánku (3 body)"
+        }
+       ]
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "expires_at": "2026-11-27T08:15:00Z"
+}

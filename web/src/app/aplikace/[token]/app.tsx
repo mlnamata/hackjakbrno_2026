@@ -59,7 +59,7 @@ export function PatientApp({ token }: { token: string }) {
     return () => { alive = false; };
   }, [token]);
 
-  if (state === "loading") return <main className="mx-auto max-w-md p-8 text-xl text-[#4B6468]">Načítám…</main>;
+  if (state === "loading") return <main className="mx-auto max-w-md p-8 text-xl text-muted">Načítám…</main>;
   if (state === "error" || !data) return <main className="mx-auto max-w-md p-8 text-xl" role="alert">Odkaz není platný. Požádejte ambulanci o nový.</main>;
 
   const unread = data.notifications.filter((n) => !n.read && !read.has(n.id));
@@ -67,11 +67,11 @@ export function PatientApp({ token }: { token: string }) {
   const pct = data.adherence_30d;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-5 bg-[#F2F6F6] px-4 py-6 text-[#10282B]">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col gap-5 bg-surface px-4 py-6 text-foreground">
       <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-[#0A5B63]">SomnoFlow</p>
+        <p className="text-sm font-semibold uppercase tracking-wide text-primary">SomnoFlow</p>
         <h1 className="mt-1 text-3xl font-bold leading-tight">Vaše terapie</h1>
-        <p className="mt-1 text-[#4B6468]">{data.patient_display}{state === "cached" && " · zobrazena poslední uložená data"}</p>
+        <p className="mt-1 text-muted">{data.patient_display}{state === "cached" && " · zobrazena poslední uložená data"}</p>
       </header>
 
       {unread.map((n) => (
@@ -82,53 +82,53 @@ export function PatientApp({ token }: { token: string }) {
         </section>
       ))}
 
-      <section className="flex items-center gap-5 rounded-2xl border border-[#DCE7E8] bg-white p-5">
+      <section className="flex items-center gap-5 rounded-2xl border border-line bg-white p-5">
         {night && night.usage_h !== null ? <Ring value={night.usage_h} ok={night.ok} /> : <div className="size-[150px] shrink-0" />}
         <div>
           <h2 className="text-lg font-bold">Poslední noc</h2>
           {night && night.usage_h !== null ? (
             <p className="mt-1 text-[17px] leading-snug">
               {night.ok ? "Skvěle, přístroj jste používal(a) dost dlouho." : "Přístroj jste používal(a) kratší dobu, než je cílem."}
-              <span className="mt-1 block text-sm text-[#4B6468]">{fmtDate(night.date)}</span>
+              <span className="mt-1 block text-sm text-muted">{fmtDate(night.date)}</span>
             </p>
-          ) : <p className="mt-1 text-[#4B6468]">údaj chybí</p>}
+          ) : <p className="mt-1 text-muted">údaj chybí</p>}
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[#DCE7E8] bg-white p-5">
+      <section className="rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">Poslední měsíc</h2>
         <p className="mt-1 text-[17px] leading-snug">
           {pct === null ? "údaj chybí" : <>V <strong>{Math.round(pct)} %</strong> nocí jste přístroj používal(a) alespoň 4 hodiny. {pct >= 70 ? "To je dobrý výsledek." : "Cílem je alespoň 70 % nocí."}</>}
         </p>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-[#DCE7E8]" aria-hidden="true">
-          <div className={`h-full rounded-full ${pct !== null && pct >= 70 ? "bg-[#0E7C86]" : "bg-[#E0A33A]"}`} style={{ width: `${Math.min(pct ?? 0, 100)}%` }} />
+          <div className={`h-full rounded-full ${pct !== null && pct >= 70 ? "bg-primary" : "bg-[#E0A33A]"}`} style={{ width: `${Math.min(pct ?? 0, 100)}%` }} />
         </div>
       </section>
 
-      <section className="rounded-2xl border border-[#DCE7E8] bg-white p-5">
+      <section className="rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">Další kontrola</h2>
         <p className="mt-1 text-[17px]">{data.next_visit ? fmtDate(data.next_visit) : "údaj chybí"}</p>
         {token.startsWith("demo-") && (
-          <Link href="/dotaznik" className="mt-3 flex min-h-14 items-center justify-center rounded-xl bg-[#0E7C86] px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník spavosti před kontrolou</Link>
+          <Link href="/dotaznik" className="mt-3 flex min-h-14 items-center justify-center rounded-xl bg-primary px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník spavosti před kontrolou</Link>
         )}
       </section>
 
       {data.notifications.length > 0 && (
-        <section className="rounded-2xl border border-[#DCE7E8] bg-white p-5">
+        <section className="rounded-2xl border border-line bg-white p-5">
           <h2 className="text-lg font-bold">Zprávy z ambulance</h2>
-          <ul className="mt-2 flex flex-col divide-y divide-[#E5EEEE]">
+          <ul className="mt-2 flex flex-col divide-y divide-line">
             {data.notifications.map((n) => (
               <li key={n.id} className="py-3">
                 <div className="font-semibold">{n.title}</div>
-                <div className="text-[15px] text-[#4B6468]">{n.text}</div>
-                {n.created_at && <div className="mt-1 text-xs text-[#4B6468]">{fmtDate(n.created_at)}</div>}
+                <div className="text-[15px] text-muted">{n.text}</div>
+                {n.created_at && <div className="mt-1 text-xs text-muted">{fmtDate(n.created_at)}</div>}
               </li>
             ))}
           </ul>
         </section>
       )}
 
-      <p className="mt-auto text-center text-xs text-[#4B6468]">Při zdravotních potížích volejte ambulanci nebo linku 155. Aplikace nenahrazuje lékaře.</p>
+      <p className="mt-auto text-center text-xs text-muted">Při zdravotních potížích volejte ambulanci nebo linku 155. Aplikace nenahrazuje lékaře.</p>
     </main>
   );
 }
