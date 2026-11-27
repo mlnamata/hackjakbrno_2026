@@ -58,9 +58,9 @@
 
 ## 4. Otázky, které je dobré doptat u MVDr. Pavlacké (zapisuj odpovědi sem)
 
-- [ ] Jaké exporty umí Nox (Noxturnal: PDF, EDF, CSV?) a prismaCLOUD / AirView (PDF, CSV, API)?
-- [ ] Práh pro varování o nepoužívání (kolik nocí < 4 h)? Kdo pacienta kontaktuje?
-- [ ] Které sloupce mají v REDCap a Excelu? Kolik duplicit?
+> Exporty přístrojů, prahy varování a pole REDCap jsme dohledali sami: [18_ZJISTENO.md](18_ZJISTENO.md).
+
+
 - [ ] Jaké zprávy píší nejčastěji (kontrola PAP, PG, PSG, závěrečná)? Mají vzory?
 - [ ] Mohou pacienti dostávat SMS/e-mail z nemocnice (souhlas)?
 - [ ] Co by pro ně byl „úspěch pilotu“?

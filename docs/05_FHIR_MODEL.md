@@ -101,16 +101,18 @@ Užití **≥ 4 h/noc** v **≥ 70 % nocí** (běžná definice, CMS) = dobrá. 
 
 ### 4.4 Varování (worklist)
 
-| Kód | Pravidlo (výchozí, potvrdit s MVDr. Pavlackou) | Závažnost |
+Výchozí prahy podle výrobců, AASM, ATS a Úhradového katalogu VZP (rešerše a zdroje: [18_ZJISTENO.md](18_ZJISTENO.md) §2). Všechny jsou konfigurovatelné.
+
+| Kód | Pravidlo | Závažnost |
 |---|---|---|
-| `non_use` | 3 noci po sobě < 4 h (nebo bez dat) | high |
-| `low_adherence` | adherence 30 d < 70 % | medium (< 50 % high) |
-| `high_leak` | únik P95 > 24 L/min (ResMed) / podíl vysokého úniku > 10 % nocí | medium |
-| `residual_ahi` | reziduální AHI > 10/h (průměr 7 dní) | high |
+| `non_use` | 3 noci po sobě < 4 h nebo bez dat (v prvních 30 dnech terapie už 2 noci, §4.10) | high |
+| `low_adherence` | < 70 % nocí ≥ 4 h za 30 dní (< 50 % = high) | medium / high |
+| `residual_ahi` | reziduální AHI (AHI flow) > 10/h 3 noci po sobě; k posouzení, ne diagnóza | high |
+| `high_leak` | ResMed: únik P95 > 24 l/min 3 noci po sobě; Löwenstein: podíl s vysokým únikem > 10 % za 7 dní | medium |
 | `ess_worse` | ESS ≥ 3 body nad posledním | medium |
-| `entitlement_due` | vznikl nárok na komponentu | low |
-| `visit_due` | kontrola do 14 dní / prošlá | low |
-| `missing_data` | 7 dní bez dat z cloudu | medium |
+| `entitlement_due` | vznikl nárok na komponentu (§4.6) | low |
+| `visit_due` | 1. kontrola 1–3 měsíce po zahájení PAP, pak 1× ročně (VZP); upozornit 14 dní předem | low |
+| `missing_data` | 7 dní bez dat z cloudu (AirView drží podrobná data jen 30 dní) | medium |
 | `data_mismatch` | nesoulad v importu (např. TST ≠ součet stadií) | medium |
 
 ### 4.5 Signální kódy VZP (příloha FN Brno)

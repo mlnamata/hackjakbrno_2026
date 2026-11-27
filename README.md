@@ -78,3 +78,4 @@ Raspberry Pi (celý backend + FHIR server): [RASPBERRY_PI.md](RASPBERRY_PI.md).
 | [docs/15_DATA_VOZP.md](docs/15_DATA_VOZP.md) | Data VoZP „Spánkové poruchy“ a jejich využití |
 | [docs/16_VYLEPSENI.md](docs/16_VYLEPSENI.md) | Vylepšení nad rámec zadání (rychlé výhry, bonusy, roadmapa) |
 | [docs/17_OVERENI.md](docs/17_OVERENI.md) | Ověření přípravy: pokrytí konzultace, testy, opravy |
+| [docs/18_ZJISTENO.md](docs/18_ZJISTENO.md) | Exporty Nox/prisma/AirView, prahy varování se zdroji, datový slovník REDCap |
