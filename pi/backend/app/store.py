@@ -22,6 +22,9 @@ CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, kind TEXT NOT NULL,
   payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', error TEXT
 );
+CREATE TABLE IF NOT EXISTS app_tokens (
+  token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
@@ -102,3 +105,33 @@ def ack_alert(alert_id: str, note: str | None) -> str:
 def alert_acks() -> dict[str, dict]:
     with _lock, connect() as conn:
         return {r["alert_id"]: dict(r) for r in conn.execute("SELECT * FROM alert_acks").fetchall()}
+
+
+def create_kiosk_session(token: str, patient_id: str, expires_at: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO kiosk_sessions(token,patient_id,created_at,expires_at) VALUES(?,?,?,?)",
+                     (token, patient_id, _now(), expires_at))
+
+
+def get_kiosk_session(token: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM kiosk_sessions WHERE token=?", (token,)).fetchone()
+        return dict(r) if r else None
+
+
+def use_kiosk_session(token: str) -> bool:
+    """Atomicky označí relaci jako použitou; False, když už použitá byla."""
+    with _lock, connect() as conn:
+        cur = conn.execute("UPDATE kiosk_sessions SET used_at=? WHERE token=? AND used_at IS NULL", (_now(), token))
+        return cur.rowcount == 1
+
+
+def create_app_token(token: str, patient_id: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO app_tokens(token,patient_id,created_at) VALUES(?,?,?)", (token, patient_id, _now()))
+
+
+def app_token_patient(token: str) -> str | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT patient_id FROM app_tokens WHERE token=?", (token,)).fetchone()
+        return r["patient_id"] if r else None

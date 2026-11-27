@@ -1,0 +1,53 @@
+import json
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app import store
+from app.main import app
+
+client = TestClient(app)
+AUTH = {"Authorization": "Bearer test-token"}
+ANS = {f"ess-{i}": 1 for i in range(1, 9)}
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def test_session_single_use_and_questionnaire():
+    r = client.post("/api/v1/kiosk/sessions", headers=AUTH, json={"patient_id": "S001"}).json()
+    assert r["url"] == f"/dotaznik/{r['token']}" and r["patient_display"].startswith("S001 · žena")
+    g = client.get(f"/api/v1/kiosk/sessions/{r['token']}", headers=AUTH).json()
+    assert g["questionnaire"]["id"] == "ess-cz" and len(g["questionnaire"]["item"]) == 9
+    # neplatné odpovědi token nespotřebují
+    assert client.post(f"/api/v1/kiosk/sessions/{r['token']}/submit", headers=AUTH,
+                       json={"answers": {"ess-1": 1}}).status_code == 422
+    ok = client.post(f"/api/v1/kiosk/sessions/{r['token']}/submit", headers=AUTH,
+                     json={"answers": ANS, "height_cm": 158, "weight_kg": 72, "neck_cm": 34})
+    assert ok.status_code == 200 and ok.json()["ess_total"] == 8
+    assert any(i.startswith("Observation/S001-neck-") for i in ok.json()["fhir_ids"])
+    again = client.post(f"/api/v1/kiosk/sessions/{r['token']}/submit", headers=AUTH, json={"answers": ANS})
+    assert again.status_code == 410
+
+
+def test_expired_and_unknown_and_demo():
+    store.create_kiosk_session("old", "S001", "2020-01-01T00:00:00+00:00")
+    assert client.get("/api/v1/kiosk/sessions/old", headers=AUTH).status_code == 410
+    assert client.get("/api/v1/kiosk/sessions/nope", headers=AUTH).status_code == 404
+    for _ in range(2):  # demo token platí opakovaně (porota)
+        assert client.post("/api/v1/kiosk/sessions/demo/submit", headers=AUTH, json={"answers": ANS}).status_code == 200
+
+
+def test_embedded_questionnaire_matches_shared():
+    a = json.loads((ROOT / "shared/fhir/Questionnaire-ess-cz.json").read_text("utf-8"))
+    b = json.loads((ROOT / "pi/backend/app/fhir/questionnaire_ess_cz.json").read_text("utf-8"))
+    assert a == b, "shared/fhir a backend kopie Questionnaire se rozešly"
+
+
+def test_patient_app_summary_s011():
+    s = client.get("/api/v1/patient-app/demo-S011/summary", headers=AUTH).json()
+    want = json.loads((ROOT / "shared/contracts/examples/patient-app-summary-S011.json").read_text("utf-8"))
+    assert s["last_night"] == want["last_night"] and s["adherence_30d"] == want["adherence_30d"]
+    assert any(n["kind"] == "non_use" for n in s["notifications"])
+    t = client.post("/api/v1/patient-app/tokens", headers=AUTH, json={"patient_id": "S002"}).json()
+    app_sum = client.get(f"/api/v1/patient-app/{t['token']}/summary", headers=AUTH).json()
+    assert app_sum["patient_display"].startswith("S002")
+    assert client.get("/api/v1/patient-app/xyz/summary", headers=AUTH).status_code == 404
