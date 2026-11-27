@@ -1,0 +1,63 @@
+{
+ "id": "imp-20261127-0002",
+ "kind": "nox",
+ "status": "needs_review",
+ "patient_id": "S001",
+ "match": {
+  "method": "name_dob",
+  "confidence": 0.9
+ },
+ "tables": [
+  {
+   "key": "architektura_spanku",
+   "title": "Architektura spánku",
+   "columns": [
+    "Stadium",
+    "min",
+    "% TST"
+   ],
+   "rows": [
+    [
+     "NREM1",
+     108.4,
+     34.6
+    ],
+    [
+     "NREM2",
+     103.0,
+     32.9
+    ],
+    [
+     "NREM3",
+     53.5,
+     17.1
+    ],
+    [
+     "REM",
+     48.5,
+     15.5
+    ]
+   ]
+  }
+ ],
+ "values": {
+  "ahi": 0.1,
+  "odi": 0,
+  "tst_min": 353,
+  "trt_min": 478.9,
+  "sleep_efficiency_pct": 81.4,
+  "sleep_latency_min": 7.5,
+  "rem_latency_min": 186.5
+ },
+ "warnings": [
+  {
+   "code": "tst_mismatch",
+   "text": "Součet spánkových stadií (313.4 min) nesouhlasí s uvedeným TST (353 min), rozdíl 39.6 min. Ověřte ve zdrojové zprávě.",
+   "severity": "medium"
+  }
+ ],
+ "source": {
+  "filename": "S001_PSG_titrace_20261110_Noxturnal.pdf",
+  "extraction": "parser"
+ }
+}

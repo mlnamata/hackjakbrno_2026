@@ -1,0 +1,122 @@
+{
+ "ess-total": [
+  {
+   "date": "2026-10-29",
+   "value": 8,
+   "unit": "{score}",
+   "source": "ESS dotazník"
+  }
+ ],
+ "ahi": [
+  {
+   "date": "2026-10-30",
+   "value": 38.8,
+   "unit": "/h",
+   "source": "PG"
+  },
+  {
+   "date": "2026-11-10",
+   "value": 0.1,
+   "unit": "/h",
+   "source": "PSG"
+  },
+  {
+   "date": "2026-11-12",
+   "value": 2.96,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-13",
+   "value": 0.65,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-14",
+   "value": 1.75,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-15",
+   "value": 1.68,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-16",
+   "value": 2.62,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-17",
+   "value": 2.38,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-18",
+   "value": 0.93,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-19",
+   "value": 2.3,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-20",
+   "value": 0.76,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-21",
+   "value": 1.76,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-22",
+   "value": 2.69,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-23",
+   "value": 1.73,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-24",
+   "value": 2.14,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-25",
+   "value": 1.77,
+   "unit": "/h",
+   "source": "PAP"
+  },
+  {
+   "date": "2026-11-26",
+   "value": 1.63,
+   "unit": "/h",
+   "source": "PAP"
+  }
+ ],
+ "bmi": [
+  {
+   "date": "2026-10-29",
+   "value": 28.8,
+   "unit": "kg/m2",
+   "source": "antropometrie"
+  }
+ ]
+}

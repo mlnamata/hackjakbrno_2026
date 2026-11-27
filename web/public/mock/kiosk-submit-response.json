@@ -1,0 +1,13 @@
+{
+ "ess_total": 8,
+ "interpretation": {
+  "code": "normal-high",
+  "label": "Vyšší normální denní spavost"
+ },
+ "bmi": 28.8,
+ "stored": "fhir",
+ "fhir_ids": [
+  "QuestionnaireResponse/S001-ess-20261127071512000",
+  "Observation/S001-esstotal-20261127071512000"
+ ]
+}

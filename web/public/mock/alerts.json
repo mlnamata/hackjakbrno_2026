@@ -1,0 +1,1277 @@
+[
+ {
+  "id": "S011-alert-non-use-20261127",
+  "patient_id": "S011",
+  "patient_display": "S011 · žena · 58 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 1.51,
+    "2026-11-25": 0.18,
+    "2026-11-26": 1.32
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S011-alert-low-adherence-20261127",
+  "patient_id": "S011",
+  "patient_display": "S011 · žena · 58 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 30.0 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 30.0
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S012-alert-non-use-20261127",
+  "patient_id": "S012",
+  "patient_display": "S012 · žena · 50 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 0.63,
+    "2026-11-25": 1.92,
+    "2026-11-26": 0.77
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S012-alert-low-adherence-20261127",
+  "patient_id": "S012",
+  "patient_display": "S012 · žena · 50 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 20.0 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 20.0
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S013-alert-non-use-20261127",
+  "patient_id": "S013",
+  "patient_display": "S013 · muž · 74 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 0.32,
+    "2026-11-25": 1.17,
+    "2026-11-26": 1.77
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S013-alert-low-adherence-20261127",
+  "patient_id": "S013",
+  "patient_display": "S013 · muž · 74 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 26.7 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 26.7
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S014-alert-non-use-20261127",
+  "patient_id": "S014",
+  "patient_display": "S014 · muž · 54 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 0.72,
+    "2026-11-25": 2.01,
+    "2026-11-26": 1.55
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S014-alert-low-adherence-20261127",
+  "patient_id": "S014",
+  "patient_display": "S014 · muž · 54 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 20.0 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 20.0
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S015-alert-non-use-20261127",
+  "patient_id": "S015",
+  "patient_display": "S015 · žena · 46 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 0.5,
+    "2026-11-25": 1.53,
+    "2026-11-26": 2.1
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S015-alert-low-adherence-20261127",
+  "patient_id": "S015",
+  "patient_display": "S015 · žena · 46 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 23.3 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 23.3
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S018-alert-residual-ahi-20261127",
+  "patient_id": "S018",
+  "patient_display": "S018 · muž · 52 let",
+  "code": "residual_ahi",
+  "severity": "high",
+  "text": "Reziduální AHI > 10/h 3 noci po sobě (k posouzení)",
+  "evidence": {
+   "ahi": [
+    13.57,
+    10.62,
+    13.86
+   ]
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S019-alert-non-use-20261127",
+  "patient_id": "S019",
+  "patient_display": "S019 · muž · 64 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": null,
+    "2026-11-25": null,
+    "2026-11-26": null
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S027-alert-low-adherence-20261127",
+  "patient_id": "S027",
+  "patient_display": "S027 · žena · 58 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 23.3 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 23.3
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S032-alert-low-adherence-20261127",
+  "patient_id": "S032",
+  "patient_display": "S032 · žena · 76 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 30.0 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 30.0
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S034-alert-low-adherence-20261127",
+  "patient_id": "S034",
+  "patient_display": "S034 · muž · 51 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 16.7 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 16.7
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S042-alert-low-adherence-20261127",
+  "patient_id": "S042",
+  "patient_display": "S042 · žena · 77 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 13.3 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 13.3
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S043-alert-low-adherence-20261127",
+  "patient_id": "S043",
+  "patient_display": "S043 · muž · 61 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 13.3 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 13.3
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S045-alert-low-adherence-20261127",
+  "patient_id": "S045",
+  "patient_display": "S045 · muž · 63 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 20.0 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 20.0
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S048-alert-non-use-20261127",
+  "patient_id": "S048",
+  "patient_display": "S048 · žena · 74 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 0,
+    "2026-11-25": 3.27,
+    "2026-11-26": 0
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S048-alert-low-adherence-20261127",
+  "patient_id": "S048",
+  "patient_display": "S048 · žena · 74 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 26.7 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 26.7
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S066-alert-non-use-20261127",
+  "patient_id": "S066",
+  "patient_display": "S066 · žena · 60 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 0,
+    "2026-11-25": 0,
+    "2026-11-26": 0
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S069-alert-non-use-20261127",
+  "patient_id": "S069",
+  "patient_display": "S069 · muž · 60 let",
+  "code": "non_use",
+  "severity": "high",
+  "text": "3 noci po sobě < 4 h",
+  "evidence": {
+   "nights": {
+    "2026-11-24": 0,
+    "2026-11-25": 3.59,
+    "2026-11-26": 3.51
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S069-alert-low-adherence-20261127",
+  "patient_id": "S069",
+  "patient_display": "S069 · muž · 60 let",
+  "code": "low_adherence",
+  "severity": "high",
+  "text": "Adherence 23.3 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 23.3
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S011-alert-ess-worse-20261127",
+  "patient_id": "S011",
+  "patient_display": "S011 · žena · 58 let",
+  "code": "ess_worse",
+  "severity": "medium",
+  "text": "ESS 5 → 9 (+4 b.)",
+  "evidence": {
+   "previous": 5,
+   "last": 9
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S012-alert-ess-worse-20261127",
+  "patient_id": "S012",
+  "patient_display": "S012 · žena · 50 let",
+  "code": "ess_worse",
+  "severity": "medium",
+  "text": "ESS 8 → 12 (+4 b.)",
+  "evidence": {
+   "previous": 8,
+   "last": 12
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S013-alert-ess-worse-20261127",
+  "patient_id": "S013",
+  "patient_display": "S013 · muž · 74 let",
+  "code": "ess_worse",
+  "severity": "medium",
+  "text": "ESS 1 → 5 (+4 b.)",
+  "evidence": {
+   "previous": 1,
+   "last": 5
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S014-alert-ess-worse-20261127",
+  "patient_id": "S014",
+  "patient_display": "S014 · muž · 54 let",
+  "code": "ess_worse",
+  "severity": "medium",
+  "text": "ESS 9 → 13 (+4 b.)",
+  "evidence": {
+   "previous": 9,
+   "last": 13
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S015-alert-ess-worse-20261127",
+  "patient_id": "S015",
+  "patient_display": "S015 · žena · 46 let",
+  "code": "ess_worse",
+  "severity": "medium",
+  "text": "ESS 9 → 13 (+4 b.)",
+  "evidence": {
+   "previous": 9,
+   "last": 13
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S016-alert-high-leak-20261127",
+  "patient_id": "S016",
+  "patient_display": "S016 · muž · 70 let",
+  "code": "high_leak",
+  "severity": "medium",
+  "text": "Únik P95 > 24 l/min 3 noci po sobě",
+  "evidence": {
+   "leak_p95_l_min": [
+    28.44,
+    31.53,
+    33.13
+   ]
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S017-alert-high-leak-20261127",
+  "patient_id": "S017",
+  "patient_display": "S017 · muž · 69 let",
+  "code": "high_leak",
+  "severity": "medium",
+  "text": "Únik P95 > 24 l/min 3 noci po sobě",
+  "evidence": {
+   "leak_p95_l_min": [
+    32.69,
+    32.92,
+    26.18
+   ]
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S019-alert-low-adherence-20261127",
+  "patient_id": "S019",
+  "patient_display": "S019 · muž · 64 let",
+  "code": "low_adherence",
+  "severity": "medium",
+  "text": "Adherence 66.7 % nocí ≥ 4 h za 30 dní",
+  "evidence": {
+   "pct_ge4h": 66.7
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S019-alert-missing-data-20261127",
+  "patient_id": "S019",
+  "patient_display": "S019 · muž · 64 let",
+  "code": "missing_data",
+  "severity": "medium",
+  "text": "Bez dat z cloudu od 2026-11-17",
+  "evidence": {
+   "last_data": "2026-11-17"
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S002-alert-entitlement-due-20261127",
+  "patient_id": "S002",
+  "patient_display": "S002 · muž · 60 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice, zvlhcovac",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2023-11-16",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2023-11-16",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2023-11-16",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2024-11-16",
+     "entitled_now": true
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S012-alert-entitlement-due-20261127",
+  "patient_id": "S012",
+  "patient_display": "S012 · žena · 50 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-10-01",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-10-01",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-10-01",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-10-01",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S012-alert-visit-due-20261127",
+  "patient_id": "S012",
+  "patient_display": "S012 · žena · 50 let",
+  "code": "visit_due",
+  "severity": "low",
+  "text": "Kontrola 2026-11-30",
+  "evidence": {
+   "appointment": "2026-11-30"
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S016-alert-entitlement-due-20261127",
+  "patient_id": "S016",
+  "patient_display": "S016 · muž · 70 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-09-03",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-09-03",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-09-03",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-09-03",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S020-alert-entitlement-due-20261127",
+  "patient_id": "S020",
+  "patient_display": "S020 · žena · 62 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-11-20",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-11-20",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-11-20",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-11-20",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S021-alert-entitlement-due-20261127",
+  "patient_id": "S021",
+  "patient_display": "S021 · žena · 75 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-11-19",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-11-19",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-11-19",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-11-19",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S022-alert-entitlement-due-20261127",
+  "patient_id": "S022",
+  "patient_display": "S022 · muž · 52 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-11-18",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-11-18",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-11-18",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-11-18",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S024-alert-entitlement-due-20261127",
+  "patient_id": "S024",
+  "patient_display": "S024 · muž · 40 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-07-22",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-07-22",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-07-22",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-07-22",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S025-alert-entitlement-due-20261127",
+  "patient_id": "S025",
+  "patient_display": "S025 · žena · 63 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-05-23",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-05-23",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-05-23",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-05-23",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S026-alert-entitlement-due-20261127",
+  "patient_id": "S026",
+  "patient_display": "S026 · žena · 70 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-04-19",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-04-19",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-04-19",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-04-19",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S027-alert-entitlement-due-20261127",
+  "patient_id": "S027",
+  "patient_display": "S027 · žena · 58 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-07-04",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-07-04",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-07-04",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-07-04",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S030-alert-entitlement-due-20261127",
+  "patient_id": "S030",
+  "patient_display": "S030 · žena · 47 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-11-18",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-11-18",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-11-18",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-11-18",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S031-alert-entitlement-due-20261127",
+  "patient_id": "S031",
+  "patient_display": "S031 · muž · 69 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-08-15",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-08-15",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-08-15",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-08-15",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S032-alert-entitlement-due-20261127",
+  "patient_id": "S032",
+  "patient_display": "S032 · žena · 76 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-05-30",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-05-30",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-05-30",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-05-30",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S036-alert-entitlement-due-20261127",
+  "patient_id": "S036",
+  "patient_display": "S036 · muž · 64 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-08-21",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-08-21",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-08-21",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-08-21",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S037-alert-entitlement-due-20261127",
+  "patient_id": "S037",
+  "patient_display": "S037 · muž · 65 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-06-02",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-06-02",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-06-02",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-06-02",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S039-alert-entitlement-due-20261127",
+  "patient_id": "S039",
+  "patient_display": "S039 · žena · 43 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-11-02",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-11-02",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-11-02",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-11-02",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S043-alert-entitlement-due-20261127",
+  "patient_id": "S043",
+  "patient_display": "S043 · muž · 61 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-08-30",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-08-30",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-08-30",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-08-30",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S045-alert-entitlement-due-20261127",
+  "patient_id": "S045",
+  "patient_display": "S045 · muž · 63 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-10-04",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-10-04",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-10-04",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-10-04",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S045-alert-visit-due-20261127",
+  "patient_id": "S045",
+  "patient_display": "S045 · muž · 63 let",
+  "code": "visit_due",
+  "severity": "low",
+  "text": "Kontrola 2026-12-03",
+  "evidence": {
+   "appointment": "2026-12-03"
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S049-alert-entitlement-due-20261127",
+  "patient_id": "S049",
+  "patient_display": "S049 · muž · 56 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-06-25",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-06-25",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-06-25",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-06-25",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S050-alert-entitlement-due-20261127",
+  "patient_id": "S050",
+  "patient_display": "S050 · muž · 61 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-10-17",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-10-17",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-10-17",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-10-17",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S052-alert-entitlement-due-20261127",
+  "patient_id": "S052",
+  "patient_display": "S052 · muž · 39 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-11-13",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-11-13",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-11-13",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-11-13",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S053-alert-entitlement-due-20261127",
+  "patient_id": "S053",
+  "patient_display": "S053 · muž · 43 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-08-06",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-08-06",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-08-06",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-08-06",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S054-alert-entitlement-due-20261127",
+  "patient_id": "S054",
+  "patient_display": "S054 · žena · 85 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-06-14",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-06-14",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-06-14",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-06-14",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S055-alert-entitlement-due-20261127",
+  "patient_id": "S055",
+  "patient_display": "S055 · muž · 55 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-07-27",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-07-27",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-07-27",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-07-27",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S057-alert-entitlement-due-20261127",
+  "patient_id": "S057",
+  "patient_display": "S057 · muž · 76 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-08-28",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-08-28",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-08-28",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-08-28",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ },
+ {
+  "id": "S061-alert-entitlement-due-20261127",
+  "patient_id": "S061",
+  "patient_display": "S061 · žena · 85 let",
+  "code": "entitlement_due",
+  "severity": "low",
+  "text": "Nárok na komponenty: maska, filtry, hadice",
+  "evidence": {
+   "components": {
+    "maska": {
+     "due": "2026-06-12",
+     "entitled_now": true
+    },
+    "filtry": {
+     "due": "2026-06-12",
+     "entitled_now": true
+    },
+    "hadice": {
+     "due": "2026-06-12",
+     "entitled_now": true
+    },
+    "zvlhcovac": {
+     "due": "2027-06-12",
+     "entitled_now": false
+    }
+   }
+  },
+  "created_at": "2026-11-27T07:00:00Z",
+  "status": "open"
+ }
+]

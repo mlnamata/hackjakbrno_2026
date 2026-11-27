@@ -1,26 +1,58 @@
 @import "tailwindcss";
 
+/* Klidný klinický styl (docs/04 §6.1): bílá plocha, tmavě modrá, velké písmo, oddělené barevné systémy. */
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #0f1b2d;
+  --muted: #5b6b80;
+  --line: #e3e8ef;
+  --surface: #f6f8fb;
+  --primary: #1e3a5f;
+  --primary-soft: #e8eef6;
+  /* tíže OSA */
+  --sev-mild: #3b82a0;
+  --sev-moderate: #b7791f;
+  --sev-severe: #b42318;
+  /* adherence */
+  --adh-good: #157f3d;
+  --adh-risk: #b7791f;
+  --adh-poor: #b42318;
+  /* AI obsah */
+  --ai: #6d4bc4;
+  --ai-soft: #f3effc;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-surface: var(--surface);
+  --color-primary: var(--primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-ai: var(--ai);
+  --color-ai-soft: var(--ai-soft);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  font-size: 17px;
+}
+@media (min-width: 768px) {
+  html {
+    font-size: 18px;
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
 }

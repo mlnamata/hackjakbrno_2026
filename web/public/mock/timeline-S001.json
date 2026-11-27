@@ -1,0 +1,51 @@
+[
+ {
+  "date": "2027-01-11",
+  "kind": "visit",
+  "title": "1. kontrola PAP terapie",
+  "summary": "Plánovaná kontrola",
+  "fhir_ref": "Appointment/S001-appt-20270111"
+ },
+ {
+  "date": "2026-11-12",
+  "kind": "device",
+  "title": "Výdej PAP přístroje",
+  "summary": "Löwenstein prisma SMART max",
+  "fhir_ref": "Device/S001-pap-1"
+ },
+ {
+  "date": "2026-11-10",
+  "kind": "visit",
+  "title": "Titrace pap (psg)",
+  "summary": "Proběhlá návštěva",
+  "fhir_ref": "Encounter/S001-enc-20261110"
+ },
+ {
+  "date": "2026-11-10",
+  "kind": "titration",
+  "title": "Polysomnografie",
+  "summary": "Titrace s výborným efektem v režimu AutoCPAP 5–11 cm H2O, softPAP 2, rampa.",
+  "fhir_ref": "DiagnosticReport/S001-psg-20261110"
+ },
+ {
+  "date": "2026-10-30",
+  "kind": "diagnostics",
+  "title": "Limitovaná polygrafie",
+  "summary": "Těžký stupeň obstrukční spánkové apnoe, ronchopatie, ESS 8 b., obvod krku 34 cm.",
+  "fhir_ref": "DiagnosticReport/S001-pg-20261030"
+ },
+ {
+  "date": "2026-10-29",
+  "kind": "questionnaire",
+  "title": "Dotazník ESS",
+  "summary": "ESS 8 b.",
+  "fhir_ref": "QuestionnaireResponse/S001-ess-20261029093000"
+ },
+ {
+  "date": "2026-10-29",
+  "kind": "visit",
+  "title": "Vstupní vyšetření",
+  "summary": "Proběhlá návštěva",
+  "fhir_ref": "Encounter/S001-enc-20261029"
+ }
+]

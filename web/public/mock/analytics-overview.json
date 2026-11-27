@@ -1,0 +1,17 @@
+{
+ "patients": 62,
+ "on_pap": 54,
+ "severity": {
+  "mild": 1,
+  "moderate": 30,
+  "severe": 30
+ },
+ "adherence": {
+  "good": 40,
+  "risk": 1,
+  "poor": 13
+ },
+ "ess_mean_change": -3.6,
+ "open_alerts": 60,
+ "minutes_saved_estimate": 1240
+}
