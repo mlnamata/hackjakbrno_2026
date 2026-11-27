@@ -1,0 +1,91 @@
+{
+ "id": "S011",
+ "display": "S011 · žena · 58 let",
+ "sex": "female",
+ "age": 58,
+ "dg": {
+  "code": "G47.3",
+  "text": "Syndrom obstrukční spánkové apnoe"
+ },
+ "severity": "severe",
+ "ahi_diag": 49.3,
+ "ahi_residual": 1.7,
+ "ess_last": 9,
+ "ess_delta": 4,
+ "on_pap": true,
+ "adherence_30d_pct": 30.0,
+ "adherence_category": "poor",
+ "alerts": [
+  {
+   "code": "non_use",
+   "severity": "high",
+   "text": "3 noci po sobě < 4 h"
+  },
+  {
+   "code": "low_adherence",
+   "severity": "high",
+   "text": "Adherence 30.0 % nocí ≥ 4 h za 30 dní"
+  },
+  {
+   "code": "ess_worse",
+   "severity": "medium",
+   "text": "ESS 5 → 9 (+4 b.)"
+  }
+ ],
+ "next_visit": "2027-03-31",
+ "conditions": [
+  {
+   "code": "G47.3",
+   "text": "Syndrom obstrukční spánkové apnoe",
+   "onset": "2025-11-20",
+   "note": "AHI 49.3/h"
+  },
+  {
+   "code": "I10",
+   "text": "Arteriální hypertenze",
+   "onset": "2021-12-19",
+   "note": null
+  }
+ ],
+ "medications": [],
+ "device": {
+  "manufacturer": "ResMed",
+  "model": "AirSense 10 AutoSet",
+  "serial": null,
+  "mode": "APAP",
+  "settings": {
+   "Tlak min": "7.8 cm H2O",
+   "Tlak max": "13.8 cm H2O"
+  },
+  "issued": "2026-01-30"
+ },
+ "anthropometry": {
+  "height_cm": 162.4,
+  "date": "2025-11-19",
+  "weight_kg": 79.1,
+  "bmi": 30.0,
+  "neck_cm": 38.5
+ },
+ "entitlements": {
+  "maska": {
+   "due": "2027-01-30",
+   "entitled_now": false
+  },
+  "filtry": {
+   "due": "2027-01-30",
+   "entitled_now": false
+  },
+  "hadice": {
+   "due": "2027-01-30",
+   "entitled_now": false
+  },
+  "zvlhcovac": {
+   "due": "2028-01-30",
+   "entitled_now": false
+  }
+ },
+ "vzp_code": {
+  "code": "99978",
+  "text": "Pacient chodí na kontroly + není dobrá spolupráce"
+ }
+}
