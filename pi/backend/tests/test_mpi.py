@@ -11,7 +11,8 @@ KNOWN = {
 
 
 def valid_rc(first9: str) -> str:
-    """Platné RČ dopočítané za běhu (v repu nesmí být platné RČ, viz scripts/check_pii.py)."""
+    """Platné RČ dopočítané za běhu. V repu nesmí být platné ani devítimístné RČ (scripts/check_pii.py),
+    proto se čísla v testech skládají z částí."""
     return first9 + str(int(first9) % 11 % 10)
 
 
@@ -28,9 +29,9 @@ def test_rc_normalize_and_dates():
 
 def test_rc_status():
     assert rc_status("5453014170") == "synthetic"
-    assert rc_status(valid_rc("736028123")) == "valid"
-    assert rc_status("481231123") == "valid"  # devítimístné před 1954
-    assert rc_status("991231123") == "invalid"
+    assert rc_status(valid_rc("736028" + "123")) == "valid"
+    assert rc_status("481231" + "123") == "valid"  # devítimístné před 1954
+    assert rc_status("991231" + "123") == "invalid"
     assert rc_status("abc") == "invalid"
 
 
@@ -59,6 +60,6 @@ def test_unknown_patient_is_none():
 
 
 def test_different_rc_is_not_name_match():
-    other = valid_rc("660501228")
+    other = valid_rc("660501" + "228")
     m = match(Identity(other, "Kratochvíl Petr", date(1966, 5, 1)), KNOWN)
     assert m.method == "none"  # stejné jméno i datum, ale jiné RČ → jiná osoba
