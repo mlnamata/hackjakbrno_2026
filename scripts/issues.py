@@ -81,8 +81,8 @@ I = [
      "docs/06 §4, mapování YAML.\n\nHotovo: dva zdroje se stejným pacientem → jeden Patient, konflikt vyznačený."),
     ("claude-2", "M2", "P1", "[C2] Analytika: /analytics/overview a /analytics/cohort",
      "docs/04 §5.8.\n\nHotovo: KPI pro dashboard, filtr kohorty."),
-    ("claude-2", "M2", "P2", "[C2] AI extrakce ze skenu PDF (volitelně)",
-     "AI_PROVIDER=anthropic, AI_MODEL z env, structured outputs, jen syntetická data, výsledek jako ImportPreview k potvrzení.\n\nHotovo: sken reportu prisma → hodnoty k potvrzení, Provenance s modelem."),
+    ("claude-2", "M2", "P1", "[C2] Import PDF reportu (Nox, prismaCLOUD) → FHIR: textové PDF parserem, skeny OCR/AI",
+     "Konzultace chce „Report PDF → FHIR“. Textová PDF pdfplumber, skeny OCR (tesseract ces) nebo AI (AI_MODEL z env), vždy ImportPreview k potvrzení + Provenance, pacient z hlavičky přes MPI.\n\nHotovo: PDF S001 přiřazeno podle RČ, hodnoty PG k potvrzení."),
     # --- Claude-3
     ("claude-3", "M0", "P0", "[C3] shadcn, layout aplikace, přihlášení personálu",
      "skills nextjs-shadcn, frontend-design; demo heslo (DEMO_PASSWORD) přes proxy.ts.\n\nHotovo: navigace (Dashboard, Pacienti, Import, Integrace, Výzkum), přihlášení funguje na Vercelu."),

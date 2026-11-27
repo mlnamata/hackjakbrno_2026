@@ -76,3 +76,5 @@ Raspberry Pi (celý backend + FHIR server): [RASPBERRY_PI.md](RASPBERRY_PI.md).
 | [docs/13_BEZPECNOST_GDPR.md](docs/13_BEZPECNOST_GDPR.md) | Ochrana dat, GDPR, MDR/AI Act |
 | [docs/14_CHECKLIST.md](docs/14_CHECKLIST.md) | Kontrolní seznam před odevzdáním |
 | [docs/15_DATA_VOZP.md](docs/15_DATA_VOZP.md) | Data VoZP „Spánkové poruchy“ a jejich využití |
+| [docs/16_VYLEPSENI.md](docs/16_VYLEPSENI.md) | Vylepšení nad rámec zadání (rychlé výhry, bonusy, roadmapa) |
+| [docs/17_OVERENI.md](docs/17_OVERENI.md) | Ověření přípravy: pokrytí konzultace, testy, opravy |

@@ -58,8 +58,10 @@ def main() -> int:
         if only and f.stem not in only:
             continue
         entries = json.loads(f.read_text(encoding="utf-8"))["entry"]
-        # Patient a Device první (na ně se odkazuje), pak zbytek po dávkách
-        entries.sort(key=lambda e: {"Patient": 0, "Device": 1}.get(e["resource"]["resourceType"], 2))
+        # pořadí podle referencí: odkazovaný resource musí existovat dřív, než na něj odkáže jiná dávka
+        order = {"Patient": 0, "Device": 1, "QuestionnaireResponse": 2, "Observation": 3, "Condition": 4,
+                 "DiagnosticReport": 5, "DeviceUseStatement": 6}
+        entries.sort(key=lambda e: order.get(e["resource"]["resourceType"], 9))
         for i in range(0, len(entries), args.chunk):
             request("POST", base, {"resourceType": "Bundle", "type": "transaction", "entry": entries[i:i + args.chunk]})
         total += len(entries)
