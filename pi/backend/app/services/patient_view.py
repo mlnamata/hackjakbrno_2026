@@ -28,14 +28,18 @@ def comp(o: dict, code: str):
 
 class PatientView:
     def __init__(self, res: dict[str, list[dict]], today: date):
-        self.r, self.today = res, today
+        # Jen Observation s časem a kódem: kopie hodnot ve finalizované zprávě (nis_b build_bundle) nebo data
+        # z cizích systémů nemají effectiveDateTime a dřív shodily detail pacienta (KeyError).
+        obs = [o for o in res.get("Observation", []) if o.get("effectiveDateTime") and o.get("code", {}).get("coding")]
+        self.r, self.today = {**res, "Observation": obs}, today
         self.p = res["Patient"][0]
         self.id = self.p["id"]
-        obs = res.get("Observation", [])
         self.nights = sorted((o for o in obs if code_of(o) == "pap-night"), key=lambda o: o["effectiveDateTime"])
         self.night_by_day = {o["effectiveDateTime"][:10]: o for o in self.nights}
-        self.ess = sorted((o for o in obs if code_of(o) == "ess-total"), key=lambda o: o["effectiveDateTime"])
-        self.reports = sorted(res.get("DiagnosticReport", []), key=lambda r: r["effectiveDateTime"])
+        self.ess = sorted((o for o in obs if code_of(o) == "ess-total" and "valueInteger" in o),
+                          key=lambda o: o["effectiveDateTime"])
+        self.reports = sorted((r for r in res.get("DiagnosticReport", []) if r.get("effectiveDateTime")),
+                              key=lambda r: r["effectiveDateTime"])
         self.obs_by_id = {o["id"]: o for o in obs}
         dus = res.get("DeviceUseStatement", [])
         self.issued = date.fromisoformat(dus[0]["timingPeriod"]["start"][:10]) if dus else None
