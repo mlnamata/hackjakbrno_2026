@@ -19,7 +19,8 @@ def replay_outbox(client: FhirClient) -> None:
         except httpx.HTTPError:
             return  # FHIR zase nedostupný, zkusíme při dalším health
         except FhirError as e:
-            store.mark_outbox(row["id"], "failed", str(e)[:500])  # server zápis odmítl: neblokuj frontu, nech k ruční kontrole
+            # server zápis odmítl: neblokuj frontu, nech k ruční kontrole
+            store.mark_outbox(row["id"], "failed", str(e)[:500])
             continue
         store.mark_outbox(row["id"], "sent")
 
