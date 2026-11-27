@@ -22,7 +22,7 @@ Jeden datový tok pro spánkovou medicínu: **dotazník na tabletu → diagnosti
 |---|---|---|
 | 1 | Dotazník na tabletu, ESS se skóre | Tablet/PWA přes QR, ESS + antropometrie, skóre a BMI okamžitě, zápis do FHIR |
 | 2 | Databáze a dashboard | FHIR R4 (InterSystems IRIS) jako jedna databáze, sjednocení REDCap/Excel, dashboard s varováními a grafy efektivity léčby |
-| 3 | Automatická klinická zpráva s kompletní tabulkou | Import reportu Nox/prisma → strukturovaná data → zpráva podle šablony („stejná šablona, jiná data“), tabulky 1:1, export text/PDF/FHIR |
+| 3 | Automatická klinická zpráva s kompletní tabulkou | Import reportu Nox/prisma → strukturovaná data → zpráva podle šablony („stejná šablona, jiná data“), tabulky 1:1, export text/FHIR/HL7 (PDF zatím ne, #24) |
 | 4 | Přenositelnost, 2 simulované NIS | Konektor NIS-A (AMIS-like, HL7 v2) a NIS-B (FHIR-native), přepínání za běhu jedním kliknutím |
 | + | Konzultace | Pacientská aplikace s upozorněním na nepoužívání přístroje, varování pro lékaře, signální kódy VZP, nároky na komponenty |
 
@@ -40,15 +40,45 @@ Nox, prismaCLOUD, AirView ─┴── importy (PDF/CSV/API) ──▶ konektory
 
 Detail: [docs/04_ARCHITEKTURA.md](docs/04_ARCHITEKTURA.md). Datový model: [docs/05_FHIR_MODEL.md](docs/05_FHIR_MODEL.md).
 
+## Stav: co funguje (ověřeno nad InterSystems IRIS for Health 2026.3)
+
+| Oblast | API (`/api/v1`) | Pozn. |
+|---|---|---|
+| Pacienti, časová osa, PAP, worklist varování | `/patients*`, `/alerts` | 62 syntetických pacientů, příběhy S011–S022 (nepoužívání, únik, AHI, data, nároky) |
+| Tablet ESS (QR token) | `/kiosk/sessions*` | zápis QuestionnaireResponse + Observation do FHIR, offline outbox |
+| Importy | `/imports` | Nox JSON/TXT/PDF **i naskenované PDF přes OCR on-prem**, prismaTS CSV, AirView CSV, REDCap, Excel; MPI podle RČ / jména + data narození |
+| Zprávy a NIS | `/reports*`, `/connectors*`, `/sim/*` | šablony PG / PSG / kontrola PAP, odeslání do NIS-A (HL7 v2) i NIS-B (FHIR) |
+| IRIS Vector Search | `/search/reports`, `/search/similar` | hledání ve zprávách a podobní pacienti přímo v IRIS SQL (`VECTOR_COSINE`) |
+| Výzkum a provoz | `/analytics/*`, `/telemetry/*`, `/notifications/dispatch` | benchmark VoZP, kohorty, ušetřený čas, telemetrie 25268 (návrh), SMS při nepoužívání |
+| Most do MDTcore | `/connectors/mdtcore/send` | souhrn spánku jako FHIR komorbidita |
+
+Web (Next.js) se dodělává (dashboard, detail pacienta). Otevřené úkoly: GitHub issues.
+
 ## Rychlý start
 
 ```bash
 git clone https://github.com/mlnamata/hackjakbrno_2026 && cd hackjakbrno_2026
+python3 scripts/generate_synthetic.py                       # 62 pacientů → data/synthetic/bundles
 ```
 
+Backend bez FHIR serveru (čte syntetické bundly):
+
 ```bash
-cd pi/backend && pip install -r requirements-dev.txt && pytest -q && uvicorn app.main:app --reload
+cd pi/backend && pip install -r requirements-dev.txt && pytest -q
+DATA_SOURCE=bundles BUNDLES_DIR=../../data/synthetic/bundles API_TOKEN=dev uvicorn app.main:app --reload
 ```
+
+Celá sestava s IRIS v Dockeru (jako na Pi):
+
+```bash
+cp pi/deploy/.env.example pi/deploy/.env                      # doplň API_TOKEN
+docker compose -f pi/deploy/docker-compose.yml --profile iris up -d --build
+FHIR_BASE_URL=http://127.0.0.1:52773/fhir/r4 FHIR_USER=SuperUser FHIR_PASSWORD=SYS python3 scripts/seed_fhir.py
+FHIR_BASE_URL=http://127.0.0.1:52773/fhir/r4 FHIR_USER=SuperUser FHIR_PASSWORD=SYS python3 scripts/verify_fhir.py
+SMOKE_BASE_URL=http://127.0.0.1:8000 SMOKE_TOKEN=<API_TOKEN> python3 scripts/smoke_api.py   # 4 demo scénáře
+```
+
+Na Windows používej `127.0.0.1`, ne `localhost` (každý dotaz jinak čeká ~2 s).
 
 ```bash
 cd web && npm install && cp .env.example .env.local && npm run dev
