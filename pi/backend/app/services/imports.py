@@ -11,8 +11,8 @@ from app import store
 from app.domain import mpi
 from app.fhir import codes as c
 from app.fhir.client import FhirClient, FhirError
-from app.importers import nox
-from app.services import datastore
+from app.importers import nox, pap
+from app.services import datastore, pap_import
 
 METRICS = {  # klíč ve values → (lokální kód, název, jednotka UCUM)
     "ahi": ("ahi", "Apnoe-hypopnoe index (AHI)", "/h"),
@@ -42,6 +42,8 @@ def known_identities() -> dict[str, mpi.Identity]:
 
 
 def create_preview(kind: str, filename: str, data: bytes, patient_id: str | None = None) -> dict:
+    if kind in pap.KINDS:  # noci PAP z cloudu (#26)
+        return pap_import.create_preview(kind, filename, data, patient_id, known_identities())
     if kind != "nox":
         raise ValueError(f"Nepodporovaný typ importu: {kind}")
     parsed = nox.parse(filename, data)
@@ -168,7 +170,8 @@ def confirm(import_id: str, confirmed_by: str = "lékař (demo)", patient_id: st
         raise ValueError("Import nemá přiřazeného pacienta (MPI: ruční potvrzení).")
     if p["status"] == "needs_ocr":
         raise ValueError("Sken bez textu nelze potvrdit, nejdřív OCR/AI extrakce.")
-    resources = fhir_resources(p, confirmed_by)
+    build = pap_import.fhir_resources if p["kind"] in pap.KINDS else fhir_resources
+    resources = build(p, confirmed_by)
     client = FhirClient()
     stored = "fhir"
     try:
