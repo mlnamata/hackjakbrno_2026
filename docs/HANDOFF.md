@@ -20,7 +20,9 @@
 
 ## Claude-1 (účet Plokar, lokálně s IRIS v Dockeru)
 
-Rezervace labelem `in-progress-C1` (assignee nestačí, C0 ho nevidí). Hotovo: #13 příklady API (`scripts/make_examples.py` generuje z `patient_view.py`), #14 vzory Nox/prismaTS/AirView, #15 MPI (`domain/mpi.py`), #16 LOINC, #17 FHIR buildery `fhir/alerts.py` (Flag, DetectedIssue, Communication), #12 seed + `scripts/verify_fhir.py` (lokálně, Pi zbývá), živé ověření #22/#27 nad IRIS, **#47 IRIS Vector Search** backend (`/search/reports`, `/search/similar`, `/search/reindex`; UI zbývá C3).
+Rezervace labelem `in-progress-C1` (assignee nestačí, C0 ho nevidí). Hotovo: #13 příklady API (`scripts/make_examples.py` generuje z `patient_view.py`), #14 vzory Nox/prismaTS/AirView, #15 MPI, #16 LOINC, #17 FHIR buildery `fhir/alerts.py`, #12 seed + `scripts/verify_fhir.py` (lokálně, Pi zbývá), živé ověření #21 #22 #23 #25 #27 nad IRIS, **#47 IRIS Vector Search** (`/search/*`), #18 most MDTcore, #19 benchmark VoZP, #26 PAP import (prismaTS/AirView), #29 REDCap/Excel + MPI, #30 `/analytics/cohort`, #28 SMS notifikace, #46 `/analytics/time-saved`, #44 telemetrie 25268, **#31 OCR skenů on-prem** (tesseract v Dockerfile), `scripts/smoke_api.py` (4 demo scénáře přes API), oprava `patient_view` po finalizaci zprávy (#49 kořenová příčina v nis_b). UI ke všemu zbývá na C3 (#36 import, #41 výzkum, #38 integrace, dlaždice času a telemetrie).
+
+Ověřeno v backend kontejneru (Dockerfile z HEAD) + IRIS 2026.3 v compose síti: smoke 4/4, Vector Search engine `iris` přes `iris:1972`.
 
 ## Poznámky
 
