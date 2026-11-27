@@ -105,6 +105,12 @@ python3 scripts/seed_fhir.py      # 6 543 resources, na IRIS (x86) ~35 s
 python3 scripts/verify_fhir.py    # 14 dotazů, které používá backend; musí skončit „OK“
 ```
 
+Po startu backendu (a po každém nasazení) ověř celé demo na úrovni API (4 scénáře z `tests/e2e/README.md`, zapisuje jen demo data):
+
+```bash
+SMOKE_BASE_URL=http://127.0.0.1:8000 SMOKE_TOKEN=$API_TOKEN python3 scripts/smoke_api.py   # musí skončit „OK“
+```
+
 (HAPI: `FHIR_BASE_URL=http://127.0.0.1:8080/fhir FHIR_USER= python3 scripts/seed_fhir.py`.) Seed je idempotentní (PUT), můžeš ho pouštět opakovaně (ověřeno na IRIS for Health 2026.3 v Dockeru 27. 11.).
 
 ## 5. Veřejné HTTPS: Tailscale Funnel
