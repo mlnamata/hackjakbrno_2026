@@ -6,6 +6,7 @@ const NAV = [
   { href: "/dashboard", label: "Přehled" },
   { href: "/pacienti", label: "Pacienti" },
   { href: "/import", label: "Import" },
+  { href: "/kiosk", label: "QR kiosk" },
   { href: "/integrace", label: "Integrace NIS" },
   { href: "/vyzkum", label: "Výzkum" },
 ];
