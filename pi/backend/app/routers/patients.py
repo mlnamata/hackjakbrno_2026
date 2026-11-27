@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from app import store
+from app.routers.analytics import time_saved_endpoint
 from app.services import datastore
 from app.services.patient_view import PatientView
 
@@ -109,4 +110,5 @@ def analytics_overview() -> dict:
     return {"today": today, "patients": len(rows), "on_pap": sum(r["on_pap"] for r in rows),
             "new_on_pap": sum(r["new_on_pap"] for r in rows), "severity": sev, "adherence": adh,
             "ess_mean_change": round(sum(deltas) / len(deltas), 1) if deltas else None,
-            "open_alerts": sum(len(r["alerts"]) for r in rows)}
+            "open_alerts": sum(len(r["alerts"]) for r in rows),
+            "minutes_saved_estimate": time_saved_endpoint("all")["minutes"]}  # #46, docs/05 §4.8

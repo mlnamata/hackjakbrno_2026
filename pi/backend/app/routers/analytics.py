@@ -4,12 +4,15 @@
 from __future__ import annotations
 
 import json
-from datetime import date
+import sqlite3
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from statistics import mean, median
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 
+from app.config import get_settings
+from app.domain import time_saved
 from app.services import datastore
 from app.services.patient_view import PatientView
 
@@ -87,3 +90,37 @@ def benchmark() -> dict:
             "today": today.isoformat(), "vozp": vozp, "center": center,
             "comparison": [{"label": label, "center": center.get(ck), "vozp": vozp.get(vk), "unit": unit, "note": note}
                            for label, ck, vk, unit, note in rows]}
+
+
+IMPORT_ACTIVITY = {"nox": "diagnostics_import", "prismacloud": "pap_import", "prismats": "pap_import",
+                   "airview": "pap_import"}
+
+
+def saved_events(since: date | None = None) -> list[str]:
+    """Jen akce provedené v SomnoFlow (ne historická syntetická data): dotazníky ESS ve FHIR bez tagu synthetic,
+    potvrzené importy a finalizované zprávy ze SQLite stavu aplikace."""
+    out = []
+    for res in datastore.snapshot().values():
+        for qr in res.get("QuestionnaireResponse", []):
+            synthetic = any(t.get("code") == "synthetic" for t in qr.get("meta", {}).get("tag", []))
+            if not synthetic and (since is None or qr.get("authored", "")[:10] >= since.isoformat()):
+                out.append("questionnaire")
+    try:
+        with sqlite3.connect(get_settings().db_path) as conn:
+            for kind, created in conn.execute("SELECT kind, created_at FROM imports WHERE status='imported'"):
+                if kind in IMPORT_ACTIVITY and (since is None or created[:10] >= since.isoformat()):
+                    out.append(IMPORT_ACTIVITY[kind])
+            for payload, created in conn.execute("SELECT payload, created_at FROM reports"):
+                final = json.loads(payload).get("status") == "final"
+                if final and (since is None or created[:10] >= since.isoformat()):
+                    out.append("report")
+    except sqlite3.OperationalError:  # tabulky ještě nevznikly (žádný import ani zpráva)
+        pass
+    return out
+
+
+@router.get("/time-saved")
+def time_saved_endpoint(period: str = Query("today", pattern="^(today|week|all)$")) -> dict:
+    today = datetime.now(UTC).date()  # akce v SomnoFlow mají skutečný čas, ne „den dema“
+    since = {"today": today, "week": today - timedelta(days=6), "all": None}[period]
+    return {"period": period, **time_saved.compute(saved_events(since))}
