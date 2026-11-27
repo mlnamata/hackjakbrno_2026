@@ -18,6 +18,7 @@ from app.connectors.nis_a_hl7v2 import build_oru_r01
 from app.connectors.nis_b_fhir import build_bundle
 from app.fhir.client import FhirClient, FhirError
 from app.reports import render
+from app.reports.pdf import render_pdf
 from app.services import datastore
 from app.services.patient_view import PatientView
 
@@ -137,10 +138,17 @@ def finalize(report_id: str, body: FinalizeIn) -> dict:
 
 
 @router.get("/reports/{report_id}/export")
-def export(report_id: str, format: Literal["text", "fhir", "hl7"] = "text") -> Response:
+def export(report_id: str, format: Literal["text", "pdf", "fhir", "hl7"] = "text") -> Response:
     rep = _get(report_id)
     if format == "text":
         return PlainTextResponse(rep["text_mono"])
+    if format == "pdf":  # #24: text_mono 1:1, font s diakritikou
+        try:
+            body = render_pdf(rep.get("title") or "Zpráva", rep["text_mono"])
+        except RuntimeError as e:
+            raise HTTPException(503, "pdf_font_missing") from e
+        return Response(body, media_type="application/pdf",
+                        headers={"Content-Disposition": f'attachment; filename="{report_id}.pdf"'})
     cr = _clinical(rep)
     if format == "hl7":
         return PlainTextResponse(build_oru_r01(cr).replace("\r", "\n"))
