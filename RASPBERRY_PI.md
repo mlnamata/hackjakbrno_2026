@@ -24,7 +24,7 @@ cat /proc/device-tree/model; uname -m; free -h; df -h /; cat /etc/os-release | h
 
 - `uname -m` **musí být `aarch64`** (64bitový OS). Na 32bitovém OS IRIS ani HAPI nepoběží → řekni člověku, ať nahraje Raspberry Pi OS 64-bit (Bookworm) nebo Ubuntu 24.04.
 - Volné místo na disku **≥ 15 GB** (image IRIS má přes 1,5 GB, build potřebuje rezervu).
-- **RAM ≥ 7,5 GB → IRIS** (`COMPOSE_PROFILES=iris`). Méně → **HAPI** (`COMPOSE_PROFILES=hapi`). Pod 4 GB řekni člověku, že poběží jen HAPI a pomalu.
+- **RAM ≥ 7,5 GB → IRIS** (`COMPOSE_PROFILES=iris`). Tým má **Pi 5 s 8 GB → IRIS** (cílíme i na cenu InterSystems). Méně → **HAPI** (`COMPOSE_PROFILES=hapi`). Pod 4 GB řekni člověku, že poběží jen HAPI a pomalu.
 - Chlazení: Pi 5 bez aktivního chladiče při buildu throttluje (`vcgencmd get_throttled` ≠ `0x0`). Upozorni člověka.
 
 ## 1. Systém, Docker, Node 22, git

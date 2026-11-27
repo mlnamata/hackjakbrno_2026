@@ -65,3 +65,5 @@
 - [ ] Jaké zprávy píší nejčastěji (kontrola PAP, PG, PSG, závěrečná)? Mají vzory?
 - [ ] Mohou pacienti dostávat SMS/e-mail z nemocnice (souhlas)?
 - [ ] Co by pro ně byl „úspěch pilotu“?
+- [ ] Podmínky vykázání telemetrické kontroly 25268 (frekvence, co musí obsahovat záznam)? Kolik jich dnes vykazují?
+- [ ] Rozpad 20 min na pacienta (dotazník, diagnostika, cloud, zpráva) pro počítadlo ušetřeného času?

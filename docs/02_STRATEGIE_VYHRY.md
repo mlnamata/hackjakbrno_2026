@@ -13,7 +13,7 @@ Přesná kritéria HJB 2026 doplň z briefingu do [14_CHECKLIST.md](14_CHECKLIST
 | **Dopad a realizovatelnost** | čísla, cesta k pilotu | 1 200 h/rok, 35–100 tis. Kč/přístroj, VoZP: 29,9 % bez aktivity ve 2. roce; běží na Pi on-prem, NIS-agnostické |
 | **Zodpovědnost (data, AI)** | GDPR, člověk rozhoduje | pseudonymizace, AI jen návrh s Provenance, CI kontrola, že v repu není platné RČ |
 | **Prezentace** | jasný příběh, čas | 4 min, jeden pacient, žádné technické žvatlání |
-| **InterSystems (souběžná cena)** | GenAI/FHIR na IRIS | IRIS for Health jako FHIR server; bonus: vektorové hledání nad zprávami (P2) |
+| **InterSystems (souběžná cena, cílíme)** | GenAI/FHIR na IRIS | IRIS for Health na Pi jako FHIR server + IRIS Vector Search: podobní pacienti a hledání ve zprávách (Gemini embeddingy) |
 
 ## 2. Wow momenty (v tomto pořadí v pitchi)
 

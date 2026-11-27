@@ -121,6 +121,18 @@ Užití **≥ 4 h/noc** v **≥ 70 % nocí** (běžná definice, CMS) = dobrá. 
 
 Maska, filtry, hadice 1× ročně; zvlhčovač 1× za 2 roky; spoluúčast 10 %; kontrola přístroje po 4 letech.
 
+### 4.8 Počítadlo ušetřeného času (vylepšení A4)
+
+Základ: konzultace FN Brno, 1 pacient = 20 min administrativy. Rozpad (výchozí, potvrdit s MVDr. Pavlackou): dotazník ESS + antropometrie bez přepisu **5 min**, import diagnostiky (tabulky do zprávy) **8 min**, import reportu z PAP cloudu **4 min**, zpráva ze šablony **3 min** (součet 20). Počítá se z událostí v systému (QuestionnaireResponse, potvrzené importy, finalizované zprávy) × minuty. Konfigurace v `pi/backend/app/domain/time_saved.py`, předpoklady vrací API.
+
+### 4.9 Telemetrická kontrola 25268 (vylepšení A1)
+
+Kandidát: pacient na PAP s daty z cloudu za posledních ≥ 14 nocí a bez záznamu telemetrické kontroly v aktuálním období. Systém připraví souhrn (adherence, AHI, únik, tlak, varování) a po potvrzení lékařem uloží záznam (Composition + `Procedure` s kódem výkonu 25268). **Podmínky vykázání výkonu 25268 (frekvence, odbornost, povinný obsah záznamu) ověřit v sazebníku / u MVDr. Pavlacké**, než je ukážeme jako hotové.
+
+### 4.10 Prvních 30 dní terapie (vylepšení A2)
+
+Pacient v prvních 30 dnech od výdeje přístroje (`DeviceUseStatement.timingPeriod.start`): varování `non_use` už po **2 nocích po sobě < 4 h**, filtr „nováčci“ v dashboardu, týdenní souhrn. Po 30 dnech platí standardní pravidla §4.4.
+
 ### 4.7 Jednotky
 
 1 hPa = 1,01972 cm H₂O. Ukládej `cm[H2O]`, zdrojovou hodnotu a jednotku zachovej v `note`/Provenance.

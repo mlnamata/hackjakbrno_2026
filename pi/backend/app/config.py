@@ -26,9 +26,12 @@ class Settings(BaseSettings):
     active_nis: str = "nis-a"
     nis_b_fhir_url: str = ""  # prázdné = simulátor uvnitř backendu
 
-    # AI (volitelné): mock | anthropic. Jen syntetická / anonymizovaná data.
+    # AI (volitelné): mock | gemini (rozhodnutí týmu) | anthropic. Jen syntetická / fiktivní data.
+    # ID modelu jen v env (AI_MODEL, AI_EMBED_MODEL), nehardcodovat. Klíč dodá tým (GEMINI_API_KEY).
     ai_provider: str = "mock"
-    ai_model: str = "claude-opus-5-5"
+    ai_model: str = ""
+    ai_embed_model: str = ""
+    gemini_api_key: str = ""
 
     @property
     def cors_list(self) -> list[str]:

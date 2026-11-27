@@ -17,5 +17,6 @@ Tvoje odpovědnost (kontrakt v docs/04 §5 je závazný, změny nejdřív tam a 
 - import REDCap CSV / Excel s mapováním sloupců a MPI (s Claude-1),
 - šablony zpráv (Jinja2, „stejná šablona, jiná data“), kompletní tabulky v neproporcionálním písmu, export text/PDF/FHIR, odeslání přes konektor,
 - pravidla varování pro worklist a notifikace pacientovi při nepoužívání přístroje,
-- volitelně AI extrakce ze skenu (`AI_PROVIDER=anthropic`, model z env `AI_MODEL`, jen syntetická data, výstup jen jako návrh s Provenance).
+- import PDF reportu → FHIR (textové PDF parserem, skeny OCR nebo AI přes **Gemini**: `AI_PROVIDER=gemini`, model z env `AI_MODEL`, klíč `GEMINI_API_KEY` dodá tým; bez klíče `mock`), výstup jen jako návrh s Provenance,
+- vylepšení: telemetrická kontrola 25268, prvních 30 dní terapie, počítadlo ušetřeného času (docs/05 §4.8–4.10), API pro IRIS Vector Search (s Claude-1).
 Klinická logika jen deterministicky v `app/domain/` s testy. Každý push na `main` se do minuty nasadí na Pi, takže `pytest -q && ruff check .` vždy před push.

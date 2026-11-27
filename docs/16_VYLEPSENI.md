@@ -36,6 +36,10 @@
 | C5 | **Predikce rizika přerušení terapie** z prvních 14 nocí (výzkum, validace na datech centra) | Až po klinické validaci; dnes jen deterministická pravidla |
 | C6 | **Pojišťovna jako partner**: data VoZP ukazují, kolik přístrojů se nepoužívá; sdílený přehled adherence | Úspora pro pojišťovnu = argument pro financování pilotu |
 
+## Rozhodnutí týmu (27. 11.)
+
+Stavíme **A1 (telemetrie 25268), A2 (prvních 30 dní), A4 (počítadlo času)** a kvůli ceně InterSystems **B2 (IRIS Vector Search)**. Ostatní jen do pitche.
+
 ## Doporučení
 
 Postavit **A1, A2, A4, A5** (dohromady asi 6 hodin práce týmu) a **B2**, pokud cílíme na InterSystems cenu. A3 a A6 přidat, když zbude čas. C jen jako jeden slide „Co dál“.
