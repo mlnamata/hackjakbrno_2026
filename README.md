@@ -22,7 +22,7 @@ Jeden datový tok pro spánkovou medicínu: **dotazník na tabletu → diagnosti
 |---|---|---|
 | 1 | Dotazník na tabletu, ESS se skóre | Tablet/PWA přes QR, ESS + antropometrie, skóre a BMI okamžitě, zápis do FHIR |
 | 2 | Databáze a dashboard | FHIR R4 (InterSystems IRIS) jako jedna databáze, sjednocení REDCap/Excel, dashboard s varováními a grafy efektivity léčby |
-| 3 | Automatická klinická zpráva s kompletní tabulkou | Import reportu Nox/prisma → strukturovaná data → zpráva podle šablony („stejná šablona, jiná data“), tabulky 1:1, export text/FHIR/HL7 (PDF zatím ne, #24) |
+| 3 | Automatická klinická zpráva s kompletní tabulkou | Import reportu Nox/prisma → strukturovaná data → zpráva podle šablony („stejná šablona, jiná data“), tabulky 1:1, export text/PDF/FHIR/HL7 |
 | 4 | Přenositelnost, 2 simulované NIS | Konektor NIS-A (AMIS-like, HL7 v2) a NIS-B (FHIR-native), přepínání za běhu jedním kliknutím |
 | + | Konzultace | Pacientská aplikace s upozorněním na nepoužívání přístroje, varování pro lékaře, signální kódy VZP, nároky na komponenty |
 
