@@ -15,6 +15,13 @@ export const ROLE_LABEL: Record<Role, string> = { admin: "Správce", doctor: "L�
 
 export const demoEnabled = () => process.env.DEMO_MODE !== "0"; // výchozí zapnuto, vypnout DEMO_MODE=0
 
+// Rychlý vstup bez hesla z přihlašovací stránky (tlačítka Lékař / Sestra), jen při zapnutém DEMO_MODE.
+// Platí i bez hesla v prostředí; v ostrém provozu s reálnými daty DEMO_MODE=0 (pak jen jméno a heslo).
+export const QUICK_ACCOUNTS: Record<string, { role: "doctor" | "nurse"; label: string }> = {
+  lekar: { role: "doctor", label: "Lékař" },
+  sestra: { role: "nurse", label: "Sestra" },
+};
+
 export function passwordFor(role: Role): string | undefined {
   if (role === "demo") return undefined; // demo se nepřihlašuje heslem
   if (role === "admin") return process.env.ADMIN_PASSWORD || undefined;
@@ -97,7 +104,8 @@ export async function readSessionUser(cookie: string | undefined): Promise<{ rol
   if (!safeEqual(sig, await hmac(msg))) return null;
   if (role === "demo") return demoEnabled() ? { role, username: "" } : null; // po vypnutí DEMO_MODE neplatí ani vydané cookies
   // účet z prostředí musí dál existovat; účty z databáze (správce je zakládá) poznáme podle jména v cookie
-  const fromEnv = accounts().some((a) => a.role === role && (!user || a.username === user));
+  const fromEnv = accounts().some((a) => a.role === role && (!user || a.username === user))
+    || (demoEnabled() && QUICK_ACCOUNTS[user]?.role === role);
   if (fromEnv) return { role: role as Role, username: user };
   if (!user) return null;
   // účet z databáze: zablokovaný, smazaný nebo s jinou rolí přestane platit hned, ne až po vypršení cookie

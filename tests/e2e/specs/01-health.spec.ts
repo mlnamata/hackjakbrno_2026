@@ -8,10 +8,23 @@ test("health backendu přes web: status ok", async ({ request }) => {
   if (process.env.E2E_EXPECT_FHIR === "1") expect(body.fhir).toBe("ok");
 });
 
-test("přihlašovací stránka se načte a nese volbu rolí", async ({ page }) => {
+test("přihlašovací stránka: rychlý vstup bez hesla a jméno s heslem, bez volby tabletu", async ({ page }) => {
   await page.goto("/prihlaseni");
-  await expect(page.getByRole("heading", { name: "Přihlášení personálu" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Přihlášení" })).toBeVisible();
   await expect(page.getByText("SomnoFlow").first()).toBeVisible();
-  await expect(page.getByLabel("Přihlašovací jméno")).toBeVisible(); // role se nevybírá, určí ji účet
-  await expect(page.getByRole("button", { name: "Sestra" })).toHaveCount(0);
+  await expect(page.getByLabel("Přihlašovací jméno")).toBeVisible();
+  await expect(page.getByText("Toto zařízení je tablet")).toHaveCount(0); // tablet je v menu profilu
+  await expect(page.getByTestId("quick-pacient")).toBeVisible();
+});
+
+test("rychlý vstup: Sestra bez hesla, autor úkolu v kalendáři", async ({ page }) => {
+  await page.goto("/prihlaseni");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("quick-sestra").click();
+  await page.waitForURL((u) => !u.pathname.startsWith("/prihlaseni"));
+  const me = await (await page.request.get("/api/auth/me")).json();
+  expect(me.role).toBe("nurse");
+  const todo = await (await page.request.post("/api/v1/todos", { data: { text: `E2E úkol ${Date.now()}` } })).json();
+  expect(todo.created_by).toBe("Sestra");
+  await page.request.delete(`/api/v1/todos/${todo.id}`);
 });

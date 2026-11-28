@@ -22,6 +22,22 @@ Přihlášení je jméno + heslo, role se určí podle účtu. Jméno nezávisí
 
 Cookie relace je podepsaná (HMAC) a nese roli, platnost a přihlašovací jméno.
 
+## Rychlý vstup bez hesla (rozhodnutí majitele 28. 11.)
+Pro předvádění má `/prihlaseni` nahoře tlačítka **Lékař**, **Sestra** a **Pacient**. Heslo se nezadává.
+- Lékař a Sestra dostanou plnohodnotnou relaci své role s účtem `lekar` / `sestra` (`POST /api/auth/quick`),
+  i když v prostředí heslo sestry není. Pacient otevře aplikaci pacienta s ukázkovým pacientem (`/pacient/demo-S001`).
+- Pod tlačítky zůstává přihlášení jménem a heslem (správce, účty založené správcem).
+- Rychlý vstup řídí `DEMO_MODE` (výchozí zapnuto). V ostrém provozu s reálnými daty `DEMO_MODE=0`, pak jen jméno a heslo.
+- Role „Porota (demo)“ zůstává dostupná přes `/demo` (`POST /api/auth/demo`), na přihlašovací stránce už není.
+- **Tablet** se nepřihlašuje: „Toto zařízení je tablet“ je v menu profilu v sidebaru (název tabletu → `/tablet`),
+  stejně jako v Nastavení → Tento tablet.
+
+## Kdo je přihlášený i v backendu
+Proxy `web/src/app/api/[...path]/route.ts` posílá na backend hlavičky `x-staff-user`, `x-staff-role`
+a `x-staff-label` (popisek URL-kódovaný) podle podepsané cookie. Stejné hlavičky od prohlížeče zahodí, takže je nejde
+podvrhnout. Backend z nich bere autora (`staff_label()` v `routers/calendar.py`, u účtu od správce popisek z profilu).
+Zatím je používají úkoly v kalendáři (`created_by`, `done_by`). Další místa (audit zpráv, poznámky) můžou totéž.
+
 ## Vynucená změna hesla (#71)
 
 Heslo, které nastaví správce (nový účet i reset hesla), je **dočasné**: po přihlášení proxy uživatele pošle na
