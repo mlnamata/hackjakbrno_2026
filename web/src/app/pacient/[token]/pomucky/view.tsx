@@ -7,7 +7,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Brand } from "@/components/logo";
 import { useForceLight } from "@/components/theme-toggle";
 
-type Comp = { code: string; label: string; entitled_now: boolean; due: string | null };
+type Last = { date: string; size: string | null; product: string | null; number: string | null };
+type Comp = { code: string; label: string; entitled_now: boolean; due: string | null; last?: Last | null; suggested?: boolean };
 type Req = { id: number; created_at: string; labels: string[]; note: string | null; status: string; status_label: string };
 
 const date = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("cs-CZ", { day: "numeric", month: "long", year: "numeric" }) : "");
@@ -19,6 +20,7 @@ export function MyAids({ token }: { token: string }) {
   const [reqs, setReqs] = useState<Req[]>([]);
   const [pick, setPick] = useState<Set<string>>(new Set());
   const [note, setNote] = useState("");
+  const [change, setChange] = useState<Set<string>>(new Set()); // jiná velikost nebo typ než minule
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -27,6 +29,8 @@ export function MyAids({ token }: { token: string }) {
       const r = await fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/components`, { cache: "no-store" });
       if (!r.ok) { setMsg({ ok: false, text: "Odkaz není platný. Požádejte ambulanci o nový." }); setComps([]); return; }
       const d = await r.json(); setComps(d.components); setReqs(d.requests);
+      // nabídka podle posledních předpisů: co má nárok a bylo předepsané, je rovnou vybrané
+      setPick((cur) => (cur.size ? cur : new Set((d.components as Comp[]).filter((c) => c.suggested).map((c) => c.code))));
     } catch { setMsg({ ok: false, text: "Telefon je bez připojení. Zkuste to prosím později." }); setComps((c) => c ?? []); }
   }, [token]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
@@ -35,14 +39,16 @@ export function MyAids({ token }: { token: string }) {
     setBusy(true); setMsg(null);
     try {
       const r = await fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/component-requests`, {
-        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ components: [...pick], note: note.trim() || undefined }) });
-      if (r.ok) { setPick(new Set()); setNote(""); setMsg({ ok: true, text: "Žádost jsme poslali sestře. Ozveme se, až bude připraveno." }); await load(); }
+        method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ components: [...pick], note: note.trim() || undefined, change: [...change].filter((c) => pick.has(c)) }) });
+      if (r.ok) { setPick(new Set()); setNote(""); setChange(new Set()); setMsg({ ok: true, text: "Žádost jsme poslali sestře. Ozveme se, až bude připraveno." }); await load(); }
       else setMsg({ ok: false, text: "Žádost se nepodařilo odeslat. Zkuste to prosím znovu." });
     } catch { setMsg({ ok: false, text: "Telefon je bez připojení. Žádost odešlete, až bude připojení." }); }
     setBusy(false);
   }
 
   const toggle = (c: string) => setPick((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
+  const toggleChange = (c: string) => setChange((s) => { const n = new Set(s); if (n.has(c)) n.delete(c); else n.add(c); return n; });
+  const lastText = (l: Last) => [l.product, l.size ? `velikost ${l.size}` : null].filter(Boolean).join(", ") || "předepsáno";
 
   return (
     <div className="min-h-dvh bg-surface">
@@ -58,16 +64,27 @@ export function MyAids({ token }: { token: string }) {
           <section className="rounded-2xl border border-line bg-white p-4">
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-base font-bold">Co potřebujete</legend>
-              {comps.map((c) => (
-                <label key={c.code} className={`flex min-h-16 items-center gap-4 rounded-xl border-2 px-4 py-2 ${pick.has(c.code) ? "border-primary bg-primary-soft" : "border-line"}`}>
-                  <input type="checkbox" checked={pick.has(c.code)} onChange={() => toggle(c.code)} className="size-6 shrink-0" data-testid={`aid-${c.code}`} />
-                  <span>
-                    <span className="block text-[18px] font-semibold capitalize">{c.label}</span>
-                    <span className={`block text-[15px] ${c.entitled_now ? "text-ok" : "text-muted"}`}>
-                      {c.entitled_now ? "Nárok na novou máte" : c.due ? `Nárok vznikne ${date(c.due)}, požádat můžete i tak` : "Požádat můžete i tak"}
+              <p className="-mt-1 mb-1 text-[15px] text-muted">Nabízíme podle vašich posledních předpisů. Co je doporučené, je už vybrané.</p>
+              {[...comps].sort((a, b) => Number(!!b.suggested) - Number(!!a.suggested)).map((c) => (
+                <div key={c.code} className={`rounded-xl border-2 ${pick.has(c.code) ? "border-primary bg-primary-soft" : "border-line"}`}>
+                  <label className="flex min-h-16 items-center gap-4 px-4 py-2">
+                    <input type="checkbox" checked={pick.has(c.code)} onChange={() => toggle(c.code)} className="size-6 shrink-0" data-testid={`aid-${c.code}`} />
+                    <span>
+                      <span className="flex flex-wrap items-center gap-2 text-[18px] font-semibold"><span className="capitalize">{c.label}</span>
+                        {c.suggested && <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[13px] font-semibold text-emerald-800">doporučujeme</span>}</span>
+                      {c.last && <span className="block text-[15px]" data-testid={`aid-last-${c.code}`}>Naposledy: {lastText(c.last)} ({date(c.last.date)})</span>}
+                      <span className={`block text-[15px] ${c.entitled_now ? "text-ok" : "text-muted"}`}>
+                        {c.entitled_now ? "Nárok na novou máte" : c.due ? `Nárok vznikne ${date(c.due)}, požádat můžete i tak` : "Požádat můžete i tak"}
+                      </span>
                     </span>
-                  </span>
-                </label>
+                  </label>
+                  {pick.has(c.code) && c.last && (
+                    <label className="flex min-h-12 items-center gap-3 border-t border-line px-4 py-2 text-[16px]">
+                      <input type="checkbox" checked={change.has(c.code)} onChange={() => toggleChange(c.code)} className="size-5 shrink-0" data-testid={`aid-change-${c.code}`} />
+                      {change.has(c.code) ? "Potřebuji jinou velikost nebo typ (napište do poznámky)" : `Stejné jako minule · zaškrtněte, pokud chcete jinou velikost nebo typ`}
+                    </label>
+                  )}
+                </div>
               ))}
             </fieldset>
             <label className="mt-4 flex flex-col gap-1 text-base font-bold">Poznámka pro sestru (nepovinné)
