@@ -95,3 +95,14 @@ cd tests/e2e && npm install && E2E_BASE_URL=http://localhost:3111 E2E_DEMO=1 npx
 - Personál nevidí stav e-mailu ve složce pacienta (API `GET /patients/{id}/email` existuje, karta chybí).
 - **Lidské:** #56 (Vercel limit), #61 (iPad), #67 (zadavatelka), SMTP.
 - `python3 scripts/generate_synthetic.py` je potřeba, když `test_patients`/`test_studies` hlásí jiný počet pacientů.
+
+## Claude-3 (28. 11. pozdní večer): aplikace připravená k předvedení (#90)
+
+**Hotové na `main`:** jména pacientů v celém UI personálu (`web/src/lib/patient-names.tsx`), Přehled seskupený po pacientech, okno „Nové zprávy od pacientů“ na Přehledu (proklik do vlákna), čeština ve varováních a importu (desetinná čárka, česká data, popisky hodnot místo klíčů), Import s ukázkovými exporty jedním klikem, Pomůcky bez pacienta ukážou žádosti, Zprávy pacientů otevřou první čekající zprávu, Nastavení s rolí Správce, pacient s NIV bez spánkových částí.
+
+**Demo data (docs/31, `app/seed/demo_state.py`):** zapisují se do FHIR přes builder funkce `store` (po fázi 2 #82 i zprávy, předkontroly, ePoukazy). Hlavní demo pacienti S011 (Kateřina Pokorná), S001, S002 mají vždy všechno. Generátor dává jedinečná jména (`unique_names`). Na Pi je potřeba data přegenerovat a nahrát (#89), jinak chybí NIV pacienti a jména se mohou opakovat.
+
+**Pasti:**
+- Lokálně bez IRIS: záznamy pacientů jdou do FHIR, bez něj 503. Pro vývoj spustit backend s falešným FHIR (`records.TRANSPORT = tests.fhir_fake.FakeFhir()`, `FHIR_BASE_URL=http://127.0.0.1:9/fhir/r4`).
+- E2E nepouštět, zatímco se mění soubory webu nebo se dělá `git pull`: dev server se přestaví a testy náhodně padají. Opakovaný běh na stejné databázi kvůli zbylým termínům/žádostem občas padá (23 kalendář); čistá databáze `DB_PATH` pomůže.
+- Na webu se nepíše „simulace/simulátor“ (jen `SimDot`).
