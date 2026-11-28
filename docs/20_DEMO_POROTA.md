@@ -6,10 +6,10 @@ Porota si SomnoFlow může sama vyzkoušet bez hesla, na syntetických datech a 
 
 | Co | Jak |
 |---|---|
-| **Zapnout** | na Vercelu (Project → Settings → Environment Variables, Production) přidat `DEMO_MODE=1` a nasadit znovu (Redeploy) |
-| **Vypnout** | smazat `DEMO_MODE` (nebo dát jinou hodnotu než `1`) a nasadit znovu. Už vydané demo cookies okamžitě přestanou platit. |
+| **Zapnout** | je zapnuto ve výchozím stavu (tlačítko „Přihlásit do dema“ na přihlášení a stránka `/demo`), nic nastavovat nemusíš |
+| **Vypnout** | na Vercelu nastavit `DEMO_MODE=0` a nasadit znovu. Už vydané demo cookies okamžitě přestanou platit. |
 
-Bez `DEMO_MODE=1` stránka `/demo` stále jde otevřít (pacientský dotazník a aplikace fungují, ty jsou veřejné tokenem), tlačítko „vstoupit do kliniky“ je ale vypnuté a API vrací 404. **Po soutěži demo vypnout**, protože vpouští kohokoli bez hesla.
+S `DEMO_MODE=0` stránka `/demo` stále jde otevřít (pacientský dotazník a aplikace fungují, ty jsou veřejné tokenem), tlačítko „vstoupit do kliniky“ je ale vypnuté a API vrací 404. **Po soutěži demo vypnout**, protože vpouští kohokoli bez hesla.
 
 ## 2. Kudy porota vstoupí
 
@@ -42,7 +42,7 @@ Soubory k nahrání jsou syntetické kopie `data/vzory/*` v `web/public/demo-sou
 
 ## 5. Příprava před hodnocením
 
-- [ ] `DEMO_MODE=1` na Vercelu a po něm Redeploy; `https://<adresa>/demo` se otevře a tlačítko „Jsem lékař“ není šedé.
+- [ ] Demo je zapnuté výchozím stavem (nesmí být `DEMO_MODE=0`); `https://<adresa>/demo` se otevře a tlačítko „Jsem lékař“ není šedé.
 - [ ] Raspberry Pi odpovídá: Nastavení → Přístupy → řádek „Raspberry Pi“ je zelený (jinak web ukazuje jen vzorová data a **ukládání nefunguje**, viz [web/README](../web/README.md)).
 - [ ] Jednou projít celý postup z §4 samostatně.
 - [ ] QR kód na slidu vede na `/demo`, ověřit z telefonu na mobilních datech.
@@ -52,7 +52,7 @@ Soubory k nahrání jsou syntetické kopie `data/vzory/*` v `web/public/demo-sou
 
 | Příznak | Příčina a řešení |
 |---|---|
-| Tlačítko „Vstoupit jako porota“ na přihlášení chybí | `DEMO_MODE` není `1` nebo se po změně neprovedl Redeploy |
+| Tlačítko „Přihlásit do dema“ nefunguje | je nastaveno `DEMO_MODE=0` nebo se po změně neprovedl Redeploy |
 | Po vstupu hlášení „offline data“ | Pi je nedostupné, viz [RASPBERRY_PI.md](../RASPBERRY_PI.md). Dotazník na telefonu se ukládá v zařízení a odešle se po obnovení spojení. |
 | Porotci přesměruje na úvodní stránku se `?zakazano=1` | otevřeli část, kterou demo nesmí (Nastavení) |
 | Dotazník „odkaz už byl použit“ | `/dotaznik` (bez tokenu) je demo token a nevyprší. Chyba znamená, že odkaz pochází z kiosku (jednorázový). |

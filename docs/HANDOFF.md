@@ -42,7 +42,7 @@ Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé 
 **Neověřeno a potřebuje člověka nebo Pi:**
 - Vercel → Raspberry Pi: produkce vracela `503 backend_unreachable` (Funnel, `BACKEND_URL`, `BACKEND_TOKEN` = `API_TOKEN`). Nastavení → Přístupy to ukáže živě.
 - Produkce běžela na starším buildu než `main` (Redeploy z `main`, kontrola Ignored Build Step).
-- Na Vercel nastavit `DEMO_MODE=1` (porota), `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `SESSION_SECRET`; `BACKEND_TOKEN` přepnout na Sensitive.
+- Demo vstup je ve výchozím stavu zapnutý (`DEMO_MODE=0` ho vypne); na Vercel nastavit `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `SESSION_SECRET`; `BACKEND_TOKEN` přepnout na Sensitive.
 - Skutečná SMS brána, skutečný AMIS (HL7 přes MLLP), skutečný iPad (Řízený přístup), zápis nového Patient do IRIS (lokálně šlo do outboxu).
 - Klinické prahy označené „návrh“ (`driving_risk`, SMS 3 a 5 nocí, zadost-pap povinné přílohy): `docs/21`.
 

@@ -2,7 +2,7 @@
 //   DOCTOR_PASSWORD  heslo lékaře (správce); DEMO_PASSWORD platí jako záloha pro lékaře
 //   NURSE_PASSWORD   heslo sestry; bez něj se sestra nemůže přihlásit
 //   SESSION_SECRET   volitelný klíč podpisu cookie (jinak se odvodí z hesel)
-//   DEMO_MODE=1      zapne vstup pro porotu bez hesla (/demo), role „demo“ viz can() a docs/20
+//   DEMO_MODE=0      vypne vstup do dema bez hesla (výchozí je zapnuto; /demo a tlačítko „Přihlásit do dema“), role „demo“ viz can() a docs/20
 // Cookie je podepsaná (HMAC SHA-256) a obsahuje roli a čas vypršení. Bez jakéhokoli hesla je přihlášení vypnuté (lokální vývoj).
 export type Role = "doctor" | "nurse" | "demo";
 export const COOKIE = "sf_session";
@@ -12,7 +12,7 @@ export const DEMO_SESSION_TTL_S = 6 * 3600;
 
 export const ROLE_LABEL: Record<Role, string> = { doctor: "Lékař", nurse: "Sestra", demo: "Porota (demo)" };
 
-export const demoEnabled = () => process.env.DEMO_MODE === "1";
+export const demoEnabled = () => process.env.DEMO_MODE !== "0"; // výchozí zapnuto, vypnout DEMO_MODE=0
 
 export function passwordFor(role: Role): string | undefined {
   if (role === "demo") return undefined; // demo se nepřihlašuje heslem

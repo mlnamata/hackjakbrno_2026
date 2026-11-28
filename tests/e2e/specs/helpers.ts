@@ -10,9 +10,11 @@ export const VZORY = path.resolve(__dirname, "../../../data/vzory");
 export async function login(page: Page, role: "doctor" | "nurse" | "demo"): Promise<void> {
   await page.goto("/prihlaseni");
   if (role === "nurse") await page.getByRole("button", { name: "Sestra" }).click();
-  if (role === "demo") await page.getByRole("button", { name: "Porota" }).click();
-  if (role !== "demo") await page.getByLabel("Heslo").fill(role === "nurse" ? NURSE_PW : DOCTOR_PW);
-  await page.getByRole("button", { name: role === "demo" ? "Vstoupit" : "Přihlásit" }).click();
+  if (role === "demo") await page.getByRole("button", { name: "Přihlásit do dema" }).click();
+  else {
+    await page.getByLabel("Heslo").fill(role === "nurse" ? NURSE_PW : DOCTOR_PW);
+    await page.getByRole("button", { name: "Přihlásit", exact: true }).click();
+  }
   await page.waitForURL((u) => !u.pathname.startsWith("/prihlaseni"));
 }
 
