@@ -6,7 +6,7 @@ Porota si SomnoFlow může sama vyzkoušet bez hesla, na syntetických datech a 
 
 | Co | Jak |
 |---|---|
-| **Zapnout** | je zapnuto ve výchozím stavu (tlačítko „Přihlásit do dema“ na přihlášení a stránka `/demo`), nic nastavovat nemusíš |
+| **Zapnout** | je zapnuto ve výchozím stavu (tlačítka Lékař / Sestra / Pacient bez hesla na přihlášení, docs/27, a role porota přes stránku `/demo`), nic nastavovat nemusíš |
 | **Vypnout** | na Vercelu nastavit `DEMO_MODE=0` a nasadit znovu. Už vydané demo cookies okamžitě přestanou platit. |
 
 S `DEMO_MODE=0` stránka `/demo` stále jde otevřít (pacientský dotazník a aplikace fungují, ty jsou veřejné tokenem), tlačítko „vstoupit do kliniky“ je ale vypnuté a API vrací 404. **Po soutěži demo vypnout**, protože vpouští kohokoli bez hesla.
@@ -61,7 +61,7 @@ Lékař stejný tablet nastaví v **Nastavení → Tento tablet**. Ověřuje E2E
 
 | Příznak | Příčina a řešení |
 |---|---|
-| Tlačítko „Přihlásit do dema“ nefunguje | je nastaveno `DEMO_MODE=0` nebo se po změně neprovedl Redeploy |
+| Rychlý vstup (Lékař / Sestra) nebo `/demo` nefunguje | je nastaveno `DEMO_MODE=0` nebo se po změně neprovedl Redeploy |
 | Po vstupu hlášení „offline data“ | Pi je nedostupné, viz [RASPBERRY_PI.md](../RASPBERRY_PI.md). Dotazník na telefonu se ukládá v zařízení a odešle se po obnovení spojení. |
 | Porotci přesměruje na úvodní stránku se `?zakazano=1` | otevřeli část, kterou demo nesmí (Nastavení) |
 | Dotazník „odkaz už byl použit“ | `/dotaznik` (bez tokenu) je demo token a nevyprší. Chyba znamená, že odkaz pochází z kiosku (jednorázový). |

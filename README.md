@@ -4,7 +4,7 @@
 
 Jeden datový tok pro spánkovou medicínu: **dotazník na tabletu → diagnostika (Nox) → domácí PAP terapie (prismaCLOUD, AirView) → automatická klinická zpráva → databáze, dashboard a výzkum**. Nezávisle na nemocničním systému: k AMIS i k jeho nástupci se připojujeme vyměnitelnými konektory nad **HL7 FHIR R4**.
 
-**Produkce:** <https://somnoflow.reachout.cz> (personál) · porota bez hesla: tlačítko „Přihlásit do dema“ nebo [/demo](https://somnoflow.reachout.cz/demo) · pacientský portál [/pacient](https://somnoflow.reachout.cz/pacient). Všechna data jsou syntetická.
+**Produkce:** <https://somnoflow.reachout.cz> (personál) · bez hesla: tlačítka Lékař / Sestra / Pacient na přihlášení, porota [/demo](https://somnoflow.reachout.cz/demo) · pacientský portál [/pacient](https://somnoflow.reachout.cz/pacient). Všechna data jsou syntetická.
 
 > **Pro AI agenty:** začni v [AGENTS.md](AGENTS.md). Povinně používáš **R.U.Ch** ([docs/10_RUCH.md](docs/10_RUCH.md)) a pushuješ na `main` ([docs/09_GIT_WORKFLOW.md](docs/09_GIT_WORKFLOW.md)).
 > **Pro Claude na Raspberry Pi:** postupuj podle [RASPBERRY_PI.md](RASPBERRY_PI.md).
