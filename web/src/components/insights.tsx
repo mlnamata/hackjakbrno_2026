@@ -1,6 +1,6 @@
 "use client";
 
-// Doplňky nad backendem Claude-1: ušetřený čas (#46), telemetrie 25268 (#44), podobní pacienti a hledání ve zprávách
+// Doplňky nad backendem Claude-1: telemetrie 25268 (#44), podobní pacienti a hledání ve zprávách
 // přes IRIS Vector Search (#47), most do MDTcore (#18). Když roli chybí oprávnění (403, sestra) nebo backend
 // neodpovídá, karta se nevykreslí: nic z toho není nutné pro hlavní tok.
 import Link from "next/link";
@@ -25,39 +25,6 @@ function useApi<T>(path: string | null, refreshMs = 0) {
     return () => clearInterval(t);
   }, [load, refreshMs]);
   return { data, hidden, reload: load };
-}
-
-const hm = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`);
-
-// ---- #46 Počítadlo ušetřeného času ----
-type TimeSaved = { minutes: number; counts: Record<string, number>; by_activity: Record<string, number>;
-  assumptions: { labels: Record<string, string> } };
-
-export function TimeSavedTile() {
-  const today = useApi<TimeSaved>("/analytics/time-saved?period=today", 15000);
-  const all = useApi<TimeSaved>("/analytics/time-saved?period=all", 60000);
-  if (today.hidden || !today.data) return null;
-  const t = today.data;
-  const parts = Object.entries(t.counts).filter(([, n]) => n > 0);
-  return (
-    <Card title="Ušetřená administrativa" description="odhad podle FN Brno, 20 minut na pacienta">
-      <div aria-live="polite" className="flex items-baseline justify-between gap-4">
-        <div>
-          <p className="text-[0.9rem] text-muted">dnes</p>
-          <p className="text-[2rem] font-bold leading-tight tabular-nums text-foreground">{hm(t.minutes)}</p>
-        </div>
-        {all.data && (
-          <div className="text-right">
-            <p className="text-[0.9rem] text-muted">celkem</p>
-            <p className="text-xl font-semibold tabular-nums">{hm(all.data.minutes)}</p>
-          </div>
-        )}
-      </div>
-      <p className="mt-2 text-[0.88rem] text-muted">
-        {parts.length === 0 ? "Dnes zatím žádná automatizovaná akce." : parts.map(([k, n]) => `${t.assumptions.labels[k] ?? k} ${n}×`).join(", ")}
-      </p>
-    </Card>
-  );
 }
 
 // ---- #44 Telemetrie 25268 ----
