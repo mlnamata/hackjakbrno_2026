@@ -9,6 +9,9 @@ test("příjem pacienta podle RČ: existující, nový a neznámý, v NIS-A (HL7
   await nurse.keyboard.press("Alt+KeyP"); // pop-up Vyhledání pacienta → Kmenový registr
   const dlg = nurse.getByTestId("patient-search");
   await dlg.getByRole("tab", { name: "Kmenový registr" }).click();
+  // kmenový registr hned ukáže seznam pacientů NIS (jen maska, bez jmen a celého RČ)
+  await expect(nurse.getByTestId("nis-row-0")).toContainText("545301/****");
+  await expect(nurse.getByTestId("ps-results")).not.toContainText("Hrubá");
   const rc = nurse.getByTestId("ps-nis-rc");
   const load = dlg.getByRole("button", { name: "Hledat", exact: true });
 

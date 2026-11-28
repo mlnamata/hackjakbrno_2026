@@ -4,17 +4,19 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from app import store
-from app.domain import ess
+from app.connectors import nis_directory, registry
+from app.domain import ess, mpi
 from app.fhir import codes as c
 from app.routers.analytics import time_saved_endpoint
 from app.routers.kiosk import QUESTIONNAIRE
 from app.routers.precheck import COMPONENTS, PROBLEMS
-from app.services import datastore, intake
+from app.services import datastore, imports, intake
 from app.services.patient_view import ANTHRO, PatientView, code_of
 
 router = APIRouter(tags=["patients"])
@@ -34,16 +36,40 @@ def _view(pid: str) -> PatientView:
 
 
 class IntakeIn(BaseModel):
-    rc: str
+    rc: str | None = None
+    ref: int | None = None  # řádek kmenového registru (GET /nis/directory), RČ do UI nikdy nejde celé
 
 
 @router.post("/patients")
 def intake_patient(body: IntakeIn) -> dict:
     """Příjem pacienta podle RČ z aktivního NIS (existující se najde přes MPI, nový se založí)."""
+    rc = body.rc
+    if rc is None and body.ref is not None:
+        rows = nis_directory.DIRECTORY
+        if not 0 <= body.ref < len(rows):
+            raise HTTPException(404, "not_in_nis")
+        rc = rows[body.ref]["rc"]
+    if not rc:
+        raise HTTPException(422, "invalid_rc")
     try:
-        return intake.intake(body.rc)
+        return intake.intake(rc)
     except intake.IntakeError as e:
         raise HTTPException(e.status, e.code) from e
+
+
+@router.get("/nis/directory")
+def nis_directory_list() -> dict:
+    """Kmenový registr aktivního NIS (simulátor, fiktivní osoby): jen maska, u každého, zda už je v SomnoFlow."""
+    known = imports.known_identities()
+    rows = []
+    for i, p in enumerate(nis_directory.DIRECTORY):
+        m = mpi.match(mpi.Identity(rc=p["rc"], name=f"{p['family']} {p['given']}",
+                                   birth_date=date.fromisoformat(p["birth_date"])), known)
+        pid = m.patient_id or (store.get_intake(intake._rc_hash(p["rc"])) or {}).get("patient_id")
+        rows.append({"ref": i, "initials": f"{p['given'][:1]}. {p['family'][:1]}.",
+                     "birth_year": int(p["birth_date"][:4]), "sex": p["sex"], "insurer": p["insurer"],
+                     "rc_masked": f"{p['rc'][:6]}/****", "patient_id": pid})
+    return {"source": registry.get_active_id(), "patients": rows}
 
 
 class DrivingIn(BaseModel):

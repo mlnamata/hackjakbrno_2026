@@ -18,6 +18,7 @@ type Hit = {
 type Intake = { status: "existing" | "created"; patient_id: string; display: string; source: string;
   masked: { initials: string; birth_year: number; sex: string; insurer: string | null }; exchange?: string; conflicts?: string[] };
 type Tab = "local" | "nis";
+type NisRow = { ref: number; initials: string; birth_year: number; sex: string; insurer: string | null; rc_masked: string; patient_id: string | null };
 
 const EMPTY = { family: "", given: "", rc: "", birth_date: "", pid: "" };
 const INTAKE_ERR: Record<string, string> = {
@@ -66,6 +67,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
   const [nisRc, setNisRc] = useState("");
   const [hits, setHits] = useState<Hit[] | null>(null);
   const [nis, setNis] = useState<Intake | null>(null);
+  const [dir, setDir] = useState<NisRow[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [per, setPer] = useState(10);
@@ -81,6 +83,20 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
     return () => window.removeEventListener("keydown", esc);
   }, [open, onClose, tab]);
 
+  const loadDir = useCallback(() => {
+    api<{ patients: NisRow[] }>("/nis/directory").then((d) => setDir(d.patients)).catch(() => setDir([]));
+  }, []);
+  useEffect(() => { if (open && tab === "nis" && dir === null) loadDir(); }, [open, tab, dir, loadDir]);
+
+  /** Načtení pacienta z řádku kmenového registru (RČ zná jen server). */
+  async function takeRow(r: NisRow) {
+    setBusy(true); setErr(null); setNis(null);
+    try { setNis(await postJson<Intake>("/patients", { ref: r.ref })); loadDir(); } catch (e) {
+      setErr(INTAKE_ERR[e instanceof ApiError ? e.message : ""] ?? "Načtení z kmenového registru se nepodařilo.");
+    }
+    setBusy(false);
+  }
+
   const search = useCallback(async () => {
     setBusy(true); setErr(null); setPage(0);
     if (tab === "local") {
@@ -91,12 +107,12 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
       setHits(found ?? []);
     } else {
       setNis(null);
-      try { setNis(await postJson<Intake>("/patients", { rc: nisRc })); } catch (e) {
+      try { setNis(await postJson<Intake>("/patients", { rc: nisRc })); loadDir(); } catch (e) {
         setErr(INTAKE_ERR[e instanceof ApiError ? e.message : ""] ?? "Načtení z kmenového registru se nepodařilo.");
       }
     }
     setBusy(false);
-  }, [tab, crit, q, nisRc]);
+  }, [tab, crit, q, nisRc, loadDir]);
 
   // lokální registr hledá už při psaní (s krátkou prodlevou), Enter nebo tlačítko hledají hned
   const firstRun = useRef(true);
@@ -107,7 +123,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
     return () => clearTimeout(t);
   }, [open, tab, crit, q]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  function clear() { setCrit(EMPTY); setQ(""); setNisRc(""); setNis(null); setErr(null); quick.current?.focus(); void findLocal({}).then(setHits).catch(() => setHits([])); }
+  function clear() { setCrit(EMPTY); setQ(""); setNisRc(""); setNis(null); if (tab === "nis") loadDir(); setErr(null); quick.current?.focus(); void findLocal({}).then(setHits).catch(() => setHits([])); }
 
   // po otevření hned ukázat pacienty z databáze; hledání seznam zužuje
   useEffect(() => {
@@ -177,7 +193,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                   <Search className="size-5" aria-hidden="true" />Hledat
                 </button>
               </div>
-              <p className="mt-1 text-[0.8rem] text-muted">Načte pacienta z aktivního nemocničního systému. Existujícího najde, nového založí.</p>
+              <p className="mt-1 text-[0.8rem] text-muted">Seznam pacientů aktivního nemocničního systému. Vyberte řádek, nebo zadejte rodné číslo. Existujícího najde, nového založí.</p>
             </>
           )}
 
@@ -230,8 +246,22 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                       : <button type="button" onClick={(e) => { e.stopPropagation(); openPatient(nis.patient_id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>}</td>
                   </tr>
                 )}
-                {((tab === "local" && total === 0) || (tab === "nis" && !nis)) && (
-                  <tr><td colSpan={7} className="py-6 text-center text-muted">{busy ? "Hledám…" : "Nejsou dostupná žádná data"}</td></tr>
+                {tab === "nis" && !nis && (dir ?? []).map((r) => (
+                  <tr key={r.ref} data-testid={`nis-row-${r.ref}`} className="border-b border-line">
+                    <td className="py-2.5 pr-3 font-semibold">{r.patient_id ?? <span className="font-normal text-muted">není v SomnoFlow</span>}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">{r.initials} · {r.birth_year}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{r.rc_masked}</td>
+                    <td className="py-2.5 pr-3">{r.sex === "female" ? "žena" : "muž"}{r.insurer ? `, pojišťovna ${r.insurer}` : ""}</td>
+                    <td className="py-2.5 pr-3 text-muted">–</td><td className="py-2.5 pr-3 text-muted">–</td>
+                    <td className="py-2.5 text-right">
+                      {r.patient_id && !actions
+                        ? <button type="button" onClick={() => openPatient(r.patient_id!)} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>
+                        : <button type="button" disabled={busy} onClick={() => void takeRow(r)} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft disabled:opacity-50">{r.patient_id ? "Vybrat" : "Načíst do SomnoFlow"}</button>}
+                    </td>
+                  </tr>
+                ))}
+                {((tab === "local" && total === 0) || (tab === "nis" && !nis && !dir?.length)) && (
+                  <tr><td colSpan={7} className="py-6 text-center text-muted">{busy || (tab === "nis" && dir === null) ? "Načítám…" : "Nejsou dostupná žádná data"}</td></tr>
                 )}
               </tbody>
             </table>
