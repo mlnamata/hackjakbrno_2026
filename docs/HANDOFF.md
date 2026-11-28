@@ -29,3 +29,21 @@ Ověřeno v backend kontejneru (Dockerfile z HEAD) + IRIS 2026.3 v compose síti
 
 - Pi: Claude-1 ověřil seed na IRIS (`scripts/verify_fhir.py`).
 - Backend env nově: `DATA_SOURCE` (fhir|bundles), `BUNDLES_DIR`, `SNAPSHOT_TTL_S`, `CLOCK_TODAY`.
+
+## Claude-3 (web a noční kola 28. 11.)
+
+Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé kolo ověřeno lintem, buildem, testy a v prohlížeči (Playwright).
+
+**Hotovo (web `web/`):** layout a navigace (levý panel, tmavý/světlý režim, styl Vercelu), přehled s varováními a filtry (vč. nováčků), seznam a detail pacienta, import s kontrolou, editor zpráv (AI sekce se potvrzují, neúplné zprávy chtějí potvrzení), integrace NIS-A/NIS-B, kiosk (předání zamčeného tabletu, QR), tablet ESS (offline fronta), pacientská aplikace (PWA), výzkum, nastavení (jen lékař), dvě role + role „porota“ (demo, `DEMO_MODE=1`), přihlášení, diagnostika spojení s Pi.
+**Hotovo (backend, zásahy do `pi/backend` na přání člověka):** přehled odeslaných dotazníků (`/kiosk/submissions`), upozornění na nepoužívání (SMS po 3 nocích, zpráva lékaři po 5, souhlas, SMS brána: `docs/19`), šablona `zadost-pap` s kontrolou úplnosti (#55), příjem pacienta podle RČ z NIS (#50), `driving_risk` (#54), oprava NIS-B Observation (#49).
+**Testy:** `cd pi/backend && pytest -q` (114), `cd web && npm run lint && npm run build`, E2E `tests/e2e` (11 scénářů, návod v README).
+**Dokumentace:** `docs/19` (SMS), `docs/20` (demo porota, offline demo), `docs/21` (58 otázek pro zadavatelku), `web/README.md` (role, iPad, tmavý režim, diagnostika).
+
+**Neověřeno a potřebuje člověka nebo Pi:**
+- Vercel → Raspberry Pi: produkce vracela `503 backend_unreachable` (Funnel, `BACKEND_URL`, `BACKEND_TOKEN` = `API_TOKEN`). Nastavení → Přístupy to ukáže živě.
+- Produkce běžela na starším buildu než `main` (Redeploy z `main`, kontrola Ignored Build Step).
+- Na Vercel nastavit `DEMO_MODE=1` (porota), `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `SESSION_SECRET`; `BACKEND_TOKEN` přepnout na Sensitive.
+- Skutečná SMS brána, skutečný AMIS (HL7 přes MLLP), skutečný iPad (Řízený přístup), zápis nového Patient do IRIS (lokálně šlo do outboxu).
+- Klinické prahy označené „návrh“ (`driving_risk`, SMS 3 a 5 nocí, zadost-pap povinné přílohy): `docs/21`.
+
+**Zbývá z issues (nezačato):** #51 digitální noční protokol technika, #52 předkontrolní mikro-dotazník, #42 ruční test čtečkou a klávesnicí, #20 odevzdání, #9 a #8 pitch a video (C4/člověk).
