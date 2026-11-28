@@ -213,6 +213,8 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 
 ### 6.1 Vzhled (rozhodnutí 27. 11.: klidný klinický styl)
 
+> **Aktuální design systém: [24_DESIGN.md](24_DESIGN.md)** (28. 11., Claude-3): noční modř `#1D3A6B`, písmo Atkinson Hyperlegible, tíže OSA jako ukazatel, adherence jako semafor, AI fialová s přerušovaným okrajem, noční pás v detailu pacienta.
+
 - Bílá plocha, tmavě modrá jako hlavní barva, hodně prostoru, velké písmo (základ 18 px, na iPadu 20 px), kontrast WCAG AA.
 - Tři oddělené barevné systémy: **tíže OSA** (lehká/střední/těžká), **adherence** (dobrá/riziko/nedostatečná), **AI obsah** (vlastní odstín + štítek „návrh AI“). Barvu vždy počítá kód.
 - Žádné dekorace bez funkce; čísla a stav pacienta na první pohled (pacienti a lékaři kolem 60 let).

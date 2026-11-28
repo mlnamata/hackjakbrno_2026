@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForceLight } from "@/components/theme-toggle";
+import { Brand } from "@/components/logo";
 
 type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info"; title: string; text: string; read: boolean };
 type Summary = {
@@ -28,11 +29,11 @@ function Ring({ value, ok }: { value: number; ok: boolean }) {
   const r = 52, c = 2 * Math.PI * r, pct = Math.min(value / 8, 1);
   return (
     <svg viewBox="0 0 128 128" width="150" height="150" role="img" aria-label={`Včera v noci ${hours(value)} s přístrojem`}>
-      <circle cx="64" cy="64" r={r} fill="none" stroke="#DCE7E8" strokeWidth="12" />
-      <circle cx="64" cy="64" r={r} fill="none" stroke={ok ? "#0E7C86" : "#C07A00"} strokeWidth="12" strokeLinecap="round"
+      <circle cx="64" cy="64" r={r} fill="none" stroke="var(--night-none)" strokeWidth="12" />
+      <circle cx="64" cy="64" r={r} fill="none" stroke={ok ? "var(--night-full)" : "var(--warn)"} strokeWidth="12" strokeLinecap="round"
         strokeDasharray={`${c * pct} ${c}`} transform="rotate(-90 64 64)" />
-      <text x="64" y="64" textAnchor="middle" fontSize="26" fontWeight="700" fill="#10282B">{Math.floor(value)}h {String(Math.round((value % 1) * 60)).padStart(2, "0")}</text>
-      <text x="64" y="86" textAnchor="middle" fontSize="12" fill="#4B6468">cíl 4 h a více</text>
+      <text x="64" y="64" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--foreground)">{Math.floor(value)}h {String(Math.round((value % 1) * 60)).padStart(2, "0")}</text>
+      <text x="64" y="86" textAnchor="middle" fontSize="12" fill="var(--muted)">cíl 4 h a více</text>
     </svg>
   );
 }
@@ -92,16 +93,16 @@ export function PatientApp({ token }: { token: string }) {
     <div className="min-h-dvh bg-surface">
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-5 px-4 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-foreground">
       <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-primary">SomnoFlow</p>
-        <h1 className="mt-1 text-3xl font-bold leading-tight">Vaše terapie</h1>
+        <Brand sub="Spánková ambulance" />
+        <h1 className="mt-5 text-3xl font-bold leading-tight">Vaše terapie</h1>
         <p className="mt-1 text-muted">{data.patient_display}{state === "cached" && " · zobrazena poslední uložená data"}</p>
       </header>
 
       {unread.map((n) => (
-        <section key={n.id} role="alert" className="rounded-2xl border-2 border-[#E0A33A] bg-[#FFF3DC] p-4">
-          <h2 className="text-lg font-bold text-[#6B3F00]">{n.title}</h2>
-          <p className="mt-1 text-[17px] leading-relaxed text-[#4A2F00]">{n.text}</p>
-          <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="mt-3 h-12 rounded-xl bg-[#6B3F00] px-5 text-base font-semibold text-white">Rozumím</button>
+        <section key={n.id} role="alert" className="rounded-2xl border-2 border-amber-200 bg-warn-soft p-4">
+          <h2 className="text-lg font-bold text-amber-900">{n.title}</h2>
+          <p className="mt-1 text-[17px] leading-relaxed text-amber-900">{n.text}</p>
+          <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="mt-3 h-12 rounded-xl bg-amber-900 px-5 text-base font-semibold text-white">Rozumím</button>
         </section>
       ))}
 
@@ -123,8 +124,8 @@ export function PatientApp({ token }: { token: string }) {
         <p className="mt-1 text-[17px] leading-snug">
           {pct === null ? "údaj chybí" : <>V <strong>{Math.round(pct)} %</strong> nocí jste přístroj používal(a) alespoň 4 hodiny. {pct >= 70 ? "To je dobrý výsledek." : "Cílem je alespoň 70 % nocí."}</>}
         </p>
-        <div className="mt-3 h-3 overflow-hidden rounded-full bg-[#DCE7E8]" aria-hidden="true">
-          <div className={`h-full rounded-full ${pct !== null && pct >= 70 ? "bg-primary" : "bg-[#E0A33A]"}`} style={{ width: `${Math.min(pct ?? 0, 100)}%` }} />
+        <div className="mt-3 h-3 overflow-hidden rounded-full bg-[var(--night-none)]" aria-hidden="true">
+          <div className={`h-full rounded-full ${pct !== null && pct >= 70 ? "bg-primary" : "bg-warn"}`} style={{ width: `${Math.min(pct ?? 0, 100)}%` }} />
         </div>
       </section>
 

@@ -99,7 +99,7 @@ export function ProtocolForm({ patientId }: { patientId: string }) {
     <div className="space-y-5">
       <div>
         <Link href={`/pacienti/${patientId}`} className="inline-flex min-h-11 items-center text-sm text-muted hover:underline">← {patientId}</Link>
-        <h1 className="text-3xl font-semibold">Protokol o polysomnografickém vyšetření</h1>
+        <h1 className="text-[1.85rem] font-bold">Protokol o polysomnografickém vyšetření</h1>
         <p className="text-muted">Pacient {patientId}. Pole podle papírového protokolu FN Brno. Co nevyplníte, bude ve zprávě „údaj chybí“.</p>
       </div>
       <ErrorBox error={error} />

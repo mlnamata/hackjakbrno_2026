@@ -10,8 +10,10 @@
     "build:offline": "NEXT_PUBLIC_DEMO_OFFLINE=1 next build"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.0",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.0",
     "@types/qrcode": "^1.5.6",
-    "geist": "^1.9.2",
+    "lucide-react": "^1.83.0",
     "next": "16.4.6",
     "qrcode": "^1.5.4",
     "react": "19.3.0",

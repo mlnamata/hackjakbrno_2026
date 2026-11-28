@@ -16,7 +16,7 @@ function Bar({ label, ours, theirs, note }: { label: string; ours: number; their
   return (
     <div className="flex flex-col gap-2">
       <div className="text-[15px] font-semibold">{label}</div>
-      {[["Naše centrum", ours, "#0E7C86"], ["Populace VoZP", theirs, "#8B93FF"]].map(([n, v, c]) => (
+      {[["Naše centrum", ours, "var(--primary)"], ["Populace VoZP", theirs, "var(--sev-1)"]].map(([n, v, c]) => (
         <div key={n as string} className="flex items-center gap-3 text-sm">
           <span className="w-32 shrink-0 text-muted">{n as string}</span>
           <div className="h-5 flex-1 rounded bg-primary-soft"><div className="h-5 rounded" style={{ width: `${Math.min(v as number, 100)}%`, background: c as string }} /></div>
@@ -71,7 +71,7 @@ export default function ResearchPage() {
   return (
     <div className="flex flex-col gap-5">
       <header>
-        <h1 className="text-[28px] font-bold tracking-tight">Výzkum a kohorty</h1>
+        <h1 className="text-[1.85rem] font-bold">Výzkum a kohorty</h1>
         <p className="mt-1 max-w-3xl text-[15px] text-muted">Přehled populace centra, filtr kohorty, orientační srovnání s populací VoZP a pseudonymizovaný export bez jmen a rodných čísel.</p>
       </header>
 
@@ -121,7 +121,7 @@ export default function ResearchPage() {
         </div>
         <div tabIndex={0} role="region" aria-label="Tabulka kohorty" className="mt-4 max-h-96 overflow-auto rounded-lg border border-line">
           <table className="w-full min-w-[560px] border-collapse text-sm">
-            <thead className="sticky top-0 bg-surface text-left text-xs uppercase tracking-wider text-muted">
+            <thead className="sticky top-0 bg-surface text-left text-[0.85rem] font-semibold text-muted">
               <tr>{["Pacient", "Tíže", "AHI diag.", "ESS", "Adherence"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>
             </thead>
             <tbody>

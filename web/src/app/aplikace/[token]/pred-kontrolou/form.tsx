@@ -5,6 +5,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ESS_ANSWERS, ESS_ITEMS } from "@/lib/ess";
+import { Brand } from "@/components/logo";
 
 type State = {
   patient_display: string; visit_date: string | null; due: boolean; already_submitted: boolean;
@@ -75,8 +76,8 @@ export function PrecheckForm({ token }: { token: string }) {
   return (
     <main className={shell}>
       <header>
-        <p className="text-sm font-semibold uppercase tracking-wide text-muted">SomnoFlow</p>
-        <h1 className="mt-1 text-3xl font-bold leading-tight">Dotazník před kontrolou</h1>
+        <Brand sub="Spánková ambulance" />
+        <h1 className="mt-5 text-3xl font-bold leading-tight">Dotazník před kontrolou</h1>
         <p className="mt-1 text-lg text-muted">{st.visit_date ? `Kontrola ${fmt(st.visit_date)}. ` : ""}Zabere asi 2 minuty.</p>
       </header>
       {st.already_submitted && <p role="status" className="rounded-lg bg-amber-50 p-3 text-lg text-amber-900">Dotazník jste už odeslal(a). Můžete ho vyplnit znovu, platí poslední odpověď.</p>}

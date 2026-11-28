@@ -3,14 +3,14 @@
 // Přehled dotazníků odeslaných z tabletů a telefonů (GET /kiosk/submissions), obnovuje se každých 5 s.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Card } from "@/components/ui";
+import { Card, Empty, Pill } from "@/components/ui";
 import { api } from "@/lib/api";
 
 type Sub = { id: number; patient_id: string; patient_display: string; submitted_at: string; device: string | null; ess_total: number; label: string; bmi: number | null; stored: string };
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" });
 
-export function SubmissionsFeed({ title = "Nové dotazníky", limit = 8 }: { title?: string; limit?: number }) {
+export function SubmissionsFeed({ title = "Nové dotazníky", limit = 8, compact = false }: { title?: string; limit?: number; compact?: boolean }) {
   const [rows, setRows] = useState<Sub[] | null>(null);
   useEffect(() => {
     const load = () => api<Sub[]>(`/kiosk/submissions?limit=${limit}`).then(setRows).catch(() => setRows((r) => r ?? []));
@@ -20,17 +20,19 @@ export function SubmissionsFeed({ title = "Nové dotazníky", limit = 8 }: { tit
   }, [limit]);
 
   return (
-    <Card title={title}>
-      {rows === null ? <p className="text-muted">Načítám…</p> : rows.length === 0 ? <p className="text-muted">Zatím nic neodeslali.</p> : (
+    <Card title={title} description={compact ? "z tabletu, telefonu a aplikace, obnovuje se samo" : undefined}>
+      {rows === null ? <p className="text-muted">Načítám…</p> : rows.length === 0 ? <Empty>Zatím nikdo nic neodeslal.</Empty> : (
         <ul className="divide-y divide-line">
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
-              <span className="w-14 text-muted tabular-nums">{time(r.submitted_at)}</span>
-              <Link href={`/pacienti/${r.patient_id}`} className="inline-flex min-h-11 min-w-[11rem] flex-1 items-center whitespace-nowrap font-medium text-primary underline-offset-2 hover:underline">{r.patient_display}</Link>
-              <span><strong className="tabular-nums">ESS {r.ess_total}</strong> <span className="text-muted">· {r.label}</span></span>
-              {r.bmi !== null && <span className="text-muted">BMI {r.bmi.toLocaleString("cs-CZ")}</span>}
-              {r.device && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm text-primary">{r.device}</span>}
-              {r.stored === "outbox" && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-sm text-amber-900" title="FHIR server byl nedostupný, záznam se dosílá">čeká na zápis</span>}
+            <li key={r.id} className={`grid grid-cols-[3.25rem_1fr] gap-x-3 py-3 ${compact ? "" : "sm:grid-cols-[4rem_minmax(12rem,16rem)_1fr]"}`}>
+              <span className="pt-0.5 text-[0.9rem] tabular-nums text-muted">{time(r.submitted_at)}</span>
+              <Link href={`/pacienti/${r.patient_id}`} className="inline-flex min-h-8 items-center font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline">{r.patient_display}</Link>
+              <div className={`col-start-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.92rem] ${compact ? "" : "sm:col-start-3 sm:row-start-1"}`}>
+                <span><strong className="tabular-nums">ESS {r.ess_total}</strong> <span className="text-muted">· {r.label}</span></span>
+                {r.bmi !== null && <span className="text-muted">BMI {r.bmi.toLocaleString("cs-CZ")}</span>}
+                {r.device && <Pill tone="info">{r.device}</Pill>}
+                {r.stored === "outbox" && <Pill tone="warn"><span title="FHIR server byl nedostupný, záznam se dosílá">čeká na zápis</span></Pill>}
+              </div>
             </li>
           ))}
         </ul>

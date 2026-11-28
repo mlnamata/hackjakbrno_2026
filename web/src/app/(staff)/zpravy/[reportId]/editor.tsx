@@ -66,7 +66,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
       <div>
         <Link href={`/pacienti/${patientId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">← {patientId}</Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[28px] font-bold tracking-tight">{report.title}</h1>
+          <h1 className="text-[1.85rem] font-bold">{report.title}</h1>
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${final ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>{final ? "FINÁLNÍ" : "KONCEPT"}</span>
         </div>
         <p className="mt-1 text-sm text-muted">{patientId} · šablona {report.template}{state.sim && " · vzorová zpráva"}</p>

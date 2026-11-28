@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { Brand } from "@/components/logo";
 
 const STEPS = [
   ["1", "Vyplňte dotazník spavosti", "Jako pacient na telefonu nebo tabletu, asi minuta. Skóre ESS a BMI se spočítají samy."],
@@ -22,7 +23,7 @@ export function DemoLanding() {
 
   useEffect(() => {
     fetch("/api/auth/demo", { cache: "no-store" }).then((r) => r.json()).then((j) => setEnabled(Boolean(j.enabled))).catch(() => setEnabled(false));
-    QRCode.toDataURL(`${window.location.origin}/dotaznik`, { margin: 1, width: 520, color: { dark: "#1e3a5f", light: "#FFFFFF" } }).then(setQr).catch(() => setQr(""));
+    QRCode.toDataURL(`${window.location.origin}/dotaznik`, { margin: 1, width: 520, color: { dark: "#1d3a6b", light: "#FFFFFF" } }).then(setQr).catch(() => setQr(""));
   }, []);
 
   async function enter() {
@@ -40,8 +41,8 @@ export function DemoLanding() {
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col gap-8 px-5 py-10 text-foreground">
       <header className="relative">
         <ThemeToggle className="absolute right-0 top-0" />
-        <p className="text-sm font-semibold uppercase tracking-wide text-primary">Hack jak Brno 2026 · výzva 3 · pro porotu</p>
-        <h1 className="mt-2 text-4xl font-semibold tracking-tight md:text-5xl">SomnoFlow</h1>
+        <Brand sub="Hack jak Brno 2026, výzva 3: Digitální spánkové centrum" />
+        <h1 className="mt-6 text-4xl font-bold md:text-5xl">Vyzkoušejte si celý tok</h1>
         <p className="mt-3 max-w-2xl text-xl text-muted">Digitální spánkové centrum. Jeden datový tok od dotazníku přes diagnostiku a PAP terapii po zprávu do nemocničního systému. Vše níže si můžete sami vyzkoušet, běží to na syntetických datech.</p>
       </header>
 

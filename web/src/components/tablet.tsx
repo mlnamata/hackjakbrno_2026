@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ESS_ANSWERS, ESS_ITEMS, bmi, essInterpretation, essTotal, type EssAnswers } from "@/lib/ess";
 import { QUEUE_EVENT, enqueue, flushQueue, pendingCount, sendSubmit } from "@/lib/offline-queue";
 import { useForceLight } from "@/components/theme-toggle";
+import { Brand } from "@/components/logo";
 
 type Phase = "loading" | "intro" | "ess" | "body" | "review" | "done" | "locked" | "error";
 type Payload = { answers: Partial<EssAnswers>; height_cm: number | null; weight_kg: number | null; neck_cm: number | null; weight_method: "reported" };
@@ -245,7 +246,7 @@ export function Tablet({ token }: { token: string }) {
     <main className={shell} data-testid="tablet-intro">
       {top}
       <div className="m-auto flex max-w-xl flex-col gap-6 text-center">
-        <p className="text-lg font-semibold uppercase tracking-wide text-muted">Spánkové centrum</p>
+        <span className="mx-auto"><Brand sub="Spánkové centrum FN Brno" /></span>
         {heading("Dotazník spavosti", "text-4xl font-bold leading-tight", true)}
         <p className="text-xl leading-relaxed text-foreground/80">Dřímáte nebo usínáte v situacích, které budou následovat? Nejedná se o únavu. Otázky se týkají Vašeho běžného života v poslední době. Zabere to asi minutu.</p>
         {who && <p className="text-lg text-muted">Pacient: {who}</p>}

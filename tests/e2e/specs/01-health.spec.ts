@@ -10,7 +10,8 @@ test("health backendu přes web: status ok", async ({ request }) => {
 
 test("přihlašovací stránka se načte a nese volbu rolí", async ({ page }) => {
   await page.goto("/prihlaseni");
-  await expect(page.getByRole("heading", { name: "SomnoFlow" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Přihlášení personálu" })).toBeVisible();
+  await expect(page.getByText("SomnoFlow").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Lékař" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Sestra" })).toBeVisible();
 });

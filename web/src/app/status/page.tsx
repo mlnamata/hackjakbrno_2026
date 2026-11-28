@@ -24,7 +24,7 @@ export default function Home() {
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col gap-8 px-4 py-12">
       <header>
-        <p className="text-sm font-medium uppercase tracking-wide text-slate-500">Hack jak Brno 2026 · výzva 3</p>
+        <p className="text-sm font-medium text-slate-500">Hack jak Brno 2026, výzva 3</p>
         <h1 className="mt-2 text-4xl font-semibold text-slate-900">SomnoFlow</h1>
         <p className="mt-2 text-lg text-slate-600">
           Jeden datový tok pro spánkovou medicínu: dotazník, diagnostika, PAP terapie, zpráva a výzkum.

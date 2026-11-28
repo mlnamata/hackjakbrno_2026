@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
-import { AdherenceBadge, Button, Card, ErrorBox, Loading, Pill, SeverityBadge, alertClass } from "@/components/ui";
+import { AdherenceBadge, Button, Card, ErrorBox, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
+import { alertLabel } from "@/lib/labels";
+import { ChevronLeft } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
@@ -14,6 +16,12 @@ import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } 
 const KIND_CS: Record<string, string> = {
   questionnaire: "Dotazník", diagnostics: "Diagnostika", titration: "Titrace", device: "Přístroj",
   visit: "Návštěva", report: "Zpráva", alert: "Varování",
+};
+// Název události bez interních kódů: „Varování: non_use“ → „Nepoužívá přístroj“, „Titrace pap (psg)“ → „Titrace PAP (PSG)“.
+const tlTitle = (e: TimelineEvent) => {
+  const m = e.title.match(/^Varování: (\w+)$/);
+  if (m) return alertLabel(m[1]);
+  return e.title.replace(/\b(pap|psg|pg|ess|cpap|apap|bipap)\b/gi, (w) => w.toUpperCase());
 };
 const TEMPLATES = [
   { id: "pg", label: "Zpráva z polygrafie" },
@@ -57,50 +65,85 @@ function PatientPage() {
   if (!p) return <Loading />;
   const ahiDiag = obs?.ahi?.find((x) => x.source === "PG")?.value ?? p.ahi_diag;
   const papAhi = (obs?.ahi ?? []).filter((x) => x.source === "PAP");
+  const last30 = nights.slice(-30);
+  const essPts = obs?.["ess-total"] ?? [];
+  const key = (label: string, v: React.ReactNode, hint?: React.ReactNode) => (
+    <div className="min-w-[8.5rem]">
+      <p className="text-[0.88rem] text-muted">{label}</p>
+      <p className="text-[1.6rem] font-bold leading-tight tabular-nums">{v}</p>
+      {hint && <p className="text-[0.85rem] text-muted">{hint}</p>}
+    </div>
+  );
   return (
-    <div className="space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-4">
+    <div className="space-y-6">
+      <header className="space-y-5">
         <div>
-          <Link href="/pacienti" className="inline-flex min-h-11 items-center text-sm text-muted hover:underline">← Pacienti</Link>
-          <h1 className="mt-1 text-3xl font-semibold">{p.display}</h1>
-          <div className="mt-2 flex flex-wrap gap-2">
-            <SeverityBadge s={p.severity} />
-            <AdherenceBadge c={p.adherence_category} pct={p.adherence_30d_pct} />
-            {p.new_on_pap && <Pill className="bg-primary-soft text-primary">prvních 30 dní terapie</Pill>}
-            {p.dg && <Pill className="bg-slate-100 text-slate-700">{p.dg.code} {p.dg.text}</Pill>}
+          <Link href="/pacienti" className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline">
+            <ChevronLeft aria-hidden="true" className="size-4" />Pacienti
+          </Link>
+          <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
+            <div className="min-w-0">
+              <h1 className="text-[2rem] font-bold">{p.display}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <SeverityBadge s={p.severity} />
+                <AdherenceBadge c={p.adherence_category} pct={p.adherence_30d_pct} />
+                {p.new_on_pap && <Pill tone="info">prvních 30 dní terapie</Pill>}
+                {p.dg && <span className="text-[0.95rem] text-muted"><strong className="font-semibold text-foreground">{p.dg.code}</strong> {p.dg.text}</span>}
+              </div>
+            </div>
           </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {TEMPLATES.map((t) => (
-            <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
-          ))}
-          <Link href={`/pacienti/${id}/protokol`} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-[0.95rem] font-medium hover:bg-slate-50">Noční protokol (PSG)</Link>
-        </div>
+
+        <section aria-label="Klíčové hodnoty" className="flex flex-wrap items-end gap-x-10 gap-y-5 rounded-[var(--radius-card)] border border-line bg-white p-5 md:p-6">
+          {last30.length > 0 && (
+            <div className="min-w-0">
+              <p className="mb-2 text-[0.88rem] text-muted">Posledních {last30.length} nocí s přístrojem</p>
+              <NightStrip nights={last30} />
+            </div>
+          )}
+          <div className="flex flex-wrap gap-x-8 gap-y-4">
+            {key("AHI", <>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>, "diagnostika → léčba, /h")}
+            {key("ESS", p.ess_last ?? "–", p.ess_delta ? `${p.ess_delta > 0 ? "+" : ""}${p.ess_delta} od minula` : "body z 24")}
+            {summary && key("Užití průměrně", `${fmt(summary.avg_usage_h_all)} h`, "za noc, 30 dní")}
+            {key("Kontrola", czDate(p.next_visit))}
+          </div>
+        </section>
       </header>
       <ErrorBox error={error} />
 
       {p.alerts.length > 0 && (
-        <ul className="space-y-2">
-          {p.alerts.map((a) => (
-            <li key={a.code} className={`rounded-lg border border-line border-l-4 p-3 ${alertClass(a.severity)}`}>
-              <span className="font-semibold">{a.text}</span>
-            </li>
-          ))}
-        </ul>
+        <Card title={`Varování (${p.alerts.length})`}>
+          <ul className="space-y-2">
+            {p.alerts.map((a) => (
+              <li key={a.code} className={`rounded-lg border-l-4 px-4 py-2.5 ${alertClass(a.severity)}`}>
+                <span className="font-semibold">{alertLabel(a.code)}</span> <span className="text-foreground/80">{a.text}</span>
+              </li>
+            ))}
+          </ul>
+        </Card>
       )}
+
+      <Card title="Vytvořit zprávu nebo protokol" description="Zpráva se předvyplní z dat pacienta, AI části potvrzujete vy.">
+        <div className="flex flex-wrap gap-2">
+          {TEMPLATES.map((t) => (
+            <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
+          ))}
+          <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>
+        </div>
+      </Card>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card title="Efektivita léčby" className="lg:col-span-2">
           <div className="grid gap-6 md:grid-cols-2">
             <BeforeAfter label="AHI (apnoe-hypopnoe index)" unit="/h" before={ahiDiag ?? null} after={p.ahi_residual} />
-            <LineSeries label="Denní spavost (ESS)" unit="b." points={obs?.["ess-total"] ?? []} refLine={10} color="#6d4bc4" />
+            <LineSeries label="Denní spavost (ESS)" unit="b." points={essPts} refLine={10} />
             <LineSeries label="Reziduální AHI na PAP" unit="/h" points={papAhi} refLine={10} />
             <LineSeries label="BMI" unit="kg/m²" points={obs?.bmi ?? []} />
           </div>
         </Card>
         <Card title="PAP terapie (30 nocí)">
           {summary ? (
-            <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-[0.95rem]">
+            <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 text-[0.95rem]">
               <dt className="text-muted">Noci ≥ 4 h</dt><dd className="text-right font-semibold">{fmt(summary.pct_ge4h)} %</dd>
               <dt className="text-muted">Průměr užití</dt><dd className="text-right font-semibold">{fmt(summary.avg_usage_h_all)} h</dd>
               <dt className="text-muted">Reziduální AHI</dt><dd className="text-right font-semibold">{fmt(summary.ahi_mean)} /h</dd>
@@ -111,22 +154,22 @@ function PatientPage() {
           ) : <p className="text-muted">Pacient zatím nemá PAP přístroj.</p>}
           {p.device && (
             <p className="mt-3 border-t border-line pt-3 text-sm text-muted">
-              {p.device.manufacturer} {p.device.model} · {p.device.mode} · od {czDate(p.device.issued)}
+              {p.device.manufacturer} {p.device.model}, režim {p.device.mode}, od {czDate(p.device.issued)}
             </p>
           )}
         </Card>
       </div>
 
-      {nights.length > 0 && <Card title="Užívání přístroje po nocích (90 dní)"><UsageBars nights={nights} /></Card>}
+      {nights.length > 0 && <Card title="Užívání přístroje po nocích" description="posledních 90 nocí, čárkovaná linka = 4 hodiny"><UsageBars nights={nights} /></Card>}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Časová osa">
-          <ol className="space-y-3">
+          <ol className="space-y-3.5">
             {timeline.slice(0, 14).map((e, i) => (
               <li key={i} className="flex gap-3">
-                <span className="w-24 shrink-0 text-sm text-muted">{czDate(e.date)}</span>
+                <span className="w-24 shrink-0 pt-0.5 text-[0.88rem] tabular-nums text-muted">{czDate(e.date)}</span>
                 <div>
-                  <p className="font-medium">{e.title} <span className="text-sm font-normal text-muted">· {KIND_CS[e.kind] ?? e.kind}</span></p>
+                  <p className="font-semibold">{tlTitle(e)} <span className="ml-1 rounded bg-surface px-1.5 py-0.5 text-[0.8rem] font-normal text-muted">{KIND_CS[e.kind] ?? e.kind}</span></p>
                   {e.summary && <p className="text-[0.95rem] text-muted">{e.summary}</p>}
                 </div>
               </li>
@@ -134,7 +177,7 @@ function PatientPage() {
           </ol>
         </Card>
         <Card title="Údaje">
-          <dl className="grid grid-cols-2 gap-y-2 text-[0.95rem]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2.5 text-[0.95rem]">
             <dt className="text-muted">Výška / váha</dt><dd>{fmt(p.anthropometry?.height_cm)} cm / {fmt(p.anthropometry?.weight_kg)} kg</dd>
             <dt className="text-muted">BMI</dt><dd>{fmt(p.anthropometry?.bmi)}</dd>
             <dt className="text-muted">Obvod krku</dt><dd>{fmt(p.anthropometry?.neck_cm)} cm</dd>

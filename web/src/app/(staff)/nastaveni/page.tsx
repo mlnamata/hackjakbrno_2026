@@ -79,7 +79,7 @@ export default function SettingsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold">Nastavení a správa</h1>
+        <h1 className="text-[1.85rem] font-bold">Nastavení a správa</h1>
         <p className="text-muted">Stav systému, přístupy a nastavení tohoto zařízení. Dostupné jen lékaři.</p>
       </div>
       <ErrorBox error={error} />

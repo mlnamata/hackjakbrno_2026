@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from "geist/font/mono";
-import { GeistSans } from "geist/font/sans";
+// Atkinson Hyperlegible: písmo pro čtenáře se slabším zrakem, rozliší I/l/1 a 0/O (pseudonymy, hodnoty). docs/24 §3.1
+import "@fontsource-variable/atkinson-hyperlegible-next";
+import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -19,13 +20,13 @@ export const viewport: Viewport = {
   viewportFit: "cover", // využije celou plochu iPadu, okraje řeší safe-area v CSS
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+    { media: "(prefers-color-scheme: dark)", color: "#111a2a" },
   ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="cs" className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="cs" className="h-full antialiased" suppressHydrationWarning>
       <head>
         {/* téma před vykreslením, aby neprobliklo; pacientský tablet a aplikace zůstávají vždy světlé */}
         <script

@@ -48,7 +48,7 @@ export default function ImportPage() {
   return (
     <div className="flex flex-col gap-5">
       <header>
-        <h1 className="text-[28px] font-bold tracking-tight">Import dat</h1>
+        <h1 className="text-[1.85rem] font-bold">Import dat</h1>
         <p className="mt-1 max-w-3xl text-[15px] text-muted">Nahrajte export z diagnostického nebo PAP přístroje. Data se do záznamu zapíšou až po vašem potvrzení.</p>
       </header>
 

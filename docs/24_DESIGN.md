@@ -1,0 +1,103 @@
+# 24 Design SomnoFlow: zdůvodnění a pravidla
+
+> Vlastník: Claude-3 (design celého produktu od 28. 11.). Navazuje na rozhodnutí v [04 §6.1](04_ARCHITEKTURA.md) a nahrazuje dočasný „styl Vercelu“ (černá + Geist).
+> Kód: tokeny v `web/src/app/globals.css`, komponenty v `web/src/components/ui.tsx`.
+
+## 1. Pro koho a k čemu
+
+| Kdo | Kde | Co potřebuje během pár vteřin |
+|---|---|---|
+| Lékař spánkové ambulance (často 50–65 let) | PC v ambulanci, iPad na vizitě | Koho dnes řešit a proč. Stav pacienta: tíže OSA, jestli léčba funguje, jestli přístroj používá. |
+| Sestra | iPad, PC | Předat tablet nebo QR, nahrát export, přijmout pacienta z NIS. |
+| Pacient (průměr 60 let, horší zrak, ne vždy zvyklý na technologie) | iPad v čekárně, vlastní telefon | Odpovědět na 8 otázek, vidět, jak se mu daří s přístrojem. |
+| Porota | projektor, telefon | Pochopit tok dat za 4 minuty. |
+
+Hlavní úkol rozhraní je **třídit pozornost**: z 60 otevřených varování ukázat ta, která dnes rozhodují o léčbě, a zbytek nechat stranou, ale dohledatelný.
+
+## 2. Co bylo špatně (audit 28. 11., screenshoty 1366 px)
+
+1. **Přehled byl 6 600 px dlouhý.** 60 varování jako karty ve třech sloupcích. Stejně velká karta pro „nepoužívá přístroj 3 noci“ a pro „nárok na nové filtry“. Lékař musel scrollovat přes 25 administrativních karet.
+2. **Dva barevné systémy se slévaly.** Těžká OSA i nedostatečná adherence byly červené, střední OSA i riziko adherence oranžové. Řádek „těžká OSA · adherence dobrá“ tak působil poplašně, i když léčba funguje. Tíže je *fakt o nemoci*, adherence je *výzva k akci*. Nesmí mluvit stejnou barvou.
+3. **Obecná šablona místo identity.** Černá primární barva a Geist jsou výchozí vzhled tisíců aplikací a odporovaly rozhodnutí týmu (tmavě modrá, klidný klinický styl, velké písmo).
+4. **Malé písmo pro starší uživatele.** Základ 16 px a šedý text #666 na #fafafa.
+5. **Natvrdo zapsané barvy** v 7 souborech (pacientská aplikace měla vlastní tyrkysovou, grafy vlastní zelenou), tmavý režim je nepřebarvil.
+6. **Interní kódy v UI:** časová osa ukazovala „Varování: non_use“.
+7. **Stejný rámeček na všem.** Každá sekce byla bílá karta se stejným rádiusem, hierarchie se ztrácela.
+
+## 3. Rozhodnutí
+
+### 3.1 Písmo: Atkinson Hyperlegible Next
+
+Navrhl ho Braille Institute pro čtenáře se slabším zrakem: rozlišuje znaky, které se pletou (`I l 1`, `0 O`, `rn m`), má velkou výšku malých písmen a otevřené tvary. V SomnoFlow se pořád čtou pseudonymy (`S011` vs. `S01l`), desetinná čísla (`1,7 /h`) a jednotky. U lidí kolem 60 let je čitelnost klinická bezpečnost, ne estetika. Jedna rodina pro všechno, k tomu stejnojmenná Mono jen pro text, který se opravdu kopíruje do AMIS (pevná šířka sloupců).
+
+- základ 17 px na PC, 18 px na dotykových zařízeních (velká výška písmen Atkinson odpovídá zhruba 18–19 px jiných písem, viz 04 §6.1)
+- čísla vždy `tabular-nums`, aby sloupce hodnot lícovaly
+- nadpisy jen dvě úrovně velikosti na stránce, žádné verzálky
+
+### 3.2 Barvy
+
+Základ je „noční modř“: barva tmy v ložnici, ne poplachu. Bílé plochy na chladně šedém podkladu, aby karty vystoupily bez stínů.
+
+| Token | Světlý | Tmavý | Použití |
+|---|---|---|---|
+| `canvas` | `#F2F4F8` | `#0A101C` | podklad aplikace |
+| `surface` | `#FFFFFF` | `#111A2A` | plochy s obsahem |
+| `ink` | `#101A2C` | `#E8EDF5` | text |
+| `muted` | `#56617A` (6,2 : 1) | `#9DA9BC` | vedlejší text |
+| `line` | `#DCE2EB` | `#243149` | linky, rámečky |
+| `primary` | `#1D3A6B` | `#9DBBF2` | hlavní akce, aktivní menu, odkazy |
+| `primary-soft` | `#E6ECF6` | `#16233A` | vybrané, hover |
+
+**Tři oddělené významové systémy (barvu vždy určuje kód z dat):**
+
+1. **Stav = semafor, jen pro to, co vyžaduje akci:** adherence a závažnost varování. Dobrá `#15703F`, riziko `#9A5300`, nedostatečná/vysoká `#B42318`, každá s jemným podkladem. Zelená se používá střídmě: dobrý stav nemá křičet.
+2. **Tíže OSA = intenzita, ne poplach:** ukazatel se třemi dílky (▮▯▯ lehká, ▮▮▯ střední, ▮▮▮ těžká) v barvě inkoustu. Tíže se čte tvarem a textem, takže ji pochopí i barvoslepý a nesplete si ji s adherencí. Červená zůstává vyhrazená pro to, co má lékař udělat.
+3. **AI = fialová s přerušovaným okrajem** (`#6B3FC4`). Přerušovaná čára znamená „návrh, zatím nepotvrzeno“; po potvrzení lékařem čára zmizí. Fialová se nikde jinde nepoužívá.
+
+Kontrast textu je všude ≥ 4,5 : 1 (WCAG AA), u stavových textů na podkladu ≥ 5 : 1.
+
+### 3.3 Rozvržení
+
+```
+┌──────────┬──────────────────────────────────────────────┐
+│ ☾ Somno  │ Přehled                         27. 11. 2026 │
+│          │ ┌──────────────────────────────────────────┐ │
+│ Přehled  │ │ 23 vysoká │ 9 střední │ 54 na PAP │ ESS  │ │  ← jeden pás čísel, ne 6 karet
+│ Pacienti │ └──────────────────────────────────────────┘ │
+│ Dotazník │ K vyřízení dnes                    [filtry]  │
+│ Import   │ ┌──────────────────────────────────────────┐ │
+│ ──────── │ │ ● S011 · žena · 58  Nepoužívá přístroj   │ │  ← kompaktní řádky,
+│ Integrace│ │   3 noci po sobě < 4 h     Otevřít  Vyř. │ │    seřazené podle závažnosti
+│ Výzkum   │ │ ● S012 …                                 │ │
+│ Nastavení│ └──────────────────────────────────────────┘ │
+│          │ ▸ Administrativa (25): nároky, kontroly      │  ← sbalené
+└──────────┴──────────────────────────────────────────────┘
+```
+
+- **Menu ve dvou skupinách:** každodenní práce (Přehled, Pacienti, Dotazník, Import) a systém (Integrace, Výzkum, Nastavení). Ikona + text, aktivní položka modrým podkladem.
+- **Worklist jako seznam, ne mřížka karet.** Jeden řádek = jedno varování, seřazené vysoká → nízká. Nízká varování (nároky na komponenty, blížící se kontroly) jsou administrativa, ne klinika: sbalená pod jedním řádkem.
+- **Čísla v jednom pásu** místo šesti karet: lékař přečte stav centra jedním pohledem zleva doprava.
+- **Karty jen tam, kde oddělují celek** (graf, tabulka, formulář). Rádius 12 px pro plochy, 8 px pro ovládací prvky, 999 px jen pro štítky.
+- Zarovnání doleva, čísla doprava ve sloupcích. Text do 75 znaků na řádek.
+
+### 3.4 Jediný výrazný prvek: noční pás
+
+Identitu SomnoFlow nedělá logo, ale **data noci**: pás 30 políček (jedno = jedna noc s přístrojem) v hlavičce pacienta. Plné políčko = ≥ 4 h, světlé = méně, prázdné = nepoužito. Lékař vidí adherenci i její průběh (zhoršuje se poslední týden?) dřív, než přečte číslo. Stejný motiv má pacientská aplikace a může ho převzít pitch.
+
+### 3.5 Pohyb
+
+Jen jako odpověď na akci (otevření, potvrzení, posun otázky na tabletu). Žádné animace při načtení. `prefers-reduced-motion` vypíná vše.
+
+### 3.6 Texty
+
+Čeština, věty, aktivní slovesa („Odeslat do NIS“, ne „Submit“). Chyba říká, co se stalo a co dělat. Prázdný stav je výzva („Nic k vyřízení“). Žádné interní kódy (`non_use`) v UI. Pseudonym vždy ve tvaru `S001 · žena · 72 let`.
+
+## 4. Pacientské obrazovky (tablet, aplikace)
+
+Stejné tokeny, ale vždy světlé (čekárna, různé osvětlení), písmo 20–30 px, dotykové plochy ≥ 64 px, jedna otázka na obrazovku. Primární tlačítko je noční modř, ne černá: působí klidněji a je to stejná značka jako u personálu.
+
+## 5. Kontrola kvality
+
+- `web/src/components/ui.tsx` je jediné místo pro odznaky, tlačítka a karty. Nové barvy jen jako token v `globals.css`.
+- `grep -rn "#[0-9a-fA-F]\{6\}" web/src --include=*.tsx` má vracet jen barvy pro QR kód a grafy (SVG potřebuje hodnotu, bere ji z `chartColors`).
+- Screenshoty 1366 px, iPad 820/1180 px, telefon 390 px, světlý i tmavý režim.

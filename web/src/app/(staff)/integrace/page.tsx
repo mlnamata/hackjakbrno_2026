@@ -45,7 +45,7 @@ export default function IntegrationPage() {
   return (
     <div className="flex flex-col gap-5">
       <header>
-        <h1 className="text-[28px] font-bold tracking-tight">Integrace s NIS</h1>
+        <h1 className="text-[1.85rem] font-bold">Integrace s NIS</h1>
         <p className="mt-1 max-w-3xl text-[15px] text-muted">
           Stejná zpráva, dva různé cíle. Řešení není svázané s konkrétním nemocničním systémem, všechno jde přes konektor.
         </p>
@@ -76,7 +76,7 @@ export default function IntegrationPage() {
         ))}
       </div>
       <p role="status" aria-live="polite" className="min-h-5 text-sm font-medium text-primary">{msg}</p>
-      {active && <p className="-mt-3 text-xs text-muted">Zprávy z editoru se odesílají do aktivního NIS: {active}.</p>}
+      {active && <p className="-mt-3 text-xs text-muted">Zprávy z editoru se odesílají do aktivního systému: {active.toUpperCase()}.</p>}
 
       <div className="grid gap-4 lg:grid-cols-2">
         {NIS.map((n) => (

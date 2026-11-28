@@ -10,13 +10,13 @@ export function UsageBars({ nights, threshold = 4 }: { nights: Night[]; threshol
     <figure>
       <svg viewBox={`0 0 ${w} ${h + 18}`} className="h-40 w-full" role="img"
         aria-label={`Užívání přístroje po nocích: ${ge} z ${nights.length} nocí alespoň ${threshold} hodiny`}>
-        <line x1="0" x2={w} y1={y(threshold)} y2={y(threshold)} stroke="#94a3b8" strokeDasharray="4 4" />
+        <line x1="0" x2={w} y1={y(threshold)} y2={y(threshold)} stroke="var(--muted)" strokeOpacity=".5" strokeDasharray="4 4" />
         <text x={w - 4} y={y(threshold) - 4} textAnchor="end" fontSize="11" fill="var(--muted)">4 h</text>
         {nights.map((n, i) => {
           const u = n.usage_h ?? 0;
           return (
             <rect key={n.date} x={i * bw + 0.5} width={Math.max(bw - 1, 1)} y={y(u)} height={h - y(u) || 1}
-              fill={u >= threshold ? "#157f3d" : u > 0 ? "#b7791f" : "#b42318"} opacity={u > 0 ? 0.9 : 0.35}>
+              fill={u >= threshold ? "var(--night-full)" : u > 0 ? "var(--night-short)" : "var(--bad)"} opacity={u > 0 ? 1 : 0.45}>
               <title>{`${n.date}: ${u.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} h`}</title>
             </rect>
           );
@@ -25,13 +25,13 @@ export function UsageBars({ nights, threshold = 4 }: { nights: Night[]; threshol
         <text x={w} y={h + 14} fontSize="11" fill="var(--muted)" textAnchor="end">{nights[nights.length - 1].date}</text>
       </svg>
       <figcaption className="text-sm text-muted">
-        Zelená ≥ 4 h · oranžová &lt; 4 h · červená nepoužito. {ge}/{nights.length} nocí ≥ 4 h.
+        {ge} z {nights.length} nocí alespoň 4 hodiny. Tmavý sloupec je splněná noc, světlý kratší, červená čárka noc bez přístroje.
       </figcaption>
     </figure>
   );
 }
 
-export function LineSeries({ points, unit, label, color = "var(--foreground)", refLine }: {
+export function LineSeries({ points, unit, label, color = "var(--primary)", refLine }: {
   points: { date: string; value: number }[]; unit: string; label: string; color?: string; refLine?: number;
 }) {
   if (points.length === 0) return <p className="text-muted">{label}: údaj chybí.</p>;
@@ -44,14 +44,14 @@ export function LineSeries({ points, unit, label, color = "var(--foreground)", r
   const last = points[points.length - 1];
   return (
     <figure>
-      <figcaption className="flex items-baseline justify-between text-sm text-muted">
+      <figcaption className="flex items-baseline justify-between text-[0.9rem] text-muted">
         <span>{label}</span>
         <span className="text-lg font-semibold text-foreground tabular-nums">
           {last.value.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} {unit}
         </span>
       </figcaption>
       <svg viewBox={`0 0 ${w} ${h}`} className="h-28 w-full" role="img" aria-label={`${label}: poslední hodnota ${last.value} ${unit}`}>
-        {refLine !== undefined && <line x1="0" x2={w} y1={y(refLine)} y2={y(refLine)} stroke="#94a3b8" strokeDasharray="4 4" />}
+        {refLine !== undefined && <line x1="0" x2={w} y1={y(refLine)} y2={y(refLine)} stroke="var(--muted)" strokeOpacity=".5" strokeDasharray="4 4" />}
         <path d={d} fill="none" stroke={color} strokeWidth="2.5" />
         {points.map((p, i) => (
           <circle key={i} cx={x(i)} cy={y(p.value)} r={points.length > 30 ? 1.5 : 3.5} fill={color}>
@@ -68,18 +68,18 @@ export function BeforeAfter({ before, after, unit, label }: { before: number | n
   const max = Math.max(before ?? 0, after ?? 0, 1);
   const bar = (v: number | null, cls: string, text: string) => (
     <div className="flex items-center gap-3">
-      <span className="w-28 text-sm text-muted">{text}</span>
-      <div className="h-6 flex-1 rounded bg-surface">
-        <div className={`h-6 rounded ${cls}`} style={{ width: `${((v ?? 0) / max) * 100}%` }} />
+      <span className="w-24 text-[0.9rem] text-muted">{text}</span>
+      <div className="h-5 flex-1 rounded bg-surface">
+        <div className={`h-5 rounded ${cls}`} style={{ width: `${Math.max(((v ?? 0) / max) * 100, v ? 1.5 : 0)}%` }} />
       </div>
       <span className="w-20 text-right font-semibold tabular-nums">{v === null ? "–" : `${v.toLocaleString("cs-CZ")} ${unit}`}</span>
     </div>
   );
   return (
     <div className="space-y-2" aria-label={`${label}: před ${before ?? "–"}, na léčbě ${after ?? "–"} ${unit}`}>
-      <p className="text-sm font-medium">{label}</p>
-      {bar(before, "bg-red-700/80", "diagnostika")}
-      {bar(after, "bg-emerald-700/80", "na léčbě")}
+      <p className="text-[0.9rem] text-muted">{label}</p>
+      {bar(before, "bg-[var(--sev-2)]", "diagnostika")}
+      {bar(after, "bg-ok", "na léčbě")}
     </div>
   );
 }

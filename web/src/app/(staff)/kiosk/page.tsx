@@ -89,7 +89,7 @@ function Kiosk() {
       }
     }
     if (mode === "tablet" || mode === "demo-tablet") { setBusy(false); setSession(null); router.push(`${s.url}?predani=1`); return; }
-    setQr(await QRCode.toDataURL(`${window.location.origin}${s.url}`, { margin: 1, width: 560, color: { dark: "#1e3a5f", light: "#FFFFFF" } }));
+    setQr(await QRCode.toDataURL(`${window.location.origin}${s.url}`, { margin: 1, width: 560, color: { dark: "#1d3a6b", light: "#FFFFFF" } }));
     setSession(s); setBusy(false);
   }, [pid, router]);
 
@@ -113,7 +113,7 @@ function Kiosk() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl font-semibold">Dotazník pro pacienta</h1>
+        <h1 className="text-[1.85rem] font-bold">Dotazník pro pacienta</h1>
         <p className="max-w-3xl text-muted">Vyberte pacienta. Buď mu předáte zamčený tablet, nebo ukážete QR kód pro jeho telefon. Odpovědi (ESS, výška, váha) se zapíšou přímo do záznamu a lékař je uvidí v přehledu.</p>
       </div>
       {done && <p role="status" className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-800">Tablet je zpátky u personálu. Pacientova odpověď je v přehledu níže.</p>}

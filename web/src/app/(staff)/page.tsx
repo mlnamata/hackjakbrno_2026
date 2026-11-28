@@ -1,26 +1,58 @@
 "use client";
 
+// Přehled (docs/24 §3.3): pás čísel, worklist seřazený podle závažnosti, administrativa sbalená, vpravo
+// to, co přišlo od pacientů. Hlavní úkol je třídit pozornost lékaře.
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { Button, ErrorBox, Kpi, Loading } from "@/components/ui";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { Button, Empty, ErrorBox, Loading, PageHeader, StatStrip, linkButton } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
+import { alertLabel, SEVERITY_LABEL } from "@/lib/labels";
 import { DoctorMessages } from "@/components/doctor-messages";
 import { SubmissionsFeed } from "@/components/submissions";
 import { TelemetryCard, TimeSavedTile } from "@/components/insights";
 import type { Alert, Overview, PatientRow } from "@/lib/types";
 
-const SEV_CS = { high: "vysoká", medium: "střední", low: "nízká" } as const;
-const CODE_CS: Record<string, string> = {
-  non_use: "Nepoužívá přístroj", low_adherence: "Nízká adherence", residual_ahi: "Vysoké reziduální AHI",
-  high_leak: "Vysoký únik", ess_worse: "Zhoršení ESS", entitlement_due: "Nárok na komponenty",
-  visit_due: "Blíží se kontrola", driving_risk: "Riziko při řízení", missing_data: "Chybí data z cloudu", data_mismatch: "Nesoulad v datech",
-};
+type Filter = "all" | "high" | "medium" | "low" | "new";
+const RANK = { high: 0, medium: 1, low: 2 } as const;
+const BAR: Record<string, string> = { high: "bg-bad", medium: "bg-warn", low: "bg-info" };
+const TXT: Record<string, string> = { high: "text-bad", medium: "text-warn", low: "text-info" };
+
+function AlertRow({ a, onAck, isNew }: { a: Alert; onAck: (id: string) => void; isNew: boolean }) {
+  return (
+    <li className="relative flex flex-wrap items-start gap-x-4 gap-y-1 py-3 pl-5">
+      <span aria-hidden="true" className={`absolute bottom-3 left-0 top-3 w-1 rounded-full ${BAR[a.severity]}`} />
+      <div className="min-w-0 flex-1 basis-64">
+        <p className="flex flex-wrap items-baseline gap-x-3">
+          <Link href={`/pacienti/${a.patient_id}`} className="font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline">{a.patient_display}</Link>
+          <span className="text-[0.85rem] text-muted">{czDate(a.created_at)}{isNew && ", nováček na PAP"}</span>
+          <span className="sr-only">{SEVERITY_LABEL[a.severity]} závažnost</span>
+        </p>
+        <p className="mt-0.5"><span className={`font-semibold ${TXT[a.severity]}`}>{alertLabel(a.code)}</span> <span className="text-[0.95rem] text-muted">{a.text}</span></p>
+      </div>
+      <div className="flex shrink-0 items-center gap-1">
+        <Link href={`/pacienti/${a.patient_id}`} className={`${linkButton("secondary")} min-h-10 px-3`} aria-label={`Otevřít ${a.patient_display}`}>Otevřít</Link>
+        <Button variant="ghost" size="sm" onClick={() => onAck(a.id)}>Vyřízeno</Button>
+      </div>
+    </li>
+  );
+}
+
+function Group({ title, rows, onAck, newIds }: { title?: string; rows: Alert[]; onAck: (id: string) => void; newIds: Set<string> }) {
+  if (!rows.length) return null;
+  return (
+    <div className="mt-3">
+      {title && <h3 className="border-b border-line pb-2 text-[0.92rem] font-semibold text-muted">{title} ({rows.length})</h3>}
+      <ul className="divide-y divide-line">{rows.map((a) => <AlertRow key={a.id} a={a} onAck={onAck} isNew={newIds.has(a.patient_id)} />)}</ul>
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "high" | "medium" | "low" | "new">("all");
+  const [filter, setFilter] = useState<Filter>("all");
   const [newIds, setNewIds] = useState<Set<string>>(new Set()); // nováčci: prvních 30 dní terapie (docs/05 §4.10)
 
   const load = useCallback(() => {
@@ -38,104 +70,90 @@ export default function Dashboard() {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   }
 
-  const shown = (alerts ?? []).filter((a) => filter === "all" || (filter === "new" ? newIds.has(a.patient_id) : a.severity === filter));
+  const sorted = useMemo(() => [...(alerts ?? [])].sort((x, y) => RANK[x.severity] - RANK[y.severity] || x.patient_display.localeCompare(y.patient_display, "cs")), [alerts]);
+  const shown = sorted.filter((a) => filter === "all" || (filter === "new" ? newIds.has(a.patient_id) : a.severity === filter));
+  const clinical = filter === "all" ? shown.filter((a) => a.severity !== "low") : shown;
+  const admin = filter === "all" ? shown.filter((a) => a.severity === "low") : [];
   const count = (sev: "high" | "medium" | "low") => (alerts ?? []).filter((a) => a.severity === sev).length;
-  const nPatients = new Set((alerts ?? []).map((a) => a.patient_id)).size;
+  const nPatients = (sev: "high" | "medium") => new Set((alerts ?? []).filter((a) => a.severity === sev).map((a) => a.patient_id)).size;
   const adh = ov?.adherence ?? {};
   const adhTotal = (adh.good ?? 0) + (adh.risk ?? 0) + (adh.poor ?? 0);
-  const seg = (n: number) => `${adhTotal ? (n / adhTotal) * 100 : 0}%`;
-  const TOP: Record<string, string> = { high: "border-t-red-600", medium: "border-t-amber-500", low: "border-t-sky-500" };
-  const SEV_TXT: Record<string, string> = { high: "text-red-700", medium: "text-amber-800", low: "text-sky-800" };
-  const FILTERS = [["all", "Vše"], ["high", "Vysoká"], ["medium", "Střední"], ["low", "Nízká"], ["new", "Nováčci (30 dní)"]] as const;
+  const pct = (n: number) => (adhTotal ? Math.round((n / adhTotal) * 100) : 0);
+  const FILTERS: [Filter, string, number | null][] = [
+    ["all", "Vše", null], ["high", "Vysoká", count("high")], ["medium", "Střední", count("medium")], ["low", "Nízká", count("low")],
+    ["new", "Nováčci na PAP", (alerts ?? []).filter((a) => newIds.has(a.patient_id)).length],
+  ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-semibold text-foreground">Přehled spánkového centra</h1>
-          <p className="text-muted">
-            {ov?.today ? `Stav k ${czDate(ov.today)}` : "Načítám…"}
-            {lastSource === "offline" && " · offline data (Pi nedostupné)"}
-          </p>
-        </div>
-        <Link href="/kiosk"><Button variant="secondary">Dotazník pro pacienta (QR)</Button></Link>
-      </div>
+    <div className="space-y-7">
+      <PageHeader title="Přehled"
+        sub={<>{ov?.today ? `Stav k ${czDate(ov.today)}` : "Načítám…"}{lastSource === "offline" && ". Offline data, Raspberry Pi neodpovídá."}</>}
+        actions={<Link href="/kiosk" className={linkButton("primary")}>Dotazník pro pacienta</Link>} />
       <ErrorBox error={error} />
-
       <DoctorMessages />
 
       {ov ? (
-        <section aria-label="Souhrn" className="flex flex-wrap gap-4">
-          <div className="flex min-w-0 flex-[2_1_520px] flex-wrap items-center gap-6 rounded-lg border border-line bg-white p-6">
-            <div className="flex-1 basis-60">
-              <p className="text-muted">Dnes vyžaduje pozornost</p>
-              <p className="my-1 text-6xl font-bold tabular-nums leading-none text-primary">{ov.open_alerts}</p>
-              <p>varování u {alerts ? nPatients : "…"} pacientů{alerts && count("high") > 0 && <>, z toho <strong className="text-red-700">{count("high")} s vysokou závažností</strong></>}</p>
-              <a href="#worklist" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-medium text-white hover:opacity-85">Projít worklist</a>
-            </div>
-            <div className="flex-1 basis-60">
-              <p className="mb-2 text-sm font-medium text-muted">Adherence k PAP ({adhTotal} pacientů)</p>
-              <div className="flex h-5 overflow-hidden rounded-full bg-white ring-1 ring-line" role="img"
-                aria-label={`Dobrá ${adh.good ?? 0}, riziko ${adh.risk ?? 0}, nedostatečná ${adh.poor ?? 0}`}>
-                <div className="bg-emerald-600" style={{ width: seg(adh.good ?? 0) }} />
-                <div className="bg-amber-500" style={{ width: seg(adh.risk ?? 0) }} />
-                <div className="bg-red-600" style={{ width: seg(adh.poor ?? 0) }} />
-              </div>
-              <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-                <li><span className="mr-1.5 inline-block size-2.5 rounded-full bg-emerald-600" />dobrá {adh.good ?? 0}</li>
-                <li><span className="mr-1.5 inline-block size-2.5 rounded-full bg-amber-500" />riziko {adh.risk ?? 0}</li>
-                <li><span className="mr-1.5 inline-block size-2.5 rounded-full bg-red-600" />nedostatečná {adh.poor ?? 0}</li>
-              </ul>
-            </div>
-          </div>
-          <div className="grid min-w-0 flex-[1_1_300px] grid-cols-2 gap-3">
-            <Kpi label="Pacienti" value={ov.patients} hint={`na PAP ${ov.on_pap}`} />
-            <Kpi label="Nováčci na PAP" value={ov.new_on_pap ?? 0} hint="prvních 30 dní" />
-            <Kpi label="Dobrá adherence" value={adh.good ?? 0} hint={`z ${adhTotal} na PAP`} tone="good" />
-            <Kpi label="Změna ESS" value={ov.ess_mean_change === null ? "–" : `${ov.ess_mean_change > 0 ? "+" : ""}${ov.ess_mean_change.toLocaleString("cs-CZ")}`} hint="body, nižší = lepší" />
-            <div className="col-span-2"><TimeSavedTile /></div>
-          </div>
-        </section>
+        <StatStrip label="Souhrn" items={[
+          { label: "Vysoká závažnost", value: count("high"), hint: `u ${nPatients("high")} pacientů`, tone: count("high") ? "bad" : undefined },
+          { label: "Střední závažnost", value: count("medium"), hint: `u ${nPatients("medium")} pacientů`, tone: count("medium") ? "warn" : undefined },
+          { label: "Na PAP terapii", value: ov.on_pap, hint: `z ${ov.patients} pacientů, ${ov.new_on_pap ?? 0} nováčci` },
+          { label: "Dobrá adherence", value: `${pct(adh.good ?? 0)} %`, hint: (
+            <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-slate-100" role="img"
+              aria-label={`Dobrá ${adh.good ?? 0}, riziko ${adh.risk ?? 0}, nedostatečná ${adh.poor ?? 0}`}>
+              <span className="bg-ok" style={{ width: `${pct(adh.good ?? 0)}%` }} />
+              <span className="bg-warn" style={{ width: `${pct(adh.risk ?? 0)}%` }} />
+              <span className="bg-bad" style={{ width: `${pct(adh.poor ?? 0)}%` }} />
+            </span>
+          ) },
+          { label: "Změna ESS na léčbě", value: ov.ess_mean_change === null ? "–" : `${ov.ess_mean_change > 0 ? "+" : ""}${ov.ess_mean_change.toLocaleString("cs-CZ")}`, hint: "bodů, nižší je lepší" },
+        ]} />
       ) : !error && <Loading />}
 
-      <SubmissionsFeed title="Nové dotazníky od pacientů" limit={5} />
-
-      <TelemetryCard />
-
-      <section id="worklist" aria-labelledby="wl" className="scroll-mt-4 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="wl" className="text-xl font-semibold">Varování k vyřízení{alerts ? ` (${shown.length})` : ""}</h2>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtr závažnosti">
-            {FILTERS.map(([f, l]) => (
-              <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-                className={`min-h-10 rounded-full px-4 text-sm font-medium ${filter === f ? "bg-primary text-white" : "bg-white text-primary ring-1 ring-line hover:bg-primary-soft"}`}>
-                {l}{alerts && f !== "all" ? ` ${f === "new" ? (alerts ?? []).filter((a) => newIds.has(a.patient_id)).length : count(f)}` : ""}
-              </button>
-            ))}
+      <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <section id="worklist" aria-labelledby="wl" className="min-w-0 scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-white p-5 md:p-6">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+            <h2 id="wl" className="text-[1.15rem] font-semibold">Varování k vyřízení{alerts ? ` (${shown.length})` : ""}</h2>
+            <div className="flex flex-wrap gap-1 rounded-lg bg-surface p-1" role="group" aria-label="Filtr závažnosti">
+              {FILTERS.map(([f, l, n]) => (
+                <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
+                  className={`min-h-10 rounded-md px-3 text-[0.9rem] ${filter === f ? "bg-white font-semibold text-foreground shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-foreground"}`}>
+                  {l}{alerts && n !== null ? <span className="ml-1 tabular-nums opacity-70">{n}</span> : null}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-        {!alerts ? <Loading /> : shown.length === 0 ? <p className="text-muted">Nic k řešení.</p> : (
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-4">
-            {shown.map((a) => (
-              <li key={a.id} className={`flex flex-col gap-2 rounded-lg border border-line border-t-4 bg-white p-4 ${TOP[a.severity]}`}>
-                <div className="flex items-center justify-between text-sm">
-                  <span className={`font-semibold uppercase tracking-wide ${SEV_TXT[a.severity]}`}>{SEV_CS[a.severity]}</span>
-                  <span className="text-muted">{czDate(a.created_at)}</span>
-                </div>
-                <h3 className="text-lg font-semibold leading-snug">{CODE_CS[a.code] ?? a.code}</h3>
-                <p className="text-sm">
-                  <Link className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-2 hover:underline" href={`/pacienti/${a.patient_id}`}>{a.patient_display}</Link>
-                </p>
-                <p className="rounded-lg bg-surface px-3 py-2 text-[0.95rem]">{a.text}</p>
-                <div className="mt-auto flex gap-2 pt-1">
-                  <Link href={`/pacienti/${a.patient_id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-white font-medium text-primary ring-1 ring-primary/30 hover:bg-primary-soft">Otevřít</Link>
-                  <Button variant="ghost" onClick={() => ack(a.id)}>Vyřízeno</Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+          {!alerts ? <Loading /> : shown.length === 0 ? <Empty>Nic k vyřízení. Nová varování se tu objeví samy.</Empty> : (
+            <>
+              {filter === "all" || filter === "new" ? (
+                <>
+                  <Group title="Vysoká závažnost" rows={clinical.filter((a) => a.severity === "high")} onAck={ack} newIds={newIds} />
+                  <Group title="Střední závažnost" rows={clinical.filter((a) => a.severity === "medium")} onAck={ack} newIds={newIds} />
+                  {filter === "new" && <Group title="Nízká závažnost" rows={clinical.filter((a) => a.severity === "low")} onAck={ack} newIds={newIds} />}
+                </>
+              ) : <Group rows={clinical} onAck={ack} newIds={newIds} />}
+              {admin.length > 0 && (
+                <details className="group mt-5 rounded-lg border border-line bg-surface">
+                  <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+                    <ChevronRight aria-hidden="true" className="size-4 transition-transform group-open:rotate-90" />
+                    Administrativa ({admin.length})
+                    <span className="font-normal text-muted">nároky na komponenty, blížící se kontroly</span>
+                  </summary>
+                  <ul className="divide-y divide-line rounded-b-lg bg-white px-4">
+                    {admin.map((a) => <AlertRow key={a.id} a={a} onAck={ack} isNew={newIds.has(a.patient_id)} />)}
+                  </ul>
+                </details>
+              )}
+            </>
+          )}
+        </section>
+
+        <aside className="space-y-7" aria-label="Od pacientů a provoz">
+          <SubmissionsFeed title="Nové dotazníky od pacientů" limit={5} compact />
+          <TimeSavedTile />
+          <TelemetryCard limit={4} compact />
+        </aside>
+      </div>
     </div>
   );
 }
+

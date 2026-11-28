@@ -2,68 +2,109 @@
 
 /* Vzhled ve stylu Vercelu: bílá plocha, černá primární barva, tenké linky, Geist. Světlý je výchozí, tmavý přepíná
    třída .dark na <html> (components/theme-toggle.tsx). Sémantické barvy (tíže, adherence, AI) zůstávají oddělené. */
+/* Design SomnoFlow (docs/24_DESIGN.md): „noční modř“, chladně šedý podklad, Atkinson Hyperlegible.
+   Tři oddělené významové systémy: stav (ok/warn/bad = adherence, závažnost varování), tíže OSA (ukazatel ve
+   barvě inkoustu, ne semafor) a AI (fialová, přerušovaný okraj). Paleta Tailwindu níže je přemapovaná na tyto
+   rodiny, aby i starší stránky mluvily stejnými barvami. Tmavý režim: třída .dark na <html>. */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
-  --muted: #666666;
-  --line: #ebebeb;
-  --surface: #fafafa;
-  --primary: #171717;
-  --primary-soft: #f2f2f2;
-  --accent: #0070f3;
-  /* tíže OSA */
-  --sev-mild: #3b82a0;
-  --sev-moderate: #b7791f;
-  --sev-severe: #b42318;
-  /* adherence */
-  --adh-good: #157f3d;
-  --adh-risk: #b7791f;
-  --adh-poor: #b42318;
-  /* AI obsah */
-  --ai: #7c3aed;
-  --ai-soft: #f5f0ff;
+  --background: #ffffff;   /* plochy: menu, karty, tablet */
+  --foreground: #101a2c;   /* inkoust */
+  --muted: #56617a;        /* vedlejší text, 6,2 : 1 na bílé */
+  --line: #dce2eb;
+  --surface: #f2f4f8;      /* podklad pracovní plochy */
+  --primary: #1d3a6b;      /* noční modř */
+  --primary-soft: #e6ecf6;
+  --accent: #2d6cdf;       /* jen fokus */
+  /* stav */
+  --ok: #15703f;  --ok-soft: #e7f4ec;
+  --warn: #9a5300; --warn-soft: #fdf0dc;
+  --bad: #b42318; --bad-soft: #fdecea;
+  --info: #1d3a6b; --info-soft: #e6ecf6;
+  /* tíže OSA: intenzita inkoustu */
+  --sev-1: #8a9ab8; --sev-2: #4b6293; --sev-3: #1d3a6b; --sev-off: #dce2eb;
+  /* AI */
+  --ai: #6b3fc4;
+  --ai-soft: #f3eefc;
+  /* graf: noc s přístrojem */
+  --night-full: #1d3a6b; --night-short: #9fb2d6; --night-none: #eef1f6;
+
+  --color-white: #ffffff;
+  --color-slate-50: #f6f8fb;
+  --color-slate-100: #eef1f6;
+  --color-slate-200: #dce2eb;
+  --color-slate-500: #6b768c;
+  --color-slate-600: #56617a;
+  --color-slate-700: #3a4559;
+  --color-slate-900: #101a2c;
+  --color-red-50: #fdecea;
+  --color-red-200: #f5c2bd;
+  --color-red-600: #c8321f;
+  --color-red-700: #b42318;
+  --color-red-800: #8f1c13;
+  --color-amber-50: #fdf0dc;
+  --color-amber-200: #f1d2a0;
+  --color-amber-500: #d98a16;
+  --color-amber-800: #8a4b00;
+  --color-amber-900: #6e3c00;
+  --color-emerald-50: #e7f4ec;
+  --color-emerald-200: #b6dcc4;
+  --color-emerald-600: #1f8a4f;
+  --color-emerald-700: #15703f;
+  --color-emerald-800: #105a32;
+  --color-sky-50: #e6ecf6;
+  --color-sky-200: #c3d0e8;
+  --color-sky-500: #4b6293;
+  --color-sky-800: #1d3a6b;
+  --color-violet-200: #d9c9f6;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #000000;
-  --foreground: #ededed;
-  --muted: #a1a1a1;
-  --line: #2e2e2e;
-  --surface: #0a0a0a;
-  --primary: #ededed;
-  --primary-soft: #1a1a1a;
-  --accent: #52a8ff;
+  --background: #111a2a;
+  --foreground: #e8edf5;
+  --muted: #9da9bc;
+  --line: #243149;
+  --surface: #0a101c;
+  --primary: #9dbbf2;
+  --primary-soft: #16233a;
+  --accent: #7aa7ff;
+  --ok: #5fd08f;  --ok-soft: #0f2a1c;
+  --warn: #f2b45c; --warn-soft: #2e1f08;
+  --bad: #ff8f86; --bad-soft: #2e1213;
+  --info: #9dbbf2; --info-soft: #16233a;
+  --sev-1: #5c6d8c; --sev-2: #8aa3cf; --sev-3: #c9d8f5; --sev-off: #243149;
   --ai: #c4a8ff;
-  --ai-soft: #1f1530;
-  /* paleta Tailwindu přepsaná pro tmavé plochy: bg-white = karta, text-white = text na světlém tlačítku */
-  --color-white: #0f0f0f;
-  --color-slate-100: #1a1a1a;
-  --color-slate-200: #2e2e2e;
-  --color-slate-500: #a1a1a1;
-  --color-slate-600: #a1a1a1;
-  --color-slate-700: #d4d4d4;
-  --color-slate-900: #ededed;
-  --color-red-50: #2a1012;
+  --ai-soft: #1f1633;
+  --night-full: #9dbbf2; --night-short: #3f5683; --night-none: #1a2438;
+  /* paleta Tailwindu pro tmavé plochy: bg-white = karta, text-white = text na světlém tlačítku */
+  --color-white: #111a2a;
+  --color-slate-50: #0f1726;
+  --color-slate-100: #18233a;
+  --color-slate-200: #243149;
+  --color-slate-500: #9da9bc;
+  --color-slate-600: #9da9bc;
+  --color-slate-700: #cfd8e6;
+  --color-slate-900: #e8edf5;
+  --color-red-50: #2e1213;
   --color-red-200: #5c1f24;
-  --color-red-600: #e5484d;
-  --color-red-700: #ff6369;
-  --color-red-800: #ff9592;
-  --color-amber-50: #2b1d06;
+  --color-red-600: #ff6b61;
+  --color-red-700: #ff8f86;
+  --color-red-800: #ffb0a9;
+  --color-amber-50: #2e1f08;
   --color-amber-200: #5c3d0a;
   --color-amber-500: #f5a524;
-  --color-amber-800: #f5b95f;
+  --color-amber-800: #f2b45c;
   --color-amber-900: #fbd38d;
-  --color-emerald-50: #07261a;
-  --color-emerald-200: #0f5132;
-  --color-emerald-600: #30a46c;
-  --color-emerald-700: #3dd68c;
-  --color-emerald-800: #6ee7a8;
-  --color-sky-50: #0a1f33;
-  --color-sky-200: #123e66;
-  --color-sky-500: #3b9eff;
-  --color-sky-800: #70b8ff;
+  --color-emerald-50: #0f2a1c;
+  --color-emerald-200: #1b4a31;
+  --color-emerald-600: #3fb877;
+  --color-emerald-700: #5fd08f;
+  --color-emerald-800: #8ee3b0;
+  --color-sky-50: #16233a;
+  --color-sky-200: #2a3d63;
+  --color-sky-500: #8aa3cf;
+  --color-sky-800: #9dbbf2;
   --color-violet-200: #3b2a66;
 }
 
@@ -76,26 +117,41 @@
   --color-primary: var(--primary);
   --color-primary-soft: var(--primary-soft);
   --color-accent: var(--accent);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
   --color-ai: var(--ai);
   --color-ai-soft: var(--ai-soft);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius-card: 12px;
 }
 
 html {
-  font-size: 16px;
+  font-size: 17px;
+}
+@media (pointer: coarse) {
+  html { font-size: 18px; } /* iPad: lékař drží tablet dál od očí */
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  letter-spacing: -0.011em;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums; /* sloupce hodnot lícují */
+  line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3 {
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-wrap: balance;
 }
 
 ::selection {
@@ -105,6 +161,10 @@ h1, h2, h3 {
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
+}
+/* nadpis, na který se fokus přesouvá programově (čtečky obrazovky), rámeček nepotřebuje */
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 @media (prefers-reduced-motion: reduce) {

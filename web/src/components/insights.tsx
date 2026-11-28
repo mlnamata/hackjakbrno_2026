@@ -5,7 +5,7 @@
 // neodpovídá, karta se nevykreslí: nic z toho není nutné pro hlavní tok.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Button, Card, ErrorBox, Loading, SeverityBadge, AdherenceBadge } from "@/components/ui";
+import { Button, Card, Empty, ErrorBox, Loading, SeverityBadge, AdherenceBadge } from "@/components/ui";
 import { ApiError, api, czDate, fmt, postJson } from "@/lib/api";
 import type { AdherenceCategory, Severity } from "@/lib/types";
 
@@ -40,14 +40,23 @@ export function TimeSavedTile() {
   const t = today.data;
   const parts = Object.entries(t.counts).filter(([, n]) => n > 0);
   return (
-    <div className="rounded-lg border border-line bg-white p-4" aria-live="polite">
-      <p className="text-sm text-muted">Dnes ušetřeno administrativy</p>
-      <p className="mt-1 text-3xl font-semibold tabular-nums text-emerald-700">{hm(t.minutes)}</p>
-      <p className="mt-1 text-sm text-muted">
-        {parts.length === 0 ? "zatím žádná akce dnes" : parts.map(([k, n]) => `${t.assumptions.labels[k] ?? k} ×${n}`).join(" · ")}
+    <Card title="Ušetřená administrativa" description="odhad podle FN Brno, 20 minut na pacienta">
+      <div aria-live="polite" className="flex items-baseline justify-between gap-4">
+        <div>
+          <p className="text-[0.9rem] text-muted">dnes</p>
+          <p className="text-[2rem] font-bold leading-tight tabular-nums text-foreground">{hm(t.minutes)}</p>
+        </div>
+        {all.data && (
+          <div className="text-right">
+            <p className="text-[0.9rem] text-muted">celkem</p>
+            <p className="text-xl font-semibold tabular-nums">{hm(all.data.minutes)}</p>
+          </div>
+        )}
+      </div>
+      <p className="mt-2 text-[0.88rem] text-muted">
+        {parts.length === 0 ? "Dnes zatím žádná automatizovaná akce." : parts.map(([k, n]) => `${t.assumptions.labels[k] ?? k} ${n}×`).join(", ")}
       </p>
-      {all.data && <p className="mt-1 text-xs text-muted">celkem {hm(all.data.minutes)} · základ 20 min/pacient (FN Brno)</p>}
-    </div>
+    </Card>
   );
 }
 
@@ -55,7 +64,7 @@ export function TimeSavedTile() {
 type TeleCandidate = { patient_id: string; patient_display: string; nights: number; last_data: string;
   summary: { pct_ge4h: number; category: AdherenceCategory; ahi_mean: number | null }; alerts: string[]; note: string };
 
-export function TelemetryCard({ limit = 5 }: { limit?: number }) {
+export function TelemetryCard({ limit = 5, compact = false }: { limit?: number; compact?: boolean }) {
   const { data, hidden, reload } = useApi<TeleCandidate[]>("/telemetry/eligible");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -69,24 +78,23 @@ export function TelemetryCard({ limit = 5 }: { limit?: number }) {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); }
   }
   return (
-    <Card title={`Telemetrie 25268 k vykázání (${data.length})`}
-      actions={<span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-800 ring-1 ring-amber-200">návrh, podmínky ověřit</span>}>
+    <Card title={`Telemetrie k vykázání (${data.length})`} description="výkon 25268, návrh, podmínky VZP ověřit">
       <ErrorBox error={error} />
-      {data.length === 0 ? <p className="text-muted">Nikdo k vykázání.</p> : (
+      {data.length === 0 ? <Empty>Nikdo k vykázání.</Empty> : (
         <ul className="divide-y divide-line">
           {data.slice(0, limit).map((c) => (
-            <li key={c.patient_id} className="flex flex-wrap items-center gap-3 py-2">
-              <Link href={`/pacienti/${c.patient_id}`} className="inline-flex min-h-11 min-w-40 items-center font-medium text-primary hover:underline">{c.patient_display}</Link>
+            <li key={c.patient_id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2 ${compact ? "" : "sm:flex-nowrap"}`}>
+              <Link href={`/pacienti/${c.patient_id}`} className={`inline-flex min-h-8 items-center font-semibold text-foreground hover:text-primary hover:underline ${compact ? "basis-full" : "min-w-40"}`}>{c.patient_display}</Link>
               <AdherenceBadge c={c.summary.category} pct={c.summary.pct_ge4h} />
-              <span className="text-sm text-muted">{c.nights} nocí s daty, rAHI {fmt(c.summary.ahi_mean)}</span>
-              <Button variant="secondary" className="ml-auto" disabled={busy === c.patient_id} onClick={() => record(c.patient_id)}>
-                {busy === c.patient_id ? "Ukládám…" : "Zaznamenat kontrolu"}
+              {!compact && <span className="text-[0.9rem] text-muted">{c.nights} nocí s daty, reziduální AHI {fmt(c.summary.ahi_mean)}</span>}
+              <Button variant={compact ? "ghost" : "secondary"} size="sm" className="ml-auto" disabled={busy === c.patient_id} onClick={() => record(c.patient_id)}>
+                {busy === c.patient_id ? "Ukládám…" : compact ? "Zaznamenat" : "Zaznamenat kontrolu"}
               </Button>
             </li>
           ))}
         </ul>
       )}
-      {data.length > limit && <p className="mt-2 text-sm text-muted">a dalších {data.length - limit}</p>}
+      {data.length > limit && <p className="mt-2 text-[0.88rem] text-muted">a dalších {data.length - limit}</p>}
     </Card>
   );
 }
