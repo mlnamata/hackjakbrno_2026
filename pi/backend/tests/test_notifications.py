@@ -52,7 +52,8 @@ def test_dispatch_sms_after_3_nights_and_doctor_after_5_once():
     sms_to = {n["patient_id"] for n in r["notifications"]}
     assert {"S011", "S012", "S013", "S014", "S015", "S048"} <= sms_to and r["sent"] == len(sms_to)
     s011 = next(n for n in r["notifications"] if n["patient_id"] == "S011")
-    assert s011["communication_id"].startswith("S011-notif-") and "nocí po sobě nepoužil" in s011["text"] and s011["streak"] >= 5
+    assert s011["communication_id"].startswith("S011-notif-") and s011["streak"] >= 5
+    assert "nocí po sobě nepoužil" in s011["text"]
     docs = {m["patient_id"] for m in r["doctor_messages"]}
     assert {"S011", "S069"} <= docs and "S048" not in docs  # S048 má 3 noci → jen SMS, lékaře ještě netrápíme
     inbox = client.get("/api/v1/sim/sms-sim/inbox?limit=200", headers=AUTH).json()
@@ -65,7 +66,8 @@ def test_staff_messages_inbox_and_read():
     client.post("/api/v1/notifications/dispatch", headers=AUTH)
     msgs = client.get("/api/v1/staff/messages?unread=true", headers=AUTH).json()
     m = next(x for x in msgs if x["patient_id"] == "S011")
-    assert m["kind"] == "non_use_escalation" and "nepoužívá" in m["text"] and "SMS" in m["text"]
+    assert m["kind"] == "non_use_escalation" and "nepoužívá" in m["text"]
+    assert "SMS" in m["text"]
     assert not m["read"]
     assert client.post(f"/api/v1/staff/messages/{m['id']}/read", headers=AUTH).json()["read"] is True
     left = client.get("/api/v1/staff/messages?unread=true", headers=AUTH).json()

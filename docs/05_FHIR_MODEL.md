@@ -134,6 +134,10 @@ Maska, filtry, hadice 1× ročně; zvlhčovač 1× za 2 roky; spoluúčast 10 %;
 
 Základ: **1 pacient = 20 min administrativy, úspora 1 200 h ročně** (údaje zadavatelky MVDr. Pavlacké z konzultace, bereme je jako dané). Rozpad je náš vlastní odhad, aby počítadlo rostlo po jednotlivých krocích: dotazník ESS + antropometrie bez přepisu **5 min**, import diagnostiky (tabulky do zprávy) **8 min**, import reportu z PAP cloudu **4 min**, zpráva ze šablony **3 min** (součet 20). Počítá se z událostí v systému (QuestionnaireResponse, potvrzené importy, finalizované zprávy) × minuty. Konfigurace v `pi/backend/app/domain/time_saved.py`, předpoklady vrací API.
 
+### 4.8b Eskalace nepoužívání (SMS a zpráva lékaři)
+
+Série nocí < 4 h nebo bez dat od včerejška zpět: **3 noci → SMS pacientovi, 5 nocí → zpráva lékaři**, jednou za epizodu. Podrobně [19_UPOZORNENI_SMS.md](19_UPOZORNENI_SMS.md).
+
 ### 4.9 Telemetrická kontrola 25268 (vylepšení A1)
 
 Kandidát: pacient na PAP s daty z cloudu za posledních ≥ 14 nocí a bez záznamu telemetrické kontroly v aktuálním období. Systém připraví souhrn (adherence, AHI, únik, tlak, varování) a po potvrzení lékařem uloží záznam (Composition + `Procedure` s kódem výkonu 25268). **Podmínky vykázání výkonu 25268 (frekvence, odbornost, povinný obsah záznamu) ověřit v sazebníku / u MVDr. Pavlacké**, než je ukážeme jako hotové.

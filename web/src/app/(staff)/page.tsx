@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, ErrorBox, Kpi, Loading } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
+import { DoctorMessages } from "@/components/doctor-messages";
 import { SubmissionsFeed } from "@/components/submissions";
 import type { Alert, Overview } from "@/lib/types";
 
@@ -57,6 +58,8 @@ export default function Dashboard() {
         <Link href="/kiosk"><Button variant="secondary">Dotazník pro pacienta (QR)</Button></Link>
       </div>
       <ErrorBox error={error} />
+
+      <DoctorMessages />
 
       {ov ? (
         <section aria-label="Souhrn" className="flex flex-wrap gap-4">

@@ -8,6 +8,8 @@ import { ApiError, api } from "@/lib/api";
 import { getDevice, setDevice } from "@/lib/device";
 
 type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean };
+type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean };
+type Dispatch = { sent: number; doctor_messages: unknown[]; failed: unknown[]; skipped: { reason: string }[] };
 type Health = { status: string; fhir: string; version?: string; nis_active?: string };
 
 const MATRIX: [string, boolean, boolean][] = [
@@ -40,6 +42,8 @@ export default function SettingsPage() {
   const [saved, setSaved] = useState(false);
   const [queued, setQueued] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [notify, setNotify] = useState<NotifyCfg | null>(null);
+  const [run, setRun] = useState<string | null>(null);
 
   const refreshQueue = () => {
     try { setQueued(Object.keys(localStorage).filter((k) => k.startsWith("sf-queue-")).length); } catch { setQueued(0); }
@@ -48,6 +52,7 @@ export default function SettingsPage() {
   useEffect(() => {
     fetch("/api/admin/config", { cache: "no-store" }).then(async (r) => (r.ok ? setCfg(await r.json()) : setError("Konfiguraci smí zobrazit jen lékař."))).catch(() => setError("Konfigurace není dostupná."));
     api<Health>("/health").then(setHealth).catch((e: unknown) => setHealthErr(e instanceof ApiError ? e.message : "Backend neodpovídá."));
+    api<NotifyCfg>("/notifications/config").then(setNotify).catch(() => setNotify(null));
     Promise.resolve().then(() => { setDeviceState(getDevice()); refreshQueue(); });
   }, []);
 
@@ -55,6 +60,15 @@ export default function SettingsPage() {
     setDevice(device.trim());
     setSaved(true);
     setTimeout(() => setSaved(false), 2500);
+  }
+
+  async function runNow() {
+    setRun("Probíhá…");
+    try {
+      const r = await api<Dispatch>("/notifications/dispatch", { method: "POST" });
+      const waiting = r.skipped.filter((s) => s.reason === "no_contact").length;
+      setRun(`Odesláno SMS: ${r.sent}, zprávy lékaři: ${r.doctor_messages.length}, selhalo: ${r.failed.length}${waiting ? `, čeká na telefon a souhlas: ${waiting}` : ""}.`);
+    } catch { setRun("Kontrola se nepodařila (backend neodpovídá)."); }
   }
 
   function clearQueue() {
@@ -97,6 +111,24 @@ export default function SettingsPage() {
           <p className="mt-4 text-sm text-muted">Hesla se mění v nastavení hostingu (Vercel, Environment Variables) a nasazením nové verze. Z prohlížeče se nezobrazují ani neukládají.</p>
         </Card>
       </div>
+
+      <Card title="Upozornění na nepoužívání přístroje">
+        {notify ? (
+          <div className="space-y-3">
+            <ul className="space-y-1">
+              <li><Dot ok />Po <strong>{notify.patient_days} nocích</strong> bez užití (méně než 4 h) dostane pacient SMS.</li>
+              <li><Dot ok />Po <strong>{notify.doctor_days} nocích</strong> přijde zpráva lékaři (v Přehledu{notify.doctor_sms_configured ? " a jako SMS" : ""}).</li>
+              <li><Dot ok={notify.autorun} />Automatická kontrola {notify.autorun ? `každých ${notify.interval_min} min` : "VYPNUTA"}.</li>
+              <li><Dot ok={notify.provider === "webhook" && notify.webhook_configured} />SMS brána: <strong>{notify.provider === "webhook" ? (notify.webhook_configured ? "připojena" : "chybí SMS_WEBHOOK_URL") : "simulace (nic se skutečně neposílá)"}</strong></li>
+            </ul>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button variant="secondary" onClick={runNow}>Spustit kontrolu teď</Button>
+              {run && <span role="status" className="text-muted">{run}</span>}
+            </div>
+            <p className="text-sm text-muted">Telefon a souhlas pacienta se zadává v jeho detailu. Bez souhlasu SMS neodejde, zpráva lékaři ano. Každý krok se pošle jednou za sérii nocí.</p>
+          </div>
+        ) : <p className="text-muted">Nastavení upozornění není dostupné (backend neodpovídá).</p>}
+      </Card>
 
       <Card title="Tento tablet (kiosk)">
         <p className="mb-3 text-muted">Pojmenujte toto zařízení, např. „Ambulance 2“. Název se posílá s QR kódem a ukáže se v přehledu odeslaných dotazníků, takže víte, ze kterého tabletu odpovědi přišly.</p>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useUnreadMessages } from "@/components/doctor-messages";
 
 type Role = "doctor" | "nurse";
 const NAV: { href: string; label: string; roles: Role[] }[] = [
@@ -15,7 +16,7 @@ const NAV: { href: string; label: string; roles: Role[] }[] = [
   { href: "/nastaveni", label: "Nastavení", roles: ["doctor"] },
 ];
 
-function Nav({ path, role }: { path: string | null; role: Role | null }) {
+function Nav({ path, role, unread = 0 }: { path: string | null; role: Role | null; unread?: number }) {
   return (
     <nav aria-label="Hlavní navigace" className="flex flex-wrap gap-1 md:flex-col">
       {NAV.filter((n) => role === null || n.roles.includes(role)).map((n) => {
@@ -24,6 +25,9 @@ function Nav({ path, role }: { path: string | null; role: Role | null }) {
           <Link key={n.href} href={n.href} aria-current={active ? "page" : undefined}
             className={`rounded-xl px-3.5 py-2.5 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary" : "text-muted hover:bg-surface hover:text-foreground"}`}>
             {n.label}
+            {n.href === "/" && unread > 0 && (
+              <span className="ml-2 inline-flex min-w-6 items-center justify-center rounded-full bg-red-600 px-1.5 text-sm font-semibold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
+            )}
           </Link>
         );
       })}
@@ -31,12 +35,14 @@ function Nav({ path, role }: { path: string | null; role: Role | null }) {
   );
 }
 
-function ActiveNav({ role }: { role: Role | null }) {
-  return <Nav path={usePathname()} role={role} />;
+function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
+  return <Nav path={usePathname()} role={role} unread={unread} />;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<{ role: Role; label: string } | null>(null);
+  const { rows: unreadRows } = useUnreadMessages(me?.role === "doctor");
+  const unread = unreadRows.length;
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
   }, []);
@@ -49,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <span className="hidden text-sm text-muted md:block">Spánkové centrum FN Brno</span>
           </Link>
           <Suspense fallback={<Nav path={null} role={null} />}>
-            <ActiveNav role={me?.role ?? null} />
+            <ActiveNav role={me?.role ?? null} unread={unread} />
           </Suspense>
           <form action="/api/auth/logout" method="post" className="ml-auto md:ml-0 md:mt-auto">
             {me && <p className="mb-1 px-3.5 text-sm text-muted">Přihlášen: <strong className="text-foreground">{me.label}</strong></p>}
