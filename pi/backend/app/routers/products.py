@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from app import store
 from app.config import get_settings
+from app.domain import orders as rules
 from app.services import datastore
 from app.services.patient_view import PatientView
 
@@ -141,6 +142,8 @@ class PrescriptionIn(BaseModel):
     items: list[Item] = Field(min_length=1, max_length=10)
     note: str | None = Field(default=None, max_length=300)
     request_id: int | None = None  # žádost pacienta z mobilní aplikace, kterou předpis vyřizuje
+    acknowledged: list[str] = Field(default_factory=list)  # výstrahy kontroly potvrzené „Beru na vědomí“ (docs/25)
+    signed_by: str = Field(default="personál", max_length=80)
 
 
 def _entitlements(pid: str) -> dict:
@@ -169,7 +172,14 @@ def prescribe(pid: str, body: PrescriptionIn) -> dict:
         items.append({"product_id": p["id"], "name": p["name"], "category": p["category"], "size": it.size,
                       "qty": it.qty, "entitled": bool(ent.get(p["category"], {}).get("entitled_now")),
                       "entitled_from": ent.get(p["category"], {}).get("due")})
+    # stejná kontrola a odeslání ePoukazu jako objednávka (docs/25): bez potvrzení výstrah 409 se seznamem výstrah
+    from app.routers.orders import _view, send_order
+    lines = [{"code": i["category"], "qty": i["qty"], "size": i["size"], "label": i["name"]}
+             for i in items if i["category"] in rules.ITEMS]
+    order = (send_order(_view(pid), lines, body.acknowledged, body.note, body.signed_by, body.request_id)
+             if lines else None)
     rid = store.add_prescription(pid, items, (body.note or "").strip() or None, body.request_id)
     if body.request_id:
         store.set_component_request_status(body.request_id, "ready")
-    return next(x for x in store.list_prescriptions(pid) if x["id"] == rid)
+    out = next(x for x in store.list_prescriptions(pid) if x["id"] == rid)
+    return {**out, "epoukaz": order}

@@ -30,10 +30,15 @@ def test_prescribe_marks_request_ready_and_entitlement():
                       json={"components": ["maska"]}).json()
     assert client.post("/api/v1/patients/S011/prescriptions", headers=AUTH,
                        json={"items": [{"product_id": "maska-nosni-m"}]}).status_code == 422  # velikost chybí
-    r = client.post("/api/v1/patients/S011/prescriptions", headers=AUTH,
-                    json={"items": [{"product_id": "maska-nosni-m", "size": "M"}, {"product_id": "filtry-standard",
-                                                                                 "qty": 2}],
-                          "note": "praská", "request_id": req["id"]}).json()
+    body = {"items": [{"product_id": "maska-nosni-m", "size": "M"}, {"product_id": "filtry-standard", "qty": 2}],
+            "note": "praská", "request_id": req["id"]}
+    # kontrola smysluplnosti (docs/25): bez „Beru na vědomí“ u výstrah se nepředepíše
+    blocked = client.post("/api/v1/patients/S011/prescriptions", headers=AUTH, json=body)
+    assert blocked.status_code == 409
+    keys = [w["key"] for w in blocked.json()["detail"]["warnings"]]
+    assert "not_entitled:maska" in keys and "qty_over_limit:filtry" in keys
+    r = client.post("/api/v1/patients/S011/prescriptions", headers=AUTH, json={**body, "acknowledged": keys}).json()
+    assert r["epoukaz"]["status"] == "sent" and r["epoukaz"]["external_id"].startswith("SIM")
     assert [i["name"] for i in r["items"]] == ["Nosní maska", "Filtry do přístroje, 6 ks"]
     assert all("entitled" in i for i in r["items"])
     assert next(x for x in store.list_component_requests("S011") if x["id"] == req["id"])["status"] == "ready"

@@ -133,38 +133,43 @@ def _fhir(order: dict) -> str:
         client.close()
 
 
-@router.post("/orders")
-def create(body: OrderIn) -> dict:
-    v = _view(body.patient_id)
-    items = [i.model_dump() for i in body.items]
+def send_order(v: PatientView, items: list[dict], acknowledged: list[str], justification: str | None = None,
+               signed_by: str = "personál", request_id: int | None = None) -> dict:
+    """Kontrola → povinné potvrzení výstrah → odeslání ePoukazu → zápis (FHIR + historie). Sdílí ho i předpis
+    z katalogu pomůcek (routers/products.py), aby žádná cesta neobešla kontrolu."""
     warnings = rules.check(items, _context(v))
     if any(w["code"] in ("empty", "unknown_item", "qty_invalid") for w in warnings):
         raise HTTPException(422, {"error": "invalid_order", "warnings": warnings})
-    missing = rules.unacknowledged(warnings, body.acknowledged)
+    missing = rules.unacknowledged(warnings, acknowledged)
     if missing:  # bez „Beru na vědomí“ u každé výstrahy se nic neodešle
         raise HTTPException(409, {"error": "unacknowledged_warnings", "warnings": missing})
 
     now = datetime.now(UTC).isoformat(timespec="seconds")
     prefix = f"{v.id}-ord-{now[:10].replace('-', '')}-"
-    lines = [{**i, "label": rules.ITEMS[i["code"]]["label"]} for i in items]
-    justification = (body.justification or "").strip() or _justification(v)
+    lines = [{**i, "label": i.get("label") or rules.ITEMS[i["code"]]["label"]} for i in items]
+    justification = (justification or "").strip() or _justification(v)
     document = {"type": "ePoukaz", "created_at": now,
                 "patient": {"pseudonym": v.id, "identity": "doplní konektor z NIS při odeslání"},
                 "diagnosis": v.detail().get("dg"), "items": [{**i, "kod_szp": None} for i in lines],
-                "justification": justification, "prescriber": body.signed_by}
+                "justification": justification, "prescriber": signed_by}
     result = get_connector().send(document)
     if result.status != "sent":
         raise HTTPException(503, {"error": "erecept_" + result.status, "detail": result.detail})
     order = {"id": f"{prefix}{store.count_orders(prefix) + 1:02d}", "patient_id": v.id, "patient_display": v.display,
-             "created_at": now, "created_by": body.signed_by, "items": lines, "justification": justification,
-             "warnings": warnings, "acknowledged": body.acknowledged, "provider": result.provider,
-             "external_id": result.external_id, "status": "sent", "detail": result.detail,
-             "request_id": body.request_id}
+             "created_at": now, "created_by": signed_by, "items": lines, "justification": justification,
+             "warnings": warnings, "acknowledged": acknowledged, "provider": result.provider,
+             "external_id": result.external_id, "status": "sent", "detail": result.detail, "request_id": request_id}
     order["stored"] = _fhir(order)
     store.add_order(order)
-    if body.request_id:
-        store.set_component_request_status(body.request_id, "ready")
+    if request_id:
+        store.set_component_request_status(request_id, "ready")
     return order
+
+
+@router.post("/orders")
+def create(body: OrderIn) -> dict:
+    return send_order(_view(body.patient_id), [i.model_dump() for i in body.items], body.acknowledged,
+                      body.justification, body.signed_by, body.request_id)
 
 
 @router.get("/patients/{pid}/orders")

@@ -3,7 +3,7 @@
 > Stav 28. 11.: připraveno k napojení, běží na simulátoru. Kód: `pi/backend/app/domain/orders.py` (pravidla),
 > `app/connectors/erecept.py` (konektor), `app/routers/orders.py`, `app/routers/insurance.py`, web
 > `/pacienti/[id]/objednavka`. Testy: `tests/test_orders_rules.py`, `test_orders_api.py`, `test_insurance_export.py`,
-> E2E `16-epoukaz-export`.
+> E2E `21-epoukaz-export`.
 
 ## 1. Proč
 

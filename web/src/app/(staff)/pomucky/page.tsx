@@ -13,7 +13,7 @@ import { ApiError, api, czDate, postJson } from "@/lib/api";
 type Product = { id: string; category: string; category_label: string; name: string; manufacturer: string | null; sizes: string[];
   note: string | null; active: boolean; image_url: string | null };
 type Ent = Record<string, { due: string; entitled_now: boolean }>;
-type Presc = { id: number; created_at: string; items: { name: string; size: string | null; qty: number; entitled: boolean }[]; note: string | null };
+type Presc = { id: number; created_at: string; items: { name: string; size: string | null; qty: number; entitled: boolean }[]; note: string | null; epoukaz?: { external_id: string } | null };
 type Req = { id: number; patient_id: string; labels: string[]; note: string | null; status: string; created_at: string };
 type Line = { product: Product; size: string | null; qty: number };
 
@@ -55,6 +55,9 @@ function Prescribe({ products }: { products: Product[] }) {
   const [cat, setCat] = useState("maska");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<Presc | null>(null);
+  // kontrola smysluplnosti předpisu (docs/25): výstrahy ze serveru, každou musí personál potvrdit „Beru na vědomí“
+  const [warn, setWarn] = useState<{ for: string; list: { key: string; severity: string; text: string }[] } | null>(null);
+  const [acked, setAcked] = useState<Set<string>>(new Set());
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async (p: Picked) => {
@@ -84,12 +87,22 @@ function Prescribe({ products }: { products: Product[] }) {
     setCart((c) => { const i = c.findIndex((l) => l.product.id === p.id && l.size === size);
       return i >= 0 ? c.map((l, j) => (j === i ? { ...l, qty: Math.min(12, l.qty + 1) } : l)) : [...c, { product: p, size, qty: 1 }]; });
   }
+  // výstrahy platí jen pro košík, ke kterému je server spočítal; změna košíku = nová kontrola při odeslání
+  const cartKey = JSON.stringify([patient?.id, cart.map((l) => [l.product.id, l.size, l.qty])]);
+  const warnings = warn && warn.for === cartKey ? warn.list : null;
   async function submit() {
     if (!patient || !cart.length) return;
     setBusy(true); setErr(null);
     try {
-      const r = await postJson<Presc>(`/patients/${patient.id}/prescriptions`, { items: cart.map((l) => ({ product_id: l.product.id, size: l.size, qty: l.qty })), note: note.trim() || undefined, request_id: requestId ?? undefined });
-      setDone(r); setCart([]); setNote(""); setRequestId(null); void load(patient);
+      const res = await fetch(`/api/v1/patients/${encodeURIComponent(patient.id)}/prescriptions`, {
+        method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify({ items: cart.map((l) => ({ product_id: l.product.id, size: l.size, qty: l.qty })), note: note.trim() || undefined,
+          request_id: requestId ?? undefined, acknowledged: [...acked] }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 409 && body.detail?.warnings) { setWarn({ for: cartKey, list: body.detail.warnings }); setBusy(false); return; }
+      if (!res.ok) throw new ApiError(res.status, typeof body.detail === "string" ? body.detail : body.detail?.detail ?? `HTTP ${res.status}`);
+      setDone(body as Presc); setCart([]); setNote(""); setRequestId(null); setWarn(null); setAcked(new Set()); void load(patient);
     } catch (e) { setErr(e instanceof ApiError ? `Předpis se nepodařil (${e.message}).` : "Předpis se nepodařil."); }
     setBusy(false);
   }
@@ -189,10 +202,24 @@ function Prescribe({ products }: { products: Product[] }) {
                 <textarea value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} rows={2} className="rounded-lg border border-line p-2 text-[0.95rem] font-normal" />
               </label>
               <ErrorBox error={err} />
-              <Button className="mt-3 w-full" disabled={busy || !cart.length} onClick={submit}>{busy ? "Ukládám…" : requestId ? "Předepsat a vyřídit žádost" : "Předepsat"}</Button>
+              {warnings && warnings.length > 0 && (
+                <div className="mt-3 space-y-2" data-testid="rx-warnings">
+                  <p className="text-[0.92rem] font-semibold">Kontrola předpisu: potvrďte výstrahy</p>
+                  {warnings.map((w) => (
+                    <label key={w.key} role="alert" className={`flex items-start gap-2 rounded-md border-l-4 px-3 py-2 text-[0.9rem] ${w.severity === "high" ? "border-l-bad bg-bad-soft" : w.severity === "medium" ? "border-l-warn bg-warn-soft" : "border-l-info bg-info-soft"}`}>
+                      <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={acked.has(w.key)}
+                        onChange={(e) => setAcked((a) => { const n = new Set(a); if (e.target.checked) n.add(w.key); else n.delete(w.key); return n; })} />
+                      <span>{w.text} <strong className="whitespace-nowrap">Beru na vědomí</strong></span>
+                    </label>
+                  ))}
+                </div>
+              )}
+              <Button className="mt-3 w-full" disabled={busy || !cart.length || (!!warnings && warnings.some((w) => !acked.has(w.key)))} onClick={submit}>
+                {busy ? "Ukládám…" : warnings?.length ? "Potvrdit výstrahy a předepsat" : requestId ? "Předepsat a vyřídit žádost" : "Předepsat"}
+              </Button>
               {done && (
                 <div role="status" className="mt-3 rounded-lg bg-ok-soft p-3 text-[0.92rem]">
-                  Předepsáno ({done.items.length} {done.items.length === 1 ? "položka" : "položky"}).{" "}
+                  Předepsáno ({done.items.length} {done.items.length === 1 ? "položka" : "položky"}){done.epoukaz ? `, ePoukaz ${done.epoukaz.external_id}` : ""}.{" "}
                   <button type="button" onClick={() => print(done)} className="font-semibold text-primary underline">Vytisknout předpis</button>
                 </div>
               )}

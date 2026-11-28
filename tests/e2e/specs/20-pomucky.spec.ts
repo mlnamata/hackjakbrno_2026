@@ -21,6 +21,11 @@ test("sestra nahraje obrázek do katalogu a předepíše masku, žádost pacient
   await card.getByRole("button", { name: "Přidat" }).click();
   await expect(nurse.getByTestId("aids-cart")).toContainText("Nosní maska");
   await nurse.getByRole("button", { name: "Předepsat a vyřídit žádost" }).click();
+  // kontrola předpisu (docs/25): S011 má nízkou adherenci a nárok na masku ještě nevznikl → výstrahy k potvrzení
+  const warn = nurse.getByTestId("rx-warnings");
+  await expect(warn).toBeVisible({ timeout: 15_000 });
+  for (const box of await warn.getByRole("checkbox").all()) await box.check();
+  await nurse.getByRole("button", { name: "Potvrdit výstrahy a předepsat" }).click();
   await expect(nurse.getByRole("status").filter({ hasText: "Předepsáno" })).toBeVisible({ timeout: 15_000 });
 
   const mine = await (await nurse.request.get("/api/v1/patient-app/demo-S011/components")).json();

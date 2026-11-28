@@ -18,17 +18,17 @@ test("dotazníky ve složce pacienta jdou rozkliknout", async ({ browser }) => {
   await expect(d).toBeHidden();
 });
 
-// Tablet se nepřihlašuje: po spuštění si zařízení režim pamatuje a přihlašovací stránka ho do něj sama vrátí.
-test("tablet bez hesla a pamatuje si režim", async ({ browser }) => {
-  const tablet = await (await browser.newContext()).newPage();
+// Tablet se zapíná v Nastavení (ne při přihlášení, docs/24 §8) a zařízení si režim pamatuje:
+// přihlašovací stránka ho do něj sama vrátí.
+test("tablet z Nastavení si pamatuje režim", async ({ browser }) => {
+  const tablet = await newPageAs(await browser.newContext(), "doctor");
   const name = `E2E pamet ${Date.now() % 100000}`;
-  await tablet.goto("/prihlaseni");
+  await tablet.goto("/nastaveni#tablet");
   await tablet.waitForLoadState("networkidle");
-  await tablet.getByTestId("login-tablet").check();
-  await tablet.getByTestId("login-tablet-name").fill(name);
-  await tablet.getByRole("button", { name: "Spustit tablet" }).click();
+  await tablet.getByTestId("settings-tablet-name").fill(name);
+  await tablet.getByRole("button", { name: "Přepnout do režimu tablet" }).click();
   await expect(tablet.getByTestId("tablet-title")).toHaveText(name, { timeout: 20_000 });
-  await tablet.goto("/"); // bez přihlášení → přihlašovací stránka → zpět do režimu tablet
+  await tablet.goto("/prihlaseni"); // přihlašovací stránka → zpět do režimu tablet
   await tablet.waitForURL(/\/tablet/, { timeout: 20_000 });
   await expect(tablet.getByTestId("tablet-title")).toHaveText(name);
 });
