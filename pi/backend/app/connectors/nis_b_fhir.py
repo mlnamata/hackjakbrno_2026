@@ -7,13 +7,14 @@ from __future__ import annotations
 import base64
 import html
 import json
+from datetime import date, timedelta
 
 import httpx
 
 from app import store
 from app.config import get_settings
 from app.connectors import nis_directory
-from app.connectors.base import ClinicalReport, Delivery, PatientDemographics
+from app.connectors.base import ClinicalReport, Delivery, PatientDemographics, ScheduledItem
 from app.fhir import codes as c
 
 
@@ -88,6 +89,17 @@ class NisBFhirConnector:
     id = "nis-b"
     name = "NIS-B (budoucí NIS, HL7 FHIR R4)"
     description = "Nový NIS: FHIR R4 transaction (Composition, DocumentReference, Observation)."
+
+    def fetch_schedule(self, rc: str, today: date) -> tuple[list[ScheduledItem], str]:
+        """Rozvrh pacienta na jiných odděleních: FHIR search Appointment (simulovaný budoucí NIS)."""
+        lo, hi = (today - timedelta(days=30)).isoformat(), (today + timedelta(days=90)).isoformat()
+        query = f"GET Appointment?patient.identifier={c.RCIS}|{rc}&date=ge{lo}&date=le{hi}"
+        rows = nis_directory.schedule_for(rc, today.isoformat())
+        bundle = {"resourceType": "Bundle", "type": "searchset", "total": len(rows), "entry": [
+            {"resource": {"resourceType": "Appointment", "status": "booked", "start": r["start"], "end": r["end"],
+                          "serviceType": [{"text": r["title"]}], "description": r["department"]}} for r in rows]}
+        items = [ScheduledItem(r["start"], r["end"], r["department"], r["title"], r["category"], self.id) for r in rows]
+        return items, f"→ {query}\n\n← {json.dumps(bundle, ensure_ascii=False, indent=1)[:1500]}"
 
     def fetch_patient(self, rc: str) -> PatientDemographics | None:
         """Příjem pacienta podle RČ: FHIR `Patient?identifier=…/rcis|RČ`. Bez NIS_B_FHIR_URL odpovídá simulátor."""

@@ -37,6 +37,7 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 | `19-denik-pacienta` | pacient v aplikaci zapíše nemoc do deníku, lékař ji vidí ve složce pacienta |
 | `20-pomucky` | katalog pomůcek: nahrání obrázku výrobku, předepsání masky pacientovi, žádost z aplikace se označí „připraveno“ |
 | `22-tablet-prihlaseni` | tablet zapnutý na přihlašovací stránce bez hesla, zapamatování, dotazník od personálu, návrat do čekání |
+| `24-kalendar-souvislosti` | objednávka v kalendáři ukáže další vyšetření pacienta (spánkové centrum, jiná oddělení z NIS) a upozornění |
 | `07-offline-fronta` | výpadek sítě při vyplňování → fronta v tabletu → odeslání po obnovení spojení |
 
 Lokálně bez Pi: backend s `DATA_SOURCE=bundles` (viz [web/README.md](../../web/README.md)), web s `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `DEMO_MODE=1`. Testy zapisují do dat (pacient S900, import a zprávy S001), jsou ale opakovatelné.

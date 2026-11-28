@@ -98,3 +98,46 @@ def free_slots(existing: list[dict], kind: str, resource: str, day: date, minute
             out.append(fmt(t))
         t += timedelta(minutes=STEP_MIN)
     return out
+
+
+# --- souvislosti pro lékaře při objednání: co dalšího pacient má (jen upozornění, objednávku neblokuje)
+NEAR_DAYS = 3  # „blízko“ = ±3 dny
+HOSPITAL_DAYS = 7  # hospitalizace / operace ±7 dní
+DUPLICATE_DAYS = 60  # stejný druh termínu už objednaný v příštích 60 dnech
+
+
+def context_hints(start: datetime, kind: str, items: list[dict], sick: list[dict]) -> list[dict]:
+    """Upozornění pro lékaře k zvolenému času. `items`: ostatní termíny a vyšetření pacienta
+    `{start, end, title, department, category, kind?, source}` (bez právě upravovaného), `sick`: epizody nemoci
+    `{date_from, date_to}`. Vrací `[{severity: warn|info, code, text}]`, nejzávažnější první."""
+    out: list[dict] = []
+    day = start.date()
+    for it in items:
+        s, e = parse(it["start"]), parse(it["end"])
+        label = f"{it['title']} ({it['department']}) {s.day}. {s.month}. v {s:%H:%M}"
+        if it.get("category") in ("hospitalization", "surgery") and \
+                (s.date() - timedelta(days=HOSPITAL_DAYS)) <= day <= (e.date() + timedelta(days=HOSPITAL_DAYS)):
+            text = f"Kolem tohoto data má plánovanou hospitalizaci nebo operaci: {label}. Zvažte jiný termín."
+            out.append({"severity": "warn", "code": "hospital_near", "text": text})
+            continue
+        if s.date() == day or e.date() == day:
+            out.append({"severity": "warn", "code": "same_day", "text": f"Ten den má i: {label}."})
+            continue
+        if it.get("kind") in ("psg", "titrace") and (s.date() == day - timedelta(days=1) or s.date() == day):
+            out.append({"severity": "warn", "code": "after_lab_night",
+                        "text": f"Noc předtím je ve spánkové laboratoři: {label}."})
+            continue
+        if it.get("kind") == kind and kind != "jine" and timedelta(0) < (s - start) <= timedelta(days=DUPLICATE_DAYS):
+            out.append({"severity": "warn", "code": "duplicate",
+                        "text": f"Stejný druh termínu už má objednaný: {label}."})
+            continue
+        if abs((s.date() - day).days) <= NEAR_DAYS:
+            out.append({"severity": "info", "code": "near", "text": f"Blízko termínu: {label}."})
+    for ep in sick:
+        lo = date.fromisoformat(ep["date_from"])
+        hi = date.fromisoformat(ep["date_to"]) if ep.get("date_to") else None
+        if lo <= day and (hi is None or day <= hi + timedelta(days=NEAR_DAYS)):
+            until = f" do {hi.day}. {hi.month}." if hi else "."
+            out.append({"severity": "info", "code": "patient_sick",
+                        "text": f"Pacient v aplikaci hlásí nemoc od {lo.day}. {lo.month}.{until}"})
+    return sorted(out, key=lambda h: 0 if h["severity"] == "warn" else 1)

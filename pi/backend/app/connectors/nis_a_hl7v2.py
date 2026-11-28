@@ -6,11 +6,11 @@ V produkci by se zpráva posílala přes MLLP/integrační engine; v demu ji ukl
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 
 from app import store
 from app.connectors import nis_directory
-from app.connectors.base import ClinicalReport, Delivery, PatientDemographics
+from app.connectors.base import ClinicalReport, Delivery, PatientDemographics, ScheduledItem
 
 
 def hl7_escape(value: str) -> str:
@@ -61,6 +61,24 @@ class NisAHl7v2Connector:
         if found:
             found.exchange = f"→ {query.replace(chr(13), chr(10))}\n\n← {reply.replace(chr(13), chr(10))}"
         return found
+
+    def fetch_schedule(self, rc: str, today: date) -> tuple[list[ScheduledItem], str]:
+        """Rozvrh pacienta na jiných odděleních: SQM^S25 → simulátor AMIS → SRR^S26 se segmenty SCH."""
+        ts = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+        lo = (today - timedelta(days=30)).strftime("%Y%m%d")
+        hi = (today + timedelta(days=90)).strftime("%Y%m%d")
+        msh = "MSH|^~\\&|SOMNOFLOW|FNBRNO-SPANKOVE-CENTRUM|NIS-A|FNBRNO"
+        query = "\r".join([f"{msh}|{ts}||SQM^S25^SQM_S25|S{ts}|P|2.5.1",
+                            f"QRD|{ts}|R|I|S{ts}|||50^RD|{hl7_escape(rc)}^^^RCIS|APN", f"QRF||{lo}|{hi}"])
+        rows = nis_directory.schedule_for(rc, today.isoformat())
+        sch = []
+        for i, r in enumerate(rows):
+            when = r["start"].replace("-", "").replace("T", "").replace(":", "")
+            sch.append(f"SCH|{i + 1}||||||{hl7_escape(r['title'])}||{when}|||||||||||||||{hl7_escape(r['department'])}")
+        back = "MSH|^~\\&|NIS-A|FNBRNO|SOMNOFLOW|FNBRNO-SPANKOVE-CENTRUM"
+        reply = "\r".join([f"{back}|{ts}||SRR^S26^SRR_S26|R{ts}|P|2.5.1", f"MSA|AA|S{ts}", *sch])
+        items = [ScheduledItem(r["start"], r["end"], r["department"], r["title"], r["category"], self.id) for r in rows]
+        return items, f"→ {query.replace(chr(13), chr(10))}\n\n← {reply.replace(chr(13), chr(10))}"
 
     def send_report(self, report: ClinicalReport) -> Delivery:
         msg = build_oru_r01(report)

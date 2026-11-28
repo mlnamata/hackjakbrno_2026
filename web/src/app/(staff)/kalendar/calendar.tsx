@@ -10,6 +10,7 @@ import { CalendarPlus, ChevronLeft, ChevronRight, Search, X } from "lucide-react
 import { PatientSearch, type Picked } from "@/components/patient-search";
 import { Button, Card, ErrorBox, PageHeader, linkButton } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
+import { SimDot } from "@/components/sim-dot";
 
 type Sms = { status: string; provider?: string };
 type Appt = {
@@ -80,6 +81,46 @@ const field = "h-11 w-full rounded-md border border-line bg-surface px-3 text-[0
 const pill = (on: boolean) => `min-h-11 rounded-md border px-3 text-[0.95rem] font-medium ${on ? "border-primary bg-primary text-white" : "border-line bg-white hover:bg-primary-soft"}`;
 
 /** Objednání nového termínu nebo přesun existujícího. Volné časy se berou ze serveru, ať nejde vybrat obsazený. */
+type Ctx = { nis: string; nis_error: string | null; exchange: string;
+  items: { start: string; end: string; title: string; department: string; category: string; source: string }[];
+  hints: { severity: "warn" | "info"; code: string; text: string }[] };
+
+const cz = (iso: string) => { const [d, t] = iso.split("T"); const [, m, dd] = d.split("-"); return `${Number(dd)}. ${Number(m)}. ${t}`; };
+
+/** Co dalšího pacient má (spánkové centrum + jiná oddělení z NIS) a upozornění pro lékaře. Objednávku neblokuje. */
+function PatientContext({ patientId, start, kind, ignoreId }: { patientId: string; start: string; kind: string; ignoreId?: string }) {
+  const [ctx, setCtx] = useState<Ctx | null>(null);
+  useEffect(() => {
+    let live = true;
+    const q = new URLSearchParams({ patient_id: patientId, start, kind, ...(ignoreId ? { ignore_id: ignoreId } : {}) });
+    api<Ctx>(`/appointments/context?${q}`).then((c) => live && setCtx(c)).catch(() => live && setCtx(null));
+    return () => { live = false; };
+  }, [patientId, start, kind, ignoreId]);
+  if (!ctx) return null;
+  const upcoming = ctx.items.filter((i) => i.end >= start.slice(0, 10)).slice(0, 6);
+  return (
+    <section aria-label="Další vyšetření pacienta" data-testid="patient-context" className="space-y-2 rounded-md border border-line p-3">
+      <p className="text-sm font-semibold">Další vyšetření pacienta</p>
+      {ctx.hints.map((h, i) => (
+        <p key={i} role={h.severity === "warn" ? "alert" : undefined} className={`rounded-md px-3 py-2 text-[0.9rem] ${h.severity === "warn" ? "bg-warn-soft text-warn" : "bg-surface"}`}>{h.text}</p>
+      ))}
+      {upcoming.length > 0 ? (
+        <ul className="divide-y divide-line text-[0.9rem]">
+          {upcoming.map((i, n) => (
+            <li key={n} className="flex flex-wrap gap-x-3 py-1.5">
+              <span className="w-28 shrink-0 tabular-nums text-muted">{cz(i.start)}</span>
+              <span className="font-medium">{i.title}</span>
+              <span className="text-muted">{i.department}</span>
+            </li>
+          ))}
+        </ul>
+      ) : <p className="text-[0.9rem] text-muted">Jiná naplánovaná vyšetření nemá.</p>}
+      {ctx.nis_error && <p className="text-[0.85rem] text-warn">Rozvrh jiných oddělení z nemocničního systému se nepodařilo načíst.</p>}
+      <SimDot />
+    </section>
+  );
+}
+
 function BookDialog({ meta, edit, initial, onClose, onSaved }: {
   meta: Meta; edit?: Appt; initial: { patient?: Picked; date: string; time?: string }; onClose: () => void; onSaved: (a: Appt) => void;
 }) {
@@ -180,6 +221,7 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
             </div>
           )}
         </fieldset>
+        {patient && <PatientContext patientId={patient.id} start={`${date}T${time || (lab ? "20:00" : "08:00")}`} kind={kind} ignoreId={edit?.id} />}
         <label className="block text-sm font-semibold">Poznámka
           <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="např. přinést výsledek ORL" className={`${field} mt-1 font-normal`} />
         </label>

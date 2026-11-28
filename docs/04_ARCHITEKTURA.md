@@ -115,6 +115,7 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | GET | `/products?include_inactive=` | katalog pomůcek `[{id, category, category_label, name, manufacturer, sizes[], note, active, image_url}]`; POST `/products` (nový), PUT `/products/{id}` | ✅ |
 | POST/GET | `/products/{id}/image` | nahrání obrázku personálem (multipart `file`, PNG/JPEG/WEBP do 2 MB, typ podle obsahu), čtení obrázku | ✅ |
 | GET/POST | `/patients/{id}/prescriptions` | předpis pomůcek `{items:[{product_id, size?, qty}], note?, request_id?}`; vrací položky s `entitled`; `request_id` označí žádost pacienta „ready“ | ✅ |
+| GET | `/appointments/context?patient_id&start&kind&ignore_id` | `{nis, nis_error, exchange, items:[{start,end,title,department,category,source}], hints:[{severity,code,text}]}`: další vyšetření pacienta při objednání (spánkové centrum + jiná oddělení z NIS `fetch_schedule`), docs/26 | ✅ |
 | GET | `/patients/{id}/timeline` | `[{date, kind: "questionnaire"\|"diagnostics"\|"titration"\|"device"\|"visit"\|"report"\|"alert", title, summary, fhir_ref}]` | C2 |
 | GET | `/patients/{id}/observations?code=ess-total,ahi,bmi&from=&to=` | `{code: [{date, value, unit, source}]}` | C2 |
 | GET | `/patients/{id}/pap/nightly?days=90` | `[{date, usage_h, ahi, leak_p95_l_min, pressure_median_cmh2o, humidifier}]` | C2 |
