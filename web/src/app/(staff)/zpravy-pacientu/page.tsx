@@ -3,12 +3,15 @@
 // Zprávy od pacientů (docs/28 §F2): lékař i sestra vidí vlákna z pacientské aplikace, odpoví, převezmou a uzavřou.
 // Odpověď se pacientovi ukáže v aplikaci jako upozornění. Text odpovědi píše vždy člověk.
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Paperclip } from "lucide-react";
+import { AttachmentView, type Attachment } from "@/components/attachment";
 import { Button, Card, Empty, ErrorBox, PageHeader, Pill } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import { nameOr, usePatientNames } from "@/lib/patient-names";
 
-type Msg = { id: number; author: "patient" | "staff"; author_label: string | null; text: string; created_at: string; image_url: string | null };
+type Msg = { id: number; author: "patient" | "staff"; author_label: string | null; text: string; created_at: string; image_url: string | null; attachment?: Attachment | null };
 type Thread = { id: number; patient_id: string; patient_display: string; topic_label: string; status: string; status_label: string;
   assigned_to: string | null; unread: number; updated_at: string; last: { author: string; text: string } | null; messages?: Msg[] };
 
@@ -16,8 +19,17 @@ const FILTERS: [string, string][] = [["active", "Aktivní"], ["open", "Čeká na
 const when = (s: string) => new Date(s).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 const QUICK = ["Děkujeme za zprávu, ozveme se vám telefonicky.", "Přijďte prosím do ambulance, domluvíme výměnu masky.", "Objednejte se prosím na kontrolu."];
 
-export default function PatientMessagesPage() {
+export default function Page() {
+  return <Suspense fallback={<p className="text-muted">Načítám…</p>}><PatientMessagesPage /></Suspense>;
+}
+
+/** `?thread=ID` otevře konverzaci, `?patient=S001` ukáže jen konverzace pacienta (odkaz ze složky a menu pacienta). */
+function PatientMessagesPage() {
+  const params = useSearchParams();
+  const patient = params.get("patient");
+  const initialThread = Number(params.get("thread")) || null;
   const names = usePatientNames();
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [filter, setFilter] = useState("active");
   const [rows, setRows] = useState<Thread[] | null>(null);
   const [open, setOpen] = useState<Thread | null>(null);
@@ -27,8 +39,9 @@ export default function PatientMessagesPage() {
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
-    try { setRows(await api<Thread[]>(`/threads?status=${filter}`)); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); setRows([]); }
-  }, [filter]);
+    const q = new URLSearchParams({ status: patient ? "all" : filter, ...(patient ? { patient_id: patient } : {}) });
+    try { setRows(await api<Thread[]>(`/threads?${q}`)); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); setRows([]); }
+  }, [filter, patient]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.label) setMe(m.label); }).catch(() => undefined);
@@ -44,6 +57,21 @@ export default function PatientMessagesPage() {
     setErr(null);
     try { setOpen(await api<Thread>(`/threads/${id}`)); setText(""); await load(); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
   }
+  useEffect(() => { if (initialThread) void Promise.resolve().then(() => show(initialThread)); }, [initialThread]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Lékař nebo sestra pošle pacientovi soubor (PDF návod, zprávu, fotku); text odpovědi je popisek přílohy. */
+  async function attach(f: File | undefined) {
+    if (!f || !open) return;
+    setBusy(true); setErr(null);
+    const fd = new FormData(); fd.append("file", f, f.name); fd.append("author_label", me);
+    if (text.trim()) fd.append("text", text.trim());
+    try {
+      const r = await fetch(`/api/v1/threads/${open.id}/attachment`, { method: "POST", body: fd });
+      if (r.ok) { setOpen(await r.json()); setText(""); await load(); }
+      else setErr(r.status === 413 ? "Soubor je moc velký (nejvýš 8 MB)." : r.status === 415 ? "Tento typ souboru nelze poslat (povoleno: PDF, fotky, Word, text, CSV)." : "Přílohu se nepodařilo odeslat.");
+    } catch { setErr("Přílohu se nepodařilo odeslat."); }
+    if (fileRef.current) fileRef.current.value = "";
+    setBusy(false);
+  }
   async function act(path: string, body: unknown = {}) {
     if (!open) return;
     setBusy(true); setErr(null);
@@ -54,10 +82,12 @@ export default function PatientMessagesPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Zprávy od pacientů" sub="Dotazy z pacientské aplikace. Pacient vidí, že odpovídáme do 2 pracovních dnů." />
+      <PageHeader title={patient ? `Zprávy s pacientem ${nameOr(names, patient, patient)}` : "Zprávy od pacientů"}
+        sub="Dotazy z pacientské aplikace s přílohami (fotky, PDF, dokumenty). Pacient vidí, že odpovídáme do 2 pracovních dnů."
+        back={patient ? <Link href={`/pacienti/${patient}`} className="mb-1 inline-flex min-h-10 items-center text-[0.92rem] font-semibold text-primary hover:underline">← Pacient</Link> : undefined} />
       <ErrorBox error={err} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Card title="Konverzace" actions={
+        <Card title="Konverzace" actions={patient ? <Link href="/zpravy-pacientu" className="text-sm font-semibold text-primary underline">Všichni pacienti</Link> :
           <div className="flex flex-wrap gap-1" role="group" aria-label="Filtr">
             {FILTERS.map(([k, l]) => (
               <button key={k} type="button" onClick={() => setFilter(k)} aria-pressed={filter === k}
@@ -91,10 +121,11 @@ export default function PatientMessagesPage() {
               {(open.messages ?? []).map((m) => (
                 <li key={m.id} className={`max-w-[85%] rounded-lg p-3 ${m.author === "staff" ? "self-end bg-primary-soft" : "self-start border border-line"}`}>
                   <p className="text-xs font-semibold text-muted">{m.author === "patient" ? "Pacient" : m.author_label} · {when(m.created_at)}</p>
-                  {m.image_url
-                    // eslint-disable-next-line @next/next/no-img-element -- fotka z API za přihlášením
-                    ? <a href={m.image_url} target="_blank" rel="noreferrer"><img src={m.image_url} alt="Fotka od pacienta" className="mt-1 max-h-64 rounded" /></a>
-                    : <p className="mt-1 whitespace-pre-wrap">{m.text}</p>}
+                  {m.attachment ? <AttachmentView att={m.attachment} caption={m.text} alt={m.author === "patient" ? "Fotka od pacienta" : "Fotka od ambulance"} />
+                    : m.image_url
+                      // eslint-disable-next-line @next/next/no-img-element -- fotka z API za přihlášením
+                      ? <a href={m.image_url} target="_blank" rel="noreferrer"><img src={m.image_url} alt="Fotka od pacienta" className="mt-1 max-h-64 rounded" /></a>
+                      : <p className="mt-1 whitespace-pre-wrap">{m.text}</p>}
                 </li>
               ))}
             </ol>
@@ -108,7 +139,16 @@ export default function PatientMessagesPage() {
                     className="rounded-md border border-line p-3 text-[15px] font-normal" />
                 </label>
                 <p className="text-xs text-muted">Bez diagnóz a výsledků do zprávy, pokud to není nutné. Při akutních potížích pacientovi zavolejte.</p>
-                <div><Button disabled={busy || !text.trim()} onClick={() => void act("messages", { text: text.trim(), author_label: me })}>Odeslat odpověď</Button></div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button disabled={busy || !text.trim()} onClick={() => void act("messages", { text: text.trim(), author_label: me })}>Odeslat odpověď</Button>
+                  <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-white px-4 text-[0.95rem] font-semibold text-primary ring-1 ring-inset ring-line hover:bg-primary-soft">
+                    <Paperclip aria-hidden="true" className="size-4" />Přiložit soubor
+                    <input ref={fileRef} type="file" className="sr-only" data-testid="staff-attach" disabled={busy}
+                      accept="image/*,application/pdf,.pdf,.doc,.docx,.txt,.csv,.json,.xml,.hl7"
+                      onChange={(e) => void attach(e.target.files?.[0])} />
+                  </label>
+                  <span className="text-xs text-muted">Text výše se pošle jako popisek přílohy.</span>
+                </div>
               </div>
             )}
           </Card>

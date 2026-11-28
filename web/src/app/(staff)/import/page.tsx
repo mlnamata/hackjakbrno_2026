@@ -2,7 +2,8 @@
 
 // Kontrola importu (issue #36): nahrání → náhled tabulek a hodnot → varování → potvrzení lékařem.
 // Nesoulad v datech se ukazuje lékaři, nic se potichu neopravuje (AGENTS.md §3).
-import { useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui";
 import { KINDS, confirmImport, uploadImport, type ImportPreview } from "@/lib/imports";
 import { SimDot } from "@/components/sim-dot";
@@ -14,7 +15,13 @@ const WARN: Record<string, string> = {
 };
 const EXTRACTION: Record<string, string> = { parser: "Parser", ocr: "OCR", ai: "AI návrh" };
 
-export default function ImportPage() {
+export default function Page() {
+  return <Suspense fallback={<p className="text-muted">Načítám…</p>}><ImportPage /></Suspense>;
+}
+
+function ImportPage() {
+  const params = useSearchParams();
+  const fromFolder = params.get("id"); // import založený ze složky pacienta (soubor už je ve FHIR)
   const [kind, setKind] = useState("nox");
   const [state, setState] = useState<{ preview: ImportPreview; sim: boolean } | null>(null);
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -23,6 +30,16 @@ export default function ImportPage() {
   const [err, setErr] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!fromFolder) return;
+    let alive = true;
+    fetch(`/api/v1/imports/${encodeURIComponent(fromFolder)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((preview: ImportPreview) => { if (alive) setState({ preview, sim: false }); })
+      .catch(() => { if (alive) setErr("Import ze složky se nepodařilo načíst."); });
+    return () => { alive = false; };
+  }, [fromFolder]);
 
   async function pick(file: File | undefined) {
     if (!file) return;
