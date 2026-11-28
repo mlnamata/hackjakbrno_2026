@@ -18,6 +18,10 @@ CREATE TABLE IF NOT EXISTS kiosk_sessions (
   token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT, used_at TEXT
 );
+CREATE TABLE IF NOT EXISTS kiosk_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
+  device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
+);
 CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, kind TEXT NOT NULL,
   payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', error TEXT
@@ -51,6 +55,9 @@ def connect() -> sqlite3.Connection:
     conn = sqlite3.connect(path, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.executescript(_SCHEMA)
+    cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
+    if "device" not in cols:  # migrace: štítek tabletu/pobočky
+        conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
     return conn
 
 
@@ -113,10 +120,26 @@ def alert_acks() -> dict[str, dict]:
         return {r["alert_id"]: dict(r) for r in conn.execute("SELECT * FROM alert_acks").fetchall()}
 
 
-def create_kiosk_session(token: str, patient_id: str, expires_at: str) -> None:
+def create_kiosk_session(token: str, patient_id: str, expires_at: str, device: str | None = None) -> None:
     with _lock, connect() as conn:
-        conn.execute("INSERT INTO kiosk_sessions(token,patient_id,created_at,expires_at) VALUES(?,?,?,?)",
-                     (token, patient_id, _now(), expires_at))
+        conn.execute("INSERT INTO kiosk_sessions(token,patient_id,created_at,expires_at,device) VALUES(?,?,?,?,?)",
+                     (token, patient_id, _now(), expires_at, device))
+
+
+def add_kiosk_submission(token: str, patient_id: str, ess_total: int, label: str, bmi: float | None,
+                         stored: str) -> None:
+    """Záznam o odeslaném dotazníku pro přehled sestry a lékaře (klinická data jsou ve FHIR)."""
+    with _lock, connect() as conn:
+        row = conn.execute("SELECT device FROM kiosk_sessions WHERE token=?", (token,)).fetchone()
+        conn.execute("INSERT INTO kiosk_submissions(token,patient_id,submitted_at,device,ess_total,label,bmi,stored)"
+                     " VALUES(?,?,?,?,?,?,?,?)",
+                     (token, patient_id, _now(), row["device"] if row else None, ess_total, label, bmi, stored))
+
+
+def list_kiosk_submissions(limit: int = 20) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM kiosk_submissions ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
 
 
 def get_kiosk_session(token: str) -> dict | None:
