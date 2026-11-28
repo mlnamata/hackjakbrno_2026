@@ -76,3 +76,14 @@ def test_lookup_returns_more_data_without_identity():
         assert k in h
     assert h["matched"] == ["ID"]
     assert get(q="Hrubá")[0]["matched"] == ["příjmení"]
+
+
+def test_demo_app_tokens_can_be_disabled():
+    from app.config import get_settings
+    assert client.get("/api/v1/patient-app/demo-S011/summary", headers=AUTH).status_code == 200
+    s = get_settings()
+    s.demo_app_tokens = False
+    try:
+        assert client.get("/api/v1/patient-app/demo-S011/summary", headers=AUTH).status_code == 404
+    finally:
+        s.demo_app_tokens = True

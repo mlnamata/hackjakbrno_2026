@@ -154,7 +154,7 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `${patientId}-${date}-dokument.txt` });
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000); // Safari zruší stahování, když se URL uvolní hned
   };
   const print = () => {
     const w = window.open("", "_blank", "noopener=no,width=820,height=900");

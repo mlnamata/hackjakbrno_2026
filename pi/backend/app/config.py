@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     # Upozornění na nepoužívání PAP (docs/19): po N nocích SMS pacientovi, po M nocích zpráva lékaři.
     notify_patient_days: int = 3
     notify_doctor_days: int = 5
+    demo_app_tokens: bool = True  # odkazy aplikace „demo-Sxxx“ bez přihlášení; v provozu s reálnými daty vypnout
     calendar_demo_seed: bool = True   # při startu naplní prázdný kalendář demo termíny (docs/26 §6)
     notify_autorun: bool = True       # na pozadí kontroluje každých notify_interval_min minut
     notify_interval_min: int = 60

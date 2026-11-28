@@ -306,6 +306,8 @@ def create_app_token(body: AppTokenIn) -> dict:
 
 
 def _app_view(token: str) -> PatientView:
+    if token.startswith("demo-") and not get_settings().demo_app_tokens:
+        raise HTTPException(404, "unknown_token")  # v provozu se ukázkové odkazy nedají uhodnout
     pid = token.removeprefix("demo-") if token.startswith("demo-") else store.app_token_patient(token)
     data = datastore.snapshot()
     if not pid or pid not in data:
