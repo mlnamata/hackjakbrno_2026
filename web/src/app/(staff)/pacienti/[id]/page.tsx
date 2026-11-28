@@ -13,6 +13,7 @@ import { PatientFollowup } from "@/components/patient-followup";
 import { ModuleCards } from "@/components/module-cards";
 import { PatientAppCard } from "@/components/patient-app-card";
 import { PatientDiary } from "@/components/patient-diary";
+import { PatientNotes } from "@/components/patient-notes";
 import { InsuranceExport } from "@/components/insurance-export";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
@@ -160,6 +161,7 @@ function PatientPage() {
           {summary ? (
             <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-2.5 text-[0.95rem]">
               <dt className="text-muted">Noci ≥ 4 h</dt><dd className="text-right font-semibold">{fmt(summary.pct_ge4h)} %</dd>
+              {!!summary.excused_nights?.length && <><dt className="text-muted">Omluveno (nemoc)</dt><dd className="text-right font-semibold" data-testid="excused-nights">{summary.excused_nights.length} {summary.excused_nights.length === 1 ? "noc" : summary.excused_nights.length < 5 ? "noci" : "nocí"}</dd></>}
               <dt className="text-muted">Průměr užití</dt><dd className="text-right font-semibold">{fmt(summary.avg_usage_h_all)} h</dd>
               <dt className="text-muted">Reziduální AHI</dt><dd className="text-right font-semibold">{fmt(summary.ahi_mean)} /h</dd>
               <dt className="text-muted">Únik P95</dt><dd className="text-right font-semibold">{fmt(summary.leak_p95_l_min)} l/min</dd>
@@ -180,6 +182,7 @@ function PatientPage() {
       <PatientFollowup patientId={id} />
       <PatientQuestionnaires patientId={id} />
       <PatientDiary patientId={id} />
+      <PatientNotes patientId={id} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Časová osa">

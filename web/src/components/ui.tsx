@@ -60,7 +60,7 @@ export function SeverityBadge({ s, compact = false }: { s: Severity; compact?: b
 }
 
 export const adherenceTone = (c: AdherenceCategory): Tone => (c === "good" ? "ok" : c === "risk" ? "warn" : c === "poor" ? "bad" : "neutral");
-const ADH_LABEL: Record<string, string> = { good: "dobrá", risk: "riziko", poor: "nedostatečná" };
+const ADH_LABEL: Record<string, string> = { good: "dobrá", risk: "riziko", poor: "nedostatečná", insufficient: "málo dat" };
 
 /** Adherence k PAP: semafor + procento nocí ≥ 4 h za 30 dní. */
 export function AdherenceBadge({ c, pct, label = true }: { c: AdherenceCategory; pct?: number | null; label?: boolean }) {

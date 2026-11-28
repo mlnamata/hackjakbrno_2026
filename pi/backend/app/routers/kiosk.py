@@ -300,6 +300,9 @@ def days_cs(d: int) -> str:
     return "dnes" if d == 0 else "zítra" if d == 1 else f"za {d} dny"
 
 
+COMPONENT_LABEL = {"maska": "maska", "filtry": "filtry", "hadice": "hadice", "zvlhcovac": "zvlhčovač"}
+
+
 def _notifications(v: PatientView) -> list[dict]:
     out = []
     for cm in v.r.get("Communication", []):
@@ -316,6 +319,17 @@ def _notifications(v: PatientView) -> list[dict]:
         if a["code"] == "visit_due":
             out.append({"id": f"{v.id}-notif-visit", "created_at": a["created_at"], "kind": "visit",
                         "title": "Blíží se kontrola", "text": a["text"], "read": False})
+    since_aids = (datetime.now(UTC) - timedelta(days=14)).isoformat(timespec="seconds")
+    for rq in store.list_component_requests(v.id, limit=10):  # pomůcky připravené / nelze vyřídit (#69)
+        if rq["status"] in ("ready", "rejected") and rq["updated_at"] >= since_aids:
+            what = ", ".join(COMPONENT_LABEL.get(c, c) for c in rq["components"])
+            ok = rq["status"] == "ready"
+            out.append({"id": f"{v.id}-notif-aids-{rq['id']}-{rq['status']}", "created_at": rq["updated_at"],
+                        "kind": "aids",
+                        "title": "Pomůcky jsou připravené" if ok else "Žádost o pomůcky nelze vyřídit",
+                        "text": (f"Vaše pomůcky ({what}) si můžete vyzvednout ve spánkové ambulanci." if ok else
+                                 f"Žádost o pomůcky ({what}) se nepodařilo vyřídit." +
+                                 (f" Důvod: {rq['status_reason']}" if rq.get("status_reason") else "")), "read": False})
     nv = v.next_visit()
     if nv:
         days = (date.fromisoformat(nv) - v.today).days

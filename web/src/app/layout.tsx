@@ -5,7 +5,7 @@ import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "SomnoFlow – Digitální spánkové centrum",
+  title: { default: "SomnoFlow – Digitální spánkové centrum", template: "%s · SomnoFlow" },
   description: "Jeden datový tok pro spánkovou medicínu (Hack jak Brno 2026, výzva 3)",
   applicationName: "SomnoFlow",
   // iPad: po „Přidat na plochu“ běží na celou obrazovku bez lišty Safari

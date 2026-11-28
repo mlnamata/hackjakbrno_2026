@@ -26,7 +26,7 @@ function Detail({ q, onClose }: { q: Q; onClose: () => void }) {
   }, [onClose]);
   const a = q.anthropometry;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="qd-title" data-testid="questionnaire-detail" className="w-full max-w-2xl rounded-lg bg-white p-5 shadow-2xl">
         <div className="flex items-start justify-between gap-3">
           <div>

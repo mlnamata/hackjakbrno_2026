@@ -9,7 +9,7 @@ from datetime import date, timedelta
 
 from app import store
 from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
-from app.domain.sleep import adherence, ahi_severity, component_entitlements, vzp_signal_code
+from app.domain.sleep import adherence, ahi_severity, component_entitlements, excused_nights, vzp_signal_code
 from app.services import order_history
 
 DIARY_LABEL = {"nemoc": "nemoc", "spatny_spanek": "špatný spánek", "maska": "potíže s maskou",
@@ -43,6 +43,7 @@ class PatientView:
         self.id = self.p["id"]
         self.nights = sorted((o for o in obs if code_of(o) == "pap-night"), key=lambda o: o["effectiveDateTime"])
         self.night_by_day = {o["effectiveDateTime"][:10]: o for o in self.nights}
+        self._sick: tuple[set, list] | None = None
         self.ess = sorted((o for o in obs if code_of(o) == "ess-total" and "valueInteger" in o),
                           key=lambda o: o["effectiveDateTime"])
         self.reports = sorted((r for r in res.get("DiagnosticReport", []) if r.get("effectiveDateTime")),
@@ -98,7 +99,8 @@ class PatientView:
         win = self.window(days)
         if not self.issued or not win:
             return None
-        a = adherence([self.usage(d) for d in win])
+        excused, _ = self.sick()
+        a = adherence([self.usage(d) for d in win], [d in excused for d in win] if excused else None)
         used = [self.night_by_day[d.isoformat()] for d in win if self.usage(d)]
 
         def mean(code: str) -> float | None:
@@ -110,7 +112,19 @@ class PatientView:
                 "nights_ge4h": a.nights_ge4h, "pct_ge4h": a.pct_ge4h, "category": a.category,
                 "avg_usage_h_all": a.avg_usage_h_all, "avg_usage_h_used": a.avg_usage_h_used,
                 "ahi_mean": mean("pap-ahi"), "leak_p95_l_min": mean("pap-leak-p95"),
-                "pressure_median_cmh2o": mean("pap-pressure-median"), "vzp_code": {"code": code, "text": text}}
+                "pressure_median_cmh2o": mean("pap-pressure-median"), "vzp_code": {"code": code, "text": text},
+                "excused_nights": sorted(d.isoformat() for d in win if d in excused)}
+
+    def sick(self) -> tuple[set[date], list[dict]]:
+        """Omluvené noci a epizody nemoci delší než 14 nocí (deník pacienta, docs/28 §F4), jednou na pohled."""
+        if self._sick is None:
+            eps = [{"id": e["id"], "date_from": date.fromisoformat(e["date_from"]),
+                    "date_to": date.fromisoformat(e["date_to"]) if e["date_to"] else None,
+                    "extended_until": date.fromisoformat(e["extended_until"]) if e.get("extended_until") else None}
+                   for e in store.sick_episodes(self.id)]
+            usage = {date.fromisoformat(d): comp(o, "pap-usage") for d, o in self.night_by_day.items()}
+            self._sick = excused_nights(eps, usage, self.today) if eps else (set(), [])
+        return self._sick
 
     def vzp(self, good: bool) -> tuple[str, str]:
         controls = [e for e in self.r.get("Encounter", []) if "kontrola" in e["type"][0]["text"].lower()]
@@ -151,7 +165,8 @@ class PatientView:
             ess_values=[o["valueInteger"] for o in self.ess],
             ahi_diag=self.report_value("pg", "ahi") or self.report_value("psg", "ahi"),
             driving=store.get_attr(self.id, "driving"),
-            next_visit=date.fromisoformat(nv) if nv else None))
+            next_visit=date.fromisoformat(nv) if nv else None,
+            excused=self.sick()[0], long_sickness=self.sick()[1]))
         day = self.today.strftime("%Y%m%d")
         note = self.diary_context()
         return [{"id": f"{self.id}-alert-{a.code.replace('_', '-')}-{day}", "patient_id": self.id,

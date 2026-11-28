@@ -1,6 +1,6 @@
 // Tvary odpovědí API (docs/04 §5). Zdroj pravdy: shared/contracts/examples/*.json.
 export type Severity = "none" | "mild" | "moderate" | "severe" | null;
-export type AdherenceCategory = "good" | "risk" | "poor" | null;
+export type AdherenceCategory = "good" | "risk" | "poor" | "insufficient" | null;
 
 export type AlertShort = { code: string; severity: "high" | "medium" | "low"; text: string };
 export type Alert = AlertShort & {
@@ -50,6 +50,7 @@ export type PapSummary = {
   days: number; nights_total: number; nights_used: number; nights_ge4h: number; pct_ge4h: number; category: AdherenceCategory;
   avg_usage_h_all: number; avg_usage_h_used: number; ahi_mean: number | null; leak_p95_l_min: number | null;
   pressure_median_cmh2o: number | null; vzp_code: { code: string; text: string };
+  excused_nights?: string[]; // noci omluvené pro nemoc (docs/28 §F4), do adherence se nepočítají
 };
 export type Series = Record<string, { date: string; value: number; unit: string; source: string }[]>;
 export type Table = { key: string; title: string; columns: string[]; rows: (string | number | null)[][] };

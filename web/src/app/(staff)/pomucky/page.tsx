@@ -36,7 +36,7 @@ async function shrink(file: File): Promise<Blob> {
 function Thumb({ p, big = false }: { p: Product; big?: boolean }) {
   const cls = big ? "h-40" : "h-28";
   // eslint-disable-next-line @next/next/no-img-element -- obrázky z vlastního API za přihlášením, next/image je neoptimalizuje
-  return p.image_url ? <img src={p.image_url} alt={p.name} className={`${cls} w-full rounded-md bg-white object-contain`} />
+  return p.image_url ? <img src={p.image_url} alt={p.name} width={320} height={big ? 160 : 112} loading="lazy" decoding="async" className={`${cls} w-full rounded-md bg-white object-contain`} />
     : <div className={`${cls} flex w-full items-center justify-center rounded-md bg-surface text-muted`}><Package aria-hidden="true" className="size-8" /></div>;
 }
 

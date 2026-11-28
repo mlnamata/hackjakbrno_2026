@@ -20,9 +20,9 @@
 | Upozornění v aplikaci (nepoužívání, kontrola, dotazník) | `GET …/notifications` | ✅ |
 | Dotazník před kontrolou a ESS z aplikace | `/aplikace/[token]/pred-kontrolou`, `…/ess-session` | ✅ |
 | **Zprávy lékaři / sestře** | | ❌ chybí (F2) |
-| **Poznámky („notes“)** | | ❌ chybí (F1), deník má jen pevné kategorie |
+| **Poznámky („notes“)** | `/aplikace/[token]/poznamky`, `…/notes`, složka „Poznámky pacienta“ | ✅ (#78) |
 | **E-mailová upozornění** | | ❌ chybí (F3), existuje jen SMS (docs/19) |
-| **Omluvené noci při nemoci** (nepočítají se do adherence) | | ❌ chybí (F4) |
+| **Omluvené noci při nemoci** (nepočítají se do adherence) | `/aplikace/[token]` „Jsem nemocný/á“, `…/sick`, docs/05 §4.3b | ✅ (#75); epizody = deník `nemoc` + tabulka `sick_extensions` |
 
 ## 1. Společná pravidla (platí pro všechny funkce)
 

@@ -17,10 +17,11 @@ from app import store
 from app.config import get_settings
 from app.domain import alerts as rules
 from app.domain import mpi
+from app.domain.sleep import SICK_MAX_BACKDATE_DAYS, SICK_MAX_NIGHTS_PER_EPISODE
 from app.fhir import codes as c
 from app.routers.kiosk import _app_view, _display
 from app.routers.precheck import COMPONENTS
-from app.services import datastore
+from app.services import datastore, sms
 from app.services.patient_view import DIARY_LABEL, PatientView
 
 router = APIRouter(tags=["patient-portal"])
@@ -87,7 +88,8 @@ def _components(token: str) -> tuple[str, list[dict]]:
 def _req_out(r: dict) -> dict:
     return {"id": r["id"], "created_at": r["created_at"], "updated_at": r["updated_at"],
             "components": r["components"], "labels": [COMPONENTS.get(c, c) for c in r["components"]],
-            "note": r["note"], "status": r["status"], "status_label": STATUS_LABEL.get(r["status"], r["status"])}
+            "note": r["note"], "status": r["status"], "status_label": STATUS_LABEL.get(r["status"], r["status"]),
+            "reason": r.get("status_reason")}
 
 
 @router.get("/patient-app/{token}/components")
@@ -135,8 +137,11 @@ def add_to_diary(token: str, body: DiaryIn) -> dict:
     v = _app_view(token)
     if body.date_to and body.date_to < body.date_from:
         raise HTTPException(422, "date_to_before_from")
-    if body.date_from > max(v.today, date.today()) + timedelta(days=1):  # „den dema“ může být dřív než dnešek
+    now = max(v.today, date.today())  # „den dema“ může být dřív než dnešek
+    if body.date_from > now + timedelta(days=1):
         raise HTTPException(422, "future_date")
+    if body.kind == "nemoc" and body.date_from < min(v.today, date.today()) - timedelta(days=SICK_MAX_BACKDATE_DAYS):
+        raise HTTPException(422, "too_far_back")  # nemoc jde zapsat nejvýš 7 dní zpětně (docs/28 §F4)
     rid = store.add_diary(v.id, body.kind, body.date_from.isoformat(),
                           body.date_to.isoformat() if body.date_to else None, (body.note or "").strip() or None)
     return _diary_out(next(d for d in store.list_diary(v.id) if d["id"] == rid))
@@ -147,6 +152,94 @@ def delete_from_diary(token: str, entry_id: int) -> dict:
     if not store.delete_diary(_app_view(token).id, entry_id):
         raise HTTPException(404, "unknown_entry")
     return {"deleted": True}
+
+
+@router.get("/patient-app/{token}/sick")
+def my_sickness(token: str) -> dict:
+    """Stav omluvy pro nemoc: kolik nocí se nepočítá do plnění plánu a do kdy (docs/28 §F4)."""
+    v = _app_view(token)
+    excused, long_eps = v.sick()
+    open_ep = next((e for e in reversed(store.sick_episodes(v.id)) if not e["date_to"]), None)
+    return {"excused_nights": len(excused), "excused_dates": sorted(d.isoformat() for d in excused),
+            "open_episode": _diary_out(open_ep) if open_ep else None, "long_sickness": bool(long_eps),
+            "max_nights": SICK_MAX_NIGHTS_PER_EPISODE}
+
+
+@router.post("/patient-app/{token}/diary/{entry_id}/close")
+def recovered(token: str, entry_id: int) -> dict:
+    """„Už jsem zdravý/á“: uzavře otevřenou epizodu nemoci ke včerejší noci."""
+    v = _app_view(token)
+    until = (max(v.today, date.today()) - timedelta(days=1)).isoformat()
+    if not store.close_diary(v.id, entry_id, until):
+        raise HTTPException(404, "unknown_or_closed")
+    return {"closed": True, "date_to": until}
+
+
+class ExtendIn(BaseModel):
+    until: date
+    note: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/patients/{pid}/sick/{entry_id}/extend")
+def extend_sickness(pid: str, entry_id: int, body: ExtendIn) -> dict:
+    """Lékař prodlouží omluvu nad 14 nocí (dlouhodobá nemoc), se záznamem proč."""
+    if not any(e["id"] == entry_id for e in store.sick_episodes(pid)):
+        raise HTTPException(404, "unknown_episode")
+    store.extend_sick(entry_id, body.until.isoformat(), "doctor", (body.note or "").strip() or None)
+    return {"extended_until": body.until.isoformat()}
+
+
+# --- poznámky pacienta (docs/28 §F1)
+
+class NoteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    note_date: date | None = None
+    shared: bool = False  # „Ukázat lékaři“; výchozí soukromá
+    for_visit: bool = False  # „Na kontrolu“
+
+
+def _note_out(n: dict) -> dict:
+    return {k: n[k] for k in ("id", "note_date", "text", "shared", "for_visit", "created_at", "updated_at")}
+
+
+@router.get("/patient-app/{token}/notes")
+def my_notes(token: str) -> list[dict]:
+    return [_note_out(n) for n in store.list_notes(_app_view(token).id)]
+
+
+@router.post("/patient-app/{token}/notes")
+def add_note(token: str, body: NoteIn) -> dict:
+    v = _app_view(token)
+    if not body.text.strip():
+        raise HTTPException(422, "empty_text")
+    nid = store.save_note(v.id, None, (body.note_date or max(v.today, date.today())).isoformat(), body.text.strip(),
+                          body.shared, body.for_visit)
+    return _note_out(next(n for n in store.list_notes(v.id) if n["id"] == nid))
+
+
+@router.put("/patient-app/{token}/notes/{note_id}")
+def edit_note(token: str, note_id: int, body: NoteIn) -> dict:
+    v = _app_view(token)
+    if not body.text.strip():
+        raise HTTPException(422, "empty_text")
+    cur = next((n for n in store.list_notes(v.id) if n["id"] == note_id), None)
+    if not cur or store.save_note(v.id, note_id, (body.note_date.isoformat() if body.note_date else cur["note_date"]),
+                                  body.text.strip(), body.shared, body.for_visit) is None:
+        raise HTTPException(404, "unknown_note")
+    return _note_out(next(n for n in store.list_notes(v.id) if n["id"] == note_id))
+
+
+@router.delete("/patient-app/{token}/notes/{note_id}")
+def remove_note(token: str, note_id: int) -> dict:
+    if not store.delete_note(_app_view(token).id, note_id):
+        raise HTTPException(404, "unknown_note")
+    return {"deleted": True}
+
+
+@router.get("/patients/{pid}/notes")
+def patient_notes(pid: str) -> list[dict]:
+    """Poznámky, které pacient sdílel s lékařem. Soukromé poznámky personál nevidí."""
+    return [_note_out(n) for n in store.list_notes(pid, shared_only=True)]
 
 
 @router.get("/patients/{pid}/diary")
@@ -178,10 +271,33 @@ def list_requests(status: Literal["open", "ready", "done", "rejected", "active"]
 
 class StatusIn(BaseModel):
     status: Literal["open", "ready", "done", "rejected"]
+    reason: str | None = Field(default=None, max_length=300)  # důvod u „Nelze vyřídit“, vidí ho pacient
+    notify_sms: bool = True
+
+
+AIDS_SMS = {"ready": "SomnoFlow: vaše pomůcky ({what}) jsou připravené k vyzvednutí ve spánkové ambulanci.",
+            "rejected": "SomnoFlow: vaši žádost o pomůcky ({what}) se nepodařilo vyřídit. Podrobnosti najdete v "
+                        "aplikaci, nebo se ozvěte ambulanci."}
 
 
 @router.post("/component-requests/{req_id}/status")
 def set_status(req_id: int, body: StatusIn) -> dict:
-    if not store.set_component_request_status(req_id, body.status):
+    """Změna stavu žádosti. „Připraveno“ a „Nelze vyřídit“ pacienta upozorní v aplikaci a (se souhlasem) SMS (#69)."""
+    if body.status == "rejected" and not (body.reason or "").strip():
+        raise HTTPException(422, "reason_required")
+    if not store.set_component_request_status(req_id, body.status, (body.reason or "").strip() or None):
         raise HTTPException(404, "unknown_request")
-    return {"id": req_id, "status": body.status, "status_label": STATUS_LABEL[body.status]}
+    sms_status = "not_needed"
+    r = store.get_component_request(req_id)
+    if r and body.status in AIDS_SMS and body.notify_sms:
+        stage = f"aids_{body.status}"
+        if store.notification_sent(r["patient_id"], stage, str(req_id)):
+            sms_status = "already_sent"
+        else:
+            what = ", ".join(COMPONENTS.get(c, c) for c in r["components"])
+            text = AIDS_SMS[body.status].format(what=what)
+            res = sms.send_to_patient(r["patient_id"], _display(r["patient_id"]), text, f"aids-{req_id}-{body.status}")
+            if res.ok:
+                store.log_notification(r["patient_id"], stage, str(req_id), res.provider)
+            sms_status = res.status
+    return {"id": req_id, "status": body.status, "status_label": STATUS_LABEL[body.status], "sms": sms_status}

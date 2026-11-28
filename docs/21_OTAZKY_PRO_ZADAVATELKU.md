@@ -140,6 +140,14 @@ Tyto otázky mění nejvíc. Jsou v tabulkách níže označené ⭐.
 4. Má se objednávka počítat od data posledního objednání, nebo od data skutečného výdeje ve výdejně? Dnes první.
 5. Kdy má systém pacientovi poslat SMS o poukazu (vystavení, schválení, zamítnutí) a stačí SMS bez e-mailu?
 
+## K. Pacientský portál (docs/28)
+
+| # | Otázka | Proč | Předpoklad | Kam | Odpověď |
+|---|---|---|---|---|---|
+| K1 | Jsou hranice pro omluvené noci při nemoci správné: 14 nocí na epizodu, 30 nocí za rok, zápis nejvýš 7 dní zpětně? Uznává pojišťovna doložené omluvené noci při posuzování spolupráce? | Pacient se bojí ztráty nároku kvůli nemoci | ano, jako návrh | docs/05 §4.3b, `domain/sleep.py` | |
+| K2 | Kdo odpovídá na zprávy pacientů (sestra, lékař) a v jaké lhůtě? Smí zprávy obsahovat fotky? | Zprávy v aplikaci (F2) | sestra, 2 pracovní dny, 1 fotka | docs/28 §F2 | |
+| K3 | Smí nemocnice posílat pacientům e-maily a z jaké adresy (SMTP nemocnice)? | E-mailová upozornění (F3) | ano, se souhlasem, bez zdravotních údajů | docs/28 §F3 | |
+
 ## Jak odpovědi použít
 
 1. Odškrtnout odpovědi sem a **nahradit „náš výchozí předpoklad“** tím, co řekla.

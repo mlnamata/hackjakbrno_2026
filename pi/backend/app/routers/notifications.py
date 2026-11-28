@@ -41,7 +41,7 @@ def dispatch_once() -> dict:
     out_sms, out_doc, skipped, failed, resources = [], [], [], [], []
     for pid, res in sorted(data.items()):
         v = PatientView(res, today)
-        streak, start = non_use_streak(v.night_map(), today, v.issued)
+        streak, start = non_use_streak(v.night_map(), today, v.issued, v.sick()[0])
         todo = stages(streak, s.notify_patient_days, s.notify_doctor_days)
         if not todo or start is None:
             continue

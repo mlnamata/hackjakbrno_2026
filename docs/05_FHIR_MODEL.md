@@ -106,6 +106,21 @@ Lehká AHI > 5 až 15 · střední > 15 až 30 · těžká > 30. AHI ≤ 5 = bez
 
 Užití **≥ 4 h/noc** v **≥ 70 % nocí** (běžná definice, CMS) = dobrá. 50–70 % = riziko. < 50 % = nedostatečná. Zpráva FN Brno: „Průměrná délka používání ≥ 4 h: 80 % → compliance plná“. Okno 30 dní (konfigurovatelné).
 
+### 4.3b Omluvené noci při nemoci (docs/28 §F4)
+
+Zdroj: rozhodnutí majitele projektu 28. 11., **NÁVRH, ověřit se zadavatelkou** (docs/21). Kód `domain/sleep.excused_nights`, testy `tests/test_sick.py`.
+
+| Pravidlo | Hodnota |
+|---|---|
+| Noci v nemoci (deník pacienta, druh `nemoc`) se nepočítají do adherence (ani do jmenovatele) | max. **14 nocí** na epizodu |
+| Strop omluvených nocí | **30 za 365 dní** (nad strop jen prodloužením lékařem) |
+| Nemoc jde zapsat zpětně | nejvýš **7 dní** |
+| Noc s užitím ≥ 4 h | počítá se normálně, nikdy se neomlouvá |
+| Okno po vyřazení < 7 nocí | kategorie `insufficient` („málo dat“) |
+| Během omluvy | žádné varování `non_use`, série nepoužívání (SMS, zpráva lékaři) se přeruší |
+| Epizoda > 14 nocí bez prodloužení | varování `long_sickness` (střední), lékař může prodloužit `POST /patients/{id}/sick/{id}/extend` |
+| Nárok na komponenty | beze změny (podle data výdeje) |
+
 ### 4.4 Varování (worklist)
 
 Výchozí prahy podle výrobců, AASM, ATS a Úhradového katalogu VZP (rešerše a zdroje: [18_ZJISTENO.md](18_ZJISTENO.md) §2). Všechny jsou konfigurovatelné.

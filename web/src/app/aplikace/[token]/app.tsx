@@ -4,12 +4,12 @@
 // Jazyk pro laiky, velké písmo. Bez sítě se zobrazí poslední uložená data.
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
 import { forgetAppToken, rememberAppToken } from "@/lib/patient-app";
 
-type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info"; title: string; text: string; read: boolean };
+type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info" | "aids"; title: string; text: string; read: boolean };
 type Summary = {
   patient_display: string;
   last_night: { date: string; usage_h: number | null; ok: boolean } | null;
@@ -36,6 +36,34 @@ function Ring({ value, ok }: { value: number; ok: boolean }) {
       <text x="64" y="64" textAnchor="middle" fontSize="26" fontWeight="700" fill="var(--foreground)">{Math.floor(value)}h {String(Math.round((value % 1) * 60)).padStart(2, "0")}</text>
       <text x="64" y="86" textAnchor="middle" fontSize="12" fill="var(--muted)">cíl 4 h a více</text>
     </svg>
+  );
+}
+
+type Sick = { excused_nights: number; open_episode: { id: number; date_from: string } | null; long_sickness: boolean; max_nights: number };
+
+/** „Jsem nemocný/á“: noci nemoci se do plnění plánu nepočítají (nejvýš 14 nocí, docs/28 §F4). */
+function SickCard({ token }: { token: string }) {
+  const [s, setS] = useState<Sick | null>(null);
+  const base = `/api/v1/patient-app/${encodeURIComponent(token)}`;
+  const load = useCallback(() => { fetch(`${base}/sick`, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setS).catch(() => undefined); }, [base]);
+  useEffect(() => { void Promise.resolve().then(load); }, [load]);
+  async function recovered() {
+    if (!s?.open_episode) return;
+    await fetch(`${base}/diary/${s.open_episode.id}/close`, { method: "POST" }).catch(() => undefined);
+    load();
+  }
+  if (!s) return null;
+  if (s.open_episode) return (
+    <section className="rounded-2xl border-2 border-sky-200 bg-sky-50 p-5" data-testid="sick-open">
+      <h2 className="text-lg font-bold">Jste nemocný/á od {new Date(s.open_episode.date_from).toLocaleDateString("cs-CZ")}</h2>
+      <p className="mt-1 text-[17px] leading-snug">Noci v nemoci se do plnění plánu nepočítají (nejvýš {s.max_nights} nocí){s.long_sickness ? ". Nemoc trvá déle, lékař to posoudí." : "."}</p>
+      <button type="button" onClick={recovered} className="mt-3 h-12 rounded-xl bg-primary px-5 text-base font-semibold text-white">Už jsem zdravý/á</button>
+    </section>
+  );
+  return (
+    <Link href={`/aplikace/${token}/denik?nemoc=1`} data-testid="app-sick" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-line bg-white px-4 text-[17px] font-semibold text-primary">
+      Jsem nemocný/á, přístroj teď nepoužívám
+    </Link>
   );
 }
 
@@ -132,6 +160,7 @@ export function PatientApp({ token }: { token: string }) {
       </header>
 
       <InstallHint />
+      <SickCard token={token} />
 
       {unread.map((n) => (
         <section key={n.id} role="alert" className="rounded-2xl border-2 border-amber-200 bg-warn-soft p-4">
@@ -139,6 +168,7 @@ export function PatientApp({ token }: { token: string }) {
           <p className="mt-1 text-[17px] leading-relaxed text-amber-900">{n.text}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="h-12 rounded-xl bg-amber-900 px-5 text-base font-semibold text-white">Rozumím</button>
+            {n.kind === "aids" && <Link href={`/aplikace/${token}/pomucky`} className="flex h-12 items-center rounded-xl border-2 border-slate-800 px-4 text-base font-semibold text-slate-900">Moje žádosti o pomůcky</Link>}
             {n.kind === "non_use" && <Link href={`/aplikace/${token}/denik`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Zapsat důvod do deníku</Link>}
           </div>
         </section>
@@ -173,6 +203,9 @@ export function PatientApp({ token }: { token: string }) {
         </Link>
         <Link href={`/aplikace/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Pomůcky</span><span className="text-[15px] text-muted">požádat o masku, filtry</span>
+        </Link>
+        <Link href={`/aplikace/${token}/poznamky`} data-testid="app-notes" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+          <span className="text-lg font-bold text-primary">Poznámky</span><span className="text-[15px] text-muted">jako notes, i pro lékaře</span>
         </Link>
         <Link href={`/aplikace/${token}/denik`} data-testid="app-diary" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Můj deník</span><span className="text-[15px] text-muted">nemoc, potíže s maskou</span>

@@ -52,6 +52,14 @@ CREATE TABLE IF NOT EXISTS prescriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, items TEXT NOT NULL,
   note TEXT, request_id INTEGER
 );
+CREATE TABLE IF NOT EXISTS sick_extensions (
+  diary_id INTEGER PRIMARY KEY, until TEXT NOT NULL, by_role TEXT, note TEXT, created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS patient_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  note_date TEXT NOT NULL, text TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, for_visit INTEGER NOT NULL DEFAULT 0,
+  deleted_at TEXT
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -138,6 +146,9 @@ def connect() -> Iterator[sqlite3.Connection]:
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
             if "device" not in cols:  # migrace: štítek tabletu/pobočky (C3)
                 conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
+            req_cols = {r["name"] for r in conn.execute("PRAGMA table_info(component_requests)")}
+            if "status_reason" not in req_cols:  # migrace: důvod u „Nelze vyřídit“ (#69)
+                conn.execute("ALTER TABLE component_requests ADD COLUMN status_reason TEXT")
             if path != ":memory:":
                 _initialized_paths.add(resolved)
         with conn:
@@ -538,10 +549,17 @@ def list_component_requests(patient_id: str | None = None, status: str | None = 
     return [{**dict(r), "components": json.loads(r["components"])} for r in rows]
 
 
-def set_component_request_status(req_id: int, status: str) -> bool:
+def set_component_request_status(req_id: int, status: str, reason: str | None = None) -> bool:
     with _lock, connect() as conn:
-        cur = conn.execute("UPDATE component_requests SET status=?, updated_at=? WHERE id=?", (status, _now(), req_id))
+        cur = conn.execute("UPDATE component_requests SET status=?, updated_at=?, status_reason=? WHERE id=?",
+                           (status, _now(), reason, req_id))
         return cur.rowcount == 1
+
+
+def get_component_request(req_id: int) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM component_requests WHERE id=?", (req_id,)).fetchone()
+    return {**dict(r), "components": json.loads(r["components"])} if r else None
 
 
 # --- deník pacienta (mobilní aplikace): nemoc, špatný spánek, potíže s maskou…
@@ -805,3 +823,61 @@ def count_documents(prefix: str) -> int:
     with _lock, connect() as conn:
         q = "SELECT COUNT(*) AS n FROM patient_documents WHERE id LIKE ?"
         return conn.execute(q, (prefix + "%",)).fetchone()["n"]
+
+
+# --- nemoc (docs/28 §F4): epizody jsou zápisy deníku druhu „nemoc“, lékař může omluvu prodloužit
+
+def sick_episodes(patient_id: str) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT d.*, e.until AS extended_until, e.note AS extension_note FROM patient_diary d "
+                            "LEFT JOIN sick_extensions e ON e.diary_id = d.id "
+                            "WHERE d.patient_id=? AND d.kind='nemoc' ORDER BY d.date_from", (patient_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def close_diary(patient_id: str, entry_id: int, date_to: str) -> bool:
+    with _lock, connect() as conn:
+        cur = conn.execute("UPDATE patient_diary SET date_to=? WHERE id=? AND patient_id=? AND date_to IS NULL",
+                           (date_to, entry_id, patient_id))
+        return cur.rowcount == 1
+
+
+def extend_sick(entry_id: int, until: str, by_role: str | None, note: str | None) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO sick_extensions(diary_id,until,by_role,note,created_at) VALUES(?,?,?,?,?) "
+                     "ON CONFLICT(diary_id) DO UPDATE SET until=excluded.until, by_role=excluded.by_role, "
+                     "note=excluded.note, created_at=excluded.created_at", (entry_id, until, by_role, note, _now()))
+
+
+# --- poznámky pacienta (docs/28 §F1): soukromé, nebo sdílené s lékařem; mazání jen měkké
+
+def _note(r) -> dict:
+    return {**dict(r), "shared": bool(r["shared"]), "for_visit": bool(r["for_visit"])}
+
+
+def list_notes(patient_id: str, shared_only: bool = False) -> list[dict]:
+    q = "SELECT * FROM patient_notes WHERE patient_id=? AND deleted_at IS NULL"
+    q += " AND shared=1" if shared_only else ""
+    with _lock, connect() as conn:
+        return [_note(r) for r in conn.execute(q + " ORDER BY note_date DESC, id DESC", (patient_id,)).fetchall()]
+
+
+def save_note(patient_id: str, note_id: int | None, note_date: str, text: str, shared: bool,
+              for_visit: bool) -> int | None:
+    with _lock, connect() as conn:
+        if note_id is None:
+            cur = conn.execute("INSERT INTO patient_notes(patient_id,created_at,updated_at,note_date,text,shared,"
+                               "for_visit) VALUES(?,?,?,?,?,?,?)",
+                               (patient_id, _now(), _now(), note_date, text, int(shared), int(for_visit)))
+            return int(cur.lastrowid or 0)
+        cur = conn.execute("UPDATE patient_notes SET note_date=?, text=?, shared=?, for_visit=?, updated_at=? "
+                           "WHERE id=? AND patient_id=? AND deleted_at IS NULL",
+                           (note_date, text, int(shared), int(for_visit), _now(), note_id, patient_id))
+        return note_id if cur.rowcount == 1 else None
+
+
+def delete_note(patient_id: str, note_id: int) -> bool:
+    with _lock, connect() as conn:
+        cur = conn.execute("UPDATE patient_notes SET deleted_at=? WHERE id=? AND patient_id=? AND deleted_at IS NULL",
+                           (_now(), note_id, patient_id))
+        return cur.rowcount == 1

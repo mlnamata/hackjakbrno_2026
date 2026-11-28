@@ -21,8 +21,9 @@ const cz = (s: string) => new Date(s).toLocaleDateString("cs-CZ", { day: "numeri
 export function MyDiary({ token }: { token: string }) {
   useForceLight();
   const [rows, setRows] = useState<Entry[] | null>(null);
-  const [kind, setKind] = useState<string | null>(null);
+  const [kind, setKind] = useState<string | null>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("nemoc") === "1" ? "nemoc" : null));
   const [from, setFrom] = useState(iso(new Date()));
+  const [minSick] = useState(() => iso(new Date(Date.now() - 7 * 864e5))); // nemoc nejvýš 7 dní zpětně
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,8 +41,8 @@ export function MyDiary({ token }: { token: string }) {
     try {
       const r = await fetch(base, { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ kind, date_from: from, date_to: to || undefined, note: note.trim() || undefined }) });
-      if (r.ok) { setKind(null); setTo(""); setNote(""); setMsg({ ok: true, text: "Zapsáno. Lékař to uvidí ve vaší kartě." }); await load(); }
-      else setMsg({ ok: false, text: r.status === 422 ? "Zkontrolujte prosím data (do kdy nesmí být dřív než od kdy)." : "Zápis se nepodařil, zkuste to znovu." });
+      if (r.ok) { const wasSick = kind === "nemoc"; setKind(null); setTo(""); setNote(""); setMsg({ ok: true, text: wasSick ? "Zapsáno. Noci, kdy jste nemocný/á, se do plnění plánu nepočítají (nejvýš 14 nocí). Až budete zdraví, dejte vědět na hlavní obrazovce." : "Zapsáno. Lékař to uvidí ve vaší kartě." }); await load(); }
+      else setMsg({ ok: false, text: r.status === 422 ? (kind === "nemoc" ? "Nemoc jde zapsat nejvýš 7 dní zpětně a „do“ nesmí být dřív než „od“." : "Zkontrolujte prosím data (do kdy nesmí být dřív než od kdy).") : "Zápis se nepodařil, zkuste to znovu." });
     } catch { setMsg({ ok: false, text: "Telefon je bez připojení. Zapište to prosím později." }); }
     setBusy(false);
   }
@@ -74,7 +75,7 @@ export function MyDiary({ token }: { token: string }) {
             <div className="mt-4 flex flex-col gap-3">
               <div className="grid grid-cols-2 gap-3">
                 <label className="flex flex-col gap-1 text-base font-bold">Od
-                  <input type="date" value={from} max={iso(new Date())} onChange={(e) => setFrom(e.target.value)} className="h-14 rounded-xl border-2 border-line px-3 text-[17px] font-normal" />
+                  <input type="date" value={from} max={iso(new Date())} min={kind === "nemoc" ? minSick : undefined} onChange={(e) => setFrom(e.target.value)} className="h-14 rounded-xl border-2 border-line px-3 text-[17px] font-normal" />
                 </label>
                 <label className="flex flex-col gap-1 text-base font-bold">Do (nepovinné)
                   <input type="date" value={to} min={from} onChange={(e) => setTo(e.target.value)} className="h-14 rounded-xl border-2 border-line px-3 text-[17px] font-normal" />

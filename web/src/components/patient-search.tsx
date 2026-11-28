@@ -142,7 +142,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
   const pageBtn = "inline-flex size-10 items-center justify-center rounded-md text-muted hover:bg-surface disabled:opacity-30";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div role="dialog" aria-modal="true" aria-labelledby="ps-title" data-testid="patient-search"
         className="w-full max-w-5xl rounded-lg bg-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 px-5 pt-4">
