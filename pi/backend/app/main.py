@@ -19,6 +19,7 @@ from app.routers import (
     notifications,
     patients,
     precheck,
+    psg,
     reports,
     search,
     telemetry,
@@ -58,6 +59,7 @@ app.include_router(health.router, prefix="/api/v1")
 protected = [Depends(require_token)]
 app.include_router(kiosk.router, prefix="/api/v1", dependencies=protected)
 app.include_router(precheck.router, prefix="/api/v1", dependencies=protected)
+app.include_router(psg.router, prefix="/api/v1", dependencies=protected)
 app.include_router(mdtcore.router, prefix="/api/v1", dependencies=protected)
 app.include_router(notifications.router, prefix="/api/v1", dependencies=protected)
 app.include_router(connectors.router, prefix="/api/v1", dependencies=protected)

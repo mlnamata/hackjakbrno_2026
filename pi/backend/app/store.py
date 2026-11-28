@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
+CREATE TABLE IF NOT EXISTS psg_protocols (
+  id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, measured_on TEXT NOT NULL, created_at TEXT NOT NULL,
+  payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS precheck_responses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   visit_date TEXT, payload TEXT NOT NULL
@@ -367,3 +371,31 @@ def get_or_create_app_token(patient_id: str) -> str:
         token = _secrets.token_urlsafe(12)
         conn.execute("INSERT INTO app_tokens(token,patient_id,created_at) VALUES(?,?,?)", (token, patient_id, _now()))
         return token
+
+
+# --- noční protokol spánkového technika
+
+def add_psg_protocol(patient_id: str, measured_on: str, payload: dict) -> str:
+    import json as _json
+    prefix = f"{patient_id}-psgprot-{measured_on.replace('-', '')}-"
+    with _lock, connect() as conn:
+        n = conn.execute("SELECT COUNT(*) AS n FROM psg_protocols WHERE id LIKE ?", (prefix + "%",)).fetchone()["n"]
+        pid = f"{prefix}{n + 1:02d}"
+        conn.execute("INSERT INTO psg_protocols(id,patient_id,measured_on,created_at,payload) VALUES(?,?,?,?,?)",
+                     (pid, patient_id, measured_on, _now(), _json.dumps(payload, ensure_ascii=False)))
+        return pid
+
+
+def get_psg_protocol(protocol_id: str) -> dict | None:
+    import json as _json
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM psg_protocols WHERE id=?", (protocol_id,)).fetchone()
+        return {**dict(r), "payload": _json.loads(r["payload"])} if r else None
+
+
+def list_psg_protocols(patient_id: str) -> list[dict]:
+    import json as _json
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM psg_protocols WHERE patient_id=? ORDER BY measured_on DESC, id DESC",
+                            (patient_id,)).fetchall()
+        return [{**dict(r), "payload": _json.loads(r["payload"])} for r in rows]

@@ -202,6 +202,17 @@ def build(v: PatientView, template: str) -> dict:
         ]
         tables += [t for t in imported if t]
         tables.append(_metric_table(v, rid, "Souhrn hodnot"))
+        if kind == "psg":
+            from app.domain.psg_protocol import summarize
+            day = rep["effectiveDateTime"][:10]
+            prots = [r for r in store.list_psg_protocols(v.id) if abs((date.fromisoformat(r["measured_on"])
+                                                                        - date.fromisoformat(day)).days) <= 1]
+            if prots:  # protokol technika z téže noci
+                sm = summarize(prots[0]["payload"])
+                sections.append(_sec("protokol", "Protokol spánkového technika", sm["text"]))
+                if sm["table"]:
+                    tables.append(sm["table"])
+                sources.append(f"QuestionnaireResponse/{prots[0]['id']}")
         sections.append(_sec("zaver", "Závěr", rep.get("conclusion") or "údaj chybí"))
         ahi = v.report_value(kind, "ahi")
         if kind == "pg":

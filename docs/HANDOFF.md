@@ -47,3 +47,5 @@ Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé 
 - Klinické prahy označené „návrh“ (`driving_risk`, SMS 3 a 5 nocí, zadost-pap povinné přílohy): `docs/21`.
 
 **Zbývá z issues (nezačato):** #51 digitální noční protokol technika, #52 předkontrolní mikro-dotazník, #42 ruční test čtečkou a klávesnicí, #20 odevzdání, #9 a #8 pitch a video (C4/člověk).
+
+- **#51 Noční protokol technika:** hotovo (backend + web formulář `/pacienti/[id]/protokol`, E2E 10, docs/23). **#52** hotovo (docs/22).

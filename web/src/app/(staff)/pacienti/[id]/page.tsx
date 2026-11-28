@@ -74,6 +74,7 @@ function PatientPage() {
           {TEMPLATES.map((t) => (
             <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
           ))}
+          <Link href={`/pacienti/${id}/protokol`} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-[0.95rem] font-medium hover:bg-slate-50">Noční protokol (PSG)</Link>
         </div>
       </header>
       <ErrorBox error={error} />
