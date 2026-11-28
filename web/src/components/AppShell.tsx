@@ -216,11 +216,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         </Suspense>
       </aside>
       <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-9">
-        {me?.role === "demo" && (
-          <p role="note" className="mx-auto mb-5 max-w-6xl rounded-lg border border-dashed border-primary/40 bg-primary-soft px-4 py-2.5 text-[0.95rem] text-foreground">
-            <strong>Demo pro porotu.</strong> Syntetická data, žádní skuteční pacienti. <Link href="/demo" className="font-semibold text-primary underline underline-offset-2">Průvodce a soubory k nahrání</Link>
-          </p>
-        )}
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
       <PatientSearch open={searchOpen} onClose={() => setSearchOpen(false)} />

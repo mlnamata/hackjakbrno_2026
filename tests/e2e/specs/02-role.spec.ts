@@ -28,7 +28,6 @@ test("porota (demo) smí do kliniky, ne do správy", async ({ browser }) => {
   test.skip(!DEMO_ON, "DEMO_MODE není zapnutý (E2E_DEMO=1)");
   const p = await newPageAs(await browser.newContext(), "demo");
   await p.getByTestId("profile-button").click(); // systémové stránky jsou v menu profilu
-  await expect(p.getByRole("note")).toContainText("Demo pro porotu");
   await expect(p.getByRole("link", { name: "Integrace NIS" })).toBeVisible();
   await expect(p.getByRole("link", { name: "Nastavení" })).toHaveCount(0);
   expect((await p.request.get("/api/v1/patients")).status()).toBe(200);
