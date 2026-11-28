@@ -152,6 +152,7 @@ const NURSE_API_DENIED = [
   /^\/api\/v1\/alerts\/[^/]+\/ack$/, /^\/api\/v1\/analytics\/(cohort|benchmark)/, /^\/api\/v1\/search/, /^\/api\/v1\/telemetry/,
   /^\/api\/v1\/export/, /^\/api\/admin\//,
   /^\/api\/v1\/staff\//, /^\/api\/v1\/notifications\//, /^\/api\/v1\/patient-app\/tokens$/,
+  /^\/api\/v1\/appointments\/bulk-cancel$/, // hromadné rušení jen lékař a správce (#72)
   /^\/api\/v1\/patients\/[^/]+\/sick\/\d+\/extend$/, // prodloužení omluvy pro nemoc jen lékař (docs/28 §F4)
 ];
 

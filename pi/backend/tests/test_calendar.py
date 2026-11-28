@@ -147,3 +147,49 @@ def test_demo_seed_is_realistic_and_conflict_free():
     again = client.post("/api/v1/sim/calendar/seed", headers=AUTH).json()
     assert again["removed"] == n and again["created"] == n  # stejný seed = stejný kalendář
     store.delete_local_appointments()
+
+
+def test_bulk_cancel_one_sms_per_patient(monkeypatch):
+    """#72: hromadné zrušení dne (nemoc lékaře): každý pacient jednu SMS za všechny své termíny, bez interního důvodu."""
+    from app.services import sms as sms_mod
+    sent = []
+    real = sms_mod.send_to_patient
+
+    def spy(pid, label, text, ref):
+        sent.append((pid, text))
+        return real(pid, label, text, ref)
+
+    monkeypatch.setattr(sms_mod, "send_to_patient", spy)
+    _book("S012", "2026-12-22T09:00", resource="Ambulance 2", notify=False)
+    _book("S012", "2026-12-22T11:00", resource="Ambulance 2", notify=False)
+    _book("S013", "2026-12-22T10:00", resource="Ambulance 2", notify=False)
+    other = _book("S014", "2026-12-22T10:00", resource="Ambulance 1", notify=False).json()
+    sent.clear()
+    r = client.post("/api/v1/appointments/bulk-cancel", headers=AUTH, json={
+        "date_from": "2026-12-22", "resource": "Ambulance 2", "reason": "nemoc MUDr. X"}).json()
+    assert r["cancelled"] >= 3 and set(r["sms"]) >= {"S012", "S013"} and "S014" not in r["sms"]
+    s012 = [t for p, t in sent if p == "S012"]
+    assert len(s012) == 1 and "termíny" in s012[0] and "9:00" in s012[0] and "11:00" in s012[0]
+    assert all("nemoc" not in t for _, t in sent)  # interní důvod do SMS nejde
+    day = client.get("/api/v1/appointments?from=2026-12-22T00:00&to=2026-12-23T00:00", headers=AUTH).json()
+    assert all(a["status"] == "cancelled" for a in day if a["resource"] == "Ambulance 2")
+    assert next(a for a in day if a["id"] == other["id"])["status"] == "booked"  # jiná ambulance zůstala
+    again = client.post("/api/v1/appointments/bulk-cancel", headers=AUTH, json={
+        "date_from": "2026-12-22", "resource": "Ambulance 2", "reason": "znovu"}).json()
+    assert again["cancelled"] == 0
+    bad = {"date_from": "2026-12-23", "date_to": "2026-12-22", "reason": "xxx"}
+    assert client.post("/api/v1/appointments/bulk-cancel", headers=AUTH, json=bad).status_code == 422
+
+
+def test_visit_reminder_has_hour_and_patient_app_lists_appointments():
+    from app.routers.calendar import visit_time
+    from app.routers.notifications import visit_reminder_text
+
+    r = _book("S015", "2026-12-18T10:30", resource="Ambulance 1", notify=False).json()
+    assert visit_time("S015", "2026-12-18") == "10:30"
+    assert "18. 12. 2026 v 10:30" in visit_reminder_text("2026-12-18", 3, "", visit_time("S015", "2026-12-18"))
+    rows = client.get("/api/v1/patient-app/demo-S015/appointments", headers=AUTH).json()
+    mine = next(x for x in rows if x["start"] == "2026-12-18T10:30")
+    assert mine["title"] and mine["place"].startswith("Spánková ambulance") and mine["status"] == "booked"
+    assert "note" not in mine
+    client.delete(f"/api/v1/appointments/{r['id']}?notify=false", headers=AUTH)

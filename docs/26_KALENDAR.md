@@ -28,7 +28,13 @@ Využívá stejnou službu jako upozornění na nepoužívání PAP: poskytovate
 - API: `POST /appointments` a `PUT /appointments/{id}` berou `notify` (výchozí `true`), `DELETE /appointments/{id}?notify=false`; odpověď nese `sms.status` (`delivered`, `no_contact`, `not_requested`, `already_sent`, `not_needed`).
 
 ## Co zbývá
-Zatím jen plánujeme (nepotvrzujeme jako hotové): napojení kalendáře na AMIS (obousměrně) přes konektor NIS a hromadné rušení termínů. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
+Zatím jen plánujeme (nepotvrzujeme jako hotové): napojení kalendáře na AMIS (obousměrně) přes konektor NIS. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
+
+## Hromadné rušení a termíny v aplikaci pacienta (#72)
+- **Hromadně zrušit** (kalendář, jen lékař a správce; sestře proxy vrátí 403): rozsah dní, volitelně jedna ambulance, interní důvod. Nejdřív náhled, kolik termínů a pacientů to zasáhne. `POST /appointments/bulk-cancel` `{date_from, date_to?, resource?, reason, notify}`. Termíny zůstanou se stavem `cancelled` a důvodem v poznámce, uloží se jednou FHIR transakcí (při výpadku outbox).
+- Každý pacient dostane **jednu SMS za všechny** své zrušené termíny, text „z provozních důvodů“, interní důvod nikdy. Opakované volání SMS nezdvojí.
+- **Připomínka kontroly** (docs/19) nově obsahuje hodinu termínu z kalendáře.
+- **Aplikace pacienta**: karta „Moje termíny“, `GET /patient-app/{token}/appointments` (budoucí termíny včetně zrušených, bez poznámek personálu).
 
 ## 6. Demo data: kalendář jako v ostrém provozu
 Aby demo nevypadalo prázdně, **kalendář se při startu backendu sám naplní** (`app/seed/demo_calendar.py`, vypnutí `CALENDAR_DEMO_SEED=0`), ale jen když v něm nejsou žádné lokální termíny. Vychází z „dneška“ aplikace a zaplní tento a příští týden:

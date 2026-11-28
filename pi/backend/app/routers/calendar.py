@@ -269,3 +269,96 @@ def cancel(appt_id: str, notify: bool = True) -> dict:
     store.save_appointment(a)
     sent = _notify("cancelled", cur, notify) if cur["status"] != "cancelled" else {"status": "not_needed"}
     return {**_out({**a, "source": "local"}), "stored": _mirror(a), "sms": sent}
+
+
+# --- #72: hromadné rušení, hodina termínu, termíny v aplikaci pacienta -------------------------------------------
+
+def visit_time(patient_id: str, day: str) -> str | None:
+    """Čas („9:30“) objednaného termínu pacienta v daný den z kalendáře; pro připomínku SMS."""
+    hit = sorted(a["start"] for a in _all()
+                 if a["patient_id"] == patient_id and a["status"] != "cancelled" and a["start"][:10] == day[:10])
+    return f"{int(hit[0][11:13])}:{hit[0][14:16]}" if hit else None
+
+
+def bulk_sms_text(appts: list[dict]) -> str:
+    """Jedna SMS za všechny zrušené termíny pacienta. Důvod je interní (nemoc lékaře…), pacient dostane „provozní“."""
+    s = get_settings()
+    contact = f" na tel. {s.ambulance_phone}" if s.ambulance_phone else ""
+    whens = [_when_cs(a) for a in sorted(appts, key=lambda a: a["start"])]
+    what = f"váš termín {whens[0]} byl zrušen" if len(whens) == 1 else f"vaše termíny {', '.join(whens)} byly zrušeny"
+    return f"SomnoFlow: {what} z provozních důvodů. Omlouváme se, pro nový termín se ozvěte prosím{contact}."
+
+
+class BulkCancelIn(BaseModel):
+    date_from: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    date_to: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    resource: str | None = None
+    reason: str = Field(min_length=3, max_length=200)  # interní, do poznámky termínu (ne do SMS)
+    notify: bool = True
+
+
+@router.post("/appointments/bulk-cancel")
+def bulk_cancel(body: BulkCancelIn) -> dict:
+    """Hromadné zrušení (nemoc lékaře, svátek): všechny objednané termíny ve dnech, volitelně jen jedna ambulance
+    či lůžko. Každý pacient dostane jednu SMS za všechny své zrušené termíny. Záznamy zůstanou se stavem cancelled."""
+    hi = body.date_to or body.date_from
+    if hi < body.date_from:
+        raise HTTPException(422, "date_range")
+    if body.date_from < _today().isoformat():
+        raise HTTPException(422, "in_the_past")
+    hits = [a for a in _all() if a["status"] != "cancelled" and body.date_from <= a["start"][:10] <= hi
+            and (not body.resource or a["resource"] == body.resource)]
+    done = []
+    for a in hits:
+        note = " ".join(x for x in [(a.get("note") or "").strip(), f"[zrušeno hromadně: {body.reason.strip()}]"] if x)
+        c = {**a, "resource": a["resource"] or cal.AMBULANCES[0], "status": "cancelled", "note": note}
+        store.save_appointment(c)
+        done.append(c)
+    stored = "none"
+    if done:
+        client, stored = FhirClient(), "fhir"
+        try:
+            client.transaction([build(a) for a in done])
+            datastore.invalidate()
+        except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox
+            store.add_outbox("fhir-transaction", [build(a) for a in done], error=str(e)[:500])
+            stored = "outbox"
+        finally:
+            client.close()
+    by_patient: dict[str, list[dict]] = {}
+    for a in done:
+        by_patient.setdefault(a["patient_id"], []).append(a)
+    sms_out = {}
+    for pid, appts in sorted(by_patient.items()):
+        if not body.notify:
+            sms_out[pid] = "not_requested"
+            continue
+        episode = "bulk@" + ",".join(sorted(f"{a['id']}@{a['start']}" for a in appts))
+        if store.notification_sent(pid, "appt_bulk_cancelled", episode):
+            sms_out[pid] = "already_sent"
+            continue
+        r = sms.send_to_patient(pid, _display(pid), bulk_sms_text(appts), f"{pid}-bulk-{body.date_from}")
+        if r.ok:
+            store.log_notification(pid, "appt_bulk_cancelled", episode, r.provider)
+        sms_out[pid] = r.status
+    return {"cancelled": len(done), "patients": len(by_patient), "stored": stored, "sms": sms_out,
+            "items": [_out({**a, "source": "local"}) for a in done]}
+
+
+@router.get("/patient-app/{token}/appointments")
+def patient_appointments(token: str) -> list[dict]:
+    """Termíny pacienta v jeho aplikaci (jen čtení): budoucí objednané i nedávno zrušené, bez interních poznámek."""
+    from app.routers.kiosk import _app_view  # token aplikace → pacient
+
+    pid = _app_view(token).id
+    today = _today().isoformat()
+    out = []
+    mine = sorted((a for a in _all() if a["patient_id"] == pid and a["start"][:10] >= today), key=lambda a: a["start"])
+    for a in mine:
+        lab = cal.KINDS.get(a["kind"], ("", 0, ""))[2] == "lab"
+        amb = f"Spánková ambulance, {a['resource']}" if a["resource"] else "Spánková ambulance"
+        place = "Spánková laboratoř (nástup večer)" if lab else amb
+        out.append({"start": a["start"], "end": a["end"], "title": cal.KINDS.get(a["kind"], (a["kind"],))[0],
+                    "place": place, "status": a["status"], "confirmation": _out(a)["confirmation"]})
+    return out
+
