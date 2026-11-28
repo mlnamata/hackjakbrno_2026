@@ -17,6 +17,7 @@ from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse, PlainTextResponse, Response
 
 from app import store
+from app.routers.messages import TOPICS
 from app.services import datastore, imports, patient_files
 from app.services.patient_view import PatientView, code_of, is_ess_response
 
@@ -220,7 +221,7 @@ def _threads(pid: str) -> list[dict]:
         _item(
             "thread",
             f"thread-{t['id']}",
-            f"Zprávy: {t.get('topic')}",
+            f"Zprávy: {TOPICS.get(t.get('topic'), t.get('topic'))}",
             t.get("updated_at"),
             (t.get("last") or {}).get("text"),
             f"Task/thread-{t['id']}",
