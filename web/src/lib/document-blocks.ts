@@ -17,6 +17,8 @@ export type DocBlock = {
   mono?: boolean;
   edited?: boolean;
   titleEdited?: boolean;
+  /** Vlastní nastavení bloku (období, podrobnost, počet položek); bez něj blok řídí globální nastavení. */
+  opts?: DocOptions;
 };
 
 export type DocSources = {
@@ -31,9 +33,33 @@ export type DocSources = {
 
 /** Rozsah a podrobnost dat, které si lékař nastaví v tvorbě dokumentu. */
 export type Detail = "brief" | "standard" | "full";
-export type DocOptions = { days: 7 | 14 | 30 | 90; detail: Detail };
-export const DEFAULT_OPTIONS: DocOptions = { days: 30, detail: "standard" };
-export const DAYS_CHOICES = [7, 14, 30, 90] as const;
+/** days = období ve dnech (1–730), rows = vlastní počet položek (nocí v tabulce, měření ESS, událostí); null = podle podrobnosti. */
+export type DocOptions = { days: number; detail: Detail; rows: number | null };
+export const DEFAULT_OPTIONS: DocOptions = { days: 30, detail: "standard", rows: null };
+export const DAYS_CHOICES = [7, 14, 30, 90, 180, 365] as const;
+export const DAYS_MAX = 730;
+export const ROWS_MAX = 365;
+/** Nastavení ze starší verze konceptu (bez rows) nebo z ručního zadání doplní a omezí na povolený rozsah. */
+export function normalizeOptions(o: Partial<DocOptions> | undefined): DocOptions {
+  const days = Math.round(Number(o?.days));
+  const rows = o?.rows == null ? null : Math.round(Number(o.rows));
+  return {
+    days: Number.isFinite(days) ? Math.min(DAYS_MAX, Math.max(1, days)) : DEFAULT_OPTIONS.days,
+    detail: o?.detail && o.detail in DETAIL_CS ? o.detail : DEFAULT_OPTIONS.detail,
+    rows: rows == null || !Number.isFinite(rows) ? null : Math.min(ROWS_MAX, Math.max(1, rows)),
+  };
+}
+export const sameOptions = (a: DocOptions, b: DocOptions) => a.days === b.days && a.detail === b.detail && a.rows === b.rows;
+/** Krátký popis nastavení bloku, např. „45 dní · podrobně · 20 položek“. */
+export function describeOptions(o: DocOptions, config: OptionKey[]): string {
+  const parts: string[] = [];
+  if (config.includes("days")) parts.push(`${o.days} ${daysCs(o.days)}`);
+  if (config.includes("detail")) parts.push(DETAIL_CS[o.detail].toLowerCase());
+  if (config.includes("rows") && o.rows != null) parts.push(`${o.rows} ${o.rows === 1 ? "položka" : o.rows < 5 ? "položky" : "položek"}`);
+  return parts.join(" · ");
+}
+export type OptionKey = "days" | "detail" | "rows";
+const daysCs = (n: number) => (n === 1 ? "den" : n < 5 ? "dny" : "dní");
 export const DETAIL_CS: Record<Detail, string> = { brief: "Stručně", standard: "Běžně", full: "Podrobně" };
 const pick = <T,>(o: DocOptions | undefined, v: Record<Detail, T>): T => v[o?.detail ?? "standard"];
 const nightsCs = (n: number) => (n === 1 ? "noc" : n < 5 ? "noci" : "nocí");
@@ -60,7 +86,12 @@ function lines(rows: [string, string][]): string {
   return rows.map(([k, v]) => `${(k + ":").padEnd(w + 1)} ${v}`).join("\n");
 }
 
-type Gen = { kind: string; group: string; title: string | ((o: DocOptions) => string); source: string; mono?: boolean; text: (s: DocSources) => string | null };
+type Gen = {
+  kind: string; group: string; title: string | ((o: DocOptions) => string); source: string; mono?: boolean;
+  /** Co jde u bloku nastavit (období, podrobnost, počet položek). */
+  config?: OptionKey[];
+  text: (s: DocSources) => string | null;
+};
 
 // Pořadí = pořadí v nabídce. `text` vrací null, když blok pro pacienta nedává smysl (např. bez přístroje).
 const GENERATORS: Gen[] = [
@@ -106,23 +137,25 @@ const GENERATORS: Gen[] = [
   },
   {
     kind: "ess", group: "Dotazníky a diagnostika", title: "Epworthská škála spavosti (ESS)", source: "QuestionnaireResponse, Observation ess-total",
+    config: ["detail", "rows"],
     text: ({ patient: p, obs, opts }) => {
       const pts = obs?.["ess-total"] ?? [];
       const last = pts.at(-1);
       const score = last?.value ?? p.ess_last;
       if (score === null || score === undefined) return `Skóre ESS: ${MISSING}`;
       const head = `Skóre ESS: ${score}/24 bodů${last ? ` (${czDate(last.date)})` : ""}${score > 10 ? ", nadměrná denní spavost (> 10)" : ""}.`;
-      const hist = pts.slice(-pick(opts, { brief: 0, standard: 5, full: pts.length }));
+      const n = opts?.rows ?? pick(opts, { brief: 0, standard: 5, full: pts.length });
+      const hist = n > 0 ? pts.slice(-n) : [];
       if (hist.length < 2) return head;
       return `${head}\nVývoj: ${hist.map((x) => `${czDate(x.date)} ${x.value}`).join(" → ")}.`;
     },
   },
   {
     kind: "diagnostika", group: "Dotazníky a diagnostika", title: "Výsledky spánkové diagnostiky", source: "DiagnosticReport, Observation ahi",
-    mono: true,
+    mono: true, config: ["detail", "rows"],
     text: ({ patient: p, obs, opts }) => {
       const all = (obs?.ahi ?? []).filter((x) => x.source !== "PAP");
-      const diag = opts?.detail === "brief" ? all.slice(-1) : all;
+      const diag = opts?.rows != null ? all.slice(-opts.rows) : opts?.detail === "brief" ? all.slice(-1) : all;
       const rows: [string, string][] = diag.length
         ? diag.map((x) => [`AHI ${x.source} ${czDate(x.date)}`, `${num(x.value)} /h`])
         : [["AHI diagnostické", val(p.ahi_diag, "/h")]];
@@ -148,7 +181,7 @@ const GENERATORS: Gen[] = [
   },
   {
     kind: "pap30", group: "PAP terapie", title: (o) => `Data z přístroje (posledních ${o.days} ${nightsCs(o.days)})`, source: "data z cloudu přístroje (Observation)",
-    mono: true,
+    mono: true, config: ["days", "detail"],
     text: ({ summary: s, opts }) => {
       if (!s) return null;
       const brief: [string, string][] = [
@@ -173,6 +206,7 @@ const GENERATORS: Gen[] = [
   },
   {
     kind: "noci", group: "PAP terapie", title: (o) => `Užívání po nocích (posledních ${nightRows(o)})`, source: "data z cloudu přístroje (Observation)", mono: true,
+    config: ["days", "detail", "rows"],
     text: ({ nights, opts }) => {
       const last = nights.slice(-nightRows(opts ?? DEFAULT_OPTIONS));
       if (!last.length) return null;
@@ -218,15 +252,28 @@ const GENERATORS: Gen[] = [
   },
   {
     kind: "casova-osa", group: "Sledování", title: "Průběh péče", source: "časová osa pacienta",
+    config: ["detail", "rows"],
     text: ({ timeline, opts }) => (timeline.length
-      ? timeline.slice(0, pick(opts, { brief: 5, standard: 10, full: timeline.length })).map((e) => `- ${czDate(e.date)} ${e.title}${e.summary ? `: ${e.summary}` : ""}`).join("\n")
+      ? timeline.slice(0, opts?.rows ?? pick(opts, { brief: 5, standard: 10, full: timeline.length })).map((e) => `- ${czDate(e.date)} ${e.title}${e.summary ? `: ${e.summary}` : ""}`).join("\n")
       : null),
   },
 ];
 
 /** Kolik nocí ukázat v tabulce noc po noci: stručně týden, běžně 14, podrobně celé období (vždy nejvýš období). */
 function nightRows(o: DocOptions): number {
-  return Math.min(o.days, pick(o, { brief: 7, standard: 14, full: o.days }));
+  return Math.min(o.days, o.rows ?? pick(o, { brief: 7, standard: 14, full: o.days }));
+}
+
+/** Co jde u bloku daného druhu nastavit (prázdné = blok nemá volby). */
+export const blockConfig = (kind: string): OptionKey[] => GENERATORS.find((g) => g.kind === kind)?.config ?? [];
+
+/** Text a nadpis jednoho bloku z dat pro dané nastavení (null = pro pacienta nedává smysl). */
+export function renderBlock(kind: string, s: DocSources, o: DocOptions): { title: string; text: string } | null {
+  const g = GENERATORS.find((x) => x.kind === kind);
+  if (!g) return null;
+  const text = g.text({ ...s, opts: o });
+  if (text === null) return null;
+  return { title: typeof g.title === "function" ? g.title(o) : g.title, text };
 }
 
 let seq = 0;

@@ -3,10 +3,11 @@
 // Zprávy lékaři a sestře (docs/28 §F2): vlákna podle tématu, text a fotka (otlak, maska). Nejsou pro akutní stavy.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { AttachmentView, type Attachment } from "@/components/attachment";
 import { Brand } from "@/components/logo";
 import { useForceLight } from "@/components/theme-toggle";
 
-type Msg = { id: number; author: "patient" | "staff"; author_label: string | null; text: string; created_at: string; image_url: string | null };
+type Msg = { id: number; author: "patient" | "staff"; author_label: string | null; text: string; created_at: string; image_url: string | null; attachment?: Attachment | null };
 type Thread = { id: number; topic: string; topic_label: string; status: string; status_label: string; unread: number; updated_at: string; last: { author: string; text: string } | null; messages?: Msg[] };
 const TOPICS: [string, string][] = [["maska", "Maska a pomůcky"], ["pristroj", "Přístroj a tlak"], ["termin", "Termín"], ["vysetreni", "Vyšetření a výsledky"], ["jine", "Jiné"]];
 /** Fotka z telefonu bývá několik MB: zmenšíme ji na nejvýš 1600 px (JPEG) ještě před odesláním. */
@@ -56,13 +57,17 @@ export function MyMessages({ token }: { token: string }) {
     } catch { setErr("Telefon je bez připojení. Zkuste to prosím později."); }
     setBusy(false);
   }
-  async function photo(f: File | undefined) {
+  /** Příloha: fotka (zmenšená v telefonu), PDF, zpráva od jiného lékaře, dokument. Text zprávy se pošle jako popisek. */
+  async function attach(f: File | undefined) {
     if (!f || !open) return;
     setBusy(true); setErr(null);
-    const fd = new FormData(); fd.append("file", await shrink(f), "foto.jpg");
-    const r = await fetch(`${base}/${open.id}/image`, { method: "POST", body: fd }).catch(() => null);
-    if (r?.ok) setOpen(await r.json());
-    else setErr(r?.status === 413 ? "Fotka je moc velká (nejvýš 2 MB)." : r?.status === 415 ? "Pošlete prosím fotku (JPG, PNG nebo WEBP)." : "Fotku se nepodařilo poslat.");
+    const isPhoto = f.type.startsWith("image/") && f.type !== "image/heic";
+    const fd = new FormData();
+    fd.append("file", isPhoto ? await shrink(f) : f, isPhoto ? "foto.jpg" : f.name);
+    if (text.trim()) fd.append("text", text.trim());
+    const r = await fetch(`${base}/${open.id}/attachment`, { method: "POST", body: fd }).catch(() => null);
+    if (r?.ok) { setOpen(await r.json()); setText(""); await load(); }
+    else setErr(r?.status === 413 ? "Soubor je moc velký (nejvýš 8 MB)." : r?.status === 415 ? "Tento soubor poslat nejde. Pošlete prosím fotku, PDF nebo dokument." : r?.status === 409 ? "Konverzace je uzavřená." : "Přílohu se nepodařilo poslat.");
     setBusy(false);
   }
 
@@ -88,8 +93,9 @@ export function MyMessages({ token }: { token: string }) {
           className="h-12 flex-1 rounded-xl bg-primary px-5 text-[17px] font-semibold text-white disabled:opacity-50">Odeslat</button>
         {open && open.status !== "closed" && (
           <label className="flex h-12 cursor-pointer items-center rounded-xl border-2 border-line px-4 text-[17px] font-semibold">
-            Přidat fotku
-            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => void photo(e.target.files?.[0])} data-testid="msg-photo" />
+            Přidat fotku nebo soubor
+            <input type="file" accept="image/*,application/pdf,.pdf,.doc,.docx,.txt" className="sr-only" disabled={busy}
+              onChange={(e) => { void attach(e.target.files?.[0]); e.target.value = ""; }} data-testid="msg-photo" />
           </label>
         )}
       </div>
@@ -117,10 +123,11 @@ export function MyMessages({ token }: { token: string }) {
               {(open.messages ?? []).map((m) => (
                 <li key={m.id} className={`max-w-[85%] rounded-2xl p-3 ${m.author === "patient" ? "self-end bg-primary text-white" : "self-start border border-line bg-white"}`}>
                   <p className={`text-sm font-semibold ${m.author === "patient" ? "text-white/80" : "text-muted"}`}>{m.author === "patient" ? "Vy" : m.author_label ?? "Spánková ambulance"} · {when(m.created_at)}</p>
-                  {m.image_url
-                    // eslint-disable-next-line @next/next/no-img-element -- soukromá fotka přes proxy, bez optimalizace
-                    ? <img src={m.image_url} alt="Poslaná fotka" className="mt-1 max-h-64 rounded-lg" />
-                    : <p className="mt-1 whitespace-pre-wrap text-[17px]">{m.text}</p>}
+                  {m.attachment ? <div className="text-[17px]"><AttachmentView att={m.attachment} caption={m.text} tone={m.author === "patient" ? "onPrimary" : "default"} alt={m.author === "patient" ? "Poslaná fotka" : "Fotka od ambulance"} /></div>
+                    : m.image_url
+                      // eslint-disable-next-line @next/next/no-img-element -- soukromá fotka přes proxy, bez optimalizace
+                      ? <img src={m.image_url} alt="Poslaná fotka" className="mt-1 max-h-64 rounded-lg" />
+                      : <p className="mt-1 whitespace-pre-wrap text-[17px]">{m.text}</p>}
                 </li>
               ))}
             </ol>

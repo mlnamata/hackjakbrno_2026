@@ -386,6 +386,7 @@ def _notifications(v: PatientView) -> list[dict]:
     out = []
     for cm in v.r.get("Communication", []):
         text = (cm.get("payload") or [{}])[0].get("contentString", "")
+        text = text.removeprefix("SomnoFlow: ").removeprefix("SomnoFlow:").strip()  # odesílatel SMS v aplikaci nepatří
         out.append({"id": cm["id"], "created_at": cm.get("sent"), "kind": "non_use" if "nepoužíval" in text or
                     "méně než 4" in text else "info", "title": "Zpráva ze spánkové ambulance", "text": text,
                     "read": False})
@@ -427,7 +428,10 @@ def _notifications(v: PatientView) -> list[dict]:
     for n in out:
         if n["kind"] == "non_use":
             n["title"] = "Přístroj jste nepoužíval(a)"
-    return sorted(out, key=lambda n: n["created_at"] or "", reverse=True)
+    out.sort(key=lambda n: n["created_at"] or "", reverse=True)
+    # o nepoužívání jen nejnovější zpráva: starší SMS („19 nocí“ a „2 noci“ vedle sebe) by si odporovaly
+    first = next((i for i, n in enumerate(out) if n["kind"] == "non_use"), None)
+    return [n for i, n in enumerate(out) if n["kind"] != "non_use" or i == first]
 
 
 @router.get("/patient-app/{token}/summary")

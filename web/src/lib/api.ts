@@ -34,6 +34,21 @@ async function mock<T>(path: string): Promise<T> {
 
 export let lastSource: "live" | "offline" = "live";
 
+/** GET při přechodném výpadku Pi (restart po nasazení, 502/503/504 nebo přerušené spojení) zkusí ještě dvakrát
+ *  s krátkou prodlevou, teprve potom web přepne na offline data nebo ukáže chybu. Zápisy se neopakují. */
+async function fetchRetrying(url: string, init: RequestInit, method: string): Promise<Response> {
+  const delays = method === "GET" ? [600, 1500] : [];
+  for (let i = 0; ; i++) {
+    try {
+      const r = await fetch(url, init);
+      if (![502, 503, 504].includes(r.status) || i >= delays.length) return r;
+    } catch (e) {
+      if (i >= delays.length) throw e;
+    }
+    await new Promise((res) => setTimeout(res, delays[i]));
+  }
+}
+
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const method = (init?.method ?? "GET").toUpperCase();
   if (OFFLINE && method === "GET") {
@@ -41,7 +56,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     return mock<T>(path);
   }
   try {
-    const r = await fetch(`/api/v1${path}`, { cache: "no-store", ...init });
+    const r = await fetchRetrying(`/api/v1${path}`, { cache: "no-store", ...init }, method);
     const body = r.headers.get("content-type")?.includes("json") ? await r.json() : await r.text();
     if (!r.ok) {
       if (method === "GET" && r.status >= 500) {

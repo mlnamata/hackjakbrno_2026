@@ -14,8 +14,9 @@ export const NURSE_USER = process.env.E2E_NURSE_USER ?? "sestra";
 /** Přihlášení jménem a heslem, role se určí podle účtu (funguje i při vypnutém přihlášení, kdy server vezme cokoli). */
 export async function login(page: Page, role: "admin" | "doctor" | "nurse" | "demo"): Promise<void> {
   await page.goto("/prihlaseni");
-  if (role === "demo") {
-    await page.getByRole("button", { name: "Přihlásit do dema" }).click();
+  if (role === "demo") { // porota: vstup z /demo (tlačítko na přihlašovací stránce už není)
+    await page.request.post("/api/auth/demo");
+    await page.goto("/");
   } else {
     await page.waitForLoadState("networkidle"); // vyplnit až po hydrataci
     await page.getByLabel("Přihlašovací jméno").fill(role === "admin" ? "admin" : role === "nurse" ? NURSE_USER : DOCTOR_USER);

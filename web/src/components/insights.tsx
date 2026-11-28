@@ -9,6 +9,8 @@ import { Button, Card, Empty, ErrorBox, Loading, SeverityBadge, AdherenceBadge }
 import { ApiError, api, fmt, postJson } from "@/lib/api";
 import type { AdherenceCategory, Severity } from "@/lib/types";
 import { canDoctorCards, useRole } from "@/lib/role";
+import { PatientName } from "@/lib/patient-names";
+import { SimDot } from "@/components/sim-dot";
 
 function useApi<T>(path: string | null, refreshMs = 0) {
   const [data, setData] = useState<T | null>(null);
@@ -53,7 +55,7 @@ export function TelemetryCard({ limit = 5, compact = false }: { limit?: number; 
         <ul className="divide-y divide-line">
           {data.slice(0, limit).map((c) => (
             <li key={c.patient_id} className={`flex flex-wrap items-center gap-x-3 gap-y-1 py-2 ${compact ? "" : "sm:flex-nowrap"}`}>
-              <Link href={`/pacienti/${c.patient_id}`} className={`inline-flex min-h-8 items-center font-semibold text-foreground hover:text-primary hover:underline ${compact ? "basis-full" : "min-w-40"}`}>{c.patient_display}</Link>
+              <Link href={`/pacienti/${c.patient_id}`} className={`inline-flex min-h-8 items-center font-semibold text-foreground hover:text-primary hover:underline ${compact ? "basis-full" : "min-w-40"}`}><PatientName id={c.patient_id} display={c.patient_display} /></Link>
               <AdherenceBadge c={c.summary.category} pct={c.summary.pct_ge4h} />
               {!compact && <span className="text-[0.9rem] text-muted">{c.nights} nocí s daty, reziduální AHI {fmt(c.summary.ahi_mean)}</span>}
               <Button variant={compact ? "ghost" : "secondary"} size="sm" className="ml-auto" disabled={busy === c.patient_id} onClick={() => record(c.patient_id)}>
@@ -82,7 +84,7 @@ export function SimilarPatients({ patientId }: { patientId: string }) {
         <ul className="divide-y divide-line">
           {data.results.map((r) => (
             <li key={r.patient_id} className="flex flex-wrap items-center gap-2 py-2">
-              <Link href={`/pacienti/${r.patient_id}`} className="inline-flex min-h-11 min-w-40 items-center font-medium text-primary hover:underline">{r.patient_display}</Link>
+              <Link href={`/pacienti/${r.patient_id}`} className="inline-flex min-h-11 min-w-40 items-center font-medium text-primary hover:underline"><PatientName id={r.patient_id} display={r.patient_display} /></Link>
               <SeverityBadge s={r.severity} />
               <AdherenceBadge c={r.adherence_category} pct={r.adherence_30d_pct} />
               <span className="ml-auto text-sm tabular-nums text-muted">shoda {Math.round(r.score * 100)} %</span>
@@ -119,7 +121,7 @@ export function MdtcoreCard() {
   const pairs = Object.entries(info.data.patient_map);
   return (
     <Card title="MDTcore (onkologické konzilium, FHIR R4)">
-      <p className="text-sm text-muted">Souhrn spánku jako komorbidita: OSA, AHI, ESS, adherence k PAP, přístroj. Cíl: {info.data.target}.</p>
+      <p className="text-sm text-muted">Souhrn spánku jako komorbidita: OSA, AHI, ESS, adherence k PAP, přístroj. Cíl: {info.data.target === "simulátor" ? <>testovací schránka<SimDot show /></> : info.data.target}.</p>
       <ErrorBox error={error} />
       <div className="mt-3 flex flex-wrap gap-2">
         {pairs.map(([s, m]) => (

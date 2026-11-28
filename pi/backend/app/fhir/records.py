@@ -17,6 +17,8 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
+import time
 from typing import Any
 
 import httpx
@@ -35,6 +37,10 @@ _BAD_ID = re.compile(r"[^A-Za-z0-9.\-]")
 # ponytail: poslední úspěšná čtení pro výpadek IRIS, v paměti procesu. Klíčů je řádově pacienti × druhy
 # (stovky, desítky kB). Upgrade: LRU s limitem, až pacientů budou tisíce.
 _last: dict[str, Any] = {}
+_kinds: dict[tuple[str, str], tuple[float, dict]] = {}
+_too_big: set[tuple[str, str]] = set()
+_lock = threading.Lock()
+KIND_TTL_S = 20.0  # zápisy přes records cache zahodí hned; TTL kryje jen zápisy mimo (outbox)
 log = logging.getLogger("somnoflow.records")
 
 UNAVAILABLE = "Úložiště pacientských dat (FHIR, IRIS) je nedostupné. Zkuste to prosím za chvíli."
@@ -74,8 +80,25 @@ def row_of(resource: dict) -> dict | None:
     return None
 
 
+def _kinds_of(res: dict) -> list[tuple[str, str]]:
+    tags = res.get("meta", {}).get("tag", [])
+    return [(res["resourceType"], t["code"]) for t in tags if t.get("system") == TAG_SYSTEM]
+
+
+def drop_cache(rtype: str | None = None) -> None:
+    """Zahodí cache druhů (po zápisu mimo records, např. dosypání outboxu). Bez rtype vše."""
+    with _lock:
+        for ck in [ck for ck in _kinds if rtype is None or ck[0] == rtype]:
+            _kinds.pop(ck, None)
+
+
 def _invalidate(resources: list[dict]) -> None:
     from app.services import datastore  # import uvnitř: datastore → fhir.client, bez cyklu
+
+    with _lock:
+        for res in resources:
+            for ck in _kinds_of(res):
+                _kinds.pop(ck, None)
 
     if any(r["resourceType"] in datastore.TYPES for r in resources):
         datastore.invalidate()
@@ -131,24 +154,74 @@ def get_row(rtype: str, rid: str) -> dict | None:
     return row_of(res) if res else None
 
 
-def find(rtype: str, kind: str, patient_id: str | None = None, **params: Any) -> list[dict]:
-    """Záznamy daného druhu, volitelně jednoho pacienta. Další params = standardní search parametry FHIR.
-
-    ponytail: IRIS odmítne dotaz s > 1000 výsledky (413). Záznamy jednoho pacienta jsou daleko pod limitem.
-    Dotazy přes všechny pacienty filtruj (status…). Upgrade: _lastUpdated okno nebo stránkování přes _sort.
-    """
-    q: dict[str, Any] = {"_tag": f"{TAG_SYSTEM}|{kind}", **params}
-    if patient_id:
-        q["patient"] = f"Patient/{patient_id}"  # 'patient' mají všechny použité typy (ověřeno na IRIS)
+def _search(rtype: str, q: dict[str, Any]) -> list[dict]:
     key = rtype + json.dumps(q, sort_keys=True)
     client = _client()
     try:
         _last[key] = client.search(rtype, q)
     except (FhirError, httpx.HTTPError) as e:
+        if isinstance(e, FhirError) and e.status == 413:
+            raise
         return _stale(key, e)
     finally:
         client.close()
     return _last[key]
+
+
+def _patient_of(res: dict) -> str | None:
+    for k in ("subject", "for", "patient"):
+        ref = (res.get(k) or {}).get("reference", "")
+        if ref.startswith("Patient/"):
+            return ref[8:]
+    for p in res.get("participant", []):
+        ref = (p.get("actor") or {}).get("reference", "")
+        if ref.startswith("Patient/"):
+            return ref[8:]
+    return res["id"] if res["resourceType"] == "Patient" else None
+
+
+def _by_kind(rtype: str, kind: str) -> dict[str | None, list[dict]] | None:
+    """Všechny záznamy druhu najednou, seskupené po pacientech; 20 s v paměti, zápis druhu je zahodí.
+
+    Přehled pacientů čte deník, atributy… u každého pacienta: bez toho N dotazů HTTP místo jednoho.
+    None = druh má přes 1000 záznamů (IRIS 413), pak se čte po pacientech.
+    """
+    ck = (rtype, kind)
+    with _lock:
+        hit = _kinds.get(ck)
+        if hit and time.time() - hit[0] < KIND_TTL_S:
+            return hit[1]
+    if ck in _too_big:
+        return None
+    try:
+        found = _search(rtype, {"_tag": f"{TAG_SYSTEM}|{kind}"})
+    except FhirError:  # 413: příliš mnoho výsledků
+        _too_big.add(ck)
+        return None
+    grouped: dict[str | None, list[dict]] = {}
+    for res in found:
+        grouped.setdefault(_patient_of(res), []).append(res)
+    with _lock:
+        _kinds[ck] = (time.time(), grouped)
+    return grouped
+
+
+def find(rtype: str, kind: str, patient_id: str | None = None, **params: Any) -> list[dict]:
+    """Záznamy daného druhu, volitelně jednoho pacienta. Další params = standardní search parametry FHIR.
+
+    ponytail: IRIS odmítne dotaz s > 1000 výsledky (413). Druh nad limitem se čte po pacientech (_too_big),
+    dotaz přes všechny pacienty s params je pak potřeba filtrovat (status, date). Upgrade: _lastUpdated okno.
+    """
+    if not params:
+        grouped = _by_kind(rtype, kind)
+        if grouped is not None:
+            if patient_id:
+                return list(grouped.get(patient_id, []))
+            return [r for part in grouped.values() for r in part]
+    q: dict[str, Any] = {"_tag": f"{TAG_SYSTEM}|{kind}", **params}
+    if patient_id:
+        q["patient"] = f"Patient/{patient_id}"  # 'patient' mají všechny použité typy (ověřeno na IRIS)
+    return _search(rtype, q)
 
 
 def rows(rtype: str, kind: str, patient_id: str | None = None, **params: Any) -> list[dict]:
@@ -166,6 +239,7 @@ def delete(rtype: str, rid: str) -> None:
         raise HTTPException(503, UNAVAILABLE) from e
     finally:
         client.close()
+    drop_cache(rtype)
     from app.services import datastore
 
     if rtype in datastore.TYPES:

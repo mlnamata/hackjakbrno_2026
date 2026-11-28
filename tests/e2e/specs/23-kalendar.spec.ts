@@ -28,7 +28,7 @@ test("sestra objedná pacienta, kolize se nepustí, termín jde zrušit", async 
   await dlg.getByRole("button", { name: "Objednat", exact: true }).click();
   await expect(nurse.getByRole("dialog")).toBeHidden();
   await expect(nurse.getByRole("status").filter({ hasText: "Pacient objednán" })).toContainText("SMS pacientovi odeslána");
-  await nurse.getByRole("region", { name: "Kalendář ambulance" }).getByRole("button", { name: /10:00 S001/ }).click();
+  await nurse.getByRole("region", { name: "Kalendář ambulance" }).getByRole("button", { name: /10:00 (S001|Alena Hrubá)/ }).click();
   await expect(nurse.getByRole("dialog", { name: "Termín" })).toContainText("Ambulance 2");
   await nurse.getByRole("button", { name: "Zavřít" }).first().click();
 

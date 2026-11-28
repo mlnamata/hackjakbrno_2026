@@ -41,6 +41,7 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 | `27-omluvene-noci` | „Jsem nemocný/á“ v aplikaci, omluvené noci ve složce pacienta, „Už jsem zdravý/á“ |
 | `28-poznamky` | poznámky pacienta: soukromou personál nevidí, sdílenou vidí lékař ve složce |
 | `29-zpravy-pacienta` | pacient pošle zprávu s fotkou, sestra odpoví v „Zprávy pacientů“, pacient vidí upozornění a odpověď |
+| `30-email-souhlas` | pacient zadá e-mail jen se souhlasem, čeká na ověření; neplatný ověřovací odkaz se nepřijme |
 | `07-offline-fronta` | výpadek sítě při vyplňování → fronta v tabletu → odeslání po obnovení spojení |
 
 Lokálně bez Pi: backend s `DATA_SOURCE=bundles` (viz [web/README.md](../../web/README.md)), web s `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `DEMO_MODE=1`. Testy zapisují do dat (pacient S900, import a zprávy S001), jsou ale opakovatelné.

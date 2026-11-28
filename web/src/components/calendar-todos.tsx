@@ -7,7 +7,7 @@ import { Plus, X } from "lucide-react";
 import { Button, Card, ErrorBox } from "@/components/ui";
 import { api, czDate, postJson } from "@/lib/api";
 
-type Todo = { id: number; text: string; due: string | null; done: boolean; overdue: boolean };
+type Todo = { id: number; text: string; due: string | null; done: boolean; overdue: boolean; created_by: string | null; done_by: string | null };
 const field = "h-11 rounded-md border border-line bg-white px-3 text-[16px]";
 
 export function CalendarTodos({ today }: { today: string }) {
@@ -42,7 +42,12 @@ export function CalendarTodos({ today }: { today: string }) {
       <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3">
         <input type="checkbox" checked={t.done} className="size-5 shrink-0"
           onChange={() => run(postJson(`/todos/${t.id}`, { done: !t.done }, "PATCH"))} />
-        <span className={t.done ? "text-muted line-through" : ""}>{t.text}</span>
+        <span className="min-w-0">
+          <span className={`block ${t.done ? "text-muted line-through" : ""}`}>{t.text}</span>
+          {(t.created_by || (t.done && t.done_by)) && (
+            <span className="block text-xs text-muted">{[t.created_by && `zadal(a) ${t.created_by}`, t.done && t.done_by && `hotovo: ${t.done_by}`].filter(Boolean).join(" · ")}</span>
+          )}
+        </span>
       </label>
       {t.due && (
         <span className={`shrink-0 text-sm tabular-nums ${t.overdue ? "font-semibold text-bad" : t.due === today ? "font-semibold text-primary" : "text-muted"}`}>

@@ -10,6 +10,7 @@ import { Button, Card, ErrorBox, Loading, PageHeader, Pill } from "@/components/
 import { SimDot } from "@/components/sim-dot";
 import { ACTION_LABEL, ERROR_CS, ITEMS, REIMBURSEMENT, TYPES, approvalTone, stateTone, type EpkDetail, type EpkDoc, type Epk } from "@/components/epoukaz-ui";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
+import { PatientName } from "@/lib/patient-names";
 
 type Warning = { key: string; severity: "high" | "medium" | "low"; text: string };
 type Draft = { doc: EpkDoc; patient: { id: string; display: string; phone_masked: string | null; has_consent: boolean; insurer: string; rc: string };
@@ -137,7 +138,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="ePoukaz" sub={`Pacient ${patientId}. Jeden poukaz = jeden zdravotnický prostředek, stejně jako v AMIS*HD.`}
+      <PageHeader title="ePoukaz" sub={<>Pacient <PatientName id={patientId} /> ({patientId}). Jeden poukaz = jeden zdravotnický prostředek, stejně jako v AMIS*HD.</>}
         actions={<Button onClick={() => startNew("maska")}><Plus className="size-4" aria-hidden="true" />Nový</Button>} />
       <ErrorBox error={error} />
       {notice && <p role="status" className="rounded-md border border-line bg-primary-soft p-3">{notice}</p>}

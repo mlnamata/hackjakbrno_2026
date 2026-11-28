@@ -1,4 +1,5 @@
 // Jednoduché přístupné grafy v SVG (bez knihoven): užívání po nocích, časová řada, porovnání před/po.
+import { czDate } from "@/lib/api";
 import type { Night } from "@/lib/types";
 
 /** Hladká křivka (Catmull-Rom → Bézier) přes body, styl docs/24 §6. */
@@ -58,7 +59,7 @@ export function LineSeries({ points, unit, label, color = "var(--primary)", refL
           <span>{label}</span>
           <span className="text-lg font-semibold text-foreground tabular-nums">{last0.value.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} {unit}</span>
         </figcaption>
-        <p className="mt-2 text-sm text-muted">{points.length === 1 ? "Jedno měření" : "Dvě měření"}, poslední {last0.date}
+        <p className="mt-2 text-sm text-muted">{points.length === 1 ? "Jedno měření" : "Dvě měření"}, poslední {czDate(last0.date)}
           {refLine !== undefined && <> · {last0.value >= refLine ? "nad" : "pod"} hranicí {refLine}</>}</p>
       </figure>
     );

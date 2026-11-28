@@ -5,15 +5,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { Button, Card, Empty, ErrorBox, KpiCard, Loading, PageHeader, StatusDot, linkButton } from "@/components/ui";
+import { Card, Empty, ErrorBox, KpiCard, Loading, PageHeader, StatusDot, linkButton } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { alertLabel, SEVERITY_LABEL } from "@/lib/labels";
 import { DoctorMessages } from "@/components/doctor-messages";
 import { SubmissionsFeed } from "@/components/submissions";
 import { TelemetryCard } from "@/components/insights";
 import { AidRequests } from "@/components/aid-requests";
+import { PatientMessagesCard } from "@/components/patient-messages-card";
 import { TodayAppointments } from "@/components/today-appointments";
 import type { Alert, Overview, PatientRow } from "@/lib/types";
+import { nameOr, usePatientNames } from "@/lib/patient-names";
 import { SimDot } from "@/components/sim-dot";
 
 type Filter = "all" | "high" | "medium" | "low" | "new";
@@ -21,32 +23,47 @@ const RANK = { high: 0, medium: 1, low: 2 } as const;
 const BAR: Record<string, string> = { high: "bg-bad", medium: "bg-warn", low: "bg-info" };
 const TXT: Record<string, string> = { high: "text-bad", medium: "text-warn", low: "text-info" };
 
-function AlertRow({ a, onAck, isNew }: { a: Alert; onAck: (id: string) => void; isNew: boolean }) {
+/** Jeden pacient = jedna položka se všemi jeho varováními (seřazená podle závažnosti). */
+function PatientAlerts({ rows, name, onAck, isNew }: { rows: Alert[]; name: string; onAck: (id: string) => void; isNew: boolean }) {
+  const a0 = rows[0];
   return (
-    <li className="relative flex flex-wrap items-start gap-x-4 gap-y-1 py-3 pl-5">
-      <span aria-hidden="true" className={`absolute bottom-3 left-0 top-3 w-1 rounded-full ${BAR[a.severity]}`} />
+    <li className="relative flex flex-wrap items-start gap-x-4 gap-y-2 py-3 pl-5" data-testid={`wl-${a0.patient_id}`}>
+      <span aria-hidden="true" className={`absolute bottom-3 left-0 top-3 w-1 rounded-full ${BAR[a0.severity]}`} />
       <div className="min-w-0 flex-1 basis-64">
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <Link href={`/pacienti/${a.patient_id}`} className="font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline">{a.patient_display}</Link>
-          <span className="text-[0.85rem] text-muted">{czDate(a.created_at)}{isNew && ", nováček na PAP"}</span>
-          <span className="sr-only">{SEVERITY_LABEL[a.severity]} závažnost</span>
+          <Link href={`/pacienti/${a0.patient_id}`} className="font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline">{name}</Link>
+          <span className="text-[0.85rem] text-muted">{name !== a0.patient_display && `${a0.patient_display} · `}{czDate(a0.created_at)}{isNew && ", nováček na PAP"}</span>
         </p>
-        <p className="mt-0.5"><span className={`font-semibold ${TXT[a.severity]}`}>{alertLabel(a.code)}</span> <span className="text-[0.95rem] text-muted">{a.text}</span></p>
+        <div className="mt-1 space-y-1">
+          {rows.map((a) => (
+            <div key={a.id} className="flex flex-wrap items-baseline gap-x-2">
+              <span className="sr-only">{SEVERITY_LABEL[a.severity]} závažnost:</span>
+              <span className={`font-semibold ${TXT[a.severity]}`}>{alertLabel(a.code)}</span>
+              <span className="text-[0.95rem] text-muted">{a.text}</span>
+              <button type="button" onClick={() => onAck(a.id)} aria-label={`Vyřízeno: ${alertLabel(a.code)}, ${name}`}
+                className="ml-auto min-h-8 rounded-md px-2 text-[0.85rem] font-semibold text-primary hover:bg-primary-soft">Vyřízeno</button>
+            </div>
+          ))}
+        </div>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
-        <Link href={`/pacienti/${a.patient_id}`} className={`${linkButton("secondary")} min-h-10 px-3`} aria-label={`Otevřít ${a.patient_display}`}>Otevřít</Link>
-        <Button variant="ghost" size="sm" onClick={() => onAck(a.id)}>Vyřízeno</Button>
-      </div>
+      <Link href={`/pacienti/${a0.patient_id}`} className={`${linkButton("secondary")} min-h-10 shrink-0 px-3`} aria-label={`Otevřít ${name}`}>Otevřít</Link>
     </li>
   );
 }
 
-function Group({ title, rows, onAck, newIds }: { title?: string; rows: Alert[]; onAck: (id: string) => void; newIds: Set<string> }) {
+function byPatient(rows: Alert[]): Alert[][] {
+  const m = new Map<string, Alert[]>();
+  for (const a of rows) m.set(a.patient_id, [...(m.get(a.patient_id) ?? []), a]);
+  return [...m.values()];
+}
+
+function Group({ title, rows, onAck, newIds, names }: { title?: string; rows: Alert[]; onAck: (id: string) => void; newIds: Set<string>; names: Map<string, string> }) {
   if (!rows.length) return null;
+  const groups = byPatient(rows);
   return (
     <div className="mt-3">
-      {title && <h3 className="border-b border-line pb-2 text-[0.92rem] font-semibold text-muted">{title} ({rows.length})</h3>}
-      <ul className="divide-y divide-line">{rows.map((a) => <AlertRow key={a.id} a={a} onAck={onAck} isNew={newIds.has(a.patient_id)} />)}</ul>
+      {title && <h3 className="border-b border-line pb-2 text-[0.92rem] font-semibold text-muted">{title} ({groups.length} {groups.length === 1 ? "pacient" : groups.length < 5 ? "pacienti" : "pacientů"}, {rows.length} varování)</h3>}
+      <ul className="divide-y divide-line">{groups.map((g) => <PatientAlerts key={g[0].patient_id} rows={g} name={g[0].patient_name ?? nameOr(names, g[0].patient_id, g[0].patient_display)} onAck={onAck} isNew={newIds.has(g[0].patient_id)} />)}</ul>
     </div>
   );
 }
@@ -73,9 +90,18 @@ export default function Dashboard() {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   }
 
-  const sorted = useMemo(() => [...(alerts ?? [])].sort((x, y) => RANK[x.severity] - RANK[y.severity] || x.patient_display.localeCompare(y.patient_display, "cs")), [alerts]);
+  const names = usePatientNames();
+  // nejzávažnější pacienti nahoře; v rámci pacienta varování od nejzávažnějšího
+  const sorted = useMemo(() => {
+    const worst = new Map<string, number>();
+    for (const a of alerts ?? []) worst.set(a.patient_id, Math.min(worst.get(a.patient_id) ?? 9, RANK[a.severity]));
+    return [...(alerts ?? [])].sort((x, y) => RANK[x.severity] - RANK[y.severity]
+      || (worst.get(x.patient_id) ?? 9) - (worst.get(y.patient_id) ?? 9) || x.patient_display.localeCompare(y.patient_display, "cs"));
+  }, [alerts]);
   const shown = sorted.filter((a) => filter === "all" || (filter === "new" ? newIds.has(a.patient_id) : a.severity === filter));
   const clinical = filter === "all" ? shown.filter((a) => a.severity !== "low") : shown;
+  // pacient s aspoň jedním vysokým varováním je celý ve skupině „Vysoká“ (i se svými středními)
+  const highIds = new Set(clinical.filter((a) => a.severity === "high").map((a) => a.patient_id));
   const admin = filter === "all" ? shown.filter((a) => a.severity === "low") : [];
   const count = (sev: "high" | "medium" | "low") => (alerts ?? []).filter((a) => a.severity === sev).length;
   const nPatients = (sev: "high" | "medium") => new Set((alerts ?? []).filter((a) => a.severity === sev).map((a) => a.patient_id)).size;
@@ -143,11 +169,11 @@ export default function Dashboard() {
             <>
               {filter === "all" || filter === "new" ? (
                 <>
-                  <Group title="Vysoká závažnost" rows={clinical.filter((a) => a.severity === "high")} onAck={ack} newIds={newIds} />
-                  <Group title="Střední závažnost" rows={clinical.filter((a) => a.severity === "medium")} onAck={ack} newIds={newIds} />
-                  {filter === "new" && <Group title="Nízká závažnost" rows={clinical.filter((a) => a.severity === "low")} onAck={ack} newIds={newIds} />}
+                  <Group title="Vysoká závažnost" rows={clinical.filter((a) => highIds.has(a.patient_id))} onAck={ack} newIds={newIds} names={names} />
+                  <Group title="Střední závažnost" rows={clinical.filter((a) => !highIds.has(a.patient_id) && a.severity === "medium")} onAck={ack} newIds={newIds} names={names} />
+                  {filter === "new" && <Group title="Nízká závažnost" rows={clinical.filter((a) => a.severity === "low")} onAck={ack} newIds={newIds} names={names} />}
                 </>
-              ) : <Group rows={clinical} onAck={ack} newIds={newIds} />}
+              ) : <Group rows={clinical} onAck={ack} newIds={newIds} names={names} />}
               {admin.length > 0 && (
                 <details className="group mt-5 rounded-lg border border-line bg-surface">
                   <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 font-semibold text-foreground [&::-webkit-details-marker]:hidden">
@@ -156,7 +182,7 @@ export default function Dashboard() {
                     <span className="font-normal text-muted">nároky na komponenty, blížící se kontroly</span>
                   </summary>
                   <ul className="divide-y divide-line rounded-b-lg bg-white px-4">
-                    {admin.map((a) => <AlertRow key={a.id} a={a} onAck={ack} isNew={newIds.has(a.patient_id)} />)}
+                    {byPatient(admin).map((g) => <PatientAlerts key={g[0].patient_id} rows={g} name={g[0].patient_name ?? nameOr(names, g[0].patient_id, g[0].patient_display)} onAck={ack} isNew={newIds.has(g[0].patient_id)} />)}
                   </ul>
                 </details>
               )}
@@ -165,6 +191,7 @@ export default function Dashboard() {
         </section>
 
         <aside className="space-y-7" aria-label="Od pacientů a provoz">
+          <PatientMessagesCard />
           <TodayAppointments today={ov?.today} />
           <SubmissionsFeed title="Nové dotazníky od pacientů" limit={5} compact />
           <AidRequests />

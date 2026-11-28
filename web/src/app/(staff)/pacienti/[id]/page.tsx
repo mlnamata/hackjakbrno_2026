@@ -28,7 +28,7 @@ const KIND_CS: Record<string, string> = {
 const tlTitle = (e: TimelineEvent) => {
   const m = e.title.match(/^Varování: (\w+)$/);
   if (m) return alertLabel(m[1]);
-  return e.title.replace(/\b(pap|psg|pg|ess|cpap|apap|bipap)\b/gi, (w) => w.toUpperCase());
+  return e.title.replace(/\b(pap|psg|pg|ess|cpap|apap|bipap|niv)\b/gi, (w) => w.toUpperCase());
 };
 const TEMPLATES = [
   { id: "pg", label: "Zpráva z polygrafie" },
@@ -49,11 +49,14 @@ function PatientPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<PatientDetail>(`/patients/${id}`).then(setP).catch((e: Error) => setError(e.message));
+    api<PatientDetail>(`/patients/${id}`).then((d) => {
+      setP(d);
+      if (!d.on_pap) return; // pacient bez PAP (např. modul NIV): spánková data z přístroje nemá, nevoláme je
+      api<Night[]>(`/patients/${id}/pap/nightly?days=90`).then(setNights).catch(() => setNights([]));
+      api<PapSummary>(`/patients/${id}/pap/summary?days=30`).then(setSummary).catch(() => setSummary(null));
+    }).catch((e: Error) => setError(e.message));
     api<Series>(`/patients/${id}/observations?code=ess-total,ahi,bmi`).then(setObs).catch(() => {});
     api<TimelineEvent[]>(`/patients/${id}/timeline`).then(setTimeline).catch(() => {});
-    api<Night[]>(`/patients/${id}/pap/nightly?days=90`).then(setNights).catch(() => setNights([]));
-    api<PapSummary>(`/patients/${id}/pap/summary?days=30`).then(setSummary).catch(() => setSummary(null));
   }, [id]);
 
   async function newReport(template: string) {
@@ -223,9 +226,9 @@ function PatientPage() {
         </Card>
       </div>
 
-      <DrivingCard patientId={p.id} />
+      {sleep && <DrivingCard patientId={p.id} />}
       <ContactCard patientId={p.id} />
-      <SimilarPatients patientId={p.id} />
+      {sleep && <SimilarPatients patientId={p.id} />}
     </div>
   );
 }

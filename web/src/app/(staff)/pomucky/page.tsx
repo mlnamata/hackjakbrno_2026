@@ -3,7 +3,8 @@
 // Pomůcky a komponenty (sestra i lékař): předepsání pomůcek pacientovi z katalogu s obrázky a správa katalogu.
 // Nárok na komponentu počítá backend (pravidla pojišťovny); předepsat jde i bez nároku, předpis to vyznačí.
 // Když předpis vyřizuje žádost pacienta z mobilní aplikace, žádost se označí „připraveno k vyzvednutí“.
-import { useRouter, useSearchParams } from "next/navigation";
+import { AidRequests } from "@/components/aid-requests";
+import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { ImagePlus, Minus, Package, Plus, Search, Trash2 } from "lucide-react";
 import { Button, Card, Empty, ErrorBox, PageHeader, Pill } from "@/components/ui";
@@ -41,7 +42,6 @@ function Thumb({ p, big = false }: { p: Product; big?: boolean }) {
 }
 
 function Prescribe({ products }: { products: Product[] }) {
-  const router = useRouter();
   const params = useSearchParams();
   const [searchOpen, setSearchOpen] = useState(false);
   const [patient, setPatient] = useState<Picked | null>(null);
@@ -236,7 +236,8 @@ function Prescribe({ products }: { products: Product[] }) {
           </aside>
         </div>
       )}
-      {!patient && <p className="text-muted">Nejdřív vyberte pacienta. <button type="button" onClick={() => router.push("/")} className="text-primary underline">Žádosti o pomůcky</button> najdete i na Přehledu.</p>}
+      {!patient && <p className="text-muted">Nejdřív vyberte pacienta, nebo vyřiďte žádost pacienta níže.</p>}
+      {!patient && <AidRequests />}
     </div>
   );
 }

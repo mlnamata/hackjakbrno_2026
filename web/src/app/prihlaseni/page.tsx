@@ -1,4 +1,4 @@
-// Přihlášení personálu demo heslem (docs/04 §6). Tablet a pacienti se sem nedostanou, mají odkaz s tokenem.
+// Přihlášení (docs/27): rychlý vstup Lékař / Sestra / Pacient bez hesla a jméno s heslem. Tablet: menu profilu.
 import { Suspense } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
@@ -10,7 +10,7 @@ export default function LoginPage() {
       <ThemeToggle className="absolute right-4 top-4" />
       <div className="w-full max-w-md rounded-[var(--radius-card)] border border-line bg-white p-8">
         <Brand />
-        <h1 className="mt-6 text-[1.6rem] font-bold">Přihlášení personálu</h1>
+        <h1 className="mt-6 text-[1.6rem] font-bold">Přihlášení</h1>
         <p className="mt-1 text-muted">Digitální spánkové centrum: jeden datový tok od dotazníku po zprávu do nemocničního systému.</p>
         <Suspense fallback={null}>
           <LoginForm />

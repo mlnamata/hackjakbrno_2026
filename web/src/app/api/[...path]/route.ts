@@ -3,6 +3,7 @@
 // Kontrakt API: docs/04_ARCHITEKTURA.md §5.
 import type { NextRequest } from "next/server";
 import { describeFetchError } from "@/lib/backend-errors";
+import { COOKIE, QUICK_ACCOUNTS, ROLE_LABEL, accounts, readSessionUser } from "@/lib/auth";
 
 const HOP_BY_HOP = new Set([
   "connection",
@@ -45,6 +46,15 @@ async function forward(request: NextRequest, path: string[]): Promise<Response> 
     if (!HOP_BY_HOP.has(key.toLowerCase())) headers.set(key, value);
   });
   if (process.env.BACKEND_TOKEN) headers.set("authorization", `Bearer ${process.env.BACKEND_TOKEN}`);
+  // přihlášený uživatel pro backend (autor úkolu, audit); klient tyto hlavičky podvrhnout nemůže
+  headers.delete("x-staff-user"); headers.delete("x-staff-label"); headers.delete("x-staff-role");
+  const who = await readSessionUser(request.cookies.get(COOKIE)?.value);
+  if (who) {
+    const label = accounts().find((a) => a.username === who.username)?.label ?? QUICK_ACCOUNTS[who.username]?.label ?? ROLE_LABEL[who.role];
+    headers.set("x-staff-user", who.username || who.role);
+    headers.set("x-staff-role", who.role);
+    headers.set("x-staff-label", encodeURIComponent(label)); // hlavička jen ASCII, backend dekóduje
+  }
 
   const hasBody = !["GET", "HEAD"].includes(request.method);
   try {

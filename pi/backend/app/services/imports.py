@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import json
 import secrets
 from datetime import UTC, date, datetime
 
@@ -81,6 +83,7 @@ def create_preview(kind: str, filename: str, data: bytes, patient_id: str | None
         "tables": parsed.tables,
         "values": parsed.values,
         "conclusion": parsed.conclusion,
+        "sheet": parsed.sheet,
         "warnings": warnings,
         "quality": data_quality.summary(warnings),  # V3 (#53)
         "source": {"filename": filename, "extraction": parsed.extraction},
@@ -152,6 +155,11 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
         "result": [{"reference": f"Observation/{o['id']}"} for o in obs],
         **({"conclusion": p["conclusion"]} if p.get("conclusion") else {}),  # IRIS odmítne null (EmptyValue)
     }
+    if p.get("sheet"):  # celý export přístroje k výsledkovému listu (#93), jako příloha výsledku ve FHIR
+        report["presentedForm"] = [{"contentType": "application/json", "language": "cs",
+                                    "title": "Výsledkový list (strukturovaný export přístroje)",
+                                    "data": base64.b64encode(json.dumps(p["sheet"], ensure_ascii=False)
+                                                             .encode()).decode()}]
     prov = {
         "resourceType": "Provenance",
         "id": f"{rid}-prov",

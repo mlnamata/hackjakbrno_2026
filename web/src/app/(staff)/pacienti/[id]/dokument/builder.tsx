@@ -4,13 +4,14 @@
 // z vyšetření…), bloky upraví, seřadí a celé to zkopíruje do NIS. Žádné přepisování čísel ručně.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, Eye, FilePlus2, Plus, Printer, RotateCcw, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, Eye, FilePlus2, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { Button, Card, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import {
-  DAYS_CHOICES, DEFAULT_OPTIONS, DETAIL_CS, PRESETS, availableBlocks, composeDocument, czDate, freeBlock, fromPreset, newUid,
-  type DocBlock, type DocOptions, type DocSources,
+  DEFAULT_OPTIONS, PRESETS, availableBlocks, blockConfig, composeDocument, czDate, describeOptions, freeBlock, fromPreset, newUid,
+  normalizeOptions, renderBlock, sameOptions, type DocBlock, type DocOptions, type DocSources,
 } from "@/lib/document-blocks";
+import { OptionsEditor } from "./options-editor";
 import { MOCK_REPORT_ID, getReport } from "@/lib/reports";
 import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } from "@/lib/types";
 
@@ -41,8 +42,11 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   const [date, setDate] = useState(todayIso);
   const [blocks, setBlocks] = useState<DocBlock[]>([]);
   const [opts, setOpts] = useState<DocOptions>(DEFAULT_OPTIONS);
-  // data z přístroje za zvolené období (souhrn a noci se načítají znovu při změně období)
-  const [pap, setPap] = useState<{ days: number; summary: PapSummary | null; nights: Night[] } | null>(null);
+  // data z přístroje pro každé použité období (globální, u bloků, v nastavení před vložením), načtená jednou
+  const [pap, setPap] = useState<Record<number, { summary: PapSummary | null; nights: Night[] }>>({});
+  // blok v nabídce, kterému lékař nastavuje data před vložením, a vložené bloky s otevřeným nastavením
+  const [draft, setDraft] = useState<{ kind: string; opts: DocOptions } | null>(null);
+  const [tuning, setTuning] = useState<Set<string>>(new Set());
   const [restored, setRestored] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [preview, setPreview] = useState(false);
@@ -63,13 +67,15 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
         ]);
         if (!alive) return;
         setSources({ patient, obs, summary, nights, timeline, tables });
+        setPap((c) => ({ ...c, 30: { summary, nights } }));
         // Rozpracovaný dokument přežije obnovení stránky (jen v tomto prohlížeči, data jsou pseudonymizovaná).
         try {
           const raw = localStorage.getItem(storageKey(patientId));
           if (raw) {
             const saved = JSON.parse(raw) as Saved;
-            setTitle(saved.title); setDate(saved.date); setBlocks(saved.blocks);
-            if (saved.opts) setOpts(saved.opts);
+            setTitle(saved.title); setDate(saved.date);
+            setBlocks(saved.blocks.map((b) => (b.opts ? { ...b, opts: normalizeOptions(b.opts) } : b)));
+            if (saved.opts) setOpts(normalizeOptions(saved.opts));
           }
         } catch { /* poškozený koncept ignorovat */ }
         setRestored(true);
@@ -86,25 +92,44 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
     else localStorage.removeItem(storageKey(patientId));
   }, [restored, patientId, title, date, blocks, opts]);
 
+  // načíst data z přístroje pro každé období, které je někde nastavené a ještě není načtené
+  const neededDays = useMemo(() => [...new Set([opts.days, ...blocks.map((b) => b.opts?.days ?? opts.days), ...(draft ? [draft.opts.days] : [])])]
+    .sort((a, b) => a - b).join(","), [opts.days, blocks, draft]);
   useEffect(() => {
     let alive = true;
-    Promise.all([
-      api<PapSummary>(`/patients/${patientId}/pap/summary?days=${opts.days}`).catch(() => null),
-      api<Night[]>(`/patients/${patientId}/pap/nightly?days=${opts.days}`).catch(() => [] as Night[]),
-    ]).then(([summary, nights]) => { if (alive) setPap({ days: opts.days, summary, nights }); });
+    for (const d of neededDays.split(",").map(Number)) {
+      if (pap[d]) continue;
+      Promise.all([
+        api<PapSummary>(`/patients/${patientId}/pap/summary?days=${d}`).catch(() => null),
+        api<Night[]>(`/patients/${patientId}/pap/nightly?days=${d}`).catch(() => [] as Night[]),
+      ]).then(([summary, nights]) => { if (alive) setPap((c) => ({ ...c, [d]: { summary, nights } })); });
+    }
     return () => { alive = false; };
-  }, [patientId, opts.days]);
+  }, [patientId, neededDays]); // eslint-disable-line react-hooks/exhaustive-deps -- pap jen čte, co už je načtené
 
-  const available = useMemo(() => (sources
-    ? availableBlocks({ ...sources, ...(pap ? { summary: pap.summary, nights: pap.nights } : {}), opts })
-    : []), [sources, pap, opts]);
+  /** Zdroje dat pro dané nastavení: souhrn a noci z přístroje za jeho období. */
+  const sourcesFor = useCallback((o: DocOptions): DocSources | null => {
+    if (!sources) return null;
+    const d = pap[o.days];
+    return { ...sources, summary: d ? d.summary : null, nights: d ? d.nights : [], opts: o };
+  }, [sources, pap]);
+  const available = useMemo(() => {
+    const s = sourcesFor(opts);
+    return s ? availableBlocks(s) : [];
+  }, [sourcesFor, opts]);
+  /** Aktuální text bloku z dat podle jeho nastavení (vlastního, jinak globálního). */
+  const fresh = useCallback((b: DocBlock) => {
+    if (b.kind.startsWith("tabulka:")) return available.find((x) => x.kind === b.kind) ?? null;
+    const s = sourcesFor(b.opts ?? opts);
+    return s ? renderBlock(b.kind, s, b.opts ?? opts) : null;
+  }, [available, sourcesFor, opts]);
   // bloky z dat, které lékař neupravil, se odvozují z aktuálních dat (změna období nebo podrobnosti je hned přepočítá);
   // upravené bloky a vlastní text zůstávají, jak je lékař napsal
   const view = useMemo(() => blocks.map((b) => {
     if (b.kind === "volny" || b.edited) return b;
-    const fresh = available.find((x) => x.kind === b.kind);
-    return fresh ? { ...b, text: fresh.text, title: b.title === fresh.title || !b.titleEdited ? fresh.title : b.title } : b;
-  }), [blocks, available]);
+    const f = fresh(b);
+    return f ? { ...b, text: f.text, title: b.titleEdited ? b.title : f.title } : b;
+  }), [blocks, fresh]);
   const text = useMemo(() => composeDocument(title, date, view), [title, date, view]);
   const usedKinds = useMemo(() => new Set(blocks.map((b) => b.kind)), [blocks]);
   // vložené bloky v nabídce nejsou: po odebrání z dokumentu se tam vrátí
@@ -140,7 +165,18 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
     return () => window.removeEventListener("keydown", esc);
   }, [preview]);
 
-  const insert = (b: DocBlock) => { setBlocks((bs) => [...bs, { ...b, uid: newUid(), edited: false }]); setMsg(null); };
+  const insert = (b: DocBlock, o?: DocOptions) => {
+    // nastavení odlišné od globálního se u bloku uloží, jinak blok dál sleduje globální nastavení
+    const own = o && !sameOptions(o, opts) ? o : undefined;
+    setBlocks((bs) => [...bs, { ...b, uid: newUid(), edited: false, opts: own }]);
+    setDraft(null); setMsg(null);
+  };
+  /** Změna nastavení vloženého bloku; ručně upravený text se přepíše jen po potvrzení. */
+  const setBlockOpts = (b: DocBlock, o: DocOptions | undefined) => {
+    if (b.edited && !window.confirm("Blok jste ručně upravili. Přepsat ho daty podle nového nastavení?")) return;
+    update(b.uid, { opts: o && !sameOptions(o, opts) ? o : undefined, edited: false });
+  };
+  const toggleTuning = (uid: string) => setTuning((t) => { const n = new Set(t); if (n.has(uid)) n.delete(uid); else n.add(uid); return n; });
   const update = (uid: string, patch: Partial<DocBlock>) => setBlocks((bs) => bs.map((b) => (b.uid === uid ? { ...b, ...patch } : b)));
   const remove = (uid: string) => setBlocks((bs) => bs.filter((b) => b.uid !== uid));
   const move = (uid: string, dir: -1 | 1) => setBlocks((bs) => {
@@ -150,8 +186,8 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
     const n = [...bs]; [n[i], n[j]] = [n[j], n[i]]; return n;
   });
   const refresh = (b: DocBlock) => {
-    const fresh = available.find((a) => a.kind === b.kind);
-    if (fresh) update(b.uid, { text: fresh.text, title: fresh.title, edited: false });
+    const f = fresh(b);
+    if (f) update(b.uid, { text: f.text, title: f.title, edited: false, titleEdited: false });
   };
   const startPreset = (id: string) => {
     const p = PRESETS.find((x) => x.id === id);
@@ -196,7 +232,7 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        back={<Link href={`/pacienti/${patientId}`} className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline"><ChevronLeft aria-hidden="true" className="size-4" />{p.display}</Link>}
+        back={<Link href={`/pacienti/${patientId}`} className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline"><ChevronLeft aria-hidden="true" className="size-4" />{p.name ? `${p.name} · ${p.display}` : p.display}</Link>}
         title="Tvorba dokumentu"
         sub="Vyberte údaje z dat pacienta, doplňte vlastní text a hotový dokument zkopírujte do NIS. Čísla se nepřepisují ručně."
       />
@@ -212,20 +248,43 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
                 <div key={group}>
                   <h3 className="mb-2 text-[0.85rem] font-semibold uppercase tracking-wide text-muted">{group}</h3>
                   <ul className="flex flex-col gap-2">
-                    {items.map((b) => (
-                      <li key={b.uid}>
-                        <button type="button" onClick={() => insert(b)}
-                          className="group flex w-full items-start gap-3 rounded-lg border border-line bg-white p-3 text-left transition hover:border-primary hover:bg-primary-soft">
-                          <Plus aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
-                          <span className="min-w-0 flex-1">
-                            <span className="flex items-center justify-between gap-2 font-semibold">
-                              {b.title}
-                            </span>
-                            <span className="mt-1 line-clamp-2 whitespace-pre-line font-mono text-[0.75rem] leading-snug text-muted">{b.text}</span>
-                          </span>
-                        </button>
-                      </li>
-                    ))}
+                    {items.map((b) => {
+                      const config = blockConfig(b.kind);
+                      const open = draft?.kind === b.kind;
+                      const preview = open && draft ? (() => { const s = sourcesFor(draft.opts); return s ? renderBlock(b.kind, s, draft.opts) : null; })() : null;
+                      return (
+                        <li key={b.uid} className={`rounded-lg border bg-white ${open ? "border-primary" : "border-line"}`}>
+                          <div className="flex items-stretch">
+                            <button type="button" onClick={() => insert(b)}
+                              className="group flex min-w-0 flex-1 items-start gap-3 rounded-lg p-3 text-left transition hover:bg-primary-soft">
+                              <Plus aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-center justify-between gap-2 font-semibold">
+                                  {b.title}
+                                </span>
+                                <span className="mt-1 line-clamp-2 whitespace-pre-line font-mono text-[0.75rem] leading-snug text-muted">{b.text}</span>
+                              </span>
+                            </button>
+                            {config.length > 0 && (
+                              <button type="button" aria-expanded={open} aria-label="Nastavit data před vložením" title="Nastavit období, podrobnost a počet položek před vložením"
+                                onClick={() => setDraft(open ? null : { kind: b.kind, opts })}
+                                className={`flex w-11 shrink-0 items-center justify-center rounded-r-lg border-l border-line transition ${open ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface hover:text-foreground"}`}>
+                                <SlidersHorizontal aria-hidden="true" className="size-4" />
+                              </button>
+                            )}
+                          </div>
+                          {open && draft && (
+                            <div className="space-y-3 border-t border-line p-3" data-testid="doc-draft">
+                              <OptionsEditor value={draft.opts} onChange={(o) => setDraft({ kind: b.kind, opts: o })} config={config} testId="doc-draft-options" compact />
+                              <pre className="max-h-40 overflow-auto whitespace-pre-wrap rounded-md bg-surface p-2 font-mono text-[0.72rem] leading-snug text-muted">{preview?.text ?? "Pro toto nastavení nejsou data."}</pre>
+                              <Button size="sm" onClick={() => insert({ ...b, title: preview?.title ?? b.title, text: preview?.text ?? b.text }, draft.opts)}>
+                                <Plus aria-hidden="true" className="size-4" />Vložit s tímto nastavením
+                              </Button>
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 </div>
               ))}
@@ -244,24 +303,8 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
             {blocks.length > 0 && <Button variant="ghost" onClick={reset}><RotateCcw aria-hidden="true" className="size-4" />Začít znovu</Button>}
             <span className="ml-auto text-[0.85rem] text-muted">{blocks.length ? `${blocks.length} bloků · koncept uložen v tomto prohlížeči` : "Dokument je prázdný"}</span>
           </div>
-          <Card title="Rozsah a podrobnost dat" description="Za jaké období a jak podrobně se vloží data z přístroje, dotazníků a časové osy. Bloky, které jste ručně upravili, se nemění.">
-            <div className="flex flex-wrap items-end gap-x-6 gap-y-3" data-testid="doc-options">
-              <label className="flex flex-col gap-1 text-[0.9rem] font-semibold">Období
-                <select value={opts.days} onChange={(e) => setOpts((o) => ({ ...o, days: Number(e.target.value) as DocOptions["days"] }))}
-                  data-testid="doc-days" className="h-11 rounded-lg border border-line bg-white px-3 text-[1rem] font-normal">
-                  {DAYS_CHOICES.map((d) => <option key={d} value={d}>posledních {d} dní</option>)}
-                </select>
-              </label>
-              <fieldset className="flex flex-col gap-1">
-                <legend className="mb-1 text-[0.9rem] font-semibold">Podrobnost</legend>
-                <div role="radiogroup" className="inline-flex rounded-lg border border-line bg-white p-1">
-                  {(Object.keys(DETAIL_CS) as DocOptions["detail"][]).map((d) => (
-                    <button key={d} type="button" role="radio" aria-checked={opts.detail === d} onClick={() => setOpts((o) => ({ ...o, detail: d }))}
-                      className={`min-h-9 rounded-md px-4 text-[0.92rem] font-semibold ${opts.detail === d ? "bg-primary text-white" : "text-muted hover:text-foreground"}`}>{DETAIL_CS[d]}</button>
-                  ))}
-                </div>
-              </fieldset>
-            </div>
+          <Card title="Výchozí rozsah a podrobnost dat" description="Platí pro bloky bez vlastního nastavení. Období zadáte i vlastním počtem dní (1–730), počet položek (nocí v tabulce, měření ESS, událostí) vlastním číslem. Každý blok můžete nastavit i zvlášť (ikona posuvníků), ručně upravené bloky se nemění.">
+            <OptionsEditor value={opts} onChange={setOpts} testId="doc-options" />
           </Card>
           <Card>
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
@@ -294,17 +337,31 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
                         <span className="flex items-center gap-0.5">
                           <IconBtn label="Posunout nahoru" onClick={() => move(b.uid, -1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
                           <IconBtn label="Posunout dolů" onClick={() => move(b.uid, 1)} disabled={i === blocks.length - 1}><ArrowDown className="size-4" /></IconBtn>
+                          {fromData && blockConfig(b.kind).length > 0 && (
+                            <IconBtn label="Nastavit data bloku" onClick={() => toggleTuning(b.uid)} active={tuning.has(b.uid)}><SlidersHorizontal className="size-4" /></IconBtn>
+                          )}
                           {fromData && b.edited && <IconBtn label="Vrátit text z dat" onClick={() => refresh(b)}><RotateCcw className="size-4" /></IconBtn>}
                           <IconBtn label="Odebrat blok" onClick={() => remove(b.uid)} danger><Trash2 className="size-4" /></IconBtn>
                         </span>
                       </div>
+                      {fromData && tuning.has(b.uid) && (
+                        <div className="mb-3 space-y-2 rounded-lg border border-line bg-surface p-3" data-testid="doc-block-options">
+                          <OptionsEditor value={b.opts ?? opts} onChange={(o) => setBlockOpts(b, o)} config={blockConfig(b.kind)} compact />
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[0.82rem] text-muted">
+                            <span>{b.opts ? "Vlastní nastavení tohoto bloku." : "Blok se řídí výchozím nastavením dokumentu."}</span>
+                            {b.opts && <Button size="sm" variant="ghost" onClick={() => setBlockOpts(b, undefined)}>Použít výchozí nastavení</Button>}
+                          </div>
+                        </div>
+                      )}
                       <label className="sr-only" htmlFor={`x-${b.uid}`}>Text bloku {b.title}</label>
                       <textarea id={`x-${b.uid}`} value={b.text} placeholder="Napište text…"
                         onChange={(e) => update(b.uid, { text: e.target.value, edited: fromData ? true : b.edited })}
                         rows={Math.max(3, b.text.split("\n").length + 1)}
                         className={`w-full resize-y rounded-lg border border-line bg-white p-3 leading-relaxed ${b.mono ? "font-mono text-[0.8rem]" : "text-[15px]"}`} />
                       <p className="mt-1.5 text-[0.8rem] text-muted">
-                        {fromData ? <>Z dat: {b.source}{b.edited && <strong className="ml-2 font-semibold text-warn">upraveno lékařem</strong>}</> : "Vlastní text lékaře"}
+                        {fromData ? <>Z dat: {b.source}
+                          {blockConfig(b.kind).length > 0 && <span className="ml-2">· {describeOptions(b.opts ?? opts, blockConfig(b.kind))}{b.opts ? " (vlastní)" : ""}</span>}
+                          {b.edited && <strong className="ml-2 font-semibold text-warn">upraveno lékařem</strong>}</> : "Vlastní text lékaře"}
                       </p>
                     </Card>
                   </li>
@@ -357,10 +414,10 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   );
 }
 
-function IconBtn({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
+function IconBtn({ label, onClick, disabled, danger, active, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; active?: boolean; children: React.ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled}
-      className={`inline-flex size-10 items-center justify-center rounded-lg transition disabled:opacity-30 ${danger ? "text-bad hover:bg-bad-soft" : "text-muted hover:bg-surface hover:text-foreground"}`}>
+    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled} aria-pressed={active}
+      className={`inline-flex size-10 items-center justify-center rounded-lg transition disabled:opacity-30 ${danger ? "text-bad hover:bg-bad-soft" : active ? "bg-primary-soft text-primary" : "text-muted hover:bg-surface hover:text-foreground"}`}>
       {children}
     </button>
   );

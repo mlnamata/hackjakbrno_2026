@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Empty, Pill } from "@/components/ui";
 import { api, czDate, postJson } from "@/lib/api";
+import { nameOr, usePatientNames } from "@/lib/patient-names";
 
 type Last = { date: string; size: string | null; product: string | null; number: string | null } | null;
 type Req = { id: number; patient_id: string; patient_display: string; created_at: string; updated_at: string; components: string[]; labels: string[];
@@ -20,6 +21,7 @@ const query = (s: Scope) => (s === "active" ? "" : s === "all" ? "?status=all" :
 const lastText = (l: NonNullable<Last>) => [l.product, l.size ? `vel. ${l.size}` : null].filter(Boolean).join(", ") || "předepsáno";
 
 export function AidRequests() {
+  const names = usePatientNames();
   const [rows, setRows] = useState<Req[] | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
   const [scope, setScope] = useState<Scope>("active");
@@ -53,7 +55,7 @@ export function AidRequests() {
           {rows.map((r) => (
             <li key={r.id} className="py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <Link href={`/pacienti/${r.patient_id}`} className="font-semibold underline underline-offset-2 hover:text-primary">{r.patient_display}</Link>
+                <Link href={`/pacienti/${r.patient_id}`} className="font-semibold underline underline-offset-2 hover:text-primary">{nameOr(names, r.patient_id, r.patient_display)}</Link>
                 <span className="text-[0.85rem] text-muted">{czDate(r.created_at)}</span>
               </div>
               <div className="mt-1 flex flex-wrap gap-1.5">

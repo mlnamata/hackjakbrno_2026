@@ -58,6 +58,15 @@ class Settings(BaseSettings):
     sms_webhook_url: str = ""
     sms_webhook_token: str = ""
     sms_sender: str = "SomnoFlow"
+    # E-mail pacientovi (docs/28 §F3): log = jen záznam (demo), smtp = SMTP server, webhook = HTTP brána (POST JSON)
+    email_provider: str = "log"
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_user: str = ""
+    smtp_password: str = ""
+    email_from: str = "SomnoFlow <noreply@somnoflow.local>"
+    email_webhook_url: str = ""
+    email_webhook_token: str = ""
     ambulance_phone: str = ""         # uvede se v textu SMS pacientovi
     doctor_notify_phone: str = ""     # volitelně: zpráva lékaři i jako SMS (E.164)
 

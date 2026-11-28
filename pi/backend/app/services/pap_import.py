@@ -10,7 +10,7 @@ import secrets
 from datetime import UTC, date, datetime
 
 from app import store
-from app.domain import mpi
+from app.domain import cz, mpi
 from app.domain.sleep import adherence, component_entitlements, vzp_signal_code
 from app.fhir import codes as c
 from app.importers import pap
@@ -71,7 +71,8 @@ def create_preview(kind: str, filename: str, data: bytes, patient_id: str | None
     else:  # jen souhrn z PDF reportu (OCR)
         s = from_report(p.report_summary, issued, datastore.demo_today(snap))
         first, last = (p.period or {}).get("from"), (p.period or {}).get("to") or datastore.demo_today(snap).isoformat()
-    tables = [{"key": "pap_souhrn", "title": f"Souhrn terapie {first} – {last}",
+    period = f"{cz.day(first)} – {cz.day(last)}" if first else "období neuvedeno"
+    tables = [{"key": "pap_souhrn", "title": f"Souhrn terapie {period}",
                "columns": ["Položka", "Hodnota"],
                "rows": [["Nocí v období", s["nights_total"] or "údaj chybí"],
                         ["Použito", s["nights_used"] or "údaj chybí"],

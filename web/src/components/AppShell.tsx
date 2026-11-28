@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
+import { setTabletMode } from "@/lib/device";
 import { ArrowLeftRight, CalendarDays, ChevronsUpDown, KeyRound, ReceiptText, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
@@ -32,8 +33,35 @@ const SYSTEM: Item[] = [
 ];
 const ROLE_CS: Record<Role, string> = { admin: "Správce", doctor: "Lékař", nurse: "Sestra", demo: "Porota (demo)" };
 
+/** „Toto zařízení je tablet“ (dřív na přihlašovací stránce): pojmenovat a přepnout zařízení do režimu tablet,
+ *  kde čeká, až mu personál pošle dotazník. Tablet se nepřihlašuje heslem. */
+function TabletModeItem({ onDone }: { onDone: () => void }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const row = "flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-[0.95rem] text-foreground/80 hover:bg-surface hover:text-foreground";
+  if (!open) return (
+    <button type="button" onClick={() => setOpen(true)} className={row} data-testid="menu-tablet">
+      <Tablet aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} /> Toto zařízení je tablet
+    </button>
+  );
+  return (
+    <form className="flex flex-col gap-2 rounded-md bg-surface p-2" data-testid="menu-tablet-form"
+      onSubmit={(e) => { e.preventDefault(); const n = name.replace(/\s+/g, " ").trim(); if (!n) return; setTabletMode(n); onDone(); router.push("/tablet"); }}>
+      <label htmlFor="menu-tablet-name" className="text-sm font-semibold">Název tabletu</label>
+      <input id="menu-tablet-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="např. Ambulance 2" autoFocus
+        className="h-11 rounded-md border border-line bg-white px-3 text-[16px]" data-testid="menu-tablet-name" />
+      <p className="text-xs text-muted">Tablet pak jen čeká, až mu personál pošle dotazník. Zrušit jde na tabletu „Pro personál“.</p>
+      <div className="flex gap-2">
+        <button type="submit" disabled={!name.trim()} className="h-10 flex-1 rounded-md bg-primary text-sm font-semibold text-white disabled:opacity-50">Spustit tablet</button>
+        <button type="button" onClick={() => setOpen(false)} className="h-10 rounded-md px-3 text-sm font-semibold text-primary">Zpět</button>
+      </div>
+    </form>
+  );
+}
+
 /** Profil dole v sidebaru: po kliknutí menu nahoru (na mobilu dolů) se systémovými stránkami, vzhledem a odhlášením. */
-function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
+function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: boolean } | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -47,7 +75,7 @@ function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
   }, [open]);
   const items = SYSTEM.filter((n) => me && n.roles.includes(me.role));
   const sysActive = items.some((n) => path?.startsWith(n.href));
-  const initials = (me?.label ?? "?").replace(/^(MUDr|MVDr|Mgr|Bc)\.\s*/i, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const initials = (me?.label ?? "?").replace(/^(MUDr|MVDr|Mgr|Bc)\.\s*/i, "").replace(/\([^)]*\)/g, "").split(/\s+/).map((w) => w.match(/\p{L}/u)?.[0] ?? "").join("").slice(0, 2).toUpperCase() || "?";
   return (
     <div ref={ref} className="relative shrink-0 px-4 py-3 lg:border-t lg:border-line lg:px-3 lg:pb-4">
       {open && (
@@ -71,12 +99,13 @@ function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
               </ul>
             </nav>
           )}
-          {me && me.role !== "demo" && (
+          {me?.ownPassword && ( // jen účty od správce; Lékař, Sestra a správce z prostředí heslo tady nemění
             <Link href="/zmena-hesla" onClick={() => setOpen(false)}
               className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] text-foreground/80 hover:bg-surface hover:text-foreground ${items.length ? "mt-1 border-t border-line pt-1" : ""}`}>
               <KeyRound aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} /> Změnit heslo
             </Link>
           )}
+          <div className="mt-1 border-t border-line pt-1"><TabletModeItem onDone={() => setOpen(false)} /></div>
           <div className="mt-1 border-t border-line px-1 py-2"><ThemeToggle /></div>
           <form action="/api/auth/logout" method="post" className="border-t border-line pt-1">
             <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-[0.95rem] font-semibold text-primary hover:bg-primary-soft">
@@ -147,7 +176,7 @@ function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const [me, setMe] = useState<{ role: Role; label: string } | null>(null);
+  const [me, setMe] = useState<{ role: Role; label: string; ownPassword?: boolean } | null>(null);
   const { rows: unreadRows } = useUnreadMessages(me?.role === "admin" || me?.role === "doctor" || me?.role === "demo");
   const unread = unreadRows.length;
   const [searchOpen, setSearchOpen] = useState(false);

@@ -137,13 +137,13 @@ Zůstává: písmo Atkinson Hyperlegible, noční pás, oddělené významové s
 
 ## 8. Přihlášení a režim tablet (rozhodnutí majitele 28. 11., issue #63)
 
-**Přihlášení:** jen přihlašovací jméno a heslo. Role (lékař / sestra) se nevybírá, určí ji účet (`web/src/lib/auth.ts`, `STAFF_USERS`; výchozí účty `lekar` a `sestra`). Porota vstupuje tlačítkem „Přihlásit do dema“.
+**Přihlášení:** jen přihlašovací jméno a heslo. Role (lékař / sestra) se nevybírá, určí ji účet (`web/src/lib/auth.ts`, `STAFF_USERS`; výchozí účty `lekar` a `sestra`). Pro předvedení jsou nahoře tlačítka Lékař, Sestra a Pacient bez hesla (docs/27), porota s omezenými právy vstupuje přes `/demo`.
 
 **Režim tablet se zapíná na přihlašovací stránce, bez hesla** (opakovaný požadavek majitele projektu 28. 11.; volbu dvakrát omylem odstranil jiný agent, proto ji hlídá E2E `22-tablet-prihlaseni`). Další cesty zůstávají:
 
 | Kdo | Postup na tabletu |
 |---|---|
-| kdokoli (doporučeno) | **Přihlášení → Toto zařízení je tablet** → název → **Spustit tablet** (bez jména a hesla) |
+| kdokoli přihlášený (doporučeno) | **Menu profilu (dole v sidebaru) → Toto zařízení je tablet** → název → **Spustit tablet** |
 | lékař | **Nastavení → Tento tablet** → název → **Přepnout do režimu tablet** |
 | sestra, porota (nemají Nastavení) | **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet** (stránka nastavení tabletu `/tablet`) → název → **Spustit režim tablet** |
 

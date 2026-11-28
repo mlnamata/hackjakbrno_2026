@@ -7,6 +7,7 @@ export type Alert = AlertShort & {
   id: string;
   patient_id: string;
   patient_display: string;
+  patient_name?: string | null;
   evidence: Record<string, unknown>;
   created_at: string;
   status: "open" | "acknowledged";

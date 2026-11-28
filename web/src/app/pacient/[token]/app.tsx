@@ -209,6 +209,9 @@ export function PatientApp({ token }: { token: string }) {
         <Link href={`/pacient/${token}/zpravy`} data-testid="app-messages" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Zprávy</span><span className="text-[15px] text-muted">napsat lékaři a sestře</span>
         </Link>
+        <Link href={`/pacient/${token}/nastaveni`} data-testid="app-settings" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+          <span className="text-lg font-bold text-primary">Upozornění</span><span className="text-[15px] text-muted">e-mailem, když je něco nového</span>
+        </Link>
         <Link href={`/pacient/${token}/poznamky`} data-testid="app-notes" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Poznámky</span><span className="text-[15px] text-muted">jako notes, i pro lékaře</span>
         </Link>

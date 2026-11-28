@@ -104,3 +104,13 @@ def test_example_message_is_accepted_for_both_nis():
         ex = client.get(f"/api/v1/sim/nis/appointment-example?nis={nis}", headers=AUTH).json()
         r = client.post(f"/api/v1/nis/appointments?nis={nis}", headers=AUTH, content=ex["payload"]).json()
         assert r["status"] == "created" and r["appointment"]["patient_id"] == ex["patient_id"]
+
+
+def test_todo_author_from_web_proxy_headers():
+    who = {**AUTH, "x-staff-user": "sestra", "x-staff-role": "nurse", "x-staff-label": "Sestra"}
+    t = client.post("/api/v1/todos", headers=who, json={"text": "Doplnit papíry"}).json()
+    assert t["created_by"] == "Sestra"
+    doc = {**AUTH, "x-staff-user": "lekar", "x-staff-label": "L%C3%A9ka%C5%99"}  # proxy posílá popisek URL-kódovaný
+    done = client.patch(f"/api/v1/todos/{t['id']}", headers=doc, json={"done": True}).json()
+    assert done["done_by"] == "Lékař" and done["created_by"] == "Sestra"
+    assert client.post("/api/v1/todos", headers=AUTH, json={"text": "bez webu"}).json()["created_by"] is None

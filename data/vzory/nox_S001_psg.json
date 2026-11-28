@@ -150,5 +150,74 @@
    "tst_min": 0
   }
  },
- "conclusion": "Titrace s výborným efektem v režimu AutoCPAP 5–11 cm H2O, softPAP 2, rampa."
+ "conclusion": "Titrace s výborným efektem v režimu AutoCPAP 5–11 cm H2O, softPAP 2, rampa.",
+ "spo2_distribution": [
+  {
+   "rozsah": "<90%",
+   "tst": 1.0,
+   "nrem": 0.6,
+   "rem": 3.4
+  },
+  {
+   "rozsah": "<88%",
+   "tst": 0.6,
+   "nrem": 0.1,
+   "rem": 2.6
+  },
+  {
+   "rozsah": "<85%",
+   "tst": 0.1,
+   "nrem": 0.0,
+   "rem": 0.3
+  },
+  {
+   "rozsah": "<70%",
+   "tst": 0,
+   "nrem": 0,
+   "rem": 0
+  },
+  {
+   "rozsah": "<60%",
+   "tst": 0,
+   "nrem": 0,
+   "rem": 0
+  }
+ ],
+ "spo2_by_stage": [
+  {
+   "faze": "Sleep",
+   "prumer": 93.8,
+   "min": 84
+  },
+  {
+   "faze": "NREM",
+   "prumer": 93.9,
+   "min": 87
+  },
+  {
+   "faze": "REM",
+   "prumer": 93.5,
+   "min": 84
+  }
+ ],
+ "plms": {
+  "index_h": 0,
+  "nrem": 0,
+  "rem": 0
+ },
+ "signals": "EEG, EOG, EMG (tibial, submental), EKG, thermistor dýchání, nasální tlaková kanyla, pohyby hrudníku a břicha, indukční pletysmografie, mikrofon, pulzní oxymetrie, video záznam",
+ "titration": {
+  "prubeh": "Start v režimu CPAP 4 cm H2O, režim s efektem, dochází k vymizení dechových událostí a chrápání. V průběhu měření při fixním CPAP probouzecí reakce a intolerance PAP terapie, proto nastaven AutoCPAP, v supinaci nutné užití vyššího ventilačního režimu, proto kombinace PAP terapie s poziční terapií. rAHI 0.1/h, T90 1 %.",
+  "nastaveni": {
+   "rezim": "APAP",
+   "tlak_min_cmh2o": 5,
+   "tlak_max_cmh2o": 11,
+   "softpap": 2,
+   "rampa": true,
+   "polohova_terapie": true
+  },
+  "maska": "FF AirFit F40, vel. SW (celoobličejová)",
+  "zvlhcovac": "nutný – vysychání sliznic HCD"
+ },
+ "study_label": "Dg."
 }

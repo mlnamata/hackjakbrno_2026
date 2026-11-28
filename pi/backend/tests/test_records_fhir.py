@@ -126,10 +126,26 @@ def test_reads_survive_fhir_outage_with_last_known_value(fhir):
     import pytest
     from fastapi import HTTPException
 
+    records._last.clear()  # bez čtení z dřívějších testů modulu
     store.set_attr("S001", "driving", "yes")
     assert store.get_attr("S001", "driving") == "yes"
     fhir.down = True
+    records.drop_cache()  # i po vypršení cache druhu
     assert store.get_attr("S001", "driving") == "yes"
     with pytest.raises(HTTPException) as e:
-        store.get_attr("S002", "driving")
+        store.list_notes("S002")  # druh, který se ještě nečetl
     assert e.value.status_code == 503
+
+
+def test_per_patient_reads_use_one_query_per_kind(fhir, monkeypatch):
+    """Přehled pacientů: deník/atributy všech pacientů jedním dotazem na druh, zápis cache zahodí."""
+    calls = []
+    real = records._search
+    monkeypatch.setattr(records, "_search", lambda rtype, q: calls.append(q) or real(rtype, q))
+    records.drop_cache()
+    store.set_attr("S001", "driving", "yes")
+    for pid in ("S001", "S002", "S003"):
+        store.get_attr(pid, "driving")
+    assert len(calls) == 1
+    store.set_attr("S002", "driving", "no")
+    assert store.get_attr("S002", "driving") == "no" and len(calls) == 2

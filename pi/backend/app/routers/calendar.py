@@ -9,6 +9,7 @@ import logging
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, timedelta
 from typing import Literal
+from urllib.parse import unquote
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
@@ -451,7 +452,7 @@ def nis_example(nis: str = "nis-a") -> dict:
 # --- Úkoly ambulance v kalendáři (TODO list) ------------------------------------------------------------------------
 # Stav aplikace (pracovní úkoly personálu), ne pacientská data, proto SQLite. Vlastní tabulka, ať nesahá do store.py.
 _TODO_SQL = """CREATE TABLE IF NOT EXISTS staff_todos (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL,
-  due TEXT, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, done_at TEXT)"""
+  due TEXT, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, done_at TEXT, created_by TEXT, done_by TEXT)"""
 DAY = r"^\d{4}-\d{2}-\d{2}$"
 
 
@@ -459,7 +460,23 @@ DAY = r"^\d{4}-\d{2}-\d{2}$"
 def _todos():
     with store._lock, store.connect() as conn:  # noqa: SLF001 - sdílený zámek SQLite
         conn.execute(_TODO_SQL)
+        cols = {r["name"] for r in conn.execute("PRAGMA table_info(staff_todos)")}
+        for col in ("created_by", "done_by"):  # migrace: autor úkolu a kdo ho odškrtl
+            if col not in cols:
+                conn.execute(f"ALTER TABLE staff_todos ADD COLUMN {col} TEXT")
         yield conn
+
+
+def staff_label(request: Request) -> str | None:
+    """Kdo je přihlášený na webu: hlavičky z proxy (web/src/app/api/[...path]). Účet od správce má popisek
+    z profilu (titul a jméno), výchozí účty popisek role. Bez webu (přímé API s tokenem) None."""
+    user = request.headers.get("x-staff-user")
+    if not user:
+        return None
+    acc = store.get_account(user)
+    if acc and acc.get("label"):
+        return acc["label"]
+    return unquote(request.headers.get("x-staff-label") or "") or user
 
 
 class TodoIn(BaseModel):
@@ -489,24 +506,26 @@ def todos() -> dict:
 
 
 @router.post("/todos")
-def todo_add(body: TodoIn) -> dict:
+def todo_add(body: TodoIn, request: Request) -> dict:
+    who = staff_label(request)  # před zámkem _todos (get_account ho bere taky)
     now = datetime.now(UTC).isoformat(timespec="seconds")
     with _todos() as conn:
-        tid = conn.execute("INSERT INTO staff_todos(text, due, created_at) VALUES(?,?,?)",
-                           (body.text.strip(), body.due, now)).lastrowid
+        tid = conn.execute("INSERT INTO staff_todos(text, due, created_at, created_by) VALUES(?,?,?,?)",
+                           (body.text.strip(), body.due, now, who)).lastrowid
         r = conn.execute("SELECT * FROM staff_todos WHERE id=?", (tid,)).fetchone()
     return _todo_out(r, _today().isoformat())
 
 
 @router.patch("/todos/{todo_id}")
-def todo_update(todo_id: int, body: TodoPatch) -> dict:
+def todo_update(todo_id: int, body: TodoPatch, request: Request) -> dict:
     sets: dict = {}
     if body.text is not None:
         sets["text"] = body.text.strip()
     if body.due is not None:
         sets["due"] = body.due or None
     if body.done is not None:
-        sets.update(done=int(body.done), done_at=datetime.now(UTC).isoformat(timespec="seconds") if body.done else None)
+        sets.update(done=int(body.done), done_at=datetime.now(UTC).isoformat(timespec="seconds") if body.done else None,
+                    done_by=staff_label(request) if body.done else None)  # mimo zámek _todos
     with _todos() as conn:
         if sets:
             conn.execute(f"UPDATE staff_todos SET {', '.join(k + '=?' for k in sets)} WHERE id=?",  # noqa: S608 - klíče pevné

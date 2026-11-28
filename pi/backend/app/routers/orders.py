@@ -17,6 +17,7 @@ from app import store
 from app.connectors.erecept import get_connector
 from app.domain import orders as rules
 from app.services import datastore, order_history
+from app.services import email as mail
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["orders"])
@@ -149,6 +150,7 @@ def send_order(v: PatientView, items: list[dict], acknowledged: list[str], justi
     store.add_order(order)
     if request_id:
         store.set_component_request_status(request_id, "ready")
+        mail.notify(order["patient_id"], "aids")
     return order
 
 

@@ -1,17 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { fillEss, kioskPick, newPageAs } from "./helpers";
 
-// Požadavek ambulance: tablet se zapíná na přihlašovací stránce, bez hesla („Toto zařízení je tablet“ + název).
+// Požadavek ambulance: tablet se zapíná bez hesla v menu profilu („Toto zařízení je tablet“ + název).
 // Tablet si to pamatuje, personál mu z jiného zařízení pošle dotazník, po vyplnění se tablet vrátí do čekání.
-test("tablet z přihlašovací stránky bez hesla: čeká, dostane dotazník, vrátí se do čekání", async ({ browser }) => {
+test("tablet z menu profilu: čeká, dostane dotazník, vrátí se do čekání", async ({ browser }) => {
   test.setTimeout(90_000);
   const name = `E2E login tablet ${Date.now() % 100000}`;
-  const tablet = await (await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true })).newPage();
-  await tablet.goto("/prihlaseni");
-  await tablet.waitForLoadState("networkidle");
-  await tablet.getByTestId("login-tablet").check();
-  await expect(tablet.getByLabel("Heslo")).toHaveCount(0); // heslo se pro tablet nezadává
-  await tablet.getByTestId("login-tablet-name").fill(name);
+  const tablet = await newPageAs(await browser.newContext({ viewport: { width: 1280, height: 800 }, hasTouch: true }), "nurse");
+  await tablet.getByTestId("profile-button").click();
+  await tablet.getByTestId("menu-tablet").click();
+  await tablet.getByTestId("menu-tablet-name").fill(name);
   await tablet.getByRole("button", { name: "Spustit tablet" }).click();
   await expect(tablet.getByTestId("tablet-title")).toHaveText(name, { timeout: 20_000 });
 

@@ -16,7 +16,9 @@ from app.routers import (
     calendar,
     connectors,
     documents,
+    email,
     epoukaz,
+    folder,
     followup,
     health,
     imports,
@@ -34,10 +36,12 @@ from app.routers import (
     psg,
     reports,
     search,
+    studies,
     telemetry,
     visit_confirm,
 )
 from app.seed import demo_calendar, demo_psg, demo_state
+from app.services import vector_search
 
 settings = get_settings()
 log = logging.getLogger("somnoflow.notify")
@@ -57,6 +61,10 @@ async def lifespan(_: FastAPI):
                     n = await asyncio.to_thread(demo_state.seed)
                     if n:
                         log.info("provozní demo data: %s", n)
+                try:  # index podobných pacientů a zpráv předem, ať první dotaz v demu nečeká
+                    log.info("vyhledávání: index připraven (%s)", await asyncio.to_thread(vector_search.warm_up))
+                except Exception:  # noqa: BLE001 - index se jinak postaví při prvním dotazu
+                    log.warning("předběžné sestavení indexu selhalo", exc_info=True)
                 return
             except Exception:  # noqa: BLE001 - výpadek IRIS startu nebrání
                 log.warning("migrace starých záznamů / demo data do FHIR zatím neprošly, zkusím za minutu",
@@ -104,6 +112,7 @@ app.include_router(precheck.router, prefix="/api/v1", dependencies=protected)
 app.include_router(patient_portal.router, prefix="/api/v1", dependencies=protected)
 app.include_router(products.router, prefix="/api/v1", dependencies=protected)
 app.include_router(messages.router, prefix="/api/v1", dependencies=protected)
+app.include_router(email.router, prefix="/api/v1", dependencies=protected)
 app.include_router(psg.router, prefix="/api/v1", dependencies=protected)
 app.include_router(calendar.router, prefix="/api/v1", dependencies=protected)
 app.include_router(epoukaz.router, prefix="/api/v1", dependencies=protected)
@@ -121,5 +130,7 @@ app.include_router(insurance.router, prefix="/api/v1", dependencies=protected)
 app.include_router(accounts.router, prefix="/api/v1", dependencies=protected)
 app.include_router(followup.router, prefix="/api/v1", dependencies=protected)
 app.include_router(documents.router, prefix="/api/v1", dependencies=protected)
+app.include_router(folder.router, prefix="/api/v1", dependencies=protected)
+app.include_router(studies.router, prefix="/api/v1", dependencies=protected)
 app.include_router(modules.router, prefix="/api/v1", dependencies=protected)
 app.include_router(visit_confirm.router, prefix="/api/v1", dependencies=protected)

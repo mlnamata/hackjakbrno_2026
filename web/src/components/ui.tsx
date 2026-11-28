@@ -171,9 +171,33 @@ export const linkButton = (variant: "primary" | "secondary" | "ghost" = "seconda
   `inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[0.95rem] font-semibold transition ${
     variant === "primary" ? "bg-primary text-white hover:brightness-110" : variant === "secondary" ? "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft" : "text-primary hover:bg-primary-soft"}`;
 
+// Technické kódy chyb z API → věta pro člověka (stránka nikdy neukáže „patient_not_found“).
+const ERROR_CS: Record<string, string> = {
+  patient_not_found: "Pacient nebyl nalezen. Zkontrolujte odkaz nebo ho vyhledejte v seznamu pacientů.",
+  patient_unknown: "Pacient nebyl nalezen.",
+  report_not_found: "Zpráva nebyla nalezena.",
+  import_not_found: "Import nebyl nalezen.",
+  protocol_not_found: "Protokol nebyl nalezen.",
+  unknown_token: "Odkaz už neplatí. Požádejte ambulanci o nový.",
+  token_used: "Odkaz už byl použit. Požádejte ambulanci o nový.",
+  token_expired: "Platnost odkazu vypršela. Požádejte ambulanci o nový.",
+  unknown_thread: "Konverzace nebyla nalezena.",
+  thread_closed: "Konverzace je uzavřená.",
+  unknown_tablet: "Tablet nebyl nalezen.",
+  tablet_offline: "Tablet teď neodpovídá. Zkontrolujte, že je zapnutý a připojený.",
+  report_final: "Zpráva je už finalizovaná a nejde upravit.",
+  invalid_rc: "Rodné číslo nemá platný tvar.",
+  invalid_phone: "Telefonní číslo nemá platný tvar.",
+  unauthorized: "Přihlášení vypršelo. Přihlaste se prosím znovu.",
+  forbidden: "Tuto akci tento účet provést nesmí.",
+  backend_unreachable: "Server spánkového centra teď neodpovídá. Zkuste to prosím za chvíli.",
+};
+export const errorText = (error: string) =>
+  ERROR_CS[error] ?? (/^[a-z][a-z0-9_]*$/.test(error) ? `Akce se nepodařila (${error.replace(/_/g, " ")}). Zkuste to prosím znovu.` : error);
+
 export function ErrorBox({ error }: { error: string | null }) {
   if (!error) return null;
-  return <p role="alert" className="rounded-lg border-l-4 border-l-bad bg-bad-soft px-4 py-3 text-red-800">{error}</p>;
+  return <p role="alert" className="rounded-lg border-l-4 border-l-bad bg-bad-soft px-4 py-3 text-red-800">{errorText(error)}</p>;
 }
 
 export function Loading({ what = "Načítám…" }: { what?: string }) {

@@ -10,6 +10,7 @@ import { ChevronLeft, TriangleAlert } from "lucide-react";
 import { Button, Card, ErrorBox, Loading, PageHeader, StatusDot } from "@/components/ui";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
 import { SimDot } from "@/components/sim-dot";
+import { PatientName } from "@/lib/patient-names";
 
 type Last = { date: string; qty: number; size: string | null; number: string | null; epoukaz_id: number | null; state: string };
 type DraftItem = { code: string; label: string; max_qty: number; component: boolean; entitled_now: boolean | null; due: string | null; suggested: boolean;
@@ -62,7 +63,7 @@ export function OrderForm({ patientId }: { patientId: string }) {
     try {
       const r = await postJson<{ warnings: Warning[] }>("/orders/check", { patient_id: patientId, items });
       if (my !== seq.current) return;
-      setWarnings(r.warnings);
+      setWarnings(r.warnings.filter((w) => w.code !== "empty")); // „nic nevybráno“ už říká text u tlačítka
       setCheckedFor(JSON.stringify(items));
       setAcked((a) => new Set([...a].filter((k) => r.warnings.some((w) => w.key === k))));
     } catch (e) { if (my === seq.current) setError(e instanceof Error ? e.message : String(e)); }
@@ -92,14 +93,14 @@ export function OrderForm({ patientId }: { patientId: string }) {
   }
 
   const set = (code: string, patch: Partial<Line>) => setLines((l) => ({ ...l, [code]: { ...l[code], ...patch } }));
-  const back = <Link href={`/pacienti/${patientId}`} className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline"><ChevronLeft aria-hidden="true" className="size-4" />{patientId}</Link>;
+  const back = <Link href={`/pacienti/${patientId}`} className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline"><ChevronLeft aria-hidden="true" className="size-4" /><PatientName id={patientId} /></Link>;
 
   if (error && !draft) return <ErrorBox error={error} />;
   if (!draft) return <Loading />;
 
   if (sent) return (
     <div className="space-y-6">
-      <PageHeader back={back} title="Objednávka odeslána" sub={`${draft.patient_display}. ePoukaz ${sent.external_id}.`} />
+      <PageHeader back={back} title="Objednávka odeslána" sub={<><PatientName id={patientId} display={draft.patient_display} /> ({draft.patient_display}). ePoukaz {sent.external_id}.</>} />
       <SimDot show={sent.provider === "sim"} />
       <Card title="Souhrn" description="Každá položka má vlastní ePoukaz (jeden poukaz = jeden zdravotnický prostředek).">
         <ul className="list-disc pl-5">{sent.items.map((i) => {
@@ -117,7 +118,7 @@ export function OrderForm({ patientId }: { patientId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader back={back} title="Objednávka pomůcek (ePoukaz)"
-        sub={<>{draft.patient_display}. Předvyplněno z dat pacienta, zkontrolujte a odešlete.<SimDot show={draft.provider === "sim"} /></>} />
+        sub={<><PatientName id={patientId} display={draft.patient_display} /> ({draft.patient_display}). Předvyplněno z dat pacienta, zkontrolujte a odešlete.<SimDot show={draft.provider === "sim"} /></>} />
       <ErrorBox error={error} />
 
       <Card title="Položky" description="Předvybrané jsou pomůcky, na které má pacient nárok (maska, filtry, hadice 1× ročně, zvlhčovač 1× za 2 roky).">

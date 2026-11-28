@@ -8,6 +8,7 @@ import { CloudDownload } from "lucide-react";
 import { Button, Card, ErrorBox, Loading, PageHeader, Pill } from "@/components/ui";
 import { TYPES, approvalTone, stateTone, type Epk } from "@/components/epoukaz-ui";
 import { api, czDate, postJson } from "@/lib/api";
+import { PatientName } from "@/lib/patient-names";
 
 const field = "h-11 w-full rounded-md border border-line bg-surface px-3 text-[0.95rem] focus:border-primary focus:bg-white focus:outline-none";
 
@@ -81,7 +82,7 @@ export function EpoukazOverview() {
                   <td className="pr-2">{r.changed ? <Pill tone="warn">ano</Pill> : "ne"}</td>
                   <td className="pr-2"><Pill tone={stateTone(r.state)}>{r.state_label}</Pill></td>
                   <td className="pr-2">{r.approval_label ? <Pill tone={approvalTone(r.approval)}>{r.approval_label}</Pill> : "–"}</td>
-                  <td className="pr-2 font-semibold">{r.patient_display}</td>
+                  <td className="pr-2"><Link href={`/pacienti/${r.patient_id}`} className="block whitespace-nowrap font-semibold hover:text-primary hover:underline"><PatientName id={r.patient_id} display={r.patient_display} /></Link><span className="block whitespace-nowrap text-[0.8rem] text-muted">{r.patient_id}</span></td>
                   <td className="pr-2 tabular-nums">{czDate(r.issued_on)}</td>
                   <td className="pr-2">{r.workplace ?? "–"}</td><td>{r.issuer ?? "–"}</td>
                 </tr>

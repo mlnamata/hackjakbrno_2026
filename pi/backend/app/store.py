@@ -29,6 +29,14 @@ _SCHEMA = """
 -- sick_extensions, patient_notes, reports, patient_attrs, patient_contacts, patient_documents, orders, epoukaz,
 -- message_threads, messages, precheck_responses, kiosk_submissions, psg_protocols, intake_patients, appointments
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS email_tokens (
+  token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, kind TEXT NOT NULL, expires_at TEXT, used_at TEXT
+);
+CREATE TABLE IF NOT EXISTS email_outbox (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, kind TEXT NOT NULL, subject TEXT NOT NULL,
+  created_at TEXT NOT NULL, sent_at TEXT, attempts INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL, provider TEXT,
+  error TEXT
+);
 CREATE TABLE IF NOT EXISTS kiosk_sessions (
   token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT, used_at TEXT
@@ -468,7 +476,7 @@ def _attr_resource(row: dict) -> dict:
 
 
 def get_attr(patient_id: str, key: str) -> str | None:
-    r = records.get_row("Basic", records.fid("attr", patient_id, key))
+    r = next((r for r in records.rows("Basic", "patient-attr", patient_id) if r["key"] == key), None)
     return r["value"] if r else None
 
 
@@ -1119,7 +1127,8 @@ def add_confirmation(appt_id: str, patient_id: str, start: str) -> None:
 
 
 def get_confirmation(appt_id: str) -> dict | None:
-    return records.get_row("Basic", records.fid("vc", appt_id))
+    # kalendář se ptá u každého termínu: z cache druhu (records.find), ne dotaz na id
+    return next((r for r in records.rows("Basic", "visit-confirmation") if r["appt_id"] == appt_id), None)
 
 
 def open_confirmation(patient_id: str, now_iso: str) -> dict | None:
@@ -1144,3 +1153,76 @@ def patient_by_phone(phone: str) -> str | None:
         if "".join(ch for ch in r["phone"] if ch.isdigit())[-9:] == digits:
             return r["patient_id"]
     return None
+
+# --- e-mail pacientovi (docs/28 §F3): adresa a předvolby ve FHIR (Basic „email-contact“), tokeny a log v SQLite
+
+def _email_resource(row: dict) -> dict:
+    res = {"resourceType": "Basic", "id": records.fid("email", row["patient_id"]),
+           "code": {"coding": [{"system": records.TAG_SYSTEM, "code": "email-contact"}], "text": "E-mail pacienta"},
+           "subject": {"reference": f"Patient/{row['patient_id']}"}, "created": row["consent_at"][:10]}
+    return records.tag(res, "email-contact", row)
+
+
+def get_email(patient_id: str) -> dict | None:
+    r = records.get_row("Basic", records.fid("email", patient_id))
+    return {**r, "prefs": r.get("prefs") or {}} if r else None
+
+
+def set_email(patient_id: str, email: str, prefs: dict) -> None:
+    """Nová adresa = nové ověření; stejná adresa jen změní předvolby (a obnoví přihlášení po odhlášení)."""
+    cur = get_email(patient_id)
+    same = cur is not None and cur["email"] == email
+    records.save(_email_resource({"patient_id": patient_id, "email": email,
+                                  "verified_at": cur["verified_at"] if same else None,
+                                  "consent_at": cur["consent_at"] if same else _now(), "unsubscribed_at": None,
+                                  "prefs": prefs}), outbox_ok=True)
+
+
+def delete_email(patient_id: str) -> None:
+    if get_email(patient_id):
+        records.delete("Basic", records.fid("email", patient_id))
+
+
+def email_flag(patient_id: str, field: str) -> None:
+    assert field in ("verified_at", "unsubscribed_at")
+    cur = get_email(patient_id)
+    if cur:
+        records.save(_email_resource({**cur, field: _now()}), outbox_ok=True)
+
+
+def add_email_token(token: str, patient_id: str, kind: str, expires_at: str | None) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO email_tokens(token,patient_id,kind,expires_at) VALUES(?,?,?,?)",
+                     (token, patient_id, kind, expires_at))
+
+
+def use_email_token(token: str, kind: str) -> str | None:
+    """Vrátí pacienta, když token platí (ověřovací jen jednou a do expirace, odhlašovací opakovaně)."""
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM email_tokens WHERE token=? AND kind=?", (token, kind)).fetchone()
+        if not r or (r["expires_at"] and r["expires_at"] < _now()) or (kind == "verify" and r["used_at"]):
+            return None
+        conn.execute("UPDATE email_tokens SET used_at=? WHERE token=?", (_now(), token))
+    return r["patient_id"]
+
+
+def add_email_log(patient_id: str, kind: str, subject: str, status: str, provider: str, error: str | None,
+                  attempts: int) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO email_outbox(patient_id,kind,subject,created_at,sent_at,attempts,status,"
+                           "provider,error) VALUES(?,?,?,?,?,?,?,?,?)",
+                           (patient_id, kind, subject, _now(), _now() if status == "sent" else None, attempts, status,
+                            provider, error))
+        return int(cur.lastrowid or 0)
+
+
+def last_email_sent(patient_id: str, kind: str) -> str | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT MAX(sent_at) FROM email_outbox WHERE patient_id=? AND kind=? AND status='sent'",
+                         (patient_id, kind)).fetchone()
+    return r[0] if r else None
+
+
+def list_email_log(limit: int = 50) -> list[dict]:
+    with _lock, connect() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM email_outbox ORDER BY id DESC LIMIT ?", (limit,))]
