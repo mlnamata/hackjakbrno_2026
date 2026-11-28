@@ -4,13 +4,13 @@
 // to, co přišlo od pacientů. Hlavní úkol je třídit pozornost lékaře.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, ArrowRight, ChevronRight, TrendingDown, TriangleAlert, Wind } from "lucide-react";
+import { Activity, ChevronRight, TrendingDown, TriangleAlert, Wind } from "lucide-react";
 import { Button, Card, Empty, ErrorBox, Gauge, KpiCard, Loading, PageHeader, Ring, linkButton } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { alertLabel, SEVERITY_LABEL } from "@/lib/labels";
 import { DoctorMessages } from "@/components/doctor-messages";
 import { SubmissionsFeed } from "@/components/submissions";
-import { TelemetryCard, TimeSavedTile } from "@/components/insights";
+import { TelemetryCard } from "@/components/insights";
 import type { Alert, Overview, PatientRow } from "@/lib/types";
 
 type Filter = "all" | "high" | "medium" | "low" | "new";
@@ -48,38 +48,6 @@ function Group({ title, rows, onAck, newIds }: { title?: string; rows: Alert[]; 
   );
 }
 
-/** Úvodní karta (docs/24 §6): modrý přechod s noční ilustrací a jedním sdělením dne. */
-function HeroCard({ patients, alerts, top }: { patients: number; alerts: number; top: string | null }) {
-  return (
-    <section aria-labelledby="hero-t" className="relative isolate min-h-[19rem] overflow-hidden rounded-[var(--radius-card)] p-8 text-white shadow-[var(--shadow-lift)] md:min-h-[21rem] md:p-10" style={{ background: "var(--grad-brand)" }}>
-      <svg aria-hidden="true" viewBox="0 0 400 260" preserveAspectRatio="xMaxYMid slice" className="absolute inset-y-0 right-0 -z-10 h-full w-[58%] opacity-95 sm:w-[48%]">
-        <g fill="#fff">
-          <circle cx="250" cy="40" r="1.6" opacity=".7" /><circle cx="330" cy="28" r="1.2" opacity=".6" /><circle cx="372" cy="78" r="1.8" opacity=".8" />
-          <circle cx="210" cy="96" r="1.1" opacity=".5" /><circle cx="300" cy="120" r="1.3" opacity=".5" /><circle cx="388" cy="140" r="1" opacity=".5" />
-        </g>
-        <circle cx="318" cy="88" r="58" fill="#fff" opacity=".08" />
-        <circle cx="318" cy="88" r="40" fill="#fff" opacity=".10" />
-        <path d="M330 52a36 36 0 1 0 26 58 42 42 0 0 1-26-58Z" fill="#fff" opacity=".95" />
-        <path d="M120 200c30-26 60-26 90 0s60 26 90 0 60-26 90 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".35" />
-        <path d="M150 230c30-22 60-22 90 0s60 22 90 0 60-22 90 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".2" />
-      </svg>
-      <p className="text-[1.05rem] text-white/80">Dnes vyžaduje pozornost</p>
-      <h2 id="hero-t" className="mt-2 max-w-[60%] text-[2rem] font-bold leading-[1.1] md:text-[2.6rem]">
-        {patients === 0 ? "Nikdo nepotřebuje okamžitý zásah" : `${patients} ${patients === 1 ? "pacient" : patients < 5 ? "pacienti" : "pacientů"} s vysokou závažností`}
-      </h2>
-      <p className="mt-3 max-w-[52%] text-[1.05rem] text-white/85">
-        {alerts > 0 ? `${alerts} varování${top ? `, nejčastěji ${top}` : ""}. Každé má v seznamu důvod a odkaz na pacienta.` : "Varování se objeví samy, jakmile přijdou data z přístrojů."}
-      </p>
-      <div className="mt-8 flex flex-wrap gap-3">
-        <a href="#worklist" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 font-semibold text-[#1b36c7] shadow-sm hover:bg-white/90">
-          Projít varování <ArrowRight aria-hidden="true" className="size-4" />
-        </a>
-        <Link href="/kiosk" className="inline-flex min-h-11 items-center rounded-lg px-4 font-semibold text-white ring-1 ring-inset ring-white/50 hover:bg-white/10">Dotazník pro pacienta</Link>
-      </div>
-    </section>
-  );
-}
-
 export default function Dashboard() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
@@ -111,12 +79,6 @@ export default function Dashboard() {
   const adh = ov?.adherence ?? {};
   const adhTotal = (adh.good ?? 0) + (adh.risk ?? 0) + (adh.poor ?? 0);
   const pct = (n: number) => (adhTotal ? Math.round((n / adhTotal) * 100) : 0);
-  const topHigh = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const a of alerts ?? []) if (a.severity === "high") c[a.code] = (c[a.code] ?? 0) + 1;
-    const best = Object.entries(c).sort((x, y) => y[1] - x[1])[0];
-    return best ? alertLabel(best[0]).toLowerCase() : null;
-  }, [alerts]);
   const FILTERS: [Filter, string, number | null][] = [
     ["all", "Vše", null], ["high", "Vysoká", count("high")], ["medium", "Střední", count("medium")], ["low", "Nízká", count("low")],
     ["new", "Nováčci na PAP", (alerts ?? []).filter((a) => newIds.has(a.patient_id)).length],
@@ -132,7 +94,6 @@ export default function Dashboard() {
 
       {ov ? (
         <>
-          <HeroCard patients={nPatients("high")} alerts={count("high")} top={topHigh} />
           <section aria-label="Souhrn" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard icon={TriangleAlert} label="Vysoká závažnost" value={count("high")} tone={count("high") ? "bad" : undefined} hint={`varování u ${nPatients("high")} pacientů`} />
             <KpiCard icon={Activity} label="Střední závažnost" value={count("medium")} tone={count("medium") ? "warn" : undefined} hint={`varování u ${nPatients("medium")} pacientů`} />
@@ -161,7 +122,6 @@ export default function Dashboard() {
                 </dl>
               </div>
             </Card>
-            <TimeSavedTile />
           </section>
         </>
       ) : !error && <Loading />}
