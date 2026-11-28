@@ -20,7 +20,7 @@ def ex(name):
 def test_patients_match_examples():
     got = {r["id"]: r for r in client.get("/api/v1/patients", headers=AUTH).json()}
     want = {r["id"]: r for r in ex("patients.json")}
-    assert set(got) == set(want)
+    assert set(want) <= set(got) and set(got) - set(want) == {"S080", "S081", "S082"}  # + modul NIV (docs/30)
     for pid, w in want.items():
         g = got[pid]
         for key in ("display", "severity", "ahi_diag", "ahi_residual", "ess_last", "on_pap", "adherence_30d_pct",
@@ -57,7 +57,7 @@ def test_filters_and_overview():
     new = client.get("/api/v1/patients?new_on_pap=true", headers=AUTH).json()
     assert "S001" in {r["id"] for r in new}
     o = client.get("/api/v1/analytics/overview", headers=AUTH).json()
-    assert o["patients"] == 62 and o["today"] == "2026-11-27" and o["open_alerts"] > 0
+    assert o["patients"] == 65 and o["today"] == "2026-11-27" and o["open_alerts"] > 0
 
 
 def test_new_patient_non_use_after_two_nights_only():

@@ -10,6 +10,7 @@ import { ChevronLeft, FilePenLine } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
 import { PatientFollowup } from "@/components/patient-followup";
+import { ModuleCards } from "@/components/module-cards";
 import { PatientAppCard } from "@/components/patient-app-card";
 import { PatientDiary } from "@/components/patient-diary";
 import { InsuranceExport } from "@/components/insurance-export";
@@ -71,6 +72,8 @@ function PatientPage() {
   const ahiDiag = obs?.ahi?.find((x) => x.source === "PG")?.value ?? p.ahi_diag;
   const papAhi = (obs?.ahi ?? []).filter((x) => x.source === "PAP");
   const last30 = nights.slice(-30);
+  // spánkový modul (dg G47.3 nebo PAP); pacienti jiných modulů (NIV…) nevidí spánkové zprávy a ukazatele (docs/30)
+  const sleep = !!p.dg || p.on_pap;
   const essPts = obs?.["ess-total"] ?? [];
 
   return (
@@ -85,8 +88,8 @@ function PatientPage() {
               <h1 className="text-[2rem] font-bold">{p.name ?? p.display}</h1>
               {p.name && <p className="text-[0.95rem] text-muted" data-testid="patient-identity">{p.display}{p.rc ? ` · RČ ${p.rc}` : ""}{p.birth_date ? ` · nar. ${czDate(p.birth_date)}` : ""}</p>}
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                <SeverityBadge s={p.severity} />
-                <AdherenceBadge c={p.adherence_category} pct={p.adherence_30d_pct} />
+                {sleep && <SeverityBadge s={p.severity} />}
+                {sleep && <AdherenceBadge c={p.adherence_category} pct={p.adherence_30d_pct} />}
                 {p.new_on_pap && <Pill tone="info">prvních 30 dní terapie</Pill>}
                 {p.dg && <span className="text-[0.95rem] text-muted"><strong className="font-semibold text-foreground">{p.dg.code}</strong> {p.dg.text}</span>}
               </div>
@@ -94,29 +97,31 @@ function PatientPage() {
           </div>
         </div>
 
+        <ModuleCards patientId={id} />
+
         <Card title="Zprávy, žádosti a objednávky" description="Vše se předvyplní z dat pacienta, AI části potvrzujete vy.">
           <div className="flex flex-wrap gap-2">
             <Link href={`/pacienti/${id}/dokument`} className={linkButton("primary")}><FilePenLine aria-hidden="true" className="size-4" />Tvorba dokumentu</Link>
-            {TEMPLATES.map((t) => (
+            {sleep && TEMPLATES.map((t) => (
               <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
             ))}
             <Link href={`/kalendar?novy=${id}`} className={linkButton("secondary")}>Objednat termín</Link>
             <Link href={`/pacienti/${id}/epoukaz`} className={linkButton("secondary")}>ePoukaz</Link>
-            <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>
-            <Link href={`/pacienti/${id}/objednavka`} className={linkButton("secondary")} data-testid="order-new">Objednat pomůcky (ePoukaz)</Link>
+            {sleep && <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>}
+            {sleep && <Link href={`/pacienti/${id}/objednavka`} className={linkButton("secondary")} data-testid="order-new">Objednat pomůcky (ePoukaz)</Link>}
           </div>
-          <InsuranceExport patientId={id} />
+          {sleep && <InsuranceExport patientId={id} />}
         </Card>
 
         <PatientAppCard patientId={id} display={p.display} />
 
-        <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {sleep && <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />
           <KpiCard label="Denní spavost (ESS)" value={p.ess_last ?? "–"}
             delta={p.ess_delta ? { text: `${p.ess_delta > 0 ? "+" : ""}${p.ess_delta}`, tone: p.ess_delta > 0 ? "warn" : "ok" } : undefined} hint="bodů z 24, od minulého dotazníku" />
           <KpiCard label="Užití průměrně" value={summary ? `${fmt(summary.avg_usage_h_all)} h` : "–"} hint="za noc, posledních 30 dní" />
           <KpiCard label="Příští kontrola" value={czDate(p.next_visit)} hint={p.device ? `${p.device.manufacturer} ${p.device.model}` : "bez PAP přístroje"} />
-        </section>
+        </section>}
         {last30.length > 0 && (
           <Card title="Posledních 30 nocí s přístrojem" description="jedno políčko je jedna noc">
             <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
@@ -142,7 +147,7 @@ function PatientPage() {
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      {sleep && <div className="grid gap-5 lg:grid-cols-3">
         <Card title="Efektivita léčby" className="lg:col-span-2">
           <div className="grid gap-6 md:grid-cols-2">
             <BeforeAfter label="AHI (apnoe-hypopnoe index)" unit="/h" before={ahiDiag ?? null} after={p.ahi_residual} />
@@ -168,7 +173,7 @@ function PatientPage() {
             </p>
           )}
         </Card>
-      </div>
+      </div>}
 
       {nights.length > 0 && <Card title="Užívání přístroje po nocích" description="posledních 90 nocí, čárkovaná linka = 4 hodiny"><UsageBars nights={nights} /></Card>}
 

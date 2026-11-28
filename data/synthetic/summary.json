@@ -1,18 +1,18 @@
 {
  "generated_for": "2026-11-27",
- "patients": 62,
- "resources": 6800,
+ "patients": 65,
+ "resources": 7046,
  "by_type": {
-  "Patient": 62,
+  "Patient": 65,
   "QuestionnaireResponse": 230,
-  "Observation": 5872,
+  "Observation": 6100,
   "DiagnosticReport": 114,
-  "Condition": 129,
-  "Device": 54,
+  "Condition": 135,
+  "Device": 57,
   "DeviceUseStatement": 54,
   "MedicationStatement": 7,
-  "Encounter": 166,
-  "Appointment": 54,
+  "Encounter": 169,
+  "Appointment": 57,
   "DocumentReference": 53,
   "Communication": 5
  },
@@ -615,6 +615,27 @@
    "story": "poor",
    "device_issued": "2026-03-05",
    "device": "ResMed"
+  },
+  {
+   "id": "S080",
+   "sex": "male",
+   "age": 75,
+   "module": "niv",
+   "story": "good"
+  },
+  {
+   "id": "S081",
+   "sex": "female",
+   "age": 64,
+   "module": "niv",
+   "story": "low_spo2"
+  },
+  {
+   "id": "S082",
+   "sex": "male",
+   "age": 68,
+   "module": "niv",
+   "story": "poor"
   }
  ]
 }
