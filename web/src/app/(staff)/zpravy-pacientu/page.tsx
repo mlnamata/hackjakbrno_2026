@@ -34,6 +34,12 @@ export default function PatientMessagesPage() {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.label) setMe(m.label); }).catch(() => undefined);
   }, []);
 
+  // proklik z Přehledu: /zpravy-pacientu?vlakno=12 rovnou otevře vlákno
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get("vlakno"));
+    if (id) void Promise.resolve().then(() => show(id));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   async function show(id: number) {
     setErr(null);
     try { setOpen(await api<Thread>(`/threads/${id}`)); setText(""); await load(); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }

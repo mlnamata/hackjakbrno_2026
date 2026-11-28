@@ -12,6 +12,7 @@ import { DoctorMessages } from "@/components/doctor-messages";
 import { SubmissionsFeed } from "@/components/submissions";
 import { TelemetryCard } from "@/components/insights";
 import { AidRequests } from "@/components/aid-requests";
+import { PatientMessagesCard } from "@/components/patient-messages-card";
 import { TodayAppointments } from "@/components/today-appointments";
 import type { Alert, Overview, PatientRow } from "@/lib/types";
 import { nameOr, usePatientNames } from "@/lib/patient-names";
@@ -190,6 +191,7 @@ export default function Dashboard() {
         </section>
 
         <aside className="space-y-7" aria-label="Od pacientů a provoz">
+          <PatientMessagesCard />
           <TodayAppointments today={ov?.today} />
           <SubmissionsFeed title="Nové dotazníky od pacientů" limit={5} compact />
           <AidRequests />

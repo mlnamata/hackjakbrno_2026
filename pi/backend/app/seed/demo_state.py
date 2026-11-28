@@ -14,7 +14,6 @@ Naplní se jednou (příznak v tabulce settings), další start nic nepřepíše
 
 from __future__ import annotations
 
-import json
 import random
 from datetime import UTC, date, datetime, time, timedelta
 
@@ -157,43 +156,48 @@ def seed() -> dict:
             "submitted_at": when if "T" in when else f"{when}T09:00:00+00:00", "device": devices[i % len(devices)],
             "ess_total": total, "label": ess_rules._interpret(total)[1], "bmi": None, "stored": "fhir"}))
         add("kiosk_submissions")
+    # 7) zprávy pacientů personálu (část čeká na odpověď), vlákno = Task, zpráva = Communication (#82)
+    for i, (topic, question, answer) in enumerate(THREADS):
+        pid = pap[i] if i < len(FEATURED) else pap[(i * 11 + 5) % len(pap)]
+        asked, tid = _ts(now, 0.2 + i * 0.7), store.next_seq("message-thread")
+        msgs = [{"id": store.next_seq("message"), "thread_id": tid, "patient_id": pid, "author": "patient",
+                 "author_label": None, "text": question, "image": None, "created_at": asked,
+                 "read_at": asked if answer else None, "ai_suggested": 0}]
+        if answer:
+            msgs.append({"id": store.next_seq("message"), "thread_id": tid, "patient_id": pid, "author": "staff",
+                         "author_label": "sestra Nováková", "text": answer, "image": None,
+                         "created_at": _ts(now, 0.1 + i * 0.6), "read_at": None, "ai_suggested": 0})
+        last = msgs[-1]
+        fhir.extend(store._msg_resource(m) for m in msgs)
+        fhir.append(store._thread_resource({
+            "id": tid, "patient_id": pid, "topic": topic, "status": "answered" if answer else "open",
+            "assigned_to": None, "created_at": asked, "updated_at": last["created_at"],
+            "last": {"author": last["author"], "text": last["text"], "created_at": last["created_at"]},
+            "unread_staff": 0 if answer else 1, "unread_patient": 1 if answer else 0}))
+        add("threads")
+
+    # 8) dotazníky před kontrolou u pacientů s kontrolou do 7 dní (asi dvě třetiny vyplní)
+    for pid, v in views.items():
+        nv = v.next_visit()
+        if not nv or not 0 <= (date.fromisoformat(nv[:10]) - today).days <= 7:
+            continue
+        rng = random.Random(f"{SEED}-{pid}-pre")
+        if rng.random() > 0.66:
+            continue
+        scores = [o["valueInteger"] for o in v.ess]
+        fhir.append(store._precheck_basic({
+            "id": store.next_seq("precheck"), "patient_id": pid, "submitted_at": _ts(now, rng.uniform(0.2, 2)),
+            "visit_date": nv[:10], "payload": {"ess_total": scores[-1] if scores else None, "ess_label": None,
+                                               "problems": rng.choice(PRECHECK_PROBLEMS), "components": [],
+                                               "note": None}}))
+        add("prechecks")
     if fhir:
         records.save(*fhir)  # výpadek IRIS = výjimka, seed se zkusí znovu (příznak se nezapíše)
 
-    # zprávy pacientů a dotazníky před kontrolou zůstávají ve stavové SQLite
     with store._lock, store.connect() as conn:
-        # 6) zprávy pacientů personálu (část čeká na odpověď)
-        for i, (topic, question, answer) in enumerate(THREADS):
-            pid = pap[i] if i < len(FEATURED) else pap[(i * 11 + 5) % len(pap)]
-            asked = _ts(now, 0.2 + i * 0.7)
-            cur = conn.execute("INSERT INTO message_threads(patient_id,topic,status,created_at,updated_at)"
-                               " VALUES(?,?,?,?,?)", (pid, topic, "answered" if answer else "open", asked, asked))
-            tid = int(cur.lastrowid or 0)
-            conn.execute("INSERT INTO messages(thread_id,author,author_label,text,created_at,read_at) "
-                         "VALUES(?,?,?,?,?,?)", (tid, "patient", None, question, asked, asked if answer else None))
-            if answer:
-                conn.execute("INSERT INTO messages(thread_id,author,author_label,text,created_at) VALUES(?,?,?,?,?)",
-                             (tid, "staff", "sestra Nováková", answer, _ts(now, 0.1 + i * 0.6)))
-            add("threads")
-
-        # 7) dotazníky před kontrolou u pacientů s kontrolou do 7 dní (asi dvě třetiny vyplní)
-        for pid, v in views.items():
-            nv = v.next_visit()
-            if not nv or not 0 <= (date.fromisoformat(nv[:10]) - today).days <= 7:
-                continue
-            rng = random.Random(f"{SEED}-{pid}-pre")
-            if rng.random() > 0.66:
-                continue
-            ess = [o["valueInteger"] for o in v.ess]
-            payload = {"ess_total": ess[-1] if ess else None, "ess_label": None,
-                       "problems": rng.choice(PRECHECK_PROBLEMS), "components": [], "note": None}
-            conn.execute("INSERT INTO precheck_responses(patient_id,submitted_at,visit_date,payload)"
-                         " VALUES(?,?,?,?)", (pid, _ts(now, rng.uniform(0.2, 2)), nv[:10],
-                                              json.dumps(payload, ensure_ascii=False)))
-            add("prechecks")
         conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", (FLAG, now.isoformat()))
 
-    # 8) potvrzení účasti: žádosti odejdou (SMS jen do simulátoru) a část pacientů odpoví
+    # 9) potvrzení účasti: žádosti odejdou (SMS jen do simulátoru) a část pacientů odpoví
     if get_settings().sms_provider == "sim":
         from app.routers import visit_confirm
 
