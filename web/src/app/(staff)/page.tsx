@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, ErrorBox, Kpi, Loading } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
+import { SubmissionsFeed } from "@/components/submissions";
 import type { Alert, Overview } from "@/lib/types";
 
 const SEV_CS = { high: "vysoká", medium: "střední", low: "nízká" } as const;
@@ -90,6 +91,8 @@ export default function Dashboard() {
         </section>
       ) : !error && <Loading />}
 
+      <SubmissionsFeed title="Nové dotazníky od pacientů" limit={5} />
+
       <section id="worklist" aria-labelledby="wl" className="scroll-mt-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="wl" className="text-xl font-semibold">Varování k vyřízení{alerts ? ` (${shown.length})` : ""}</h2>
@@ -112,7 +115,7 @@ export default function Dashboard() {
                 </div>
                 <h3 className="text-lg font-semibold leading-snug">{CODE_CS[a.code] ?? a.code}</h3>
                 <p className="text-sm">
-                  <Link className="font-medium text-primary underline-offset-2 hover:underline" href={`/pacienti/${a.patient_id}`}>{a.patient_display}</Link>
+                  <Link className="inline-flex min-h-11 items-center font-medium text-primary underline-offset-2 hover:underline" href={`/pacienti/${a.patient_id}`}>{a.patient_display}</Link>
                 </p>
                 <p className="rounded-lg bg-surface px-3 py-2 text-[0.95rem]">{a.text}</p>
                 <div className="mt-auto flex gap-2 pt-1">

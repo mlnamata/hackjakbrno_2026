@@ -25,7 +25,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
   if (!report) {
     return (
       <div className="flex flex-col gap-3">
-        <Link href="/pacienti" className="text-sm font-semibold text-primary">← Pacienti</Link>
+        <Link href="/pacienti" className="inline-flex min-h-11 items-center text-sm font-semibold text-primary">← Pacienti</Link>
         <p className="text-muted">Zpráva nebyla nalezena (vzorová zpráva existuje jen pro S001).</p>
       </div>
     );
@@ -62,7 +62,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <Link href={`/pacienti/${patientId}`} className="text-sm font-semibold text-primary hover:underline">← {patientId}</Link>
+        <Link href={`/pacienti/${patientId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">← {patientId}</Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[28px] font-bold tracking-tight">{report.title}</h1>
           <span className={`rounded-full px-3 py-1 text-xs font-bold ${final ? "bg-[#E4F3EA] text-[#1B6B3A]" : "bg-[#FFF3DC] text-[#7A4700]"}`}>{final ? "FINÁLNÍ" : "KONCEPT"}</span>
@@ -99,7 +99,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
                 {s.key === "vysetreni" && report.tables.length > 0 && (
                   <div className="mt-3 flex flex-col gap-3">
                     {report.tables.map((t) => (
-                      <pre key={t.key} className="overflow-x-auto rounded-lg bg-surface p-3 font-mono text-xs leading-relaxed">{monoTable(t)}</pre>
+                      <pre key={t.key} tabIndex={0} aria-label={t.title} className="overflow-x-auto rounded-lg bg-surface p-3 font-mono text-xs leading-relaxed">{monoTable(t)}</pre>
                     ))}
                   </div>
                 )}

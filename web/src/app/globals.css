@@ -68,3 +68,25 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* iPad / dotyk */
+html {
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation; /* bez zoomu dvojitým klepnutím */
+}
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* iOS přibližuje stránku při fokusu pole s písmem menším než 16 px */
+@media (pointer: coarse) {
+  input, select, textarea {
+    font-size: max(16px, 1em);
+  }
+}
+button, a, select, summary {
+  -webkit-touch-callout: none;
+}

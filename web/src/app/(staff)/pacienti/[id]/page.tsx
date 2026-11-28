@@ -57,7 +57,7 @@ function PatientPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/pacienti" className="text-sm text-muted hover:underline">← Pacienti</Link>
+          <Link href="/pacienti" className="inline-flex min-h-11 items-center text-sm text-muted hover:underline">← Pacienti</Link>
           <h1 className="mt-1 text-3xl font-semibold">{p.display}</h1>
           <div className="mt-2 flex flex-wrap gap-2">
             <SeverityBadge s={p.severity} />
