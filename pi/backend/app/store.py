@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
+CREATE TABLE IF NOT EXISTS patient_attrs (
+  patient_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL,
+  PRIMARY KEY (patient_id, key)
+);
 CREATE TABLE IF NOT EXISTS intake_patients (
   rc_hash TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, source TEXT
 );
@@ -305,3 +309,22 @@ def add_intake(rc_hash: str, patient_id: str, source: str) -> None:
 def intake_patient_ids() -> list[str]:
     with _lock, connect() as conn:
         return [r["patient_id"] for r in conn.execute("SELECT patient_id FROM intake_patients").fetchall()]
+
+
+# --- doplňující atributy pacienta (např. řízení vozidla), mimo klinická data ve FHIR
+
+def get_attr(patient_id: str, key: str) -> str | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT value FROM patient_attrs WHERE patient_id=? AND key=?", (patient_id, key)).fetchone()
+        return r["value"] if r else None
+
+
+def set_attr(patient_id: str, key: str, value: str | None) -> None:
+    with _lock, connect() as conn:
+        if value is None:
+            conn.execute("DELETE FROM patient_attrs WHERE patient_id=? AND key=?", (patient_id, key))
+        else:
+            conn.execute("INSERT INTO patient_attrs(patient_id,key,value,updated_at) VALUES(?,?,?,?)"
+                         " ON CONFLICT(patient_id,key) DO UPDATE SET value=excluded.value,"
+                         " updated_at=excluded.updated_at",
+                         (patient_id, key, value, _now()))

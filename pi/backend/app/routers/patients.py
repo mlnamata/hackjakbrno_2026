@@ -39,6 +39,26 @@ def intake_patient(body: IntakeIn) -> dict:
         raise HTTPException(e.status, e.code) from e
 
 
+class DrivingIn(BaseModel):
+    status: str  # none | b | professional
+
+
+@router.get("/patients/{pid}/driving")
+def get_driving(pid: str) -> dict:
+    _view(pid)
+    return {"patient_id": pid, "status": store.get_attr(pid, "driving") or "unknown"}
+
+
+@router.put("/patients/{pid}/driving")
+def put_driving(pid: str, body: DrivingIn) -> dict:
+    """Řízení vozidla (žádné / skupina B / profesionální řidič) pro pravidlo `driving_risk`."""
+    _view(pid)
+    if body.status not in ("none", "b", "professional", "unknown"):
+        raise HTTPException(422, "invalid_status")
+    store.set_attr(pid, "driving", None if body.status == "unknown" else body.status)
+    return {"patient_id": pid, "status": body.status}
+
+
 @router.get("/patients")
 def list_patients(q: str = "", severity: str = "", adherence: str = "", has_alerts: bool = False,
                   new_on_pap: bool = False) -> list[dict]:

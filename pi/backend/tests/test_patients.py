@@ -67,3 +67,20 @@ def test_new_patient_non_use_after_two_nights_only():
     assert "non_use" in {a.code for a in evaluate(AlertInput(today, date(2026, 11, 10), bad))}
     old = {**bad, date(2026, 11, 24): Night(date(2026, 11, 24), 6.5)}  # 3. noc dobrá → u starého pacienta nic
     assert "non_use" not in {a.code for a in evaluate(AlertInput(today, date(2026, 6, 1), old))}
+
+
+def test_driving_status_endpoint_creates_worklist_alert():
+    """#54: po nastavení „profesionální řidič“ má neadherentní pacient s těžkou OSA ve worklistu driving_risk."""
+    from app import store
+
+    pid = "S011"  # těžká OSA, nepoužívá přístroj
+    assert client.get(f"/api/v1/patients/{pid}/driving", headers=AUTH).json()["status"] == "unknown"
+    assert not any(a["code"] == "driving_risk" for a in client.get("/api/v1/alerts", headers=AUTH).json())
+    put = client.put(f"/api/v1/patients/{pid}/driving", headers=AUTH, json={"status": "professional"})
+    assert put.status_code == 200
+    alerts = [a for a in client.get("/api/v1/alerts", headers=AUTH).json() if a["code"] == "driving_risk"]
+    assert [a["patient_id"] for a in alerts] == [pid] and alerts[0]["severity"] == "high"
+    assert client.put(f"/api/v1/patients/{pid}/driving", headers=AUTH, json={"status": "x"}).status_code == 422
+    assert client.put("/api/v1/patients/S999/driving", headers=AUTH, json={"status": "b"}).status_code == 404
+    client.put(f"/api/v1/patients/{pid}/driving", headers=AUTH, json={"status": "unknown"})
+    assert store.get_attr(pid, "driving") is None

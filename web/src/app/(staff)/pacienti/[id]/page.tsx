@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, Loading, Pill, SeverityBadge, alertClass } from "@/components/ui";
 import { ContactCard } from "@/components/contact-card";
+import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
 import { api, czDate, fmt, postJson } from "@/lib/api";
 import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } from "@/lib/types";
@@ -149,6 +150,7 @@ function PatientPage() {
         </Card>
       </div>
 
+      <DrivingCard patientId={p.id} />
       <ContactCard patientId={p.id} />
       <SimilarPatients patientId={p.id} />
     </div>

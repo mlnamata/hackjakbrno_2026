@@ -13,7 +13,7 @@ const SEV_CS = { high: "vysoká", medium: "střední", low: "nízká" } as const
 const CODE_CS: Record<string, string> = {
   non_use: "Nepoužívá přístroj", low_adherence: "Nízká adherence", residual_ahi: "Vysoké reziduální AHI",
   high_leak: "Vysoký únik", ess_worse: "Zhoršení ESS", entitlement_due: "Nárok na komponenty",
-  visit_due: "Blíží se kontrola", missing_data: "Chybí data z cloudu", data_mismatch: "Nesoulad v datech",
+  visit_due: "Blíží se kontrola", driving_risk: "Riziko při řízení", missing_data: "Chybí data z cloudu", data_mismatch: "Nesoulad v datech",
 };
 
 export default function Dashboard() {

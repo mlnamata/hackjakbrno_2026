@@ -119,6 +119,7 @@ Výchozí prahy podle výrobců, AASM, ATS a Úhradového katalogu VZP (rešerš
 | `ess_worse` | ESS ≥ 3 body nad posledním | medium |
 | `entitlement_due` | vznikl nárok na komponentu (§4.6) | low |
 | `visit_due` | 1. kontrola 1–3 měsíce po zahájení PAP, pak 1× ročně (VZP); upozornit 14 dní předem | low |
+| `driving_risk` | řidič (skupina B, profesionální) s těžkou OSA (AHI > 30) a nedostatečnou léčbou (`non_use`, adherence < 70 % nebo ESS ≥ 11); profesionální = high, skupina B = medium. **NÁVRH, ověřit s MVDr. Pavlackou a podle vyhlášky o zdravotní způsobilosti k řízení** ([21](21_OTAZKY_PRO_ZADAVATELKU.md)). Údaj o řízení zadá personál v detailu pacienta (`PUT /patients/{id}/driving`), nikdy automatický závěr | high / medium |
 | `missing_data` | 7 dní bez dat z cloudu (AirView drží podrobná data jen 30 dní) | medium |
 | `data_mismatch` | nesoulad v importu (např. TST ≠ součet stadií) | medium |
 
