@@ -55,3 +55,16 @@ V dialogu **Nová objednávka / Změnit termín** se po výběru pacienta a čas
 | `patient_sick` (info) | pacient v aplikaci hlásí nemoc (deník) |
 
 Vyšetření z jiných oddělení dodá **aktivní konektor NIS** (`NisConnector.fetch_schedule`): NIS-A dotazem HL7 `SQM^S25` → `SRR^S26` (segmenty SCH), NIS-B FHIR `Appointment?patient.identifier=…`. Zatím simulované (`connectors/nis_directory.schedule_for`, stabilní podle RČ), v UI červená tečka. API `GET /appointments/context?patient_id&start&kind&ignore_id`. Prahy (60 dní, ±7, ±3) jsou NÁVRH, ověřit se zadavatelkou. Testy `tests/test_calendar_context.py`, E2E `24-kalendar-souvislosti`.
+
+## 7. Potvrzení účasti SMS (odpověď „OK“)
+
+> Kód: `pi/backend/app/routers/visit_confirm.py`, tabulka `visit_confirmations`, kalendář (`confirmation` u termínu). Testy: `tests/test_visit_confirm.py`.
+
+- **Kdy:** `VISIT_CONFIRM_DAYS` dní před termínem (výchozí **4**; termín objednaný později dostane SMS hned, nejpozději den předem). Každý termín jednou, běží v rámci `POST /notifications/dispatch` (ručně `POST /visit-confirmations/dispatch`). Jen s telefonem a souhlasem pacienta (docs/19).
+- **Text:** „SomnoFlow: máte termín ve spánkové ambulanci 2. 12. 2026 v 9:30. Potvrďte prosím účast odpovědí OK na tuto SMS. Pokud nemůžete přijít, ozvěte se prosím na tel. …“ Bez klinických údajů.
+- **Odpověď:** příchozí SMS posílá brána na `POST /sms/inbound` `{"from": "+420…", "text": "…"}` (s API tokenem). Pacient se pozná podle telefonu uloženého se souhlasem, odpověď patří k nejbližšímu termínu, který čeká na potvrzení.
+  - **Platí jen „OK“** (velikost písmen, mezery a tečka/vykřičník na konci nevadí): stav `confirmed`, pacient dostane „děkujeme, účast je potvrzená“.
+  - Cokoli jiného („přijdu“, „ano“, „NE“): stav `unclear`, pacient dostane „odpovězte prosím jen OK, nebo zavolejte“ a personál zprávu „Nejasná odpověď na potvrzení termínu“. Pozdější „OK“ termín ještě potvrdí.
+  - Neznámé číslo: nic se neprozradí (`unknown_sender`).
+- **Kalendář:** u termínu „✓ OK“, „čeká na OK“ nebo „? odpověď“, v detailu termínu řádek Potvrzení. Při přesunu termínu se žádost pošle znovu (nový čas).
+- Bez SMS brány (demo): odpověď pacienta jde zadat přes `POST /sim/sms-sim/reply {"patient_id","text"}`.

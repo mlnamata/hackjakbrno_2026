@@ -74,6 +74,7 @@ class Settings(BaseSettings):
     erecept_workplace_id: str = ""
     # SMS připomenutí kontroly: kolik dní předem (čárkou oddělené), prázdné = vypnuto (docs/19)
     visit_reminder_days: str = "3,1"
+    visit_confirm_days: int = 4  # SMS s žádostí o potvrzení účasti odpovědí „OK“ (0 = vypnuto)
     public_base_url: str = ""         # např. https://somnoflow.reachout.cz, bez ní se SMS s odkazem neposílá
 
     # Aktivní NIS konektor: nis-a (AMIS-like, HL7 v2) | nis-b (FHIR-native). Přepíná se i za běhu přes API.

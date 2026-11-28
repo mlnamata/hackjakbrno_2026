@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS kiosk_tablets (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT NOT NULL,
   pending_token TEXT, pending_at TEXT
 );
+CREATE TABLE IF NOT EXISTS visit_confirmations (
+  appt_id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, start TEXT NOT NULL, sent_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', reply_text TEXT, replied_at TEXT
+);
 CREATE TABLE IF NOT EXISTS patient_documents (
   id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, title TEXT NOT NULL, doc_date TEXT NOT NULL, text TEXT NOT NULL,
   signed_by TEXT, stored TEXT, created_at TEXT NOT NULL
@@ -998,3 +1002,43 @@ def threads_created_since(patient_id: str, since_iso: str) -> int:
     with _lock, connect() as conn:
         return conn.execute("SELECT COUNT(*) FROM message_threads WHERE patient_id=? AND created_at>=?",
                             (patient_id, since_iso)).fetchone()[0]
+
+
+# --- potvrzení účasti SMS (odpověď „OK“), docs/26 §7
+
+def add_confirmation(appt_id: str, patient_id: str, start: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO visit_confirmations(appt_id,patient_id,start,sent_at) VALUES(?,?,?,?)"
+                     " ON CONFLICT(appt_id) DO UPDATE SET start=excluded.start, sent_at=excluded.sent_at,"
+                     " status='pending', reply_text=NULL, replied_at=NULL", (appt_id, patient_id, start, _now()))
+
+
+def get_confirmation(appt_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM visit_confirmations WHERE appt_id=?", (appt_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def open_confirmation(patient_id: str, now_iso: str) -> dict | None:
+    """Nejbližší budoucí termín pacienta, který čeká na potvrzení (nebo má nejasnou odpověď)."""
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM visit_confirmations WHERE patient_id=? AND status IN ('pending','unclear')"
+                         " AND start >= ? ORDER BY start LIMIT 1", (patient_id, now_iso[:16])).fetchone()
+        return dict(r) if r else None
+
+
+def set_confirmation(appt_id: str, status: str, reply: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("UPDATE visit_confirmations SET status=?, reply_text=?, replied_at=? WHERE appt_id=?",
+                     (status, reply[:300], _now(), appt_id))
+
+
+def patient_by_phone(phone: str) -> str | None:
+    digits = "".join(ch for ch in phone if ch.isdigit())[-9:]
+    if len(digits) < 9:
+        return None
+    with _lock, connect() as conn:
+        for r in conn.execute("SELECT patient_id, phone FROM patient_contacts").fetchall():
+            if "".join(ch for ch in r["phone"] if ch.isdigit())[-9:] == digits:
+                return r["patient_id"]
+    return None

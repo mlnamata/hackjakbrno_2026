@@ -34,6 +34,7 @@ from app.routers import (
     reports,
     search,
     telemetry,
+    visit_confirm,
 )
 from app.seed import demo_calendar
 
@@ -99,3 +100,4 @@ app.include_router(accounts.router, prefix="/api/v1", dependencies=protected)
 app.include_router(followup.router, prefix="/api/v1", dependencies=protected)
 app.include_router(documents.router, prefix="/api/v1", dependencies=protected)
 app.include_router(modules.router, prefix="/api/v1", dependencies=protected)
+app.include_router(visit_confirm.router, prefix="/api/v1", dependencies=protected)

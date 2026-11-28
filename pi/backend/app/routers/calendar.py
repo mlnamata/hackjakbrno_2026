@@ -87,7 +87,10 @@ def _all() -> list[dict]:
 
 
 def _out(a: dict) -> dict:
-    return {**a, "display": _display(a["patient_id"]), "kind_label": cal.KINDS.get(a["kind"], (a["kind"],))[0]}
+    c = store.get_confirmation(a["id"])  # potvrzení účasti SMS „OK“ (routers/visit_confirm.py)
+    conf = c["status"] if c and c["start"][:16] == a["start"][:16] else None
+    return {**a, "display": _display(a["patient_id"]), "kind_label": cal.KINDS.get(a["kind"], (a["kind"],))[0],
+            "confirmation": conf}
 
 
 def _mirror(a: dict) -> str:
