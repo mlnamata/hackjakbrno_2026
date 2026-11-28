@@ -30,6 +30,7 @@ def _fake_fhir():
     """Pacientské záznamy (app/fhir/records.py) jdou v testech do falešného FHIR, každý modul začíná prázdný."""
     from app.fhir import records
     records.TRANSPORT = FakeFhir()
+    records._last.clear()
     yield records.TRANSPORT
     records.TRANSPORT = None
 
@@ -40,12 +41,3 @@ def fhir(_fake_fhir):
     yield _fake_fhir
     _fake_fhir.down = False
 
-
-@pytest.fixture(autouse=True, scope="module")
-def _clean_orders():
-    """Objednávky a poukazy ovlivňují nároky na komponenty (docs/25 §8), proto je každý testovací modul začíná čistý."""
-    from app import store
-    with store.connect() as conn:
-        for table in ("orders", "epoukaz"):
-            conn.execute(f"DELETE FROM {table}")
-    yield

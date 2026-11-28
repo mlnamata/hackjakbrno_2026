@@ -72,6 +72,39 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 | Zpráva | `Composition` + `DocumentReference` (text/plain, PDF) | sekce dle šablony, `attester` lékař, `relatesTo` |
 | Původ dat | `Provenance` | `entity` zdroj (soubor, cloud), `agent` (import, AI `Device/somnoflow-ai`, lékař verifier) |
 
+### 3a. Záznamy aplikace ve FHIR (#82)
+
+Všechna pacientská data jsou v IRIS přes FHIR. SQLite (`store.py`) drží jen stav aplikace: nastavení, tokeny tabletu a aplikace, outbox, rozpracované importy (před potvrzením lékařem), log upozornění, zprávy pro personál, doručenky NIS, potvrzení varování, katalog pomůcek a účty personálu.
+
+Záznamy aplikace (`pi/backend/app/fhir/records.py`) jsou standardní resources se `subject` → Patient. K tomu nesou:
+- `meta.tag` `https://somnoflow.cz/fhir/CodeSystem/app-record|<druh>`, podle kterého se hledá (`_tag`, `patient`),
+- extension `https://somnoflow.cz/fhir/StructureDefinition/app-record` (`valueString`) s JSON řádkem pro UI. JSON je v ASCII (`\uXXXX`), protože IRIS odmítá znaky mimo BMP (emoji). Lidské texty v polích resource jdou přes `records.bmp`.
+
+| Data | Resource | Druh (`tag`) | ID |
+|---|---|---|---|
+| Poznámka pacienta | `Basic` | `patient-note` | `note-{n}` |
+| Deník, neschopenka (+ prodloužení) | `Basic` | `diary` | `diary-{n}` |
+| Atribut pacienta (řidič) | `Basic` | `patient-attr` | `attr-{pid}-{klíč}` |
+| Kontakt a souhlas se SMS | `Basic` | `contact` | `contact-{pid}` |
+| Potvrzení návštěvy (SMS) | `Basic` | `visit-confirmation` | `vc-{termín}` |
+| Koncept zprávy (podepsaná je navíc `Composition`) | `Basic` | `report` | `rep-{id zprávy}` |
+| Odeslaný dotazník z tabletu | `Basic` | `kiosk-submission` | `kiosk-{n}` |
+| Předkontrola před návštěvou | `QuestionnaireResponse` | `precheck` | podle `ess_bundle_resources` |
+| Protokol PSG technika | `QuestionnaireResponse` | `psg-protocol` | id protokolu |
+| Dokument | `DocumentReference` | `document` | id dokumentu |
+| Objednávka pomůcek | `RequestGroup` → položky `DeviceRequest` `{objednávka}-{kód}` | `order` | id objednávky |
+| ePoukaz | `DeviceRequest` + `identifier` `…/app-record/epoukaz` | `epoukaz` | `{pid}-epk-{n}` |
+| Předpis pomůcek | `DeviceRequest` (intent order) | `prescription` | `rx-{n}` |
+| Žádost pacienta o komponenty | `DeviceRequest` (intent proposal) | `component-request` | `creq-{n}` |
+| Vlákno zpráv | `Task` (`for` → Patient, `owner.display`) | `message-thread` | `thread-{n}` |
+| Zpráva ve vlákně | `Communication` (`partOf` → Task) | `message` | `{pid}-msg-{n}` |
+| Termín v kalendáři | `Appointment` | `appointment` | id termínu |
+| Pacient z příjmu NIS | `Patient` + `identifier` `…/app-record/rc-hash` | `intake` | pseudonym |
+
+Číselné `{n}` přiděluje `store.next_seq` (stav aplikace). Výpadek IRIS: zápis vrátí 503, protože se nic nesmí tiše ztratit. Výjimkou je tablet a předkontrola, ty jdou do outboxu (D-09). Čtení vrátí poslední úspěšně načtený výsledek stejného dotazu, a když žádný není, 503. Staré řádky ze SQLite přenese při startu `app/fhir/migrate_legacy.py` (idempotentní PUT, příznak `legacy_migrated:<tabulka>`). V SQLite zůstanou jako záloha.
+
+ponytail: řádek v extension zdvojuje část polí resource. Upgrade: mapovat pole oběma směry a extension zrušit. `DeviceRequest.requester` nesmí být Patient (IRIS 400), žádost pacienta proto nese jen `subject`.
+
 ### Lokální kódy `sleep-metric` a LOINC (ověřeno 27. 11. 2026)
 
 Primární coding je vždy lokální `sleep-metric` (stabilní pro dotazy). LOINC se přidává jako **druhý coding** jen tam, kde významově přesně sedí (zdroj: LOINC přes NLM Clinical Tables API, loinc.org blokuje automatické dotazy): `odi` → `90567-9` Oxygen desaturation index, `rdi` → `90566-1` Respiratory disturbance index, `neck-circ` → `56074-8` Circumference Neck, `waist-circ` → `8280-0` Waist Circumference at umbilicus by Tape measure. Bez přesného LOINC (zůstává jen lokální): `ahi` (LOINC má jen obstrukční AHI `90563-8`, centrální `90564-6` a `69990-0` „24 hour“), `ess-total`, `t90`, `tst`, `sleep-efficiency`, latence, PAP metriky. Výška/váha/BMI/TK/TF (`8302-2`, `29463-7`, `39156-5`, `85354-9`, `8480-6`, `8462-4`, `8867-4`) ověřeny. Mapování je v `pi/backend/app/fhir/codes.py` (`LOINC_ALIAS`).

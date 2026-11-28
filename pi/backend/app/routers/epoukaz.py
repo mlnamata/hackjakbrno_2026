@@ -10,7 +10,6 @@ from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
 
-import httpx
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
@@ -19,13 +18,10 @@ from app.config import get_settings
 from app.connectors.erecept import get_connector
 from app.domain import epoukaz as dom
 from app.domain import orders as rules
-from app.fhir.client import FhirClient, FhirError
 from app.routers.orders import _context, _justification, _view
-from app.services import datastore, order_history, sms
+from app.services import order_history, sms
 
 router = APIRouter(tags=["epoukaz"])
-CS_ITEM = "https://somnoflow.example.org/fhir/CodeSystem/pap-supply"
-SID = "https://somnoflow.example.org/fhir/sid/epoukaz"
 
 
 def _now() -> str:
@@ -65,39 +61,6 @@ def _get(epk_id: int) -> dict:
     if not e:
         raise HTTPException(404, "epoukaz_not_found")
     return e
-
-
-def _fhir(e: dict) -> str:
-    """DeviceRequest podle stavu poukazu. Bez FHIR → outbox (dosype ho health)."""
-    d = e["doc"]
-    status = {"rozpracovany": "draft", "zruseny": "revoked", "plne_vydany": "completed"}.get(e["state"], "active")
-    if e["approval"] == "zamitnuty":
-        status = "revoked"
-    rid = d.get("fhir_id") or f"{e['patient_id']}-epk-{e['id']}"
-    item = d["item"]
-    res = {"resourceType": "DeviceRequest", "id": rid, "status": status, "intent": "order",
-           "codeCodeableConcept": {"coding": [{"system": CS_ITEM, "code": item.get("code") or "?",
-                                               "display": item.get("name") or ""}], "text": item.get("name") or ""},
-           "subject": {"reference": f"Patient/{e['patient_id']}"}, "authoredOn": e["issued_at"] or e["created_at"],
-           "requester": {"display": (d.get("issuer") or {}).get("name") or e["created_by"] or "personál"},
-           "identifier": [{"system": SID, "value": e["number"]}] if e["number"] else [],
-           "parameter": [{"code": {"text": "počet"}, "valueQuantity": {"value": item.get("qty") or 1}},
-                         {"code": {"text": "stav ePoukazu"}, "valueCodeableConcept": {"text": dom.STATES[e["state"]]}}]
-           + ([{"code": {"text": "stav schválení"},
-                "valueCodeableConcept": {"text": dom.APPROVALS[e["approval"]]}}] if e["approval"] else [])
-           + ([{"code": {"text": "velikost"}, "valueCodeableConcept": {"text": item["size"]}}]
-              if item.get("size") else []),
-           "note": [{"text": t} for t in (d.get("justification"), d.get("note")) if t]}
-    client = FhirClient()
-    try:
-        client.transaction([res])
-        datastore.invalidate()
-        return "fhir"
-    except (FhirError, httpx.HTTPError) as exc:
-        store.add_outbox("fhir-transaction", [res], error=str(exc)[:500])
-        return "outbox"
-    finally:
-        client.close()
 
 
 NOTIFY_TEXT = {
@@ -245,10 +208,8 @@ def issue(e: dict, acknowledged: list[str], signed_by: str) -> dict:
                                               f"{dom.APPROVALS[approval]}.")]
     e = store.save_epoukaz(e["id"], doc=doc, state=state, approval=approval, number=result.external_id,
                            issued_at=_now(), history=hist)
-    store.save_epoukaz(e["id"], doc={**doc, "fhir_id": doc.get("fhir_id") or f"{pid}-epk-{e['id']}"})
-    e = _get(e["id"])
     out = _out(e, detail=True)
-    out["stored"] = _fhir(e)
+    out["stored"] = "fhir"  # store.save_epoukaz zapsal DeviceRequest do FHIR (při výpadku 503)
     out["sms"] = _notify(e, "issued")
     out["provider"] = result.provider
     return out
@@ -281,7 +242,7 @@ def action(epk_id: int, body: ActionIn) -> dict:
     hist = [*e["history"], _event(body.signed_by, ACTION_TEXT[body.action] + (f": {body.note}" if body.note else "."))]
     e = store.save_epoukaz(epk_id, state=state, approval=approval, history=hist)
     out = _out(e, detail=True)
-    out["stored"] = _fhir(e) if e["number"] else "not_issued"
+    out["stored"] = "fhir" if e["number"] else "not_issued"
     if body.action in ("schvaleno_zp", "zamitnuto_zp"):
         out["sms"] = _notify(e, "approved" if body.action == "schvaleno_zp" else "rejected")
     return out
@@ -349,8 +310,7 @@ def load_changes() -> dict:
                 applied += 1
             except dom.TransitionError as exc:
                 hist.append({**{k: v for k, v in h.items() if k != "pending"}, "rejected": str(exc)})
-        e2 = store.save_epoukaz(e["id"], state=state, approval=approval, changed=True, history=hist)
-        _fhir(e2)
+        store.save_epoukaz(e["id"], state=state, approval=approval, changed=True, history=hist)
         changed_ids.append(e["id"])
     return {"events_applied": applied, "changed": changed_ids}
 

@@ -7,13 +7,15 @@ Každý záznam je standardní FHIR resource (Basic, DeviceRequest, Task, Docume
 ponytail: řádek v extension zdvojuje část polí resource. Strojově čitelné jsou pole resource (subject, status,
 datum, text). Upgrade: mapovat pole oběma směry a extension zrušit.
 
-Výpadek IRIS: `save`/`find`/`get` vyhodí HTTP 503, nic se tiše neztratí ani nezapíše jinam.
+Výpadek IRIS: `save` vyhodí HTTP 503, nic se tiše neztratí ani nezapíše jinam. `find`/`get` vrátí poslední
+úspěšně načtený výsledek stejného dotazu (jen pro čtení), a když žádný není, 503.
 Zápis z tabletu (pacient čeká u přístroje) smí jít do outboxu: `save(..., outbox_ok=True)`.
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import re
 from typing import Any
 
@@ -29,6 +31,11 @@ TRANSPORT: httpx.BaseTransport | None = None
 
 _NON_BMP = re.compile("[\U00010000-\U0010FFFF]")
 _BAD_ID = re.compile(r"[^A-Za-z0-9.\-]")
+
+# ponytail: poslední úspěšná čtení pro výpadek IRIS, v paměti procesu. Klíčů je řádově pacienti × druhy
+# (stovky, desítky kB). Upgrade: LRU s limitem, až pacientů budou tisíce.
+_last: dict[str, Any] = {}
+log = logging.getLogger("somnoflow.records")
 
 UNAVAILABLE = "Úložiště pacientských dat (FHIR, IRIS) je nedostupné. Zkuste to prosím za chvíli."
 
@@ -95,18 +102,28 @@ def save(*resources: dict, outbox_ok: bool = False) -> str:
     return "fhir"
 
 
+def _stale(key: str, e: Exception) -> Any:
+    """Výpadek IRIS: vrátí poslední úspěšné čtení stejného dotazu (jako snímek v datastore), jinak 503."""
+    if key in _last:
+        log.warning("FHIR nedostupný, vracím poslední známý výsledek %s: %s", key[:120], e)
+        return _last[key]
+    raise HTTPException(503, UNAVAILABLE) from e
+
+
 def get(rtype: str, rid: str) -> dict | None:
+    key = f"{rtype}/{rid}"
     client = _client()
     try:
-        return client.read(rtype, rid)
+        _last[key] = client.read(rtype, rid)
     except FhirError as e:
-        if e.status in (404, 410):
-            return None
-        raise HTTPException(503, UNAVAILABLE) from e
+        if e.status not in (404, 410):
+            return _stale(key, e)
+        _last[key] = None
     except httpx.HTTPError as e:
-        raise HTTPException(503, UNAVAILABLE) from e
+        return _stale(key, e)
     finally:
         client.close()
+    return _last[key]
 
 
 def get_row(rtype: str, rid: str) -> dict | None:
@@ -123,13 +140,15 @@ def find(rtype: str, kind: str, patient_id: str | None = None, **params: Any) ->
     q: dict[str, Any] = {"_tag": f"{TAG_SYSTEM}|{kind}", **params}
     if patient_id:
         q["patient"] = f"Patient/{patient_id}"  # 'patient' mají všechny použité typy (ověřeno na IRIS)
+    key = rtype + json.dumps(q, sort_keys=True)
     client = _client()
     try:
-        return client.search(rtype, q)
+        _last[key] = client.search(rtype, q)
     except (FhirError, httpx.HTTPError) as e:
-        raise HTTPException(503, UNAVAILABLE) from e
+        return _stale(key, e)
     finally:
         client.close()
+    return _last[key]
 
 
 def rows(rtype: str, kind: str, patient_id: str | None = None, **params: Any) -> list[dict]:

@@ -10,13 +10,10 @@ from __future__ import annotations
 import hashlib
 from datetime import date
 
-import httpx
-
 from app import store
 from app.connectors import registry
 from app.domain import mpi
 from app.fhir import codes as c
-from app.fhir.client import FhirClient, FhirError
 from app.services import datastore, imports
 
 
@@ -69,7 +66,7 @@ def intake(rc_raw: str) -> dict:
     if m.method == "manual":
         raise IntakeError("manual_review_needed", 409)
 
-    prev = store.get_intake(_rc_hash(rc))  # už jednou založen (např. FHIR zatím nedostupný, záznam čeká v outboxu)
+    prev = store.get_intake(_rc_hash(rc))  # už jednou založen příjmem (hash RČ je identifier Patienta ve FHIR)
     if prev:
         return {"status": "existing", "patient_id": prev["patient_id"],
                 "display": _display(prev["patient_id"], demo.sex, demo.birth_date, today), "stored": "none", **base}
@@ -81,16 +78,7 @@ def intake(rc_raw: str) -> dict:
         "identifier": [{"system": f"{c.BASE}/sid/pseudonym", "value": pid}, {"system": c.RCIS, "value": rc}],
         "gender": demo.sex, "birthDate": demo.birth_date, "name": [{"family": demo.family, "given": [demo.given]}],
     }
-    client = FhirClient()
-    stored = "fhir"
-    try:
-        client.transaction([{**patient}])
-        datastore.invalidate()
-    except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný: záznam se dosype z outboxu
-        store.add_outbox("fhir-transaction", [patient], error=str(e)[:500])
-        stored = "outbox"
-    finally:
-        client.close()
-    store.add_intake(_rc_hash(rc), pid, conn.id)
+    # Patient nese hash RČ a je záznam aplikace. Bez outboxu: při výpadku FHIR raději 503 než duplicitní pacient.
+    store.add_intake(_rc_hash(rc), pid, conn.id, patient)
     return {"status": "created", "patient_id": pid, "display": _display(pid, demo.sex, demo.birth_date, today),
-            "stored": stored, **base}
+            "stored": "fhir", **base}

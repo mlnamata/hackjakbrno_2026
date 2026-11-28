@@ -1,15 +1,12 @@
-"""Noční protokol spánkového technika (#51): zápis na tabletu, uložení do FHIR (QuestionnaireResponse),
+"""Noční protokol spánkového technika (#51): zápis na tabletu, uložení do FHIR (QuestionnaireResponse, store.py),
 vazba na zprávu z titrace. Údaje o pacientovi jen pseudonym, RČ a jméno papírový formulář nese v MPI."""
 
 from __future__ import annotations
 
-import httpx
 from fastapi import APIRouter, HTTPException
 
 from app import store
 from app.domain.psg_protocol import PsgProtocol, summarize
-from app.fhir.client import FhirClient, FhirError
-from app.fhir.psg_protocol import build_response
 from app.services import datastore
 
 router = APIRouter(tags=["psg-protocol"])
@@ -24,19 +21,8 @@ def _check_patient(pid: str) -> None:
 def create(pid: str, body: PsgProtocol) -> dict:
     _check_patient(pid)
     p = body.model_dump(mode="json")
-    protocol_id = store.add_psg_protocol(pid, p["measured_on"], p)
-    resource = build_response(pid, protocol_id, p)
-    client = FhirClient()
-    stored = "fhir"
-    try:
-        client.transaction([resource])
-        datastore.invalidate()
-    except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox
-        store.add_outbox("fhir-transaction", [resource], error=str(e)[:500])
-        stored = "outbox"
-    finally:
-        client.close()
-    return {"id": protocol_id, "stored": stored, "missing": _missing(p), "summary": summarize(p)["text"]}
+    protocol_id = store.add_psg_protocol(pid, p["measured_on"], p)  # QuestionnaireResponse = záznam; výpadek FHIR = 503
+    return {"id": protocol_id, "stored": "fhir", "missing": _missing(p), "summary": summarize(p)["text"]}
 
 
 @router.get("/patients/{pid}/psg-protocols")

@@ -5,16 +5,13 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 
-import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app import store
 from app.domain import ess
-from app.fhir.client import FhirClient, FhirError
 from app.fhir.resources import ess_bundle_resources
 from app.routers.kiosk import QUESTIONNAIRE, _app_view
-from app.services import datastore
 
 router = APIRouter(tags=["precheck"])
 
@@ -77,19 +74,10 @@ def submit_precheck(token: str, body: PrecheckIn) -> dict:
     v = s["v"]
     now = datetime.now(UTC)
     resources = ess_bundle_resources(v.id, body.answers, result, None, None, "reported", None, now=now)
-    client = FhirClient()
-    stored = "fhir"
-    try:
-        client.transaction(resources)
-        datastore.invalidate()
-    except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox
-        store.add_outbox("fhir-transaction", resources, error=str(e)[:500])
-        stored = "outbox"
-    finally:
-        client.close()
-    store.add_precheck(v.id, s["visit_date"], {"ess_total": result.total, "ess_label": result.label,
-                                               "problems": body.problems, "components": body.components,
-                                               "note": (body.note or "").strip() or None})
+    # QuestionnaireResponse nese záznam předkontroly; pacient čeká u telefonu, proto při výpadku FHIR outbox
+    stored = store.add_precheck(v.id, s["visit_date"], {"ess_total": result.total, "ess_label": result.label,
+                                                        "problems": body.problems, "components": body.components,
+                                                        "note": (body.note or "").strip() or None}, resources)
     store.add_kiosk_submission(token, v.id, result.total, result.label, None, stored,
                                device="Před kontrolou (aplikace)")
     return {"ess_total": result.total, "interpretation": {"code": result.code, "label": result.label},

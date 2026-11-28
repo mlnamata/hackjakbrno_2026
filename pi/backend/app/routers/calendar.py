@@ -1,27 +1,29 @@
 """Kalendář objednávání pacientů. Termíny z FHIR `Appointment` (seed, import z NIS) se zobrazují vedle lokálních;
 úprava nebo zrušení FHIR termínu vytvoří lokální záznam se stejným ID, který ho nahradí. Každá změna se zapisuje
-zpět do FHIR (při výpadku do outboxu), takže `next_visit`, `visit_due` i předkontrolní dotazník zůstanou v souladu."""
+zpět do FHIR (lokální termín je přímo FHIR `Appointment`, store.py; při výpadku 503), takže `next_visit`,
+`visit_due` i předkontrolní dotazník zůstanou v souladu."""
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+import logging
+from contextlib import contextmanager
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
-import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from app import store
 from app.config import get_settings
 from app.connectors import registry
+from app.connectors.base import NisAppointment
 from app.domain import calendar as cal
 from app.fhir import codes as c
-from app.fhir.appointment import build
-from app.fhir.client import FhirClient, FhirError
 from app.services import datastore, sms
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["calendar"])
+log = logging.getLogger("somnoflow.calendar")
 KindCode = Literal["kontrola-pap", "prvni-vysetreni", "predani-pg", "komponenty", "psg", "titrace", "jine"]
 
 
@@ -91,19 +93,6 @@ def _out(a: dict) -> dict:
     conf = c["status"] if c and c["start"][:16] == a["start"][:16] else None
     return {**a, "display": _display(a["patient_id"]), "kind_label": cal.KINDS.get(a["kind"], (a["kind"],))[0],
             "confirmation": conf}
-
-
-def _mirror(a: dict) -> str:
-    client, stored = FhirClient(), "fhir"
-    try:
-        client.transaction([build(a)])
-        datastore.invalidate()
-    except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox
-        store.add_outbox("fhir-transaction", [build(a)], error=str(e)[:500])
-        stored = "outbox"
-    finally:
-        client.close()
-    return stored
 
 
 def _when_cs(a: dict) -> str:
@@ -232,7 +221,8 @@ def create(body: AppointmentIn) -> dict:
          "resource": body.resource or cal.resources_for(body.kind)[0], "note": body.note or label, "status": "booked"}
     _check(a)
     store.save_appointment(a)
-    return {**_out({**a, "source": "local"}), "stored": _mirror(a), "sms": _notify("created", a, body.notify)}
+    return {**_out({**a, "source": "local"}), "stored": "fhir", "sms": _notify("created", a, body.notify),
+            "nis": to_nis(a, "created")}
 
 
 def _find(appt_id: str) -> dict:
@@ -258,8 +248,9 @@ def update(appt_id: str, body: AppointmentPatch) -> dict:
     _check(a, ignore_id=appt_id)
     store.save_appointment(a)
     moved = a["start"] != cur["start"] or a["resource"] != cur["resource"]
-    return {**_out({**a, "source": "local"}), "stored": _mirror(a),
-            "sms": _notify("moved", a, body.notify) if moved else {"status": "not_needed"}}
+    return {**_out({**a, "source": "local"}), "stored": "fhir",
+            "sms": _notify("moved", a, body.notify) if moved else {"status": "not_needed"},
+            "nis": to_nis(a, "moved" if moved else "changed")}
 
 
 @router.delete("/appointments/{appt_id}")
@@ -268,7 +259,8 @@ def cancel(appt_id: str, notify: bool = True) -> dict:
     a = {**cur, "resource": cur["resource"] or cal.AMBULANCES[0], "status": "cancelled"}
     store.save_appointment(a)
     sent = _notify("cancelled", cur, notify) if cur["status"] != "cancelled" else {"status": "not_needed"}
-    return {**_out({**a, "source": "local"}), "stored": _mirror(a), "sms": sent}
+    return {**_out({**a, "source": "local"}), "stored": "fhir", "sms": sent,
+            "nis": to_nis(a, "cancelled") if cur["status"] != "cancelled" else "not_needed"}
 
 
 # --- #72: hromadné rušení, hodina termínu, termíny v aplikaci pacienta -------------------------------------------
@@ -312,19 +304,9 @@ def bulk_cancel(body: BulkCancelIn) -> dict:
     for a in hits:
         note = " ".join(x for x in [(a.get("note") or "").strip(), f"[zrušeno hromadně: {body.reason.strip()}]"] if x)
         c = {**a, "resource": a["resource"] or cal.AMBULANCES[0], "status": "cancelled", "note": note}
-        store.save_appointment(c)
         done.append(c)
-    stored = "none"
-    if done:
-        client, stored = FhirClient(), "fhir"
-        try:
-            client.transaction([build(a) for a in done])
-            datastore.invalidate()
-        except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox
-            store.add_outbox("fhir-transaction", [build(a) for a in done], error=str(e)[:500])
-            stored = "outbox"
-        finally:
-            client.close()
+    store.save_appointments(done)  # jedna dávka; výpadek FHIR = 503 a nic se nezruší
+    stored = "fhir" if done else "none"
     by_patient: dict[str, list[dict]] = {}
     for a in done:
         by_patient.setdefault(a["patient_id"], []).append(a)
@@ -341,7 +323,8 @@ def bulk_cancel(body: BulkCancelIn) -> dict:
         if r.ok:
             store.log_notification(pid, "appt_bulk_cancelled", episode, r.provider)
         sms_out[pid] = r.status
-    return {"cancelled": len(done), "patients": len(by_patient), "stored": stored, "sms": sms_out,
+    nis = {a["id"]: to_nis(a, "cancelled") for a in done}
+    return {"cancelled": len(done), "patients": len(by_patient), "stored": stored, "sms": sms_out, "nis": nis,
             "items": [_out({**a, "source": "local"}) for a in done]}
 
 
@@ -362,3 +345,182 @@ def patient_appointments(token: str) -> list[dict]:
                     "place": place, "status": a["status"], "confirmation": _out(a)["confirmation"]})
     return out
 
+
+# --- #72: synchronizace kalendáře s NIS přes konektor (AMIS = NIS-A, HL7 SIU; budoucí NIS-B = FHIR Appointment) ----
+# Kalendář nezná konkrétní NIS: posílá a přijímá neutrální `NisAppointment` přes aktivní konektor (registry).
+
+def _rc(pid: str) -> str | None:
+    res = datastore.snapshot().get(pid)
+    rc = PatientView(res, _today()).rc if res else None
+    return rc.replace("/", "") if rc else None
+
+
+def _pid_by_rc(rc: str) -> str | None:
+    rc = rc.replace("/", "")
+    return next((pid for pid, res in datastore.snapshot().items()
+                 if any(i.get("system", "").endswith("/rcis") and str(i.get("value", "")).replace("/", "") == rc
+                        for i in res["Patient"][0].get("identifier", []))), None)
+
+
+def to_nis(a: dict, event: str) -> str:
+    """Změna termínu do aktivního NIS. Výpadek NIS objednání nezastaví: vrací stav doručení (delivered/failed…)."""
+    rc = _rc(a["patient_id"])
+    if not rc:
+        return "no_rc"
+    filler = a["id"].split("-nis-", 1)[1] if "-nis-" in a["id"] else None  # termín založený z NIS nese jeho ID
+    try:
+        return registry.get().send_appointment(NisAppointment(
+            rc=rc, start=a["start"], end=a["end"], status=a["status"], kind=a["kind"],
+            title=cal.KINDS.get(a["kind"], (a["kind"],))[0], resource=a["resource"], placer_id=a["id"],
+            filler_id=filler, event=event, patient_id=a["patient_id"])).status
+    except Exception:  # noqa: BLE001 - NIS nesmí shodit kalendář
+        log.exception("odeslání termínu %s do NIS selhalo", a["id"])
+        return "failed"
+
+
+@router.post("/nis/appointments")
+async def nis_inbound(request: Request, nis: str | None = None) -> dict:
+    """Příjem termínu z NIS (HL7 SIU od AMIS, FHIR Appointment od NIS-B), typicky z integračního enginu.
+    Nový termín, přesun i zrušení se promítnou do kalendáře a do FHIR; zpět do NIS se neposílají (žádná smyčka).
+    NIS je pro své termíny zdroj pravdy: kolize s jiným termínem nebo mimo ordinační dobu se uloží a ukáže
+    jako varování k řešení lékařem, nic se potichu neopravuje."""
+    try:
+        conn = registry.get(nis)
+    except KeyError as e:
+        raise HTTPException(404, "unknown_nis") from e
+    try:
+        n = conn.parse_appointment((await request.body()).decode("utf-8", "replace"))
+        cal.parse(n.start), cal.parse(n.end)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    pid = _pid_by_rc(n.rc)
+    if not pid:
+        raise HTTPException(404, "patient_unknown")  # nejdřív příjem pacienta (POST /patients, fetch_patient)
+    by_id = {a["id"]: a for a in _all()}
+    nis_id = f"{pid}-nis-{''.join(ch for ch in (n.filler_id or '') if ch.isalnum() or ch in '-_.')}"
+    cur = by_id.get(n.placer_id or "") if n.placer_id and by_id.get(n.placer_id, {}).get("patient_id") == pid \
+        else by_id.get(nis_id) if n.filler_id else None
+    if not cur and not n.filler_id:
+        raise HTTPException(422, "zpráva nemá ID termínu v NIS ani v SomnoFlow")
+    if not cur and n.status == "cancelled":
+        return {"status": "ignored", "reason": "zrušení neznámého termínu"}
+    kind = n.kind if n.kind in cal.KINDS else (cur["kind"] if cur else _guess_kind(n.title))
+    allowed = cal.resources_for(kind)
+    resource = n.resource if n.resource in allowed else cur["resource"] if cur and cur["resource"] in allowed \
+        else allowed[0]
+    minutes = max(5, int((cal.parse(n.end) - cal.parse(n.start)).total_seconds() // 60))
+    a = {"id": cur["id"] if cur else nis_id, "patient_id": pid, "start": n.start, "end": n.end, "minutes": minutes,
+         "kind": kind, "resource": resource, "note": cur["note"] if cur else f"Z NIS ({conn.id}): {n.title}",
+         "status": n.status}
+    warnings = []
+    if a["status"] == "booked":
+        try:
+            _check(a, ignore_id=a["id"])
+        except HTTPException as e:
+            warnings.append(e.detail)
+    store.save_appointment(a)
+    return {"status": "cancelled" if a["status"] == "cancelled" else "updated" if cur else "created",
+            "appointment": _out({**a, "source": "local"}), "stored": "fhir", "warnings": warnings}
+
+
+@router.get("/sim/nis/appointment-example")
+def nis_example(nis: str = "nis-a") -> dict:
+    """Ukázková zpráva o termínu, jak by ji poslal NIS (pro předvedení příjmu na stránce Integrace).
+    ponytail: zná oba demo konektory jménem; skutečný NIS zprávu posílá sám přes integrační engine."""
+    import json
+
+    from app.connectors.nis_a_hl7v2 import build_siu
+    from app.connectors.nis_b_fhir import build_appointment
+
+    if nis not in ("nis-a", "nis-b"):
+        raise HTTPException(404, "unknown_nis")
+    pid = next((p for p in sorted(datastore.snapshot()) if _rc(p)), None)
+    if not pid:
+        raise HTTPException(404, "patient_not_found")
+    day = _today() + timedelta(days=1)
+    while day.weekday() >= 5:
+        day += timedelta(days=1)
+    stamp = datetime.now(UTC).strftime("%H%M%S")
+    n = NisAppointment(rc=_rc(pid) or "", start=f"{day}T13:00", end=f"{day}T13:30", status="booked",
+                       kind="kontrola-pap", title="Kontrola PAP", resource="Ambulance 2", filler_id=f"AMIS-{stamp}")
+    payload = build_siu(n) if nis == "nis-a" else json.dumps({**build_appointment(n), "id": f"B-{stamp}"},
+                                                              ensure_ascii=False, indent=2)
+    return {"nis": nis, "patient_id": pid, "payload": payload}
+
+
+# --- Úkoly ambulance v kalendáři (TODO list) ------------------------------------------------------------------------
+# Stav aplikace (pracovní úkoly personálu), ne pacientská data, proto SQLite. Vlastní tabulka, ať nesahá do store.py.
+_TODO_SQL = """CREATE TABLE IF NOT EXISTS staff_todos (id INTEGER PRIMARY KEY AUTOINCREMENT, text TEXT NOT NULL,
+  due TEXT, done INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL, done_at TEXT)"""
+DAY = r"^\d{4}-\d{2}-\d{2}$"
+
+
+@contextmanager
+def _todos():
+    with store._lock, store.connect() as conn:  # noqa: SLF001 - sdílený zámek SQLite
+        conn.execute(_TODO_SQL)
+        yield conn
+
+
+class TodoIn(BaseModel):
+    text: str = Field(min_length=1, max_length=300)
+    due: str | None = Field(default=None, pattern=DAY)
+
+
+class TodoPatch(BaseModel):
+    text: str | None = Field(default=None, min_length=1, max_length=300)
+    due: str | None = Field(default=None, pattern=r"^(\d{4}-\d{2}-\d{2})?$")  # "" = bez termínu
+    done: bool | None = None
+
+
+def _todo_out(r, today: str) -> dict:
+    d = dict(r)
+    return {**d, "done": bool(d["done"]), "overdue": bool(not d["done"] and d["due"] and d["due"] < today)}
+
+
+@router.get("/todos")
+def todos() -> dict:
+    """Otevřené úkoly podle termínu (bez termínu na konci) a posledních 20 hotových."""
+    today = _today().isoformat()
+    with _todos() as conn:
+        open_ = conn.execute("SELECT * FROM staff_todos WHERE done=0 ORDER BY due IS NULL, due, id").fetchall()
+        done = conn.execute("SELECT * FROM staff_todos WHERE done=1 ORDER BY done_at DESC LIMIT 20").fetchall()
+    return {"open": [_todo_out(r, today) for r in open_], "done": [_todo_out(r, today) for r in done]}
+
+
+@router.post("/todos")
+def todo_add(body: TodoIn) -> dict:
+    now = datetime.now(UTC).isoformat(timespec="seconds")
+    with _todos() as conn:
+        tid = conn.execute("INSERT INTO staff_todos(text, due, created_at) VALUES(?,?,?)",
+                           (body.text.strip(), body.due, now)).lastrowid
+        r = conn.execute("SELECT * FROM staff_todos WHERE id=?", (tid,)).fetchone()
+    return _todo_out(r, _today().isoformat())
+
+
+@router.patch("/todos/{todo_id}")
+def todo_update(todo_id: int, body: TodoPatch) -> dict:
+    sets: dict = {}
+    if body.text is not None:
+        sets["text"] = body.text.strip()
+    if body.due is not None:
+        sets["due"] = body.due or None
+    if body.done is not None:
+        sets.update(done=int(body.done), done_at=datetime.now(UTC).isoformat(timespec="seconds") if body.done else None)
+    with _todos() as conn:
+        if sets:
+            conn.execute(f"UPDATE staff_todos SET {', '.join(k + '=?' for k in sets)} WHERE id=?",  # noqa: S608 - klíče pevné
+                         (*sets.values(), todo_id))
+        r = conn.execute("SELECT * FROM staff_todos WHERE id=?", (todo_id,)).fetchone()
+    if not r:
+        raise HTTPException(404, "todo_not_found")
+    return _todo_out(r, _today().isoformat())
+
+
+@router.delete("/todos/{todo_id}")
+def todo_delete(todo_id: int) -> dict:
+    with _todos() as conn:
+        n = conn.execute("DELETE FROM staff_todos WHERE id=?", (todo_id,)).rowcount
+    if not n:
+        raise HTTPException(404, "todo_not_found")
+    return {"deleted": todo_id}

@@ -32,14 +32,14 @@
 | # | Rozhodnutí | Proč |
 |---|---|---|
 | D-01 | Web na **Vercelu**, backend a FHIR na **Raspberry Pi** | požadavek týmu; Pi = „běží v nemocnici on-prem za 2 tis. Kč“ (pitch), data neopouštějí zařízení |
-| D-02 | **FHIR R4 = jediný zdroj klinických dat**, SQLite jen stav aplikace | zadání: otevřené standardy, nezávislost na NIS, přenositelnost; stejný princip jako MDTcore |
+| D-02 | **FHIR R4 = jediný zdroj klinických dat**, SQLite jen stav aplikace. Všechna pacientská data včetně poznámek, zpráv, objednávek a termínů jsou v IRIS jako záznamy aplikace (docs/05 §3a, #82) | zadání: otevřené standardy, nezávislost na NIS, přenositelnost; stejný princip jako MDTcore |
 | D-03 | **IRIS for Health** jako FHIR server, **HAPI** jako fallback, backend používá jen standardní FHIR REST | InterSystems cena (HJB 2025 ji měl), kompatibilita s MDTcore, a přitom žádný vendor lock-in |
 | D-04 | Prohlížeč volá jen **same-origin `/api/*`**, route handler přidá `Authorization: Bearer` | žádné tajemství v prohlížeči, žádné CORS problémy |
 | D-05 | Pi ven přes **Tailscale Funnel** (stabilní HTTPS URL), nouzově cloudflared | funguje za NAT hackathonové sítě, bez domény |
 | D-06 | **Konektory NIS** za rozhraním `NisConnector`, aktivní NIS se přepíná za běhu | klíčová podmínka zadání (AMIS se bude měnit) + demo bod 4 |
 | D-07 | Klinická logika **deterministicky v `app/domain/`** s testy, LLM jen návrhy | důvěra, auditovatelnost, MDR |
 | D-08 | Zápis do FHIR jako **transaction s `PUT Type/id`** a čitelnými ID (`S001-…`) | idempotentní seed i importy, snadné citace a dohledání |
-| D-09 | Při výpadku FHIR jde zápis do **outboxu** (SQLite) a dosype se později | tablet u pacienta nesmí selhat |
+| D-09 | Při výpadku FHIR jde zápis z tabletu a předkontroly do **outboxu** (SQLite) a dosype se později. Ostatní zápisy vrátí 503, čtení vrací poslední známá data (docs/05 §3a) | tablet u pacienta nesmí selhat |
 | D-10 | UI ukazuje **pseudonym** (`S001 · žena · 72 let`), RČ a jméno jen v MPI pro párování | GDPR, minimalizace |
 | D-11 | Generování zpráv a importy **synchronně** (< 5 s), dlouhé AI úlohy jako job + polling | Vercel proxy timeout 25 s |
 | D-13 | **IRIS for Health na Pi 5 (8 GB)** je potvrzený FHIR server; cílíme i na **cenu InterSystems** (FHIR + Vector Search) | rozhodnutí týmu 27. 11. |

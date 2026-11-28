@@ -12,7 +12,7 @@ import re
 import httpx
 
 _NON_BMP = re.compile("[\U00010000-\U0010FFFF]")
-_PARAMS = {"_tag", "patient", "subject", "status", "_count", "identifier"}
+_PARAMS = {"_tag", "patient", "subject", "status", "_count", "identifier", "date"}
 
 
 def _refs(r: dict) -> set[str]:
@@ -34,6 +34,10 @@ def _match(r: dict, key: str, val: str) -> bool:
         system, _, value = val.rpartition("|")
         return any(i.get("value") == value and (not system or i.get("system") == system)
                    for i in r.get("identifier", []))
+    if key == "date":  # jen Appointment.start s prefixy ge/gt/le/lt (IRIS je podporuje)
+        op, d = (val[:2], val[2:]) if val[:2] in ("ge", "gt", "le", "lt") else ("eq", val)
+        start = (r.get("start") or "")[:len(d)]
+        return {"ge": start >= d, "gt": start > d, "le": start <= d, "lt": start < d, "eq": start == d}[op]
     return True
 
 

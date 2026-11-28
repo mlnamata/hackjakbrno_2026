@@ -106,9 +106,13 @@ def missing_data(pid: str) -> list[str]:
         out.append("body")
     if not anthro.get("neck_cm"):
         out.append("neck")
-    if not store.get_contact(pid):
+    try:
+        contact, driving = store.get_contact(pid), store.get_attr(pid, "driving")
+    except HTTPException:  # FHIR nedostupný: tablet se raději zeptá (D-09)
+        contact, driving = None, None
+    if not contact:
         out.append("phone")
-    if (store.get_attr(pid, "driving") or "unknown") == "unknown":
+    if (driving or "unknown") == "unknown":
         out.append("driving")
     return out
 
