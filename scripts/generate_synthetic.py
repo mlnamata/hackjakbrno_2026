@@ -415,6 +415,51 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
     return pid, res, meta
 
 
+# --- Modul domácí neinvazivní ventilace (docs/30): ukázka, že nový obor = nová měření z cloudu + pravidla.
+NIV_PATIENTS = [  # pid, pohlaví, rok, jméno, diagnóza, příběh
+    ("S080", "male", 1951, ("Jaroslav", "Bednář"), ("J44.1", "CHOPN s akutní exacerbací v anamnéze"), "good"),
+    ("S081", "female", 1962, ("Marie", "Šťastná"), ("E66.2", "Obezita s alveolární hypoventilací"), "low_spo2"),
+    ("S082", "male", 1958, ("Ladislav", "Krejčí"), ("G71.0", "Svalová dystrofie, hypoventilace"), "poor"),
+]
+
+
+def niv_patient(pid: str, sex: str, year: int, name: tuple[str, str], dg: tuple[str, str], story: str):
+    rng = random.Random(f"{pid}-niv")
+    birth = date(year, rng.randint(1, 12), rng.randint(1, 28))
+    res = [patient(pid, sex, birth, name, fake_rc(rng, sex, birth))]
+    start = TODAY - timedelta(days=rng.randint(200, 500))
+    res.append(condition(pid, 1, dg[0], dg[1], start - timedelta(days=rng.randint(30, 400))))
+    res.append(condition(pid, 2, "J96.1", "Chronické respirační selhání", start - timedelta(days=20)))
+    ipap = rng.choice([16, 18, 20, 22])
+    res.append({"resourceType": "Device", "id": f"{pid}-niv-1", "meta": {"tag": [TAG]}, "status": "active",
+                "manufacturer": "ResMed", "deviceName": [{"name": "Lumis 150 VPAP ST", "type": "model-name"}],
+                "type": {"text": "NIV ventilátor (ST)"},
+                "property": [{"type": {"text": "Režim"}, "valueCode": [{"text": "ST"}]},
+                             {"type": {"text": "IPAP"}, "valueQuantity": [qty(ipap, "cm[H2O]")]},
+                             {"type": {"text": "EPAP"}, "valueQuantity": [qty(rng.choice([5, 6, 7]), "cm[H2O]")]}],
+                "patient": ref("Patient", pid)})
+    res.append(encounter(pid, datetime.combine(start, datetime.min.time()).replace(hour=9), "zahájení domácí NIV"))
+    res.append(appointment(pid, datetime.combine(TODAY + timedelta(days=rng.randint(10, 60)), datetime.min.time())
+                           .replace(hour=10), "Kontrola domácí ventilace"))
+    for i in range(90, 0, -1):
+        day = TODAY - timedelta(days=i)
+        if story == "poor" and rng.random() < 0.45:
+            continue  # noc bez ventilace: žádný záznam z přístroje
+        usage = max(0.5, rng.gauss(7.2 if story != "poor" else 3.6, 1.0))
+        spo2 = rng.gauss(86 if story == "low_spo2" else 92.5, 1.2)
+        comps = [("niv-usage", "Užití za noc", qty(usage, "h")), ("niv-spo2-mean", "SpO2 průměr", qty(spo2, "%")),
+                 ("niv-vt", "Dechový objem", qty(rng.gauss(480, 40), "mL")),
+                 ("niv-rr", "Dechová frekvence", qty(rng.gauss(17 if story != "low_spo2" else 22, 1.5), "/min")),
+                 ("niv-leak", "Únik", qty(max(0, rng.gauss(48 if story == "poor" else 18, 6)), "L/min")),
+                 ("niv-ipap", "Tlak IPAP", qty(ipap, "cm[H2O]"))]
+        res.append(obs(f"{pid}-nivnight-{day.strftime('%Y%m%d')}", pid, m("niv-night", "Noc domácí ventilace"),
+                       day.isoformat(), "therapy",
+                       component=[{"code": {"coding": [{"system": CS, "code": c, "display": d}]}, "valueQuantity": v}
+                                  for c, d, v in comps]))
+    meta = {"id": pid, "sex": sex, "age": TODAY.year - year, "module": "niv", "story": story}
+    return pid, res, meta
+
+
 def s001() -> tuple[str, list[dict], dict]:
     src = json.loads((ROOT / "data/extrahovano/S001_diagnostika_a_titrace.json").read_text(encoding="utf-8"))
     pid, rng = "S001", random.Random(1)
@@ -518,6 +563,7 @@ def main() -> int:
     args = ap.parse_args()
     rng = random.Random(SEED)
     generated = [s001(), s002()] + [synthetic_patient(i, rng) for i in range(10, 10 + args.patients)]
+    generated += [niv_patient(*p) for p in NIV_PATIENTS]  # modul NIV (docs/30), vlastní RNG
     all_res = [r for _, res, _ in generated for r in res]
     check(all_res)
     summary = {"generated_for": TODAY.isoformat(), "patients": len(generated), "resources": len(all_res),

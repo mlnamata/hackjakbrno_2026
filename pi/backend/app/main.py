@@ -22,6 +22,7 @@ from app.routers import (
     insurance,
     kiosk,
     mdtcore,
+    modules,
     notifications,
     orders,
     patient_portal,
@@ -95,3 +96,4 @@ app.include_router(insurance.router, prefix="/api/v1", dependencies=protected)
 app.include_router(accounts.router, prefix="/api/v1", dependencies=protected)
 app.include_router(followup.router, prefix="/api/v1", dependencies=protected)
 app.include_router(documents.router, prefix="/api/v1", dependencies=protected)
+app.include_router(modules.router, prefix="/api/v1", dependencies=protected)

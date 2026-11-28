@@ -14,6 +14,7 @@ import threading
 
 from app.ai import embeddings
 from app.config import get_settings
+from app.modules.registry import is_sleep_patient
 from app.services import datastore
 from app.services.patient_view import PatientView
 
@@ -54,7 +55,7 @@ def features(view: PatientView) -> list[float]:
 
 def _views(data: datastore.Grouped) -> dict[str, PatientView]:
     today = datastore.demo_today(data)
-    return {pid: PatientView(res, today) for pid, res in data.items()}
+    return {pid: PatientView(res, today) for pid, res in data.items() if is_sleep_patient(res)}  # jen spánkový modul
 
 
 def engine() -> str:
@@ -147,7 +148,9 @@ def search_reports(q: str, top: int = 5) -> dict:
         hits = sorted(({**d, "score": embeddings.cosine(qv, v)} for d, v in zip(docs, vecs, strict=True)),
                       key=lambda h: -h["score"])[:top]
     for h in hits:
-        h["patient_display"] = views[h["patient_id"]].display if h["patient_id"] in views else h["patient_id"]
+        pid = h["patient_id"]
+        h["patient_display"] = views[pid].display if pid in views else (
+            PatientView(data[pid], datastore.demo_today(data)).display if pid in data else pid)
         h["score"] = round(h["score"], 4)
     return {"engine": eng, "model": embeddings.model_name(), "query": q, "results": hits}
 
@@ -183,4 +186,5 @@ def reindex() -> dict:
     if engine() == "iris":
         with _reindex_lock:
             return reindex_iris(data)
-    return {"engine": "python", "reports": len(corpus(data)), "patients": len(data), "model": embeddings.model_name()}
+    return {"engine": "python", "reports": len(corpus(data)), "patients": len(_views(data)),
+            "model": embeddings.model_name()}

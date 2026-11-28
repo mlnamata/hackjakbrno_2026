@@ -13,6 +13,7 @@ from fastapi import APIRouter, Query
 
 from app.config import get_settings
 from app.domain import time_saved
+from app.modules.registry import is_sleep_patient
 from app.services import datastore
 from app.services.patient_view import PatientView
 
@@ -57,7 +58,7 @@ def cohort(ahi_min: float | None = None, ahi_max: float | None = None, adherence
     """Kohorta pro výzkum (docs/04 §5.8): [PatientRow]. Pacient bez hodnoty filtru (např. bez PAP) filtrem neprojde."""
     data = datastore.snapshot()
     today = datastore.demo_today(data)
-    rows = [PatientView(res, today).row() for _, res in sorted(data.items())]
+    rows = [PatientView(res, today).row() for _, res in sorted(data.items()) if is_sleep_patient(res)]
 
     def within(v, lo, hi) -> bool:
         if lo is None and hi is None:
@@ -74,7 +75,7 @@ def benchmark() -> dict:
     vozp = json.loads(VOZP.read_text(encoding="utf-8"))
     data = datastore.snapshot()
     today = datastore.demo_today(data)
-    center = center_metrics([PatientView(res, today) for res in data.values()])
+    center = center_metrics([PatientView(res, today) for res in data.values() if is_sleep_patient(res)])
     rows = [("Pacientů", "pacientu", "pacientu", "", None),
             ("Muži", "muzi_pct", "muzi_pct", "%", None),
             ("Věk průměr", "vek_prumer", "vek_prumer", "let", "VoZP je mladší a mužská populace"),
