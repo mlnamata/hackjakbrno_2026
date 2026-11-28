@@ -108,6 +108,8 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | GET | `/patients/lookup?q=&family=&given=&rc=&birth_date=&pid=&limit=` | `[{id, display, initials, birth_year, rc_masked, dg, on_pap}]`: vyhledání v MPI (pop-up Alt+P). Hledá podle jména (bez diakritiky, prefix), RČ, data narození, pseudonymu; `q` = rychlé hledání. **Vrací jen pseudonym a masku**, nikdy jméno ani celé RČ | ✅ |
 | GET | `/patients/{id}` | `PatientDetail` | C2 |
 | GET | `/patients/{id}/questionnaires` | `[{id, kind: "ess"\|"precheck", title, date, total, label, items?:[{link_id, text, value}], anthropometry?, problems?, components?, note?}]`: dotazníky ve složce pacienta, nejnovější první | ✅ |
+| GET | `/patients/{id}/app` | → `{patient_id, token, url, created_at}`: odkaz pacienta do mobilní aplikace pro QR (#68), jeden platný na pacienta | ✅ |
+| POST | `/patients/{id}/app/rotate` | → nový odkaz, dosavadní okamžitě neplatí (ztracený telefon); porota (demo) nesmí | ✅ |
 | GET | `/patients/{id}/timeline` | `[{date, kind: "questionnaire"\|"diagnostics"\|"titration"\|"device"\|"visit"\|"report"\|"alert", title, summary, fhir_ref}]` | C2 |
 | GET | `/patients/{id}/observations?code=ess-total,ahi,bmi&from=&to=` | `{code: [{date, value, unit, source}]}` | C2 |
 | GET | `/patients/{id}/pap/nightly?days=90` | `[{date, usage_h, ahi, leak_p95_l_min, pressure_median_cmh2o, humidifier}]` | C2 |

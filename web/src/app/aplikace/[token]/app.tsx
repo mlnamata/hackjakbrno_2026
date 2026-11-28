@@ -38,6 +38,32 @@ function Ring({ value, ok }: { value: number; ok: boolean }) {
   );
 }
 
+// Návod „Přidat na plochu“: jen když aplikace neběží z ikony na ploše; zavřený se už neukáže.
+function InstallHint() {
+  const [show, setShow] = useState(false);
+  const [ios, setIos] = useState(false);
+  useEffect(() => {
+    const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+    let hidden = false;
+    try { hidden = localStorage.getItem("sf-install-hint") === "0"; } catch { /* bez úložiště */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- režim zobrazení zná jen prohlížeč
+    setIos(/iPhone|iPad|iPod/.test(navigator.userAgent)); setShow(!standalone && !hidden);
+  }, []);
+  if (!show) return null;
+  return (
+    <section className="rounded-2xl border border-line bg-white p-5" data-testid="install-hint">
+      <h2 className="text-lg font-bold">Přidejte si aplikaci na plochu</h2>
+      <p className="mt-1 text-[17px] leading-snug">
+        {ios ? <>Klepněte dole na <strong>Sdílet</strong> (čtvereček se šipkou) a vyberte <strong>Přidat na plochu</strong>.</>
+          : <>Klepněte nahoře na <strong>⋮</strong> a vyberte <strong>Přidat na plochu</strong> nebo <strong>Instalovat aplikaci</strong>.</>}
+        {" "}Pak ji otevírejte ikonou SomnoFlow, přihlašovat se nemusíte.
+      </p>
+      <button type="button" onClick={() => { setShow(false); try { localStorage.setItem("sf-install-hint", "0"); } catch { /* bez úložiště */ } }}
+        className="mt-3 h-12 rounded-xl border-2 border-primary px-5 text-base font-semibold text-primary">Už mám, skrýt</button>
+    </section>
+  );
+}
+
 export function PatientApp({ token }: { token: string }) {
   useForceLight();
   const [data, setData] = useState<Summary | null>(null);
@@ -97,6 +123,8 @@ export function PatientApp({ token }: { token: string }) {
         <h1 className="mt-5 text-3xl font-bold leading-tight">Vaše terapie</h1>
         <p className="mt-1 text-muted">{data.patient_display}{state === "cached" && " · zobrazena poslední uložená data"}</p>
       </header>
+
+      <InstallHint />
 
       {unread.map((n) => (
         <section key={n.id} role="alert" className="rounded-2xl border-2 border-amber-200 bg-warn-soft p-4">

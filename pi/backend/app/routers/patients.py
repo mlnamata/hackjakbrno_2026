@@ -176,6 +176,25 @@ def patient_questionnaires(pid: str) -> list[dict]:
     return sorted(out, key=lambda q: q["date"] or "", reverse=True)
 
 
+def _app_out(pid: str, info: dict) -> dict:
+    return {"patient_id": pid, "token": info["token"], "url": f"/aplikace/{info['token']}",
+            "created_at": info["created_at"]}
+
+
+@router.get("/patients/{pid}/app")
+def patient_app_link(pid: str) -> dict:
+    """Odkaz pacienta do mobilní aplikace pro QR kód (#68). Při prvním zobrazení se vydá, pak je stále stejný."""
+    _view(pid)
+    return _app_out(pid, store.app_token_info(pid))
+
+
+@router.post("/patients/{pid}/app/rotate")
+def patient_app_rotate(pid: str) -> dict:
+    """Vydat nový odkaz (ztracený telefon): dosavadní odkazy pacienta okamžitě přestanou platit."""
+    _view(pid)
+    return _app_out(pid, store.rotate_app_token(pid))
+
+
 @router.get("/patients/{pid}/timeline")
 def patient_timeline(pid: str) -> list[dict]:
     return _view(pid).timeline()

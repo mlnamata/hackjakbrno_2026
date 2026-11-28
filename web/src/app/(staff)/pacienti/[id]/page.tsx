@@ -9,6 +9,7 @@ import { alertLabel } from "@/lib/labels";
 import { ChevronLeft } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
+import { PatientAppCard } from "@/components/patient-app-card";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
 import { api, czDate, fmt, postJson } from "@/lib/api";
@@ -99,6 +100,7 @@ function PatientPage() {
         </Card>
 
         <PatientQuestionnaires patientId={id} />
+        <PatientAppCard patientId={id} display={p.display} />
 
         <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />

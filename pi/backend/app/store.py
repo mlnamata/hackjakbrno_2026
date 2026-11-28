@@ -377,6 +377,21 @@ def list_prechecks(patient_id: str, limit: int = 20) -> list[dict]:
     return [{**dict(r), "payload": json.loads(r["payload"])} for r in rows]
 
 
+def app_token_info(patient_id: str) -> dict:
+    """Platný odkaz pacienta do aplikace (vytvoří ho při prvním vydání). Jeden pacient = jeden platný odkaz."""
+    token = get_or_create_app_token(patient_id)
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT token, created_at FROM app_tokens WHERE token=?", (token,)).fetchone()
+        return dict(r)
+
+
+def rotate_app_token(patient_id: str) -> dict:
+    """Ztracený telefon: všechny dosavadní odkazy pacienta přestanou platit, vydá se nový."""
+    with _lock, connect() as conn:
+        conn.execute("DELETE FROM app_tokens WHERE patient_id=?", (patient_id,))
+    return app_token_info(patient_id)
+
+
 def get_or_create_app_token(patient_id: str) -> str:
     import secrets as _secrets
     with _lock, connect() as conn:
