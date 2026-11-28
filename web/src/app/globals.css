@@ -11,29 +11,29 @@
   --background: #ffffff;   /* plochy: menu, karty, tablet */
   --foreground: #0e1a33;   /* inkoust */
   --muted: #5b6782;        /* vedlejší text, 5,7 : 1 na bílé */
-  --line: #e3e8f2;
-  --surface: #eef2fa;      /* podklad pracovní plochy */
-  --primary: #2d5bff;      /* modrá SomnoFlow, 5,2 : 1 s bílou */
-  --primary-soft: #eaf0ff;
-  --accent: #2d5bff;       /* fokus */
+  --line: #dde3ec;
+  --surface: #f4f6f9;      /* podklad pracovní plochy, plochý */
+  --primary: #1e4bb8;      /* klinická modrá, 7,6 : 1 s bílou */
+  --primary-soft: #e8eef9;
+  --accent: #1e4bb8;       /* fokus */
   /* stav */
   --ok: #15703f;  --ok-soft: #e7f4ec;
   --warn: #9a5300; --warn-soft: #fdf0dc;
   --bad: #b42318; --bad-soft: #fdecea;
-  --info: #2d5bff; --info-soft: #eaf0ff;
+  --info: #1e4bb8; --info-soft: #e8eef9;
   /* tíže OSA: intenzita inkoustu */
-  --sev-1: #9db1f5; --sev-2: #5b7cf0; --sev-3: #1e3fd9; --sev-off: #e3e8f2;
+  --sev-1: #9aabcf; --sev-2: #57709f; --sev-3: #1f3560; --sev-off: #dde3ec;
   /* AI */
   --ai: #6b3fc4;
   --ai-soft: #f3eefc;
   /* graf: noc s přístrojem */
-  --night-full: #2d5bff; --night-short: #a9beff; --night-none: #edf1f9;
+  --night-full: #1e4bb8; --night-short: #a7b9df; --night-none: #e9edf3;
 
-  /* styl „produktové“ aplikace (docs/24 §6): modrý přechod, měkký stín karet */
-  --grad-brand: linear-gradient(135deg, #1b36c7 0%, #2d5bff 55%, #5b8cff 100%);
-  --shadow-card: 0 1px 2px rgba(14, 26, 51, 0.04), 0 8px 24px rgba(30, 63, 217, 0.06);
-  --shadow-lift: 0 10px 30px rgba(30, 63, 217, 0.12);
-  --shadow-brand: 0 8px 20px rgba(45, 91, 255, 0.28);
+  /* docs/24 §7: ploché plochy, tenké linky, žádné záře ani přechody */
+  --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
+  --shadow-card: none;
+  --shadow-lift: none;
+  --shadow-brand: none;
   --color-white: #ffffff;
   --color-slate-50: #f6f8fb;
   --color-slate-100: #eef1f6;
@@ -82,10 +82,10 @@
   --ai: #c4a8ff;
   --ai-soft: #1f1633;
   --night-full: #7ea2ff; --night-short: #3b4f8c; --night-none: #1a2438;
-  --grad-brand: linear-gradient(135deg, #1b36c7 0%, #2d5bff 55%, #5b8cff 100%);
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-lift: 0 10px 30px rgba(0, 0, 0, 0.4);
-  --shadow-brand: 0 8px 20px rgba(45, 91, 255, 0.35);
+  --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
+  --shadow-card: none;
+  --shadow-lift: none;
+  --shadow-brand: none;
   /* paleta Tailwindu pro tmavé plochy: bg-white = karta, text-white = text na světlém tlačítku */
   --color-white: #111a2a;
   --color-slate-50: #0f1726;
@@ -138,7 +138,7 @@
   --color-ai-soft: var(--ai-soft);
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --radius-card: 20px;
+  --radius-card: 10px;
 }
 
 html {
@@ -205,22 +205,7 @@ button, a, select, summary {
   -webkit-touch-callout: none;
 }
 
-/* jemné modré světlo v rozích pracovní plochy (styl docs/24 §6), jen pro personál */
+/* pracovní plocha: plochý podklad bez přechodů (docs/24 §7) */
 .app-canvas {
-  background:
-    radial-gradient(ellipse 1500px 900px at 18% 135%, transparent 56%, rgba(45, 91, 255, 0.16) 61%, transparent 68%),
-    radial-gradient(ellipse 1300px 820px at 95% -30%, transparent 55%, rgba(120, 150, 255, 0.20) 60%, transparent 67%),
-    radial-gradient(1200px 760px at 110% -14%, rgba(45, 91, 255, 0.46), transparent 62%),
-    radial-gradient(1000px 820px at -14% 26%, rgba(110, 140, 255, 0.36), transparent 60%),
-    radial-gradient(1400px 700px at 55% 122%, rgba(45, 91, 255, 0.40), transparent 62%),
-    radial-gradient(700px 480px at 72% 46%, rgba(170, 195, 255, 0.30), transparent 70%),
-    linear-gradient(160deg, #e3eaff 0%, #eef2fc 46%, #dde6ff 100%);
-  background-attachment: fixed;
-}
-.dark .app-canvas {
-  background:
-    radial-gradient(1100px 720px at 108% -12%, rgba(45, 91, 255, 0.28), transparent 62%),
-    radial-gradient(1300px 640px at 55% 118%, rgba(45, 91, 255, 0.18), transparent 62%),
-    var(--surface);
-  background-attachment: fixed;
+  background: var(--surface);
 }

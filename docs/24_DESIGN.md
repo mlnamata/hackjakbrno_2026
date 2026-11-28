@@ -118,3 +118,19 @@ Zadání od týmu: aplikace má působit **profesionálněji, jako hotový softw
 Co zůstává z §3: písmo Atkinson Hyperlegible, tři oddělené významové systémy (tíže OSA je ukazatel v modrých odstínech, adherence semafor, AI fialová s přerušovaným okrajem; **fialová se proto nepoužívá v přechodech značky**), noční pás, pravidla textů a kontrastu. Tmavý režim funguje dál se stejnými tokeny.
 
 **Rozhodnutí týmu (28. 11. večer):** Přehled je bez úvodní hero karty a bez dlaždice „Ušetřená administrativa“. Začíná rovnou KPI kartami a ukazateli, takže první obrazovka je kratší a věcnější. Výrazné přechodové pozadí zůstává.
+
+## 7. Revize 28. 11. večer: „méně AI“
+
+Zpětná vazba týmu: design působí jako vygenerovaná šablona. Odstranili jsme prvky, které se objevují v generovaných dashboardech bez ohledu na obor, a nahradili je tím, co používá skutečný klinický software:
+
+| Pryč | Místo toho | Proč |
+|---|---|---|
+| barevné mlhy a oblouky v pozadí | plochý podklad `#F4F6F9` | pozadí nemá soutěžit s daty |
+| svítící přechodové dlaždice s ikonou na každé KPI kartě | KPI karta jen s popisem, číslem a změnou | ikona u čísla nic nesděluje, jen opakuje popis |
+| karty s rádiusem 20 px a modrým stínem | tenký rámeček, rádius 10 px, bez stínu | hierarchii dělá obsah a mezery, ne efekty |
+| neonová modrá `#2D5BFF`, záře pod tlačítky | klinická modrá `#1E4BB8` (7,6 : 1), tlačítka bez stínu | klidnější a čitelnější, víc „nemocniční systém“ |
+| půlkruh a prstenec s přechodem | pruhový graf adherence s počty a procenty | stejná informace, čte se rychleji a přesněji |
+| plovoucí panel menu s dlaždicemi, nadpis „Klinika“ nad nadpisem | menu přes celou výšku, prosté ikony, aktivní položka svislou linkou | běžný vzor pracovních aplikací, nic navíc |
+| přechodové výplně grafů | plné barvy | data bez dekorace |
+
+Zůstává: písmo Atkinson Hyperlegible, noční pás, oddělené významové systémy (tíže / adherence / AI), tmavý režim, rozložení pro iPad.

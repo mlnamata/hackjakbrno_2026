@@ -19,7 +19,7 @@ const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad",
 
 export function Pill({ children, className = "", tone }: { children: ReactNode; className?: string; tone?: Tone }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.85rem] font-medium ${tone ? TONE[tone] : ""} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[0.85rem] font-medium ${tone ? TONE[tone] : ""} ${className}`}>
       {children}
     </span>
   );
@@ -91,7 +91,7 @@ export function alertClass(sev: string) {
 
 export function Card({ title, children, actions, className = "", description }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string; description?: ReactNode }) {
   return (
-    <section className={`rounded-[var(--radius-card)] border border-line/70 bg-white p-5 shadow-[var(--shadow-card)] md:p-6 ${className}`}>
+    <section className={`rounded-[var(--radius-card)] border border-line bg-white p-5 md:p-6 ${className}`}>
       {(title || actions) && (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
@@ -124,7 +124,7 @@ export function PageHeader({ title, sub, actions, back, crumb }: { title: ReactN
 export function Kpi({ label, value, hint, tone = "default" }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "default" | "alert" | "good" }) {
   const toneCls = tone === "alert" ? "text-bad" : tone === "good" ? "text-ok" : "text-foreground";
   return (
-    <div className="rounded-[var(--radius-card)] border border-line/70 bg-white p-4 shadow-[var(--shadow-card)]">
+    <div className="rounded-[var(--radius-card)] border border-line bg-white p-4">
       <p className="text-[0.92rem] text-muted">{label}</p>
       <p className={`mt-1 text-3xl font-bold tabular-nums ${toneCls}`}>{value}</p>
       {hint && <p className="mt-1 text-[0.88rem] text-muted">{hint}</p>}
@@ -136,7 +136,7 @@ export function Kpi({ label, value, hint, tone = "default" }: { label: string; v
 export function StatStrip({ items, label }: { label: string; items: { label: string; value: ReactNode; hint?: ReactNode; tone?: Tone }[] }) {
   const toneCls: Partial<Record<Tone, string>> = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
   return (
-    <section aria-label={label} className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line/70 bg-white shadow-[var(--shadow-card)] sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+    <section aria-label={label} className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-white sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
       {items.map((it) => (
         <div key={it.label} className="border-b border-r border-line px-5 py-4 [margin:0_-1px_-1px_0]">
           <p className="text-[0.9rem] text-muted">{it.label}</p>
@@ -152,7 +152,7 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
   children: ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost" | "danger"; disabled?: boolean; type?: "button" | "submit"; className?: string; size?: "md" | "sm";
 }) {
   const v = {
-    primary: "bg-primary text-white shadow-[var(--shadow-brand)] hover:brightness-110 active:brightness-95",
+    primary: "bg-primary text-white hover:brightness-110 active:brightness-95",
     secondary: "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft",
     ghost: "text-primary hover:bg-primary-soft",
     danger: "bg-white text-bad ring-1 ring-inset ring-red-200 hover:bg-bad-soft",
@@ -160,7 +160,7 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
   const s = size === "sm" ? "min-h-10 px-3 text-[0.9rem]" : "min-h-11 px-4 text-[0.95rem]";
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
+      className={`inline-flex items-center justify-center gap-2 rounded-md font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
       {children}
     </button>
   );
@@ -168,8 +168,8 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
 
 /** Odkaz ve tvaru tlačítka (stejné varianty jako Button). */
 export const linkButton = (variant: "primary" | "secondary" | "ghost" = "secondary") =>
-  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.95rem] font-semibold transition ${
-    variant === "primary" ? "bg-primary text-white shadow-[var(--shadow-brand)] hover:brightness-110" : variant === "secondary" ? "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft" : "text-primary hover:bg-primary-soft"}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[0.95rem] font-semibold transition ${
+    variant === "primary" ? "bg-primary text-white hover:brightness-110" : variant === "secondary" ? "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft" : "text-primary hover:bg-primary-soft"}`;
 
 export function ErrorBox({ error }: { error: string | null }) {
   if (!error) return null;
@@ -211,20 +211,19 @@ export function NightStrip({ nights, size = "md" }: { nights: { date: string; us
 export function IconTile({ icon: Icon, solid = true, size = "md" }: { icon: LucideIcon; solid?: boolean; size?: "sm" | "md" }) {
   const box = size === "sm" ? "size-8 rounded-lg" : "size-11 rounded-xl";
   return (
-    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center ${box} ${solid ? "text-white shadow-[var(--shadow-brand)]" : "bg-primary-soft text-primary"}`}
-      style={solid ? { background: "var(--grad-brand)" } : undefined}>
+    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center ${box} ${solid ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>
       <Icon className={size === "sm" ? "size-4" : "size-5"} strokeWidth={2.2} />
     </span>
   );
 }
 
-/** KPI karta: popis, velké číslo, změna a ikona v dlaždici vpravo. */
-export function KpiCard({ label, value, delta, hint, icon, tone }: {
-  label: string; value: ReactNode; delta?: { text: string; tone: Tone }; hint?: ReactNode; icon: LucideIcon; tone?: Tone;
+/** KPI karta: popis, velké číslo, změna. Bez dekorativních ikon (docs/24 §7). */
+export function KpiCard({ label, value, delta, hint, tone }: {
+  label: string; value: ReactNode; delta?: { text: string; tone: Tone }; hint?: ReactNode; icon?: LucideIcon; tone?: Tone;
 }) {
   const toneCls: Partial<Record<Tone, string>> = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
   return (
-    <div className="flex items-start justify-between gap-3 rounded-[var(--radius-card)] border border-line/70 bg-white p-5 shadow-[var(--shadow-card)]">
+    <div className="rounded-[var(--radius-card)] border border-line bg-white px-5 py-4">
       <div className="min-w-0">
         <p className="text-[0.9rem] text-muted">{label}</p>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
@@ -233,50 +232,6 @@ export function KpiCard({ label, value, delta, hint, icon, tone }: {
         </p>
         {hint && <p className="mt-0.5 text-[0.85rem] text-muted">{hint}</p>}
       </div>
-      <IconTile icon={icon} />
     </div>
-  );
-}
-
-/** Půlkruhový ukazatel 0–100 % s přechodem značky. */
-export function Gauge({ pct, label, sub }: { pct: number; label: string; sub?: ReactNode }) {
-  const r = 70, c = Math.PI * r, v = Math.max(0, Math.min(100, pct));
-  return (
-    <figure className="flex flex-col items-center" role="img" aria-label={`${label}: ${Math.round(v)} %`}>
-      <svg viewBox="0 0 180 100" className="w-full max-w-[16rem]">
-        <defs>
-          <linearGradient id="gauge-grad" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#1b36c7" /><stop offset="100%" stopColor="#5b8cff" />
-          </linearGradient>
-        </defs>
-        <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="var(--night-none)" strokeWidth="14" strokeLinecap="round" />
-        <path d="M20 90 A70 70 0 0 1 160 90" fill="none" stroke="url(#gauge-grad)" strokeWidth="14" strokeLinecap="round"
-          strokeDasharray={`${(v / 100) * c} ${c}`} />
-        <text x="90" y="80" textAnchor="middle" fontSize="30" fontWeight="700" fill="var(--foreground)">{Math.round(v)} %</text>
-      </svg>
-      <figcaption className="-mt-1 text-center text-[0.88rem] text-muted">{sub}</figcaption>
-    </figure>
-  );
-}
-
-/** Prstenec: část z celku (např. pacienti na PAP z celku). */
-export function Ring({ value, total, label }: { value: number; total: number; label: ReactNode }) {
-  const r = 52, c = 2 * Math.PI * r, f = total ? value / total : 0;
-  return (
-    <figure className="relative inline-flex size-36 items-center justify-center" role="img" aria-label={`${value} z ${total}`}>
-      <svg viewBox="0 0 128 128" className="absolute inset-0 -rotate-90">
-        <defs>
-          <linearGradient id="ring-grad" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#5b8cff" /><stop offset="100%" stopColor="#1b36c7" />
-          </linearGradient>
-        </defs>
-        <circle cx="64" cy="64" r={r} fill="none" stroke="var(--night-none)" strokeWidth="12" />
-        <circle cx="64" cy="64" r={r} fill="none" stroke="url(#ring-grad)" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${f * c} ${c}`} />
-      </svg>
-      <figcaption className="relative text-center leading-tight">
-        <span className="block text-[1.75rem] font-bold tabular-nums">{value}</span>
-        <span className="text-[0.8rem] text-muted">{label}</span>
-      </figcaption>
-    </figure>
   );
 }

@@ -4,8 +4,8 @@
 // to, co přišlo od pacientů. Hlavní úkol je třídit pozornost lékaře.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, ChevronRight, TrendingDown, TriangleAlert, Wind } from "lucide-react";
-import { Button, Card, Empty, ErrorBox, Gauge, KpiCard, Loading, PageHeader, Ring, linkButton } from "@/components/ui";
+import { ChevronRight } from "lucide-react";
+import { Button, Card, Empty, ErrorBox, KpiCard, Loading, PageHeader, StatusDot, linkButton } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { alertLabel, SEVERITY_LABEL } from "@/lib/labels";
 import { DoctorMessages } from "@/components/doctor-messages";
@@ -88,41 +88,38 @@ export default function Dashboard() {
     <div className="space-y-6">
       <PageHeader title="Přehled"
         sub={<>{ov?.today ? `Stav k ${czDate(ov.today)}` : "Načítám…"}{lastSource === "offline" && ". Offline data, Raspberry Pi neodpovídá."}</>}
-        crumb="Klinika" />
+      />
       <ErrorBox error={error} />
       <DoctorMessages />
 
       {ov ? (
         <>
-          <section aria-label="Souhrn" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard icon={TriangleAlert} label="Vysoká závažnost" value={count("high")} tone={count("high") ? "bad" : undefined} hint={`varování u ${nPatients("high")} pacientů`} />
-            <KpiCard icon={Activity} label="Střední závažnost" value={count("medium")} tone={count("medium") ? "warn" : undefined} hint={`varování u ${nPatients("medium")} pacientů`} />
-            <KpiCard icon={Wind} label="Na PAP terapii" value={ov.on_pap} hint={`z ${ov.patients} pacientů, nováčci ${ov.new_on_pap ?? 0}`} />
-            <KpiCard icon={TrendingDown} label="Změna ESS na léčbě"
+          <section aria-label="Souhrn" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard label="Vysoká závažnost" value={count("high")} tone={count("high") ? "bad" : undefined} hint={`varování u ${nPatients("high")} pacientů`} />
+            <KpiCard label="Střední závažnost" value={count("medium")} tone={count("medium") ? "warn" : undefined} hint={`varování u ${nPatients("medium")} pacientů`} />
+            <KpiCard label="Na PAP terapii" value={ov.on_pap} hint={`z ${ov.patients} pacientů, nováčci ${ov.new_on_pap ?? 0}`} />
+            <KpiCard label="Změna ESS na léčbě"
               value={ov.ess_mean_change === null ? "–" : `${ov.ess_mean_change > 0 ? "+" : ""}${ov.ess_mean_change.toLocaleString("cs-CZ")}`}
               delta={ov.ess_mean_change !== null ? { text: ov.ess_mean_change < 0 ? "zlepšení" : "zhoršení", tone: ov.ess_mean_change < 0 ? "ok" : "warn" } : undefined}
               hint="průměr bodů, nižší je lepší" />
           </section>
 
-          <section aria-label="Adherence a léčba" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            <Card title="Adherence k PAP" description={`${adhTotal} pacientů, noci ≥ 4 h za 30 dní`}>
-              <Gauge pct={pct(adh.good ?? 0)} label="Dobrá adherence" sub="pacientů s dobrou adherencí" />
-              <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[0.8rem] leading-tight">
-                <li className="rounded-xl bg-ok-soft px-2 py-2"><span className="block text-lg font-bold text-ok">{adh.good ?? 0}</span>dobrá</li>
-                <li className="rounded-xl bg-warn-soft px-2 py-2"><span className="block text-lg font-bold text-warn">{adh.risk ?? 0}</span>riziko</li>
-                <li className="min-w-0 rounded-xl bg-bad-soft px-1 py-2"><span className="block text-lg font-bold text-bad">{adh.poor ?? 0}</span>nedostateč&shy;ná</li>
-              </ul>
-            </Card>
-            <Card title="Pacienti na PAP" description="podíl léčených pacientů centra">
-              <div className="flex flex-col items-center gap-4">
-                <Ring value={ov.on_pap} total={ov.patients} label={`z ${ov.patients}`} />
-                <dl className="grid w-full grid-cols-2 gap-2 text-[0.88rem]">
-                  <div className="rounded-xl bg-surface px-3 py-2"><dt className="text-muted">nováčci</dt><dd className="text-lg font-bold">{ov.new_on_pap ?? 0}</dd></div>
-                  <div className="rounded-xl bg-surface px-3 py-2"><dt className="text-muted">bez PAP</dt><dd className="text-lg font-bold">{ov.patients - ov.on_pap}</dd></div>
-                </dl>
-              </div>
-            </Card>
-          </section>
+          <Card title="Adherence k PAP" description={`${adhTotal} pacientů na PAP, podíl nocí s užitím alespoň 4 hodiny za posledních 30 dní`}>
+            <div className="flex h-3 overflow-hidden rounded-sm bg-slate-100" role="img"
+              aria-label={`Dobrá ${adh.good ?? 0}, riziko ${adh.risk ?? 0}, nedostatečná ${adh.poor ?? 0}`}>
+              <span className="bg-ok" style={{ width: `${pct(adh.good ?? 0)}%` }} />
+              <span className="bg-warn" style={{ width: `${pct(adh.risk ?? 0)}%` }} />
+              <span className="bg-bad" style={{ width: `${pct(adh.poor ?? 0)}%` }} />
+            </div>
+            <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[0.95rem]">
+              {([["dobrá (≥ 70 % nocí)", adh.good ?? 0, "ok"], ["riziko", adh.risk ?? 0, "warn"], ["nedostatečná", adh.poor ?? 0, "bad"]] as const).map(([l, n, t]) => (
+                <div key={l} className="flex items-baseline gap-2">
+                  <StatusDot tone={t}><dt className="text-muted">{l}</dt></StatusDot>
+                  <dd className="font-semibold tabular-nums">{n} <span className="font-normal text-muted">({pct(n)} %)</span></dd>
+                </div>
+              ))}
+            </dl>
+          </Card>
         </>
       ) : !error && <Loading />}
 

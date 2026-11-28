@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, KpiCard, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
 import { alertLabel } from "@/lib/labels";
-import { Activity, CalendarDays, ChevronLeft, Clock, Moon } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
@@ -98,11 +98,11 @@ function PatientPage() {
         </Card>
 
         <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard icon={Activity} label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />
-          <KpiCard icon={Moon} label="Denní spavost (ESS)" value={p.ess_last ?? "–"}
+          <KpiCard label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />
+          <KpiCard label="Denní spavost (ESS)" value={p.ess_last ?? "–"}
             delta={p.ess_delta ? { text: `${p.ess_delta > 0 ? "+" : ""}${p.ess_delta}`, tone: p.ess_delta > 0 ? "warn" : "ok" } : undefined} hint="bodů z 24, od minulého dotazníku" />
-          <KpiCard icon={Clock} label="Užití průměrně" value={summary ? `${fmt(summary.avg_usage_h_all)} h` : "–"} hint="za noc, posledních 30 dní" />
-          <KpiCard icon={CalendarDays} label="Příští kontrola" value={czDate(p.next_visit)} hint={p.device ? `${p.device.manufacturer} ${p.device.model}` : "bez PAP přístroje"} />
+          <KpiCard label="Užití průměrně" value={summary ? `${fmt(summary.avg_usage_h_all)} h` : "–"} hint="za noc, posledních 30 dní" />
+          <KpiCard label="Příští kontrola" value={czDate(p.next_visit)} hint={p.device ? `${p.device.manufacturer} ${p.device.model}` : "bez PAP přístroje"} />
         </section>
         {last30.length > 0 && (
           <Card title="Posledních 30 nocí s přístrojem" description="jedno políčko je jedna noc">
