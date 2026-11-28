@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
-import { ArrowLeftRight, FileUp, LayoutGrid, Settings, Tablet, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, FileUp, LayoutGrid, Search, Settings, Tablet, Users, type LucideIcon } from "lucide-react";
 
 type Role = "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
@@ -58,6 +59,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<{ role: Role; label: string } | null>(null);
   const { rows: unreadRows } = useUnreadMessages(me?.role === "doctor" || me?.role === "demo");
   const unread = unreadRows.length;
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Alt+P otevře vyhledání pacienta odkudkoli (jako v nemocničním systému); event.code kvůli české klávesnici
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => { if (e.altKey && e.code === "KeyP") { e.preventDefault(); setSearchOpen(true); } };
+    const open = () => setSearchOpen(true);
+    window.addEventListener("keydown", key);
+    window.addEventListener("sf-patient-search", open);
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("sf-patient-search", open); };
+  }, []);
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
   }, []);
@@ -72,6 +82,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="hidden text-[0.82rem] text-muted lg:block">Spánkové centrum FN Brno</span>
             </span>
           </Link>
+          <button type="button" onClick={() => setSearchOpen(true)} data-testid="open-patient-search"
+            className="flex min-h-11 items-center gap-3 rounded-md border border-line bg-surface px-3 text-[0.95rem] text-muted hover:border-primary hover:text-foreground lg:w-full">
+            <Search aria-hidden="true" className="size-[18px] shrink-0" />
+            <span className="whitespace-nowrap">Vyhledat pacienta</span>
+            <kbd className="ml-auto hidden rounded border border-line bg-white px-1.5 text-[0.72rem] lg:inline">Alt+P</kbd>
+          </button>
           <div className="order-last basis-full lg:order-none lg:basis-auto">
             <Suspense fallback={<Nav path={null} role={null} />}>
               <ActiveNav role={me?.role ?? null} unread={unread} />
@@ -94,6 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         )}
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
+      <PatientSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
     </div>
   );
 }

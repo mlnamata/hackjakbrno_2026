@@ -45,7 +45,7 @@ export function DoctorMessages() {
         {shown.map((m) => (
           <li key={m.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-line border-l-4 border-l-red-600 bg-red-50/60 p-3">
             <div className="min-w-0 flex-1">
-              <p className="font-semibold">{m.title}{m.patient_id && <> · <Link href={`/pacienti/${m.patient_id}`} className="text-primary underline-offset-2 hover:underline">{m.patient_id}</Link></>}</p>
+              <p className="font-semibold">{m.title}{m.patient_id && <> · <Link href={`/pacienti/${m.patient_id}`} className="text-primary underline underline-offset-2">{m.patient_id}</Link></>}</p>
               <p className="text-[0.95rem]">{m.text}</p>
               <p className="text-sm text-muted">{czDate(m.created_at)}</p>
             </div>

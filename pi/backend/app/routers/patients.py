@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import unicodedata
+
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from app import store
+from app.fhir import codes as c
 from app.routers.analytics import time_saved_endpoint
 from app.services import datastore, intake
 from app.services.patient_view import PatientView
@@ -75,6 +78,56 @@ def list_patients(q: str = "", severity: str = "", adherence: str = "", has_aler
     if new_on_pap:
         rows = [r for r in rows if r["new_on_pap"]]
     return rows
+
+
+def _fold(text: str | None) -> str:
+    """Porovnání bez diakritiky a velikosti písmen (Horák = horak)."""
+    return "".join(ch for ch in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(ch)).casefold()
+
+
+@router.get("/patients/lookup")
+def lookup_patients(q: str = "", family: str = "", given: str = "", rc: str = "", birth_date: str = "",
+                    pid: str = "", limit: int = Query(50, ge=1, le=200)) -> list[dict]:
+    """Vyhledání pacienta v lokálním registru (MPI nad FHIR Patient). Hledá podle jména, RČ, data narození
+    nebo pseudonymu, ale **vrací jen pseudonym a masku** (iniciály, rok narození, RČ bez koncovky), viz AGENTS.md §3.
+    `q` = rychlé hledání: číslice → RČ, „S…“ → pseudonym, jinak příjmení."""
+    q = q.strip()
+    if q:
+        digits = "".join(ch for ch in q if ch.isdigit())
+        if digits and len(digits) >= 4 and not q[:1].isalpha():
+            rc = rc or digits
+        elif len(q) <= 5 and q[:1].upper() == "S" and q[1:].isdigit():
+            pid = pid or q
+        else:
+            family = family or q
+    if not any([family, given, rc, birth_date, pid]):
+        return []
+    rc_n = "".join(ch for ch in rc if ch.isdigit())
+    views, _ = _views()
+    out = []
+    for v in views:
+        p = v.p
+        name = (p.get("name") or [{}])[0]
+        fam, giv = name.get("family", ""), " ".join(name.get("given", []))
+        prc = next((i["value"] for i in p.get("identifier", []) if i.get("system") == c.RCIS), "")
+        if pid and not v.id.upper().startswith(pid.strip().upper()):
+            continue
+        if family and not _fold(fam).startswith(_fold(family.strip())):
+            continue
+        if given and not _fold(giv).startswith(_fold(given.strip())):
+            continue
+        if rc_n and not prc.startswith(rc_n):
+            continue
+        if birth_date and p.get("birthDate") != birth_date.strip():
+            continue
+        out.append({"id": v.id, "display": v.display,
+                    "initials": f"{(giv or ' ')[0]}. {(fam or ' ')[0]}.".strip(),
+                    "birth_year": int(p["birthDate"][:4]) if p.get("birthDate") else None,
+                    "rc_masked": f"{prc[:6]}/****" if prc else None,
+                    "dg": v.row().get("dg"), "on_pap": bool(v.issued)})
+        if len(out) >= limit:
+            break
+    return out
 
 
 @router.get("/patients/{pid}")

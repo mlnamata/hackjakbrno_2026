@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import { AdherenceBadge, Card, Empty, ErrorBox, Loading, PageHeader, SeverityBadge, StatusDot } from "@/components/ui";
+import { AdherenceBadge, Button, Card, Empty, ErrorBox, Loading, PageHeader, SeverityBadge, StatusDot } from "@/components/ui";
 import { api, czDate, fmt } from "@/lib/api";
 import type { PatientRow } from "@/lib/types";
 
@@ -65,7 +65,8 @@ export default function Patients() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Pacienti" sub={rows ? `${rows.length} pacientů ve spánkovém centru. Klikněte na řádek pro detail.` : "Načítám…"} />
+      <PageHeader title="Pacienti" sub={rows ? `${rows.length} pacientů ve spánkovém centru. Klikněte na řádek pro detail.` : "Načítám…"}
+        actions={<Button onClick={() => window.dispatchEvent(new Event("sf-patient-search"))}>Vyhledat pacienta (Alt+P)</Button>} />
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative min-w-64 flex-1">
           <span className="sr-only">Hledat pacienta</span>

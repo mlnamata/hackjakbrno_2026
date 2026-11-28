@@ -1,6 +1,6 @@
 # E2E testy (Playwright)
 
-Testy běží proti **běžícímu** webu (lokálně nebo produkce), samy nic nespouštějí. 14 testů, asi 85 sekund.
+Testy běží proti **běžícímu** webu (lokálně nebo produkce), samy nic nespouštějí. 15 testů, asi 95 sekund.
 
 ```bash
 cd tests/e2e && npm ci
@@ -30,6 +30,7 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 | `11-ai-navrh` | AI návrh sekce zprávy je odlišený, finalizace čeká na potvrzení lékařem, původ uvádí model |
 | `12-tablet-rezim` | tablet se při přihlášení pojmenuje, personál na Dotazníku vybere tablet, dotazník se otevře sám, po vyplnění návrat do čekání, jeden tablet pod jedním názvem |
 | `13-aplikace-pomucky` | mobilní aplikace pacienta: moje hodnoty, žádost o pomůcky, sestra ji na Přehledu označí „Připraveno“, pacient vidí stav |
+| `15-vyhledani-pacienta` | pop-up Vyhledání pacienta (Alt+P): lokální registr podle příjmení a RČ (jen pseudonym a maska, žádné jméno ani celé RČ), otevření detailu, kmenový registr (NIS) podle RČ |
 | `07-offline-fronta` | výpadek sítě při vyplňování → fronta v tabletu → odeslání po obnovení spojení |
 
 Lokálně bez Pi: backend s `DATA_SOURCE=bundles` (viz [web/README.md](../../web/README.md)), web s `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `DEMO_MODE=1`. Testy zapisují do dat (pacient S900, import a zprávy S001), jsou ale opakovatelné.

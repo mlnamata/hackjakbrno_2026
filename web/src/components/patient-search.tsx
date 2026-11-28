@@ -1,0 +1,184 @@
+"use client";
+
+// Vyhledání pacienta (Alt+P): pop-up po vzoru nemocničního systému. Lokální registr hledá v MPI SomnoFlow podle
+// jména, RČ, data narození nebo pseudonymu; kmenový registr načte pacienta z aktivního NIS podle RČ.
+// Výsledky ukazují jen pseudonym a masku (iniciály, rok narození, RČ bez koncovky), nikdy jméno ani celé RČ.
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, X } from "lucide-react";
+import { ApiError, api, postJson } from "@/lib/api";
+
+type Hit = { id: string; display: string; initials: string; birth_year: number | null; rc_masked: string | null; dg: { code: string; text: string } | null; on_pap: boolean };
+type Intake = { status: "existing" | "created"; patient_id: string; display: string; source: string;
+  masked: { initials: string; birth_year: number; sex: string; insurer: string | null } };
+type Tab = "local" | "nis";
+
+const EMPTY = { family: "", given: "", rc: "", birth_date: "", pid: "" };
+const INTAKE_ERR: Record<string, string> = {
+  invalid_rc: "Rodné číslo nemá platný tvar.", not_in_nis: "Pacient není v nemocničním systému nalezen.",
+  manual_review_needed: "Údaje se částečně shodují s více záznamy, rozhodne lékař.",
+};
+
+const field = "h-12 w-full rounded-md border border-line bg-surface px-3 text-[0.95rem] placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none";
+
+export function PatientSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>("local");
+  const [crit, setCrit] = useState(EMPTY);
+  const [q, setQ] = useState("");
+  const [nisRc, setNisRc] = useState("");
+  const [hits, setHits] = useState<Hit[] | null>(null);
+  const [nis, setNis] = useState<Intake | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [per, setPer] = useState(10);
+  const [page, setPage] = useState(0);
+  const quick = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    quick.current?.focus();
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [open, onClose, tab]);
+
+  const search = useCallback(async () => {
+    setBusy(true); setErr(null); setPage(0);
+    if (tab === "local") {
+      const params = new URLSearchParams(Object.entries({ ...crit, q }).filter(([, v]) => v.trim()));
+      if (![...params.keys()].length) { setErr("Zadejte alespoň jedno kritérium."); setBusy(false); return; }
+      try { setHits(await api<Hit[]>(`/patients/lookup?${params}`)); } catch { setErr("Hledání se nepodařilo, zkontrolujte spojení."); }
+    } else {
+      setNis(null);
+      try { setNis(await postJson<Intake>("/patients", { rc: nisRc })); } catch (e) {
+        setErr(INTAKE_ERR[e instanceof ApiError ? e.message : ""] ?? "Načtení z kmenového registru se nepodařilo.");
+      }
+    }
+    setBusy(false);
+  }, [tab, crit, q, nisRc]);
+
+  function clear() { setCrit(EMPTY); setQ(""); setNisRc(""); setHits(null); setNis(null); setErr(null); quick.current?.focus(); }
+  function openPatient(id: string) { onClose(); router.push(`/pacienti/${id}`); }
+
+  if (!open) return null;
+  const total = hits?.length ?? 0;
+  const pages = Math.max(1, Math.ceil(total / per));
+  const shown = (hits ?? []).slice(page * per, page * per + per);
+  const set = (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement>) => setCrit((c) => ({ ...c, [k]: e.target.value }));
+  const pageBtn = "inline-flex size-10 items-center justify-center rounded-md text-muted hover:bg-surface disabled:opacity-30";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-labelledby="ps-title" data-testid="patient-search"
+        className="w-full max-w-5xl rounded-lg bg-white shadow-2xl">
+        <div className="flex items-center justify-between gap-3 px-5 pt-4">
+          <h2 id="ps-title" className="flex items-center gap-2 text-[1.05rem] font-semibold">
+            Vyhledání pacienta <kbd className="rounded border border-line bg-surface px-1.5 text-[0.72rem] font-normal text-muted">Alt + P</kbd>
+          </h2>
+          <button type="button" onClick={onClose} aria-label="Zavřít" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-surface"><X className="size-5" /></button>
+        </div>
+
+        <div role="tablist" aria-label="Registr" className="mt-2 grid grid-cols-2 border-b border-line">
+          {([["local", "Lokální registr"], ["nis", "Kmenový registr"]] as const).map(([t, l]) => (
+            <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => { setTab(t); setErr(null); }}
+              className={`min-h-12 border-b-2 text-[0.88rem] font-semibold uppercase tracking-wide ${tab === t ? "border-primary text-primary" : "border-transparent text-muted hover:text-foreground"}`}>{l}</button>
+          ))}
+        </div>
+
+        <form className="px-5 pb-5 pt-4" onSubmit={(e) => { e.preventDefault(); void search(); }}>
+          {tab === "local" ? (
+            <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <input aria-label="Příjmení" placeholder="Příjmení" value={crit.family} onChange={set("family")} className={field} autoComplete="off" />
+                <input aria-label="Jméno" placeholder="Jméno" value={crit.given} onChange={set("given")} className={field} autoComplete="off" />
+                <input aria-label="Rodné číslo" placeholder="Rodné číslo" value={crit.rc} onChange={set("rc")} inputMode="numeric" className={field} autoComplete="off" />
+                <input aria-label="Datum narození" type="date" value={crit.birth_date} onChange={set("birth_date")} className={field} />
+                <input aria-label="ID pacienta" placeholder="ID pacienta (např. S001)" value={crit.pid} onChange={set("pid")} className={field} autoComplete="off" />
+              </div>
+              <div className="mt-4 flex">
+                <label className="relative flex-1">
+                  <span className="absolute -top-2 left-2 bg-white px-1 text-[0.72rem] font-medium text-primary">Hledat pacienta</span>
+                  <input ref={quick} value={q} onChange={(e) => setQ(e.target.value)} data-testid="ps-quick" autoComplete="off"
+                    className="h-12 w-full rounded-l-md border-2 border-primary px-3 text-[1rem] focus:outline-none" />
+                </label>
+                <button type="submit" disabled={busy} className="inline-flex h-12 items-center gap-2 rounded-r-md bg-primary px-6 font-semibold uppercase tracking-wide text-white hover:brightness-110 disabled:opacity-60">
+                  <Search className="size-5" aria-hidden="true" />Hledat
+                </button>
+              </div>
+              <p className="mt-1 text-[0.8rem] text-muted">Hledejte: příjmení, rodné číslo nebo ID pacienta.</p>
+            </>
+          ) : (
+            <>
+              <div className="flex">
+                <label className="relative flex-1">
+                  <span className="absolute -top-2 left-2 bg-white px-1 text-[0.72rem] font-medium text-primary">Rodné číslo</span>
+                  <input ref={quick} value={nisRc} onChange={(e) => setNisRc(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="např. 751120/1000" data-testid="ps-nis-rc"
+                    className="h-12 w-full rounded-l-md border-2 border-primary px-3 text-[1rem] focus:outline-none" />
+                </label>
+                <button type="submit" disabled={busy || nisRc.replace(/\D/g, "").length < 9} className="inline-flex h-12 items-center gap-2 rounded-r-md bg-primary px-6 font-semibold uppercase tracking-wide text-white hover:brightness-110 disabled:opacity-60">
+                  <Search className="size-5" aria-hidden="true" />Hledat
+                </button>
+              </div>
+              <p className="mt-1 text-[0.8rem] text-muted">Načte pacienta z aktivního nemocničního systému. Existujícího najde, nového založí.</p>
+            </>
+          )}
+
+          <div className="mt-3 flex justify-end">
+            <button type="button" onClick={clear} className="min-h-10 rounded-md px-3 text-[0.85rem] font-semibold uppercase tracking-wide text-bad hover:bg-bad-soft">Vymazat kritéria</button>
+          </div>
+          {err && <p role="alert" className="mt-2 text-[0.92rem] font-medium text-bad">{err}</p>}
+
+          <div className="mt-2 overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-[0.92rem]">
+              <thead>
+                <tr className="border-b border-line text-[0.75rem] uppercase tracking-wide text-muted">
+                  <th className="py-2 pr-3 font-medium">Pacient</th><th className="py-2 pr-3 font-medium">Iniciály</th><th className="py-2 pr-3 font-medium">Rok nar.</th>
+                  <th className="py-2 pr-3 font-medium">Rodné číslo</th><th className="py-2 pr-3 font-medium">Diagnóza</th><th className="py-2 text-right font-medium">Akce</th>
+                </tr>
+              </thead>
+              <tbody data-testid="ps-results">
+                {tab === "local" && shown.map((h) => (
+                  <tr key={h.id} className="cursor-pointer border-b border-line hover:bg-primary-soft" onClick={() => openPatient(h.id)}>
+                    <td className="py-2.5 pr-3 font-semibold">{h.display}</td><td className="py-2.5 pr-3">{h.initials}</td><td className="py-2.5 pr-3 tabular-nums">{h.birth_year ?? "–"}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{h.rc_masked ?? "–"}</td><td className="py-2.5 pr-3">{h.dg ? `${h.dg.code} ${h.dg.text}` : "–"}</td>
+                    <td className="py-2.5 text-right"><button type="button" onClick={(e) => { e.stopPropagation(); openPatient(h.id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button></td>
+                  </tr>
+                ))}
+                {tab === "nis" && nis && (
+                  <tr className="cursor-pointer border-b border-line hover:bg-primary-soft" onClick={() => openPatient(nis.patient_id)}>
+                    <td className="py-2.5 pr-3 font-semibold">{nis.display} <span className="font-normal text-muted">({nis.status === "created" ? "nově založen" : "už evidován"})</span></td>
+                    <td className="py-2.5 pr-3">{nis.masked.initials}</td><td className="py-2.5 pr-3 tabular-nums">{nis.masked.birth_year}</td>
+                    <td className="py-2.5 pr-3 text-muted">{nis.source === "nis-a" ? "NIS-A" : "NIS-B"}</td><td className="py-2.5 pr-3">{nis.masked.insurer ? `pojišťovna ${nis.masked.insurer}` : "–"}</td>
+                    <td className="py-2.5 text-right"><button type="button" onClick={(e) => { e.stopPropagation(); openPatient(nis.patient_id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button></td>
+                  </tr>
+                )}
+                {((tab === "local" && total === 0) || (tab === "nis" && !nis)) && (
+                  <tr><td colSpan={6} className="py-6 text-center text-muted">{busy ? "Hledám…" : "Nejsou dostupná žádná data"}</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {tab === "local" && (
+            <div className="mt-3 flex flex-wrap items-center justify-end gap-x-5 gap-y-2 text-[0.88rem] text-muted">
+              <label className="flex items-center gap-2">Položek na stránku
+                <select value={per} onChange={(e) => { setPer(Number(e.target.value)); setPage(0); }} className="h-10 rounded-md border border-line bg-white px-2 text-foreground">
+                  {[10, 25, 50].map((n) => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+              <span className="tabular-nums">{total ? `${page * per + 1}–${Math.min(total, page * per + per)} z ${total}` : "0–0 z 0"}</span>
+              <span className="flex">
+                <button type="button" aria-label="První stránka" className={pageBtn} disabled={page === 0} onClick={() => setPage(0)}><ChevronsLeft className="size-4" /></button>
+                <button type="button" aria-label="Předchozí stránka" className={pageBtn} disabled={page === 0} onClick={() => setPage((p) => p - 1)}><ChevronLeft className="size-4" /></button>
+                <span className="inline-flex size-10 items-center justify-center tabular-nums text-foreground">{page + 1}</span>
+                <button type="button" aria-label="Další stránka" className={pageBtn} disabled={page >= pages - 1} onClick={() => setPage((p) => p + 1)}><ChevronRight className="size-4" /></button>
+                <button type="button" aria-label="Poslední stránka" className={pageBtn} disabled={page >= pages - 1} onClick={() => setPage(pages - 1)}><ChevronsRight className="size-4" /></button>
+              </span>
+            </div>
+          )}
+        </form>
+      </div>
+    </div>
+  );
+}

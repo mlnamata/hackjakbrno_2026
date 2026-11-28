@@ -29,7 +29,7 @@ export function AidRequests() {
           {rows.map((r) => (
             <li key={r.id} className="py-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <Link href={`/pacienti/${r.patient_id}`} className="font-semibold underline-offset-2 hover:text-primary hover:underline">{r.patient_display}</Link>
+                <Link href={`/pacienti/${r.patient_id}`} className="font-semibold underline underline-offset-2 hover:text-primary">{r.patient_display}</Link>
                 <span className="text-[0.85rem] text-muted">{czDate(r.created_at)}</span>
               </div>
               <div className="mt-1 flex flex-wrap gap-1.5">
