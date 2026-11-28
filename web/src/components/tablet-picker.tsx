@@ -39,10 +39,10 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
 
   const visible = tablets ?? [];
   return (
-    <Card title="Odeslat dotazník na tablet" description="Tablet se přihlásí do režimu tablet, pojmenuje se a čeká. Vyberte pacienta výše a klikněte na tablet, na kterém se má dotazník otevřít.">
+    <Card title="Odeslat dotazník na tablet" description="Tablet nastavený v Nastavení čeká v režimu tablet. Vyberte pacienta výše a klikněte na tablet, na kterém se má dotazník otevřít.">
       {tablets === null && <p className="text-muted">Načítám tablety…</p>}
       {tablets !== null && visible.length === 0 && (
-        <p className="text-muted">Zatím není žádný tablet v režimu tablet. Na tabletu otevřete adresu <strong>/tablet</strong> (nebo na něm klikněte na „Toto zařízení bude tablet“ níže) a pojmenujte ho.</p>
+        <p className="text-muted">Zatím není žádný tablet připravený. Na tabletu se přihlaste a v <strong>Nastavení → Tento tablet</strong> ho pojmenujte a přepněte do režimu tablet (bez přístupu do Nastavení otevřete na tabletu adresu <strong>/tablet</strong>).</p>
       )}
       <ul className="grid gap-3 sm:grid-cols-2" data-testid="tablet-list">
         {visible.map((t) => (
@@ -60,7 +60,7 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
         ))}
       </ul>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-3 font-medium ${msg.ok ? "text-emerald-800" : "text-red-800"}`}>{msg.text}</p>}
-      <p className="mt-3 text-sm text-muted">Pacient: <strong>{patientLabel || "není vybrán"}</strong>. <Link href="/tablet" className="text-primary underline">Toto zařízení bude tablet</Link></p>
+      <p className="mt-3 text-sm text-muted">Pacient: <strong>{patientLabel || "není vybrán"}</strong>. Nový tablet nastavíte v <Link href="/nastaveni#tablet" className="text-primary underline">Nastavení → Tento tablet</Link>.</p>
     </Card>
   );
 }

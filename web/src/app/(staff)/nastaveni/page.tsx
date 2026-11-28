@@ -5,7 +5,9 @@
 import { useEffect, useState } from "react";
 import { Button, Card, ErrorBox } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
-import { getDevice, setDevice } from "@/lib/device";
+import { useRouter } from "next/navigation";
+import { getDevice, setDevice, setTabletMode } from "@/lib/device";
+import { QUEUE_EVENT, pendingCount } from "@/lib/offline-queue";
 
 type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean; demoMode?: boolean; backendProbe?: { ok: boolean; status?: number; ms?: number; fhir?: string | null; code?: string; detail?: string } };
 type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean };
@@ -45,15 +47,17 @@ export default function SettingsPage() {
   const [notify, setNotify] = useState<NotifyCfg | null>(null);
   const [run, setRun] = useState<string | null>(null);
 
-  const refreshQueue = () => {
-    try { setQueued(Object.keys(localStorage).filter((k) => k.startsWith("sf-queue-")).length); } catch { setQueued(0); }
-  };
+  const router = useRouter();
+  const refreshQueue = () => setQueued(pendingCount());
 
   useEffect(() => {
     fetch("/api/admin/config", { cache: "no-store" }).then(async (r) => (r.ok ? setCfg(await r.json()) : setError("Konfiguraci smí zobrazit jen lékař."))).catch(() => setError("Konfigurace není dostupná."));
     api<Health>("/health").then(setHealth).catch((e: unknown) => setHealthErr(e instanceof ApiError ? e.message : "Backend neodpovídá."));
     api<NotifyCfg>("/notifications/config").then(setNotify).catch(() => setNotify(null));
     Promise.resolve().then(() => { setDeviceState(getDevice()); refreshQueue(); });
+    const onQueue = () => setQueued(pendingCount());
+    window.addEventListener(QUEUE_EVENT, onQueue);
+    return () => window.removeEventListener(QUEUE_EVENT, onQueue);
   }, []);
 
   function save() {
@@ -72,8 +76,17 @@ export default function SettingsPage() {
   }
 
   function clearQueue() {
-    try { Object.keys(localStorage).filter((k) => k.startsWith("sf-queue-")).forEach((k) => localStorage.removeItem(k)); } catch { /* bez úložiště */ }
+    try { localStorage.removeItem("sf-queue"); } catch { /* bez úložiště */ }
+    window.dispatchEvent(new Event(QUEUE_EVENT));
     refreshQueue();
+  }
+
+  // Toto zařízení se stane tabletem: pojmenuje se, zaregistruje a čeká, až mu personál pošle dotazník (Dotazník → tablet).
+  function startTablet() {
+    const n = device.replace(/\s+/g, " ").trim();
+    if (!n) return;
+    setTabletMode(n);
+    router.push("/tablet");
   }
 
   return (
@@ -134,18 +147,22 @@ export default function SettingsPage() {
         ) : <p className="text-muted">Nastavení upozornění není dostupné (backend neodpovídá).</p>}
       </Card>
 
-      <Card title="Tento tablet (kiosk)">
-        <p className="mb-3 text-muted">Pojmenujte toto zařízení, např. „Ambulance 2“. Název se posílá s QR kódem a ukáže se v přehledu odeslaných dotazníků, takže víte, ze kterého tabletu odpovědi přišly.</p>
+      <Card title="Tento tablet" description="Nastavení zařízení, na kterém pacienti vyplňují dotazník">
+        <div id="tablet" className="scroll-mt-6" />
+        <p className="mb-3 max-w-3xl text-muted">Pojmenujte toto zařízení, např. „Ambulance 2“, a přepněte ho do režimu tablet. Tablet pak čeká a personál mu z jiného počítače jedním klikem pošle dotazník pro vybraného pacienta (Dotazník pro pacienta → Odeslat na tablet). Název se ukáže i v přehledu odeslaných dotazníků.</p>
         <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-sm font-medium">Název zařízení
-            <input value={device} maxLength={60} onChange={(e) => setDeviceState(e.target.value)} placeholder="např. Ambulance 2 – tablet" className="min-h-11 w-72 max-w-full rounded-lg border border-line px-3 text-base font-normal" />
+          <label className="flex flex-col gap-1 text-sm font-medium">Název tabletu
+            <input value={device} maxLength={40} onChange={(e) => setDeviceState(e.target.value)} placeholder="např. Ambulance 2" data-testid="settings-tablet-name"
+              className="min-h-11 w-72 max-w-full rounded-lg border border-line px-3 text-base font-normal" />
           </label>
-          <Button onClick={save}>Uložit</Button>
-          {saved && <span role="status" className="text-emerald-700">Uloženo na tomto zařízení.</span>}
+          <Button onClick={startTablet} disabled={!device.trim()}>Přepnout do režimu tablet</Button>
+          <Button variant="secondary" onClick={save} disabled={!device.trim()}>Jen uložit název</Button>
+          {saved && <span role="status" className="text-ok">Uloženo na tomto zařízení.</span>}
         </div>
+        <p className="mt-2 text-sm text-muted">Režim tablet ukončíte na tabletu tlačítkem „Pro personál“ a heslem.</p>
         <div className="mt-5 border-t border-line pt-4">
           <p><strong>{queued}</strong> neodeslaných dotazníků v paměti tohoto zařízení {queued > 0 && <span className="text-muted">(odešlou se po obnovení spojení)</span>}</p>
-          {queued > 0 && <Button variant="secondary" className="mt-2" onClick={clearQueue}>Smazat z paměti tabletu</Button>}
+          {queued > 0 && <Button variant="danger" className="mt-2" onClick={clearQueue}>Smazat z paměti tabletu</Button>}
         </div>
         <p className="mt-4 rounded-lg bg-primary-soft p-3 text-sm">Tip pro iPad ve stálém provozu: Nastavení → Zpřístupnění → Řízený přístup, a v Safari „Přidat na plochu“. Pacient pak nemůže opustit dotazník.</p>
       </Card>

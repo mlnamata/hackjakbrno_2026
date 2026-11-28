@@ -5,7 +5,9 @@ test("sestra vyplní noční protokol a lékař ho vidí ve zprávě z titrace",
   const nurse = await newPageAs(await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true }), "nurse");
   await nurse.goto("/pacienti/S001/protokol");
   await expect(nurse.getByRole("heading", { name: /Protokol o polysomnografickém vyšetření/ })).toBeVisible();
+  await nurse.waitForLoadState("networkidle"); // vyplnit až po hydrataci, jinak React přepíše datum výchozím dneškem
   await nurse.getByLabel("Datum měření").fill("2026-11-10");
+  await expect(nurse.getByLabel("Datum měření")).toHaveValue("2026-11-10");
   await nurse.getByLabel("Výška (cm)").fill("158");
   await nurse.getByLabel("TK (např. 120/80)").fill("135/85");
   await nurse.getByRole("group", { name: "Stage 21:45" }).getByRole("button", { name: "W" }).click();
