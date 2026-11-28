@@ -29,3 +29,13 @@ Využívá stejnou službu jako upozornění na nepoužívání PAP: poskytovate
 
 ## Co zbývá
 Napojení na kalendář v AMIS (obousměrně) přes konektor NIS, hromadné rušení. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
+
+## 6. Demo data: kalendář jako v ostrém provozu
+Aby demo nevypadalo prázdně, **kalendář se při startu backendu sám naplní** (`app/seed/demo_calendar.py`, vypnutí `CALENDAR_DEMO_SEED=0`), ale jen když v něm nejsou žádné lokální termíny. Vychází z „dneška“ aplikace a zaplní tento a příští týden:
+
+- **Ambulance 1** každý pracovní den, **Ambulance 2** v úterý a ve čtvrtek; zhruba 7 pacientů na ordinaci a den (příští týden méně), poledne bez termínů.
+- Mix druhů termínů jako v praxi: kontroly PAP (hlavní část), první vyšetření, nasazení polygrafu, výdej komponent, konzultace, s poznámkami („přinést zprávu praktického lékaře“, „výměna filtrů a hadice“).
+- **Noční laboratoř**: 2 až 4 lůžka z 5 v pracovní noci, o víkendu méně; polysomnografie a titrace.
+- Pacienti se střídají (nikdo nemá dva termíny v rozmezí 7 dní), bez kolizí na zdrojích; stejný seed dává pokaždé stejný kalendář.
+- Na přehledu je karta **Dnes v ambulanci** s dnešními termíny.
+- Nové naplnění na požádání: `POST /api/v1/sim/calendar/seed` (smaže lokální termíny a vytvoří je znovu). Termíny jsou jen ve stavové SQLite, do FHIR se nezapisují (start nezatěžuje FHIR server); termíny z FHIR seedu (příští kontroly) zůstávají vedle nich.

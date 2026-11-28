@@ -31,6 +31,7 @@ from app.routers import (
     search,
     telemetry,
 )
+from app.seed import demo_calendar
 
 settings = get_settings()
 log = logging.getLogger("somnoflow.notify")
@@ -39,6 +40,13 @@ log = logging.getLogger("somnoflow.notify")
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI):
     """Na pozadí pravidelně kontroluje nepoužívání PAP a posílá upozornění (SMS pacientovi, zpráva lékaři)."""
+    if settings.calendar_demo_seed:
+        try:
+            n = await asyncio.to_thread(demo_calendar.seed)
+            if n:
+                log.info("kalendář: naplněno %s demo termínů", n)
+        except Exception:  # noqa: BLE001 - kalendář nesmí zabránit startu
+            log.exception("naplnění kalendáře selhalo")
     task = None
     if settings.notify_autorun:
         async def loop() -> None:

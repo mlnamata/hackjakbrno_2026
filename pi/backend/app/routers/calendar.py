@@ -143,6 +143,14 @@ def _check(a: dict, ignore_id: str | None = None) -> None:
         raise HTTPException(409, {"error": "conflict", "conflicts": [_out(h) for h in hits[:5]]})
 
 
+@router.post("/sim/calendar/seed")
+def reseed() -> dict:
+    """Smaže lokální termíny a naplní kalendář demo daty (tento a příští týden, ambulance i noční laboratoř)."""
+    from app.seed import demo_calendar
+    removed = store.delete_local_appointments()
+    return {"removed": removed, "created": demo_calendar.seed(force=True)}
+
+
 @router.get("/appointments/meta")
 def meta() -> dict:
     kinds = [{"code": k, "label": v[0], "minutes": v[1], "resources": cal.resources_for(k)}

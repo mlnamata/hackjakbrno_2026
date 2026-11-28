@@ -643,6 +643,12 @@ def list_appointments(date_from: str | None = None, date_to: str | None = None,
         return [dict(r) for r in conn.execute(q + " ORDER BY start, id", args).fetchall()]
 
 
+def delete_local_appointments() -> int:
+    """Smaže všechny lokální termíny (před novým naplněním demo daty)."""
+    with _lock, connect() as conn:
+        return conn.execute("DELETE FROM appointments").rowcount
+
+
 def get_appointment(appt_id: str) -> dict | None:
     with _lock, connect() as conn:
         r = conn.execute("SELECT * FROM appointments WHERE id=?", (appt_id,)).fetchone()

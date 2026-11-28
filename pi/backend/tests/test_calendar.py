@@ -118,3 +118,32 @@ def test_sms_on_create_move_cancel(monkeypatch):
     assert c["sms"]["status"] == "delivered" and "zrušen" in sent[-1][1]
     again = client.delete(f"/api/v1/appointments/{r2['id']}", headers=AUTH).json()
     assert again["sms"]["status"] == "not_needed"
+
+
+def test_demo_seed_is_realistic_and_conflict_free():
+    from app import store
+    from app.seed import demo_calendar
+    store.delete_local_appointments()
+    n = demo_calendar.seed(force=True)
+    assert n > 60
+    assert demo_calendar.seed() == 0  # podruhé nic nepřidá
+    rows = client.get("/api/v1/appointments?from=2026-11-01T00:00&to=2027-02-01T00:00&include_cancelled=true", headers=AUTH).json()
+    local = [a for a in rows if a["source"] == "local"]
+    assert len(local) == n
+    res = {a["resource"] for a in local}
+    assert {"Ambulance 1", "Ambulance 2"} <= res and any(r.startswith("Postel") for r in res)
+    # žádné dvě kolize na stejném zdroji ani u stejného pacienta
+    for i, a in enumerate(local):
+        for b in local[i + 1:]:
+            if cal.overlaps(cal.parse(a["start"]), cal.parse(a["end"]), cal.parse(b["start"]), cal.parse(b["end"])):
+                assert a["resource"] != b["resource"] and a["patient_id"] != b["patient_id"], (a["id"], b["id"])
+    # ambulance jen v pracovní dny a ordinační době, noc ve večerních hodinách
+    for a in local:
+        s = cal.parse(a["start"])
+        if a["kind"] in ("psg", "titrace"):
+            assert 19 <= s.hour <= 23
+        else:
+            assert s.weekday() < 5 and 7 <= s.hour < 16
+    again = client.post("/api/v1/sim/calendar/seed", headers=AUTH).json()
+    assert again["removed"] == n and again["created"] == n  # stejný seed = stejný kalendář
+    store.delete_local_appointments()

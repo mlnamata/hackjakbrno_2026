@@ -51,3 +51,4 @@ Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé 
 - **#51 Noční protokol technika:** hotovo (backend + web formulář `/pacienti/[id]/protokol`, E2E 10, docs/23). **#52** hotovo (docs/22).
 
 - **#74 ePoukaz podle AMIS*HD:** hotovo (docs/25 §7, §8). Zbývá napojení na SÚKL/CÚeP (certifikát), příloh do CÚeP, e-mailová notifikace.
+- **Kalendář (#70):** demo data při startu (`CALENDAR_DEMO_SEED`), karta „Dnes v ambulanci“ na přehledu, docs/26 §6.

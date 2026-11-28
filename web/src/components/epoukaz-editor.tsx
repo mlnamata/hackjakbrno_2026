@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Plus, TriangleAlert } from "lucide-react";
 import { Button, Card, ErrorBox, Loading, PageHeader, Pill } from "@/components/ui";
+import { SimDot } from "@/components/sim-dot";
 import { ACTION_LABEL, ERROR_CS, ITEMS, REIMBURSEMENT, TYPES, approvalTone, stateTone, type EpkDetail, type EpkDoc, type Epk } from "@/components/epoukaz-ui";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
 
@@ -106,7 +107,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
       try {
         const v = await postJson<EpkDetail & { sms?: { status: string }; provider: string }>(`/epoukaz/${r.id}/vystavit`, { acknowledged: [...acked], signed_by: me });
         setEpk(v); setDoc(v.doc); setWarnings(null); load();
-        setNotice(`Poukaz vystaven, číslo ${v.number}${v.provider === "sim" ? " (simulace, nic neodešlo mimo systém)" : ""}. ${v.sms?.status === "delivered" ? "SMS pacientovi odeslána." : ""}`.trim());
+        setNotice(`Poukaz vystaven, číslo ${v.number}. ${v.sms?.status === "delivered" ? "SMS pacientovi odeslána." : ""}`.trim());
       } catch (e) { fail(e); }
     }
     setBusy(false);
@@ -316,12 +317,13 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
                 </Panel>
               </fieldset>
 
-              <Panel title="Souborové přílohy" hint="Přílohy (např. cenová kalkulace) se podle AMIS*HD nahrávají přímo do centrálního úložiště (CÚeP), ne na server nemocničního systému. V simulaci je nahrávání nedostupné.">
+              <Panel title="Souborové přílohy" hint="Přílohy (např. cenová kalkulace) se podle AMIS*HD nahrávají přímo do centrálního úložiště (CÚeP), ne na server nemocničního systému.">
                 <p className="text-muted">Nejsou vloženy žádné dokumenty.</p>
               </Panel>
 
               {epk && epk.sim_events.length > 0 && (
-                <Card title="Simulace druhé strany (jen demo)" description="Výdejna a pojišťovna se ve skutečnosti ozývají z centrálního úložiště. Tady je jejich krok vyvoláte tlačítkem, změny se rovnou načtou.">
+                <Card title="Výdejna a pojišťovna" description="Ve skutečném provozu se ozývají z centrálního úložiště. Tady jejich krok vyvoláte tlačítkem, změny se rovnou načtou.">
+                  <SimDot />
                   <div className="flex flex-wrap gap-2" data-testid="epk-sim">
                     {epk.sim_events.map((s) => <Button key={s.event} variant="secondary" size="sm" disabled={busy} onClick={() => simulate(s.actor, s.event)}>{s.label}</Button>)}
                   </div>
