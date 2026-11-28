@@ -53,3 +53,41 @@ Detail pacienta → **Export pro pojišťovnu (PDF)**: jedno PDF s titulní stra
 ## 6. SMS připomenutí blížící se kontroly
 
 `VISIT_REMINDER_DAYS` (výchozí `3,1`): SMS 3 dny a 1 den před kontrolou, každá jednou za termín, jen s telefonem a souhlasem pacienta (stejně jako ostatní SMS, docs/19). Text bez klinických údajů: „připomínáme kontrolu ve spánkové ambulanci za 3 dny, 30. 11. 2026. Pokud nemůžete přijít, ozvěte se prosím na tel. …“ (telefon z `AMBULANCE_PHONE`). Běží v rámci `POST /notifications/dispatch` (automaticky podle `NOTIFY_AUTORUN`), stav v Nastavení.
+
+## 7. ePoukaz podle modulu AMIS*HD (podklady od zadavatele, 28. 11.)
+
+Podklady: manuál ICZ „NIS AMIS*HD MODUL ePoukaz / ePoukaz Přehled“ a novější verze editoru. SomnoFlow se řídí jeho modelem, aby sestra z AMIS poznala všechna pole, stavy a akce. Kód: `app/domain/epoukaz.py` (pravidla, stavový automat), `app/routers/epoukaz.py`, web `/pacienti/[id]/epoukaz` (browser + editor) a `/epoukaz` (Přehled). Testy `tests/test_epoukaz.py`, E2E `26-epoukaz-amis`.
+
+**Co z manuálu platí a jak je to u nás**
+
+| AMIS*HD | SomnoFlow |
+|---|---|
+| Na poukaz jde předepsat **jen jeden zdravotnický prostředek** | Objednávka s více položkami se rozpadne na **jeden ePoukaz na položku** (SMS pacientovi jen jedna za objednávku) |
+| 3 typy: léčebná/ortopedická, foniatrická, brýle | všechny tři v číselníku, pro PAP se používá léčebná |
+| 6 panelů editoru: Hlavička, Typ pomůcky, Podléhá schválení (nově „Údaje pro zdravotní pojišťovnu“), Pacient, Vystavil, Souborové přílohy (+ nově Blokace výdejny) | stejné panely a pole (číslo poukazu, datum vystavení, platnost, poznámka, dočasnost, nezaměňovat, kód ZP, množství, MJ, úhrada PACIENT/UHR1/UHR2/UHR3, specifikace, zdůvodnění, stanovisko revizního lékaře, číslo žádanky PZS, číslo schválení, datum signálního kódu, evidenční číslo ZP, notifikace, druh pojištění, diagnóza, odbornost, pracoviště, vzdání se práva výběru výdejny) |
+| Povinná pole: diagnóza; u schvalování specifikace a zdůvodnění | „Formulář obsahuje tyto chyby“, bez nich nejde Uložit |
+| Platnost 30 dnů, výjimečně až 1 rok | výchozí 30 dnů, server odmítne víc než 365 |
+| Uložit → **Rozpracovaný**; Vystavit → číslo poukazu | Uložit / Uložit a vystavit; číslo přidělí konektor (v simulaci `SIM…`) |
+| **Dva stavy**: Stav ePoukazu a Stav schválení | oba, přechody přesně podle tabulek manuálu (`doctor_action`, `external_event`) |
+| Akce lékaře: Storno, Vyžádat podklady, Podklady dodány, Schváleno ZP, Zamítnuto ZP | tlačítka podle toho, co stav dovolí (`available_actions`) |
+| Výdejna a pojišťovna nastavují své stavy z centrálního úložiště | v simulaci je vyvolá demo tlačítka („Pojišťovna schválila“, „Výdejna vydala vše“…) |
+| **Načíst změny** (SeznamPoukazuZmena), sloupec Změna, „Pouze změny“, proklik načte poukaz | stejné: události čekají, dokud je lékař nenačte; proklik z Přehledu příznak zruší |
+| Notifikace SMS/EMAIL při vystavení a při schválení | SMS ano (stejná brána jako docs/19), e-mail zatím ne |
+| Přílohy se nahrávají přímo do CÚeP | panel je, nahrávání se doplní až s napojením na CÚeP |
+
+Stavy poukazu: Rozpracovaný, Čeká na podklady z výdejny, Předepsaný, Připravovaný, Částečně vydaný, Plně vydaný, Nedokončený výdej, Připravované podklady, Výdejna dodala podklady, Zrušený. Stavy schválení: Nevyžaduje schválení, Ke schválení, Převzato ZP, Dožádání informací ZP, Schválený, Zamítnutý.
+
+**Zachováno z dřívější verze:** kontrola smysluplnosti a povinné „Beru na vědomí“ u každé výstrahy (server vystavení bez potvrzení odmítne, HTTP 409).
+
+**Návrh k ověření (docs/21):** které položky podléhají schválení (přístroj ano, komponenty ne), výchozí úhrada UHR1, odbornost a pracoviště předepisujícího. Maximální úhradu, cenu a doplatek doplní číselník ZP ze SÚKL, SomnoFlow je nevymýšlí.
+
+## 8. Objednávání podle historie
+
+Nová objednávka vychází z toho, co se pacientovi už objednalo (`app/services/order_history.py`):
+
+- **Poslední objednávka každé položky** (datum, počet, velikost, číslo poukazu, stav) je vidět u položky v objednávce i v historii pod ní.
+- **Velikost masky** se převezme z poslední objednávky masky.
+- **Nárok se počítá od posledního objednání**, ne od výdeje přístroje (`component_entitlements` dostává `last_issued`). Právě objednaná maska tedy nemá nárok hned, další vznikne za interval (maska, filtry, hadice 12 měsíců, zvlhčovač 24). Předvybrané jsou jen položky, na které nárok teď je.
+- Kontrola „stejná položka byla objednána v posledních 60 dnech“ čte poukazy.
+- Do historie se nepočítají rozpracované, zrušené, zamítnuté a nedokončené poukazy (pomůcka pacientovi nebyla dána).
+- API: `GET /patients/{id}/order-history`, `GET /patients/{id}/order-draft` (nese `history` a `last` u položek).

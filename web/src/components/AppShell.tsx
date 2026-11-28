@@ -7,7 +7,7 @@ import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
-import { ArrowLeftRight, CalendarDays, FilePenLine, FileUp, LayoutGrid, Package, Search, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ReceiptText, FilePenLine, FileUp, LayoutGrid, Package, Search, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
@@ -18,6 +18,7 @@ const NAV: Item[][] = [
     { href: "/pacienti", label: "Pacienti", icon: Users, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/kiosk", label: "Dotazník pro pacienta", icon: Tablet, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/epoukaz", label: "ePoukaz", icon: ReceiptText, roles: ["doctor", "nurse", "demo"] },
     { href: "/pomucky", label: "Pomůcky", icon: Package, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/import", label: "Import dat", icon: FileUp, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["admin", "doctor", "nurse", "demo"] },

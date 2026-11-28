@@ -133,6 +133,13 @@ Tyto otázky mění nejvíc. Jsou v tabulkách níže označené ⭐.
 5. Kdo smí termíny rušit a přesouvat (jen lékař, i sestra)? Má se zrušení zdůvodňovat?
 6. Má se kalendář synchronizovat s AMIS, nebo ho nahradí a AMIS ho jen čte?
 
+## L. ePoukaz (docs/25 §7 a §8)
+1. Které pomůcky k PAP podléhají schválení pojišťovnou? Předpokládáme přístroj ano, komponenty ne.
+2. Jaká úhrada (UHR1 až UHR3) a jaký kód ZP patří maskám, filtrům, hadicím a zvlhčovači? Máme z číselníku SÚKL převzít ceny a limity?
+3. Jakou odbornost a pracoviště předepisujícího uvádět? Kdo smí poukaz vystavit (jen lékař, i sestra jménem lékaře)?
+4. Má se objednávka počítat od data posledního objednání, nebo od data skutečného výdeje ve výdejně? Dnes první.
+5. Kdy má systém pacientovi poslat SMS o poukazu (vystavení, schválení, zamítnutí) a stačí SMS bez e-mailu?
+
 ## Jak odpovědi použít
 
 1. Odškrtnout odpovědi sem a **nahradit „náš výchozí předpoklad“** tím, co řekla.

@@ -100,6 +100,7 @@ function PatientPage() {
               <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
             ))}
             <Link href={`/kalendar?novy=${id}`} className={linkButton("secondary")}>Objednat termín</Link>
+            <Link href={`/pacienti/${id}/epoukaz`} className={linkButton("secondary")}>ePoukaz</Link>
             <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>
             <Link href={`/pacienti/${id}/objednavka`} className={linkButton("secondary")} data-testid="order-new">Objednat pomůcky (ePoukaz)</Link>
           </div>

@@ -11,11 +11,14 @@ import { Button, Card, ErrorBox, Loading, PageHeader, StatusDot } from "@/compon
 import { ApiError, api, czDate, postJson } from "@/lib/api";
 import { SimDot } from "@/components/sim-dot";
 
-type DraftItem = { code: string; label: string; max_qty: number; component: boolean; entitled_now: boolean | null; due: string | null; suggested: boolean };
+type Last = { date: string; qty: number; size: string | null; number: string | null; epoukaz_id: number | null; state: string };
+type DraftItem = { code: string; label: string; max_qty: number; component: boolean; entitled_now: boolean | null; due: string | null; suggested: boolean;
+  last: Last | null; last_size: string | null };
 type Order = { id: string; created_at: string; items: { code: string; label: string; qty: number; size?: string | null }[];
-  external_id: string; provider: string; warnings: Warning[]; created_by: string; stored: string };
+  external_id: string; provider: string; warnings: Warning[]; created_by: string; stored: string;
+  poukazy?: { id: number; number: string; code: string; label: string; state: string; approval: string | null }[] };
 type Draft = { patient_id: string; patient_display: string; items: DraftItem[]; mask_sizes: string[]; justification: string;
-  provider: string; orders: Order[] };
+  provider: string; orders: Order[]; history: (Last & { code: string; approval: string | null })[] };
 type Warning = { key: string; code: string; severity: "high" | "medium" | "low"; item: string | null; text: string };
 type Line = { selected: boolean; qty: number; size: string };
 
@@ -45,7 +48,7 @@ export function OrderForm({ patientId }: { patientId: string }) {
     api<Draft>(`/patients/${patientId}/order-draft`).then((d) => {
       setDraft(d);
       setJustification(d.justification);
-      setLines(Object.fromEntries(d.items.map((i) => [i.code, { selected: preset.length ? preset.includes(i.code) : i.suggested, qty: 1, size: "" }])));
+      setLines(Object.fromEntries(d.items.map((i) => [i.code, { selected: preset.length ? preset.includes(i.code) : i.suggested, qty: 1, size: i.code === "maska" ? (i.last_size ?? "") : "" }])));
     }).catch((e: Error) => setError(e.message));
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((m) => m.label && setRole(m.label)).catch(() => {});
   }, [patientId, preset]);
@@ -98,8 +101,11 @@ export function OrderForm({ patientId }: { patientId: string }) {
     <div className="space-y-6">
       <PageHeader back={back} title="Objednávka odeslána" sub={`${draft.patient_display}. ePoukaz ${sent.external_id}.`} />
       <SimDot show={sent.provider === "sim"} />
-      <Card title="Souhrn" >
-        <ul className="list-disc pl-5">{sent.items.map((i) => <li key={i.code}>{i.label} {i.qty}×{i.size ? `, velikost ${i.size}` : ""}</li>)}</ul>
+      <Card title="Souhrn" description="Každá položka má vlastní ePoukaz (jeden poukaz = jeden zdravotnický prostředek).">
+        <ul className="list-disc pl-5">{sent.items.map((i) => {
+          const p = sent.poukazy?.find((x) => x.code === i.code);
+          return <li key={i.code}>{i.label} {i.qty}×{i.size ? `, velikost ${i.size}` : ""}{p && <> · <Link className="font-semibold text-primary underline" href={`/pacienti/${patientId}/epoukaz?id=${p.id}`}>ePoukaz {p.number}</Link></>}</li>;
+        })}</ul>
         <p className="mt-3 text-[0.92rem] text-muted">Potvrzené výstrahy: {sent.warnings.length || "žádné"}. Zapsáno do {sent.stored === "fhir" ? "FHIR" : "fronty, zapíše se po obnovení FHIR"}.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={`/pacienti/${patientId}`} className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 font-semibold text-white">Zpět na pacienta</Link>
@@ -124,6 +130,9 @@ export function OrderForm({ patientId }: { patientId: string }) {
                   <input type="checkbox" className="size-5" checked={l?.selected ?? false} onChange={(e) => set(i.code, { selected: e.target.checked })} data-testid={`order-item-${i.code}`} />
                   {i.label}
                 </label>
+                <span className="w-full text-[0.88rem] text-muted sm:order-last" data-testid={`order-last-${i.code}`}>
+                  {i.last ? <>Naposledy objednáno {czDate(i.last.date)}{i.last.qty > 1 ? `, ${i.last.qty}×` : ""}{i.last.size ? `, velikost ${i.last.size}` : ""}{i.last.number ? `, ePoukaz ${i.last.number}` : ""}.</> : "V historii zatím není objednáno."}
+                </span>
                 <span className="text-[0.9rem]">
                   {i.component ? <StatusDot tone={i.entitled_now ? "ok" : "warn"}>{i.entitled_now ? "nárok je" : `nárok od ${czDate(i.due)}`}</StatusDot> : <span className="text-muted">přístroj</span>}
                 </span>
@@ -178,14 +187,15 @@ export function OrderForm({ patientId }: { patientId: string }) {
         {items.length === 0 && <p className="text-muted">Vyberte aspoň jednu položku.</p>}
       </div>
 
-      {draft.orders.length > 0 && (
-        <Card title="Předchozí objednávky">
-          <ul className="divide-y divide-line text-[0.95rem]">
-            {draft.orders.map((o) => (
-              <li key={o.id} className="flex flex-wrap gap-x-4 py-2">
-                <span className="tabular-nums text-muted">{czDate(o.created_at)}</span>
-                <span className="font-semibold">{o.items.map((i) => i.label).join(", ")}</span>
-                <span className="text-muted">ePoukaz {o.external_id}, {o.created_by}</span>
+      {draft.history.length > 0 && (
+        <Card title="Historie objednávek" description="Podle ní se předvybírají položky a počítá další nárok.">
+          <ul className="divide-y divide-line text-[0.95rem]" data-testid="order-history">
+            {draft.history.map((h, k) => (
+              <li key={k} className="flex flex-wrap gap-x-4 py-2">
+                <span className="tabular-nums text-muted">{czDate(h.date)}</span>
+                <span className="font-semibold">{h.code}{h.qty > 1 ? ` ${h.qty}×` : ""}{h.size ? `, velikost ${h.size}` : ""}</span>
+                <span className="text-muted">{h.number ? `ePoukaz ${h.number}` : "bez čísla"}</span>
+                {h.epoukaz_id && <Link className="text-primary underline" href={`/pacienti/${patientId}/epoukaz?id=${h.epoukaz_id}`}>otevřít</Link>}
               </li>
             ))}
           </ul>

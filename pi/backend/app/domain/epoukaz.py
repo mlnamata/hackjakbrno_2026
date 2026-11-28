@@ -162,6 +162,27 @@ def external_event(state: str, approval: str | None, actor: str, event: str) -> 
     raise TransitionError("unknown_actor")
 
 
+SIM_EVENTS = [("zp", "prevzato", "Pojišťovna převzala poukaz"), ("zp", "dozadani", "Pojišťovna dožaduje informace"),
+              ("zp", "schvaleno", "Pojišťovna schválila"), ("zp", "zamitnuto", "Pojišťovna zamítla"),
+              ("vydejna", "podklady_pripravuji", "Výdejna připravuje podklady"),
+              ("vydejna", "podklady_dodala", "Výdejna dodala podklady"),
+              ("vydejna", "pripravuje", "Výdejna připravuje prostředek"),
+              ("vydejna", "castecne", "Výdejna vydala část"), ("vydejna", "plne", "Výdejna vydala vše"),
+              ("vydejna", "nedokonceny", "Výdej nedokončen")]
+
+
+def possible_events(state: str, approval: str | None) -> list[dict]:
+    """Které události druhé strany jsou v tomto stavu možné (pro ovládání simulátoru)."""
+    out = []
+    for actor, event, label in SIM_EVENTS:
+        try:
+            external_event(state, approval, actor, event)
+            out.append({"actor": actor, "event": event, "label": label})
+        except TransitionError:
+            pass
+    return out
+
+
 def available_actions(state: str, approval: str | None) -> list[str]:
     """Co smí lékař s poukazem právě udělat (pro tlačítka v UI)."""
     out = []

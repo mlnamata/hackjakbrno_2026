@@ -48,7 +48,14 @@ def _out(e: dict, detail: bool = False) -> dict:
             "actions": dom.available_actions(e["state"], e["approval"])}
     if detail:
         pending = [h for h in e["history"] if h.get("pending")]
-        base |= {"doc": d, "history": e["history"], "pending_events": len(pending),
+        state, approval = e["state"], e["approval"]
+        for h in pending:  # simulátor nabízí události navazující na již čekající
+            try:
+                state, approval = dom.external_event(state, approval, h["actor"], h["event"])
+            except dom.TransitionError:
+                break
+        sim = dom.possible_events(state, approval) if get_settings().erecept_provider != "sukl" and e["number"] else []
+        base |= {"doc": d, "history": e["history"], "pending_events": len(pending), "sim_events": sim,
                  "patient_display": _view(e["patient_id"]).display}
     return base
 

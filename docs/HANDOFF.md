@@ -49,3 +49,5 @@ Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé 
 **Zbývá z issues:** #42 hotovo (axe 0 porušení, E2E 14), #59 hotovo lokálně (chybí běh proti produkci), #63 rozhodnuto. Člověk: #56 a #60 (Vercel), #61 (skutečný iPad), #62 (odpovědi zadavatelky), #11 technika na pitch, #20 odevzdání, #9 a #8 pitch a video.
 
 - **#51 Noční protokol technika:** hotovo (backend + web formulář `/pacienti/[id]/protokol`, E2E 10, docs/23). **#52** hotovo (docs/22).
+
+- **#74 ePoukaz podle AMIS*HD:** hotovo (docs/25 §7, §8). Zbývá napojení na SÚKL/CÚeP (certifikát), příloh do CÚeP, e-mailová notifikace.

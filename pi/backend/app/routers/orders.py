@@ -75,7 +75,9 @@ def draft(pid: str) -> dict:
     """Předvyplněná objednávka: položky s nárokem jsou předvybrané, odůvodnění je hotové z dat."""
     v = _view(pid)
     ent = v.detail().get("entitlements") or {}
+    last = order_history.last_by_item(pid)
     items = [{"code": c, "label": spec["label"], "max_qty": spec["max_qty"], "component": spec["component"],
+              "last": last.get(c), "last_size": (last.get(c) or {}).get("size"),
               "entitled_now": bool(ent.get(c, {}).get("entitled_now")) if spec["component"] else None,
               "due": ent.get(c, {}).get("due") if spec["component"] else None,
               "suggested": bool(spec["component"] and ent.get(c, {}).get("entitled_now"))}
@@ -83,7 +85,8 @@ def draft(pid: str) -> dict:
     d = v.detail()
     return {"patient_id": v.id, "patient_display": v.display, "items": items, "mask_sizes": list(rules.MASK_SIZES),
             "diagnosis": d.get("dg"), "device": d.get("device"), "justification": _justification(v),
-            "provider": get_connector().name, "orders": store.list_orders(v.id, limit=10)}
+            "provider": get_connector().name, "orders": store.list_orders(v.id, limit=10),
+            "history": order_history.timeline(v.id, limit=20)}
 
 
 class Item(BaseModel):
