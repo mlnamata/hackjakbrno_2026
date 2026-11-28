@@ -36,7 +36,7 @@ from app.routers import (
     telemetry,
     visit_confirm,
 )
-from app.seed import demo_calendar
+from app.seed import demo_calendar, demo_psg
 
 settings = get_settings()
 log = logging.getLogger("somnoflow.notify")
@@ -50,6 +50,9 @@ async def lifespan(_: FastAPI):
             n = await asyncio.to_thread(demo_calendar.seed)
             if n:
                 log.info("kalendář: naplněno %s demo termínů", n)
+            n = await asyncio.to_thread(demo_psg.seed)  # protokoly technika k titraci (#81)
+            if n:
+                log.info("protokoly PSG: založeno %s demo protokolů", n)
         except Exception:  # noqa: BLE001 - kalendář nesmí zabránit startu
             log.exception("naplnění kalendáře selhalo")
     task = None
