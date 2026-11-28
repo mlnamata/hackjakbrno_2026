@@ -35,6 +35,20 @@ export function LineSeries({ points, unit, label, color = "var(--primary)", refL
   points: { date: string; value: number }[]; unit: string; label: string; color?: string; refLine?: number;
 }) {
   if (points.length === 0) return <p className="text-muted">{label}: údaj chybí.</p>;
+  const last0 = points[points.length - 1];
+  // méně než 3 měření: graf nemá co říct, ukážeme číslo a kdy bylo naměřeno (bez osamělé tečky)
+  if (points.length < 3) {
+    return (
+      <figure>
+        <figcaption className="flex items-baseline justify-between text-[0.9rem] text-muted">
+          <span>{label}</span>
+          <span className="text-lg font-semibold text-foreground tabular-nums">{last0.value.toLocaleString("cs-CZ", { maximumFractionDigits: 1 })} {unit}</span>
+        </figcaption>
+        <p className="mt-2 text-sm text-muted">{points.length === 1 ? "Jedno měření" : "Dvě měření"}, poslední {last0.date}
+          {refLine !== undefined && <> · {last0.value >= refLine ? "nad" : "pod"} hranicí {refLine}</>}</p>
+      </figure>
+    );
+  }
   const w = 360, h = 110, pad = 6;
   const vals = points.map((p) => p.value).concat(refLine ?? []);
   const lo = Math.min(...vals, 0), hi = Math.max(...vals) || 1;
