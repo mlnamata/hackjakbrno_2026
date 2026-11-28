@@ -9,6 +9,8 @@ AI jen navrhuje: výsledek má vždy `ai: true`, v editoru je vizuálně odliše
 
 from __future__ import annotations
 
+import time
+
 import httpx
 
 from app.config import Settings, get_settings
@@ -40,10 +42,20 @@ def model_name(settings: Settings | None = None) -> str:
 
 
 def _gemini(prompt: str, s: Settings) -> str:
-    # ponytail: neověřeno bez klíče (#48); formát dle Gemini REST v1beta generateContent
+    # Gemini REST v1beta generateContent; ověřeno živě testovacím klíčem 28. 11. (#48)
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{s.ai_model}:generateContent"
     body = {"contents": [{"role": "user", "parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.2}}
-    r = httpx.post(url, json=body, headers={"x-goog-api-key": s.gemini_api_key}, timeout=20)  # proxy Vercelu má 25 s
+    # Gemini při přetížení vrací 503/429; jeden opakovaný pokus, celkem do ~23 s (proxy Vercelu má 25 s)
+    for attempt in range(2):
+        try:
+            r = httpx.post(url, json=body, headers={"x-goog-api-key": s.gemini_api_key}, timeout=10)
+        except httpx.TimeoutException:
+            if attempt == 1:
+                raise
+            continue
+        if r.status_code not in (429, 503) or attempt == 1:
+            break
+        time.sleep(2)
     r.raise_for_status()
     parts = r.json()["candidates"][0]["content"]["parts"]
     return "".join(p.get("text", "") for p in parts).strip()
