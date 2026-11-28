@@ -20,6 +20,8 @@ def _obs_value(o: dict) -> dict:
     val = o.get("value")
     if isinstance(val, int | float) and not isinstance(val, bool):
         unit = str(o.get("unit") or "").strip()
+        if isinstance(val, int) and unit == "{score}":  # skóre (ESS) je celé číslo, ne veličina s jednotkou
+            return {"valueInteger": val}
         qty: dict = {"value": val}
         if unit:
             qty.update({"unit": unit, "system": c.UCUM, "code": unit})
@@ -67,6 +69,7 @@ def build_bundle(report: ClinicalReport) -> dict:
             "status": "final",
             "code": {"coding": [{"system": c.CS_SLEEP, "code": o["code"], "display": o["display"]}]},
             "subject": {"reference": f"Patient/{pid}"},
+            "effectiveDateTime": report.authored,  # Observation má mít effective[x]
             **_obs_value(o),
         }
         for i, o in enumerate(report.observations)

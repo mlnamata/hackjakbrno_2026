@@ -67,3 +67,18 @@ def test_imported_full_table_appears_in_report(monkeypatch):
     monkeypatch.setattr(datastore, "snapshot", lambda force=False: data)
     r = create("S001", "pg").json()
     assert "Přehled respiračních událostí" in r["text_mono"] and "Hypoventilace" in r["text_mono"]
+
+
+def test_nis_b_observations_have_time_and_ess_is_integer():
+    """#49: Observation ve zprávě má effectiveDateTime a ESS je valueInteger (ne valueQuantity)."""
+    from app.connectors.base import ClinicalReport
+    from app.connectors.nis_b_fhir import build_bundle
+
+    rep = ClinicalReport(report_id="S001-rep-x", patient_id="S001", patient_display="S001", title="t",
+                         authored="2026-11-28T09:00:00+00:00", author="a",
+                         observations=[{"code": "ess-total", "display": "ESS", "value": 8, "unit": "{score}"},
+                                       {"code": "ahi", "display": "AHI", "value": 38.8, "unit": "/h"}])
+    obs = [e["resource"] for e in build_bundle(rep)["entry"] if e["resource"]["resourceType"] == "Observation"]
+    assert all(o["effectiveDateTime"] == "2026-11-28T09:00:00+00:00" for o in obs)
+    assert obs[0]["valueInteger"] == 8 and "valueQuantity" not in obs[0]
+    assert obs[1]["valueQuantity"]["unit"] == "/h"
