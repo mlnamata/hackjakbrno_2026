@@ -1070,6 +1070,25 @@ def check(resources: list[dict]) -> None:
             assert target in ids, f"{r['resourceType']}/{r['id']} odkazuje na neexistující {target}"
 
 
+def unique_names(generated: list) -> None:
+    """Každý pacient jiné jméno (na předvedení se dva „Jiří Horák“ pletou). Duplicitu přejmenuje vlastním RNG,
+    takže se neposune nic jiného v kohortě; první výskyt (i vzoroví S001, S002) jméno ponechá."""
+    seen: set[tuple[str, str]] = set()
+    for pid, res, _ in generated:
+        p = next(r for r in res if r["resourceType"] == "Patient")
+        n = (p.get("name") or [{}])[0]
+        key = ((n.get("given") or [""])[0], n.get("family", ""))
+        if not n or key not in seen:
+            seen.add(key)
+            continue
+        rng = random.Random(f"{pid}-unique-name")
+        firsts, lasts = (FIRST_M, LAST_M) if p.get("gender") == "male" else (FIRST_F, LAST_F)
+        options = [(f, la) for f in firsts for la in lasts if (f, la) not in seen]
+        key = rng.choice(options)
+        n["given"], n["family"] = [key[0]], key[1]
+        seen.add(key)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="jen vygenerovat a ověřit (CI)")
@@ -1078,6 +1097,7 @@ def main() -> int:
     rng = random.Random(SEED)
     generated = [s001(), s002()] + [synthetic_patient(i, rng) for i in range(10, 10 + args.patients)]
     generated += [niv_patient(*p) for p in NIV_PATIENTS]  # modul NIV (docs/30), vlastní RNG
+    unique_names(generated)
     all_res = [r for _, res, _ in generated for r in res]
     check(all_res)
     summary = {"generated_for": TODAY.isoformat(), "patients": len(generated), "resources": len(all_res),

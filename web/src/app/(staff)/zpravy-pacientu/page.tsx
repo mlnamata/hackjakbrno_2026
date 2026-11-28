@@ -40,7 +40,16 @@ function PatientMessagesPage() {
 
   const load = useCallback(async () => {
     const q = new URLSearchParams({ status: patient ? "all" : filter, ...(patient ? { patient_id: patient } : {}) });
-    try { setRows(await api<Thread[]>(`/threads?${q}`)); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); setRows([]); }
+    try {
+      const list = await api<Thread[]>(`/threads?${q}`);
+      setRows(list);
+      // nic není otevřené a nepřišlo se z odkazu: na širší obrazovce rovnou otevřít první zprávu, která čeká na odpověď
+      const deepLink = new URLSearchParams(window.location.search).get("vlakno");
+      const first = list.find((t) => t.status === "open");
+      if (!deepLink && first && window.matchMedia("(min-width: 1024px)").matches) {
+        setOpen((cur) => { if (!cur) void api<Thread>(`/threads/${first.id}`).then(setOpen).catch(() => undefined); return cur; });
+      }
+    } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); setRows([]); }
   }, [filter, patient]);
   useEffect(() => { void Promise.resolve().then(load); }, [load]);
   useEffect(() => {

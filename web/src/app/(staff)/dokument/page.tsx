@@ -20,7 +20,7 @@ export default function Page() {
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
     const list = rows ?? [];
-    return t ? list.filter((r) => `${r.display} ${r.dg?.code ?? ""} ${r.dg?.text ?? ""}`.toLowerCase().includes(t)) : list;
+    return t ? list.filter((r) => `${r.name ?? ""} ${r.rc ?? ""} ${r.display} ${r.dg?.code ?? ""} ${r.dg?.text ?? ""}`.toLowerCase().includes(t)) : list;
   }, [rows, q]);
 
   return (
@@ -31,7 +31,7 @@ export default function Page() {
         <label className="relative block">
           <span className="sr-only">Hledat pacienta</span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat podle pseudonymu nebo diagnózy (např. S001, G47.3)"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat podle jména, pseudonymu nebo diagnózy (např. Pokorná, S001, G47.3)"
             className="h-12 w-full rounded-lg border border-line bg-white pl-11 pr-3 text-[1rem]" />
         </label>
         {!rows && !error ? <div className="mt-4"><Loading /></div> : shown.length === 0 ? <div className="mt-4"><Empty>Žádný pacient neodpovídá hledání.</Empty></div> : (
@@ -40,7 +40,7 @@ export default function Page() {
               <li key={r.id}>
                 <Link href={`/pacienti/${r.id}/dokument`} className="flex min-h-14 items-center gap-4 rounded-lg px-2 py-2 hover:bg-primary-soft">
                   <span className="min-w-0 flex-1">
-                    <span className="block font-semibold">{r.display}</span>
+                    <span className="block font-semibold">{r.name ?? r.display}</span>{r.name && <span className="block text-[0.82rem] text-muted">{r.display}</span>}
                     <span className="block text-[0.9rem] text-muted">{r.dg ? `${r.dg.code} ${r.dg.text}` : "bez diagnózy"} · příští kontrola {czDate(r.next_visit)}</span>
                   </span>
                   <ChevronRight aria-hidden="true" className="size-5 text-muted" />

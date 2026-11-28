@@ -22,7 +22,8 @@ test("sestra předá tablet, pacient vyplní, tlačítko Zpět ho nevyvede, odem
   await dialog.getByLabel("Heslo").fill(NURSE_PW);
   await dialog.getByRole("button", { name: "Odemknout" }).click();
   await nurse.waitForURL(/\/kiosk\?hotovo=1/);
-  await expect(nurse.locator("main ul.divide-y li").filter({ hasText: /S002 · muž/ }).first()).toBeVisible({ timeout: 20_000 });
+  // v přehledu je jméno pacienta (S002 = Petr Kratochvíl), než se jména načtou, pseudonym
+  await expect(nurse.locator("main ul.divide-y li").filter({ hasText: /S002 · muž|Petr Kratochvíl/ }).first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("použitý odkaz už nejde použít", async ({ browser, request }) => {

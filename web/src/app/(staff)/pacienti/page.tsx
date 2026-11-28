@@ -71,7 +71,7 @@ export default function Patients() {
         <label className="relative min-w-64 flex-1">
           <span className="sr-only">Hledat pacienta</span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 size-[18px] -translate-y-1/2 text-muted" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat podle pseudonymu, např. S011" aria-label="Hledat pacienta"
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Hledat podle jména, RČ nebo pseudonymu, např. Pokorná, S011" aria-label="Hledat pacienta"
             className="min-h-12 w-full rounded-lg border border-line bg-white pl-11 pr-4" />
         </label>
         <div className="flex gap-1 rounded-lg bg-white p-1 ring-1 ring-inset ring-line" role="group" aria-label="Filtr pacientů">

@@ -11,7 +11,8 @@ AUTH = {"Authorization": "Bearer test-token"}
 def test_seed_fills_operational_data_once():
     demo_calendar.seed()
     counts = demo_state.seed()
-    for key in ("contacts", "prescriptions", "component_requests", "threads", "notes", "diary", "kiosk_submissions"):
+    for key in ("contacts", "prescriptions", "component_requests", "threads", "notes", "diary", "kiosk_submissions",
+                "epoukaz"):
         assert counts.get(key, 0) > 0, key
     assert demo_state.seed() == {}  # podruhé nic
     # fiktivní čísla z nepřiděleného rozsahu
@@ -27,3 +28,5 @@ def test_seed_fills_operational_data_once():
     waiting = client.get("/api/v1/threads", headers=AUTH, params={"status": "open"}).json()
     assert len(waiting) >= 3 and any(t["patient_id"] == "S011" for t in waiting)
     assert store.get_contact("S011") is not None
+    epk = client.get("/api/v1/epoukaz/prehled", headers=AUTH).json()
+    assert len(epk) >= 5 and len({e["state"] for e in epk}) >= 3  # přehled ePoukazů není prázdný

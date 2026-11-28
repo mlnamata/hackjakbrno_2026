@@ -156,6 +156,36 @@ def seed() -> dict:
             "submitted_at": when if "T" in when else f"{when}T09:00:00+00:00", "device": devices[i % len(devices)],
             "ess_total": total, "label": ess_rules._interpret(total)[1], "bmi": None, "stored": "fhir"}))
         add("kiosk_submissions")
+    # 6b) vystavené ePoukazy v různých stavech (přehled ePoukazů, „Pouze změny“, schvalování pojišťovnou)
+    from app.fhir import epoukaz as epoukaz_fhir
+    from app.routers import epoukaz as epk_router
+
+    EPK = [("maska", "plne_vydany", "nevyzaduje", 24, False), ("filtry", "plne_vydany", "nevyzaduje", 19, False),
+           ("maska", "predepsany", "ke_schvaleni", 2, True), ("hadice", "pripravovany", "nevyzaduje", 1, True),
+           ("zvlhcovac", "predepsany", "dozadani_zp", 4, True), ("maska", "castecne_vydany", "schvaleny", 6, False),
+           ("filtry", "vydejna_dodala_podklady", "nevyzaduje", 3, True), ("hadice", "predepsany", "zamitnuty", 9, True)]
+    others = [p for p in pap if p not in FEATURED]
+    for i, (code, state, approval, days_ago, changed) in enumerate(EPK):
+        pid = others[(i * 5 + 4) % len(others)]
+        rng = random.Random(f"{SEED}-{pid}-epk-{i}")
+        size = rng.choice(["S", "M", "L"]) if code == "maska" else None
+        try:
+            doc = epk_router.build_doc(pid, code, size=size, signed_by="MUDr. Demo")
+        except Exception:  # noqa: BLE001 - položka pro pacienta nedává smysl: přeskočit
+            continue
+        when = now - timedelta(days=days_ago)
+        doc["issued_on"] = when.date().isoformat()
+        eid = store.next_seq("epoukaz")
+        number = f"EP{when:%y%m%d}{eid:04d}"
+        fhir.append(epoukaz_fhir.resource({
+            "id": eid, "patient_id": pid, "created_at": when.isoformat(timespec="seconds"),
+            "updated_at": (when + timedelta(days=min(days_ago, 1))).isoformat(timespec="seconds"),
+            "issued_at": when.isoformat(timespec="seconds"), "number": number, "state": state, "approval": approval,
+            "changed": changed, "order_id": None, "created_by": "MUDr. Demo", "doc": doc,
+            "history": [{"at": when.isoformat(timespec="seconds"), "by": "MUDr. Demo",
+                         "text": f"Vystaven, číslo {number}."}]}))
+        add("epoukaz")
+
     # 7) zprávy pacientů personálu (část čeká na odpověď), vlákno = Task, zpráva = Communication (#82)
     for i, (topic, question, answer) in enumerate(THREADS):
         pid = pap[i] if i < len(FEATURED) else pap[(i * 11 + 5) % len(pap)]
