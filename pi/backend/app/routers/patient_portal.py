@@ -22,6 +22,7 @@ from app.fhir import codes as c
 from app.routers.kiosk import _app_view, _display
 from app.routers.precheck import COMPONENTS
 from app.services import datastore, order_history, sms
+from app.services import email as mail
 from app.services.patient_view import DIARY_LABEL, PatientView
 
 router = APIRouter(tags=["patient-portal"])
@@ -327,6 +328,8 @@ def set_status(req_id: int, body: StatusIn) -> dict:
         raise HTTPException(404, "unknown_request")
     sms_status = "not_needed"
     r = store.get_component_request(req_id)
+    if r and body.status in ("ready", "rejected"):
+        mail.notify(r["patient_id"], "aids")
     if r and body.status in AIDS_SMS and body.notify_sms:
         stage = f"aids_{body.status}"
         if store.notification_sent(r["patient_id"], stage, str(req_id)):

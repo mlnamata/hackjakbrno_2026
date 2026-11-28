@@ -25,6 +25,7 @@ from app import store
 from app.config import get_settings
 from app.domain import orders as rules
 from app.services import datastore
+from app.services import email as mail
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["products"])
@@ -181,5 +182,6 @@ def prescribe(pid: str, body: PrescriptionIn) -> dict:
     rid = store.add_prescription(pid, items, (body.note or "").strip() or None, body.request_id)
     if body.request_id:
         store.set_component_request_status(body.request_id, "ready")
+        mail.notify(pid, "aids")
     out = next(x for x in store.list_prescriptions(pid) if x["id"] == rid)
     return {**out, "epoukaz": order}

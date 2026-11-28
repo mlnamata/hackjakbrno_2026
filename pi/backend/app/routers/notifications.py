@@ -20,6 +20,7 @@ from app.fhir import alerts as fhir_alerts
 from app.fhir.client import FhirClient, FhirError
 from app.routers.followup import dispatch_followups  # průběžné dotazníky mezi kontrolami (docs/29)
 from app.services import datastore, sms
+from app.services import email as mail
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["notifications"])
@@ -56,6 +57,7 @@ def dispatch_once() -> dict:
             r = sms.send_to_patient(pid, v.display, text, f"{pid}-{episode}")
             if r.ok:
                 store.log_notification(pid, "patient_sms", episode, r.provider)
+                mail.notify(pid, "non_use")
                 flag = f"Flag/{pid}-alert-non-use-{today.strftime('%Y%m%d')}"
                 com = fhir_alerts.notification(pid, text, when, medium="sms", about=flag)
                 resources.append(com)
@@ -121,6 +123,7 @@ def _precheck_sms(data: dict, today, s) -> list[dict]:
         r = sms.send_to_patient(pid, v.display, text, f"{pid}-precheck-{nv}")
         if r.ok:
             store.log_notification(pid, "precheck", nv, r.provider)
+            mail.notify(pid, "questionnaire")
             out.append({"patient_id": pid, "patient_display": v.display, "kind": "precheck", "visit": nv,
                         "provider": r.provider, "text": text})
     return out
@@ -160,6 +163,7 @@ def _visit_reminders(data: dict, today, s) -> list[dict]:
         r = sms.send_to_patient(pid, v.display, text, f"{pid}-visit-{nv}-{days}")
         if r.ok:
             store.log_notification(pid, stage, nv, r.provider)
+            mail.notify(pid, "visit")
         out.append({"patient_id": pid, "patient_display": v.display, "visit": nv, "days_before": days,
                     "status": r.status, "provider": r.provider, "text": text})
     return out

@@ -21,6 +21,7 @@ from pydantic import BaseModel, Field
 from app import store
 from app.config import get_settings
 from app.routers.kiosk import _app_view, _display
+from app.services import email as mail
 from app.services import patient_files
 
 router = APIRouter(tags=["messages"])
@@ -249,6 +250,7 @@ def staff_reply(thread_id: int, body: StaffReplyIn) -> dict:
         raise HTTPException(404, "unknown_thread")
     store.add_message(thread_id, "staff", body.author_label or "Spánková ambulance", body.text.strip(),
                       ai_suggested=body.ai_suggested)
+    mail.notify(t["patient_id"], "message")
     return staff_thread(thread_id)
 
 

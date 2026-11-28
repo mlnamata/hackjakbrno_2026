@@ -21,7 +21,7 @@
 | Dotazník před kontrolou a ESS z aplikace | `/pacient/[token]/pred-kontrolou`, `…/ess-session` | ✅ |
 | **Zprávy lékaři / sestře** | `/pacient/[token]/zpravy`, personál `/zpravy-pacientu` | ✅ F2 (bez AI návrhu odpovědi) |
 | **Poznámky („notes“)** | `/pacient/[token]/poznamky`, `…/notes`, složka „Poznámky pacienta“ | ✅ (#78) |
-| **E-mailová upozornění** | | ❌ chybí (F3), existuje jen SMS (docs/19) |
+| **E-mailová upozornění** | `/pacient/[token]/nastaveni`, `/pacient/email/overit`, `/pacient/email/odhlasit` | ✅ F3 (`EMAIL_PROVIDER=log` dokud není SMTP; týdenní souhrn F5 zatím neodesílá nic) |
 | **Omluvené noci při nemoci** (nepočítají se do adherence) | `/pacient/[token]` „Jsem nemocný/á“, `…/sick`, docs/05 §4.3b | ✅ (#75); epizody = deník `nemoc` + tabulka `sick_extensions` |
 
 ## 1. Společná pravidla (platí pro všechny funkce)

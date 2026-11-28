@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE, authEnabled, can, mustChangePassword, readSession } from "@/lib/auth";
 
-const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/kiosk\/tablets\/(register|[^/]+\/poll)$/, /^\/api\/v1\/patient-app\/nia\/login$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|appointments|precheck|ess-session|values|components|component-requests|diary|sick|notes|threads)$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/threads\/\d+(\/(messages|image|attachment|images\/\d+|files\/[A-Za-z0-9.-]+))?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/notes\/\d+$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/diary\/\d+(\/close)?$/];
+const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/kiosk\/tablets\/(register|[^/]+\/poll)$/, /^\/api\/v1\/patient-app\/nia\/login$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|appointments|precheck|ess-session|values|components|component-requests|diary|sick|notes|threads|email|email\/resend)$/, /^\/api\/v1\/email\/(verify|unsubscribe)$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/threads\/\d+(\/(messages|image|attachment|images\/\d+|files\/[A-Za-z0-9.-]+))?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/notes\/\d+$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/diary\/\d+(\/close)?$/];
 
 export async function proxy(request: NextRequest) {
   if (!authEnabled()) return NextResponse.next();
