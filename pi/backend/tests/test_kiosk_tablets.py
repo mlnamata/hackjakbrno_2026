@@ -41,3 +41,10 @@ def test_demo_session_on_tablet():
     opened = client.post(f"/api/v1/kiosk/tablets/{t['id']}/open", headers=AUTH, json={"patient_id": "demo"})
     assert opened.json()["token"] == "demo"
     assert client.post(f"/api/v1/kiosk/tablets/{t['id']}/poll", headers=AUTH).json()["session"]["token"] == "demo"
+
+
+def test_same_name_reuses_tablet():
+    a = _reg("Anoj")
+    assert _reg("  anoj ")["id"] == a["id"]
+    listed = client.get("/api/v1/kiosk/tablets", headers=AUTH).json()
+    assert len([x for x in listed if x["name"].lower() == "anoj"]) == 1

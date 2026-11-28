@@ -152,6 +152,7 @@ def recent_submissions(limit: int = 20) -> list[dict]:
 
 # --- režim tablet: tablet se pojmenuje a čeká, personál mu jedním klikem pošle dotazník
 
+TABLET_FORGET_S = 24 * 3600
 TABLET_ONLINE_S = 20  # tablet se hlásí každé 3 s; déle bez hlášení = nedostupný
 
 
@@ -166,7 +167,9 @@ def register_tablet(body: TabletIn) -> dict:
     name = " ".join(body.name.split())
     if not name:
         raise HTTPException(422, "empty_name")
-    tid = body.id if body.id and store.get_tablet(body.id) else secrets.token_urlsafe(12)
+    # stejný název = stejný tablet (po novém přihlášení se nezakládá duplicita)
+    same = next((t["id"] for t in store.list_tablets() if t["name"].casefold() == name.casefold()), None)
+    tid = body.id if body.id and store.get_tablet(body.id) else same or secrets.token_urlsafe(12)
     store.register_tablet(tid, name)
     return {"id": tid, "name": name}
 
@@ -198,6 +201,9 @@ def list_tablets() -> list[dict]:
     out = []
     for t in store.list_tablets():
         age = (_now() - datetime.fromisoformat(t["last_seen"])).total_seconds()
+        if age > TABLET_FORGET_S:  # dávno neviděný tablet se z nabídky sám ztratí
+            store.delete_tablet(t["id"])
+            continue
         out.append({"id": t["id"], "name": t["name"], "online": age <= TABLET_ONLINE_S,
                     "waiting": bool(t["pending_token"]), "last_seen": t["last_seen"]})
     return out

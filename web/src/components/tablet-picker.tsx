@@ -2,7 +2,7 @@
 
 // Výběr tabletu pro personál: tablety v režimu tablet (/tablet) se objeví samy, jedním klikem se na vybraném otevře dotazník.
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusDot } from "@/components/ui";
 import { api, postJson } from "@/lib/api";
 
@@ -12,8 +12,17 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
   const [tablets, setTablets] = useState<Tablet[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const opening = useRef<{ id: string; name: string } | null>(null); // tablet, který si dotazník ještě nepřevzal
 
-  const load = useCallback(() => api<Tablet[]>("/kiosk/tablets").then(setTablets).catch(() => setTablets((t) => t ?? [])), []);
+  const load = useCallback(() => api<Tablet[]>("/kiosk/tablets").then((list) => {
+    setTablets(list);
+    const o = opening.current;
+    if (o && !list.find((t) => t.id === o.id)?.waiting) { // tablet si dotazník převzal: zpráva se zkrátí a po chvíli zmizí
+      opening.current = null;
+      setMsg({ ok: true, text: `Dotazník je otevřený na tabletu ${o.name}.` });
+      setTimeout(() => setMsg((m) => (m?.text.startsWith("Dotazník je otevřený") ? null : m)), 5000);
+    }
+  }).catch(() => setTablets((t) => t ?? [])), []);
   useEffect(() => {
     load();
     const t = setInterval(load, 3000);
@@ -24,7 +33,8 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
     setBusy(t.id); setMsg(null);
     try {
       await postJson(`/kiosk/tablets/${encodeURIComponent(t.id)}/open`, { patient_id: pid });
-      setMsg({ ok: true, text: `Dotazník (${label}) se otevírá na tabletu ${t.name}.` });
+      opening.current = { id: t.id, name: t.name };
+      setMsg({ ok: true, text: `Dotazník (${label}) se otevírá na tabletu ${t.name}…` });
     } catch (e) {
       const offline = e instanceof Error && e.message.includes("tablet_offline");
       setMsg({ ok: false, text: offline ? `Tablet ${t.name} je nedostupný, zkontrolujte, že je zapnutý v režimu tablet.` : "Dotazník se nepodařilo odeslat, zkuste to znovu." });
