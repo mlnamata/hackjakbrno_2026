@@ -28,7 +28,7 @@ const KIND_CS: Record<string, string> = {
 const tlTitle = (e: TimelineEvent) => {
   const m = e.title.match(/^Varování: (\w+)$/);
   if (m) return alertLabel(m[1]);
-  return e.title.replace(/\b(pap|psg|pg|ess|cpap|apap|bipap)\b/gi, (w) => w.toUpperCase());
+  return e.title.replace(/\b(pap|psg|pg|ess|cpap|apap|bipap|niv)\b/gi, (w) => w.toUpperCase());
 };
 const TEMPLATES = [
   { id: "pg", label: "Zpráva z polygrafie" },
@@ -226,7 +226,7 @@ function PatientPage() {
         </Card>
       </div>
 
-      <DrivingCard patientId={p.id} />
+      {sleep && <DrivingCard patientId={p.id} />}
       <ContactCard patientId={p.id} />
       {sleep && <SimilarPatients patientId={p.id} />}
     </div>
