@@ -61,7 +61,7 @@ function TabletModeItem({ onDone }: { onDone: () => void }) {
 }
 
 /** Profil dole v sidebaru: po kliknutí menu nahoru (na mobilu dolů) se systémovými stránkami, vzhledem a odhlášením. */
-function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
+function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: boolean } | null }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -99,7 +99,7 @@ function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
               </ul>
             </nav>
           )}
-          {me && me.role !== "demo" && (
+          {me?.ownPassword && ( // jen účty od správce; Lékař, Sestra a správce z prostředí heslo tady nemění
             <Link href="/zmena-hesla" onClick={() => setOpen(false)}
               className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] text-foreground/80 hover:bg-surface hover:text-foreground ${items.length ? "mt-1 border-t border-line pt-1" : ""}`}>
               <KeyRound aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} /> Změnit heslo
@@ -176,7 +176,7 @@ function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const [me, setMe] = useState<{ role: Role; label: string } | null>(null);
+  const [me, setMe] = useState<{ role: Role; label: string; ownPassword?: boolean } | null>(null);
   const { rows: unreadRows } = useUnreadMessages(me?.role === "admin" || me?.role === "doctor" || me?.role === "demo");
   const unread = unreadRows.length;
   const [searchOpen, setSearchOpen] = useState(false);
