@@ -60,6 +60,9 @@ class Settings(BaseSettings):
 
     # Předkontrolní dotazník (docs/22): upozornění pacientovi N dní před kontrolou, odkaz ve SMS začíná touto adresou
     precheck_notify_days: int = 2
+    # Přihlášení pacienta přes Identitu občana (NIA). Zatím jen simulace: ověření se nahrazuje zadaným RČ,
+    # proto jen se syntetickými daty. V produkci místo simulace skutečné NIA (SAML/OIDC), docs/04 §5.2.
+    nia_simulation: bool = True
     public_base_url: str = ""         # např. https://somnoflow.reachout.cz, bez ní se SMS s odkazem neposílá
 
     # Aktivní NIS konektor: nis-a (AMIS-like, HL7 v2) | nis-b (FHIR-native). Přepíná se i za běhu přes API.

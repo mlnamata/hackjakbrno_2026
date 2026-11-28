@@ -13,7 +13,10 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app import store
+from app.config import get_settings
 from app.domain import alerts as rules
+from app.domain import mpi
+from app.fhir import codes as c
 from app.routers.kiosk import _app_view, _display
 from app.routers.precheck import COMPONENTS
 from app.services import datastore
@@ -23,6 +26,35 @@ router = APIRouter(tags=["patient-portal"])
 
 STATUS_LABEL = {"open": "odesláno sestře", "ready": "připraveno k vyzvednutí", "done": "vyřízeno",
                 "rejected": "nelze vyřídit, ozveme se"}
+
+
+# --- přihlášení pacienta přes Identitu občana (NIA), zatím simulace
+
+NIA_MEANS = {"eobcanka": "eObčanka", "mobilni-klic": "Mobilní klíč eGovernmentu", "bankid": "Bankovní identita"}
+
+
+class NiaLoginIn(BaseModel):
+    means: Literal["eobcanka", "mobilni-klic", "bankid"]
+    rc: str = Field(min_length=9, max_length=12)  # simulace: NIA by vrátila ověřenou identitu (RČ) sama
+
+
+@router.post("/patient-app/nia/login")
+def nia_login(body: NiaLoginIn) -> dict:
+    """Simulované přihlášení přes Identitu občana: NIA vrátí ověřené RČ, MPI najde pacienta centra a pacient
+    dostane svůj odkaz do aplikace (stejný jako z QR kódu). Pacienta mimo spánkové centrum nepřihlásí."""
+    if not get_settings().nia_simulation:
+        raise HTTPException(503, "nia_not_configured")
+    rc = mpi.normalize_rc(body.rc)
+    if not rc:
+        raise HTTPException(422, "invalid_rc")
+    data = datastore.snapshot()
+    pid = next((p for p, res in data.items() for i in res["Patient"][0].get("identifier", [])
+                if i.get("system") == c.RCIS and i.get("value") == rc), None)
+    if not pid:
+        raise HTTPException(404, "not_a_patient")
+    token = store.get_or_create_app_token(pid)
+    return {"token": token, "url": f"/aplikace/{token}", "means": NIA_MEANS[body.means],
+            "patient_display": PatientView(data[pid], datastore.demo_today(data)).display}
 
 
 @router.get("/patient-app/{token}/values")

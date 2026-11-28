@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
+import { forgetAppToken, rememberAppToken } from "@/lib/patient-app";
 
 type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info"; title: string; text: string; read: boolean };
 type Summary = {
@@ -95,7 +96,8 @@ export function PatientApp({ token }: { token: string }) {
     (async () => {
       try {
         const r = await fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/summary`, { cache: "no-store" });
-        if (r.ok) { const d = (await r.json()) as Summary; store.set(cacheKey(token), JSON.stringify(d)); if (alive) { setData(d); setState("ok"); } return; }
+        if (r.ok) { const d = (await r.json()) as Summary; store.set(cacheKey(token), JSON.stringify(d)); rememberAppToken(token); if (alive) { setData(d); setState("ok"); } return; }
+        if (r.status === 404) forgetAppToken(); // odkaz zneplatněn (nový QR kód): telefon zapomene starý
         if (r.status === 404) { if (alive) setState("error"); return; }
       } catch { /* offline */ }
       const cached = store.get(cacheKey(token));
@@ -109,7 +111,12 @@ export function PatientApp({ token }: { token: string }) {
   }, [token]);
 
   if (state === "loading") return <main className="mx-auto max-w-md p-8 text-xl text-muted">Načítám…</main>;
-  if (state === "error" || !data) return <main className="mx-auto max-w-md p-8 text-xl" role="alert">Odkaz není platný. Požádejte ambulanci o nový.</main>;
+  if (state === "error" || !data) return (
+    <main className="mx-auto flex max-w-md flex-col gap-4 p-8 text-xl">
+      <p role="alert">Odkaz není platný. Požádejte ambulanci o nový.</p>
+      <Link href="/aplikace/nia" className="flex min-h-14 items-center justify-center rounded-xl bg-primary px-4 text-[17px] font-semibold text-white">Přihlásit se přes Identitu občana</Link>
+    </main>
+  );
 
   const unread = data.notifications.filter((n) => !n.read && !read.has(n.id));
   const night = data.last_night;
@@ -207,7 +214,8 @@ export function PatientApp({ token }: { token: string }) {
         </section>
       )}
 
-      <p className="mt-auto text-center text-xs text-muted">Při zdravotních potížích volejte ambulanci nebo linku 155. Aplikace nenahrazuje lékaře.</p>
+      <button type="button" onClick={() => { forgetAppToken(); router.replace("/aplikace?odhlaseno=1"); }} className="mt-auto min-h-11 text-[15px] font-semibold text-primary">Odhlásit z tohoto telefonu</button>
+      <p className="text-center text-xs text-muted">Při zdravotních potížích volejte ambulanci nebo linku 155. Aplikace nenahrazuje lékaře.</p>
     </main>
     </div>
   );

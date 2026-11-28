@@ -38,3 +38,16 @@ def test_request_components_and_nurse_handles_it():
     assert all(x["id"] != r["id"] for x in client.get("/api/v1/component-requests", headers=AUTH).json())
     assert client.post("/api/v1/component-requests/999999/status", headers=AUTH,
                        json={"status": "done"}).status_code == 404
+
+
+def test_nia_login_simulated():
+    r = client.post("/api/v1/patient-app/nia/login", headers=AUTH, json={"means": "mobilni-klic", "rc": "545301/4170"})
+    assert r.status_code == 200 and r.json()["patient_display"].startswith("S001")
+    tok = r.json()["token"]
+    assert client.get(f"/api/v1/patient-app/{tok}/summary", headers=AUTH).status_code == 200
+    again = client.post("/api/v1/patient-app/nia/login", headers=AUTH, json={"means": "bankid", "rc": "5453014170"})
+    assert again.json()["token"] == tok  # stejný odkaz jako z QR kódu
+    assert client.post("/api/v1/patient-app/nia/login", headers=AUTH,
+                       json={"means": "bankid", "rc": "6208011110"}).status_code == 404
+    assert client.post("/api/v1/patient-app/nia/login", headers=AUTH,
+                       json={"means": "nic", "rc": "5453014170"}).status_code == 422
