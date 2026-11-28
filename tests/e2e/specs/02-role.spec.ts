@@ -1,10 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { DEMO_ON, newPageAs } from "./helpers";
 
-test("lékař vidí Nastavení a správu, sestra ne", async ({ browser }) => {
+test("lékař vidí Nastavení, správu uživatelů a konfiguraci jen správce, sestra nic z toho", async ({ browser }) => {
   const d = await newPageAs(await browser.newContext(), "doctor");
   await expect(d.getByRole("link", { name: "Nastavení" })).toBeVisible();
-  expect((await d.request.get("/api/admin/config")).status()).toBe(200);
+  await expect(d.getByRole("link", { name: "Uživatelé" })).toHaveCount(0);
+  expect((await d.request.get("/api/admin/config")).status()).toBe(403);
+  expect((await d.request.get("/api/v1/accounts")).status()).toBe(403);
+
+  const a = await newPageAs(await browser.newContext(), "admin");
+  await expect(a.getByRole("link", { name: "Uživatelé" })).toBeVisible();
+  expect((await a.request.get("/api/admin/config")).status()).toBe(200);
 
   const n = await newPageAs(await browser.newContext(), "nurse");
   await expect(n.getByRole("link", { name: "Nastavení" })).toHaveCount(0);

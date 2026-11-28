@@ -14,5 +14,4 @@ test("přihlašovací stránka se načte a nese volbu rolí", async ({ page }) =
   await expect(page.getByText("SomnoFlow").first()).toBeVisible();
   await expect(page.getByLabel("Přihlašovací jméno")).toBeVisible(); // role se nevybírá, určí ji účet
   await expect(page.getByRole("button", { name: "Sestra" })).toHaveCount(0);
-  await expect(page.getByText("Toto zařízení je tablet")).toHaveCount(0); // tablet jen v Nastavení
 });

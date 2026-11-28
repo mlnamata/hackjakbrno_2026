@@ -14,7 +14,7 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [isDoctor, setIsDoctor] = useState(true); // tablet nastavuje lékař v Nastavení; sestra a porota Nastavení nemají (docs/24 §8)
   useEffect(() => {
-    fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((m) => setIsDoctor(m.role === "doctor" || m.auth === "off")).catch(() => {});
+    fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((m) => setIsDoctor(m.role === "doctor" || m.role === "admin" || m.auth === "off")).catch(() => {});
   }, []);
   const opening = useRef<{ id: string; name: string } | null>(null); // tablet, který si dotazník ještě nepřevzal
 

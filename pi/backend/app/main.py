@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.auth import require_token
 from app.config import get_settings
 from app.routers import (
+    accounts,
     analytics,
     calendar,
     connectors,
@@ -79,3 +80,4 @@ app.include_router(analytics.router, prefix="/api/v1", dependencies=protected)
 app.include_router(telemetry.router, prefix="/api/v1", dependencies=protected)
 app.include_router(orders.router, prefix="/api/v1", dependencies=protected)
 app.include_router(insurance.router, prefix="/api/v1", dependencies=protected)
+app.include_router(accounts.router, prefix="/api/v1", dependencies=protected)
