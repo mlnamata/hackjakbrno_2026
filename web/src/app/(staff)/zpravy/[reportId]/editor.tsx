@@ -130,7 +130,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
           })}
         </div>
 
-        <aside className="sticky top-4 flex min-w-0 flex-1 basis-72 flex-col gap-4">
+        <aside aria-label="Akce a náhled zprávy" className="sticky top-4 flex min-w-0 flex-1 basis-72 flex-col gap-4">
           <Card title="Akce">
             <div className="flex flex-col gap-2.5">
               <button type="button" onClick={copy} disabled={busy} className="h-11 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50">Kopírovat do AMIS (text)</button>

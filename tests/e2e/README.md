@@ -25,6 +25,7 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 | `06-kiosk-predani` | sestra předá zamčený tablet, tlačítko Zpět nevyvede, odemknutí heslem, použitý odkaz nejde znovu |
 | `08-prijem-pacienta-nis` | příjem pacienta podle RČ z NIS-A (HL7 QRY^A19) i NIS-B (FHIR search): existující, nový, neznámý, bez jména v UI |
 | `09-predkontrolni-dotaznik` | pacient vyplní dotazník před kontrolou, vybere komponenty, lékař ho vidí v přehledu |
+| `14-pristupnost` | axe-core: hlavní stránky bez porušení WCAG 2.1 A a AA ve světlém i tmavém režimu |
 | `13-tablet-nastaveni` | tablet nastavený v Nastavení čeká, personál mu z kiosku otevře dotazník, po vyplnění se vrátí do čekání; stejný název = jeden tablet; nedostupný tablet (409) se dá odebrat |
 | `11-ai-navrh` | AI návrh sekce zprávy je odlišený, finalizace čeká na potvrzení lékařem, původ uvádí model |
 | `12-tablet-rezim` | tablet se při přihlášení pojmenuje, personál na Dotazníku vybere tablet, dotazník se otevře sám, po vyplnění návrat do čekání, jeden tablet pod jedním názvem |

@@ -77,7 +77,7 @@ export default function Patients() {
           {(["all", "alerts", "new"] as const).map((k) => (
             <button key={k} type="button" onClick={() => setOnly(k)} aria-pressed={only === k}
               className={`min-h-10 rounded-md px-3.5 text-[0.92rem] ${only === k ? "bg-primary font-semibold text-white" : "text-muted hover:text-foreground"}`}>
-              {{ all: "Všichni", alerts: "S varováním", new: "Nováčci (30 dní)" }[k]} <span className="tabular-nums opacity-75">{counts[k]}</span>
+              {{ all: "Všichni", alerts: "S varováním", new: "Nováčci (30 dní)" }[k]} <span className="tabular-nums">{counts[k]}</span>
             </button>
           ))}
         </div>

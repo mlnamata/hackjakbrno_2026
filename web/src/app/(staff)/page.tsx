@@ -87,7 +87,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader title="Přehled"
-        sub={<>{ov?.today ? `Stav k ${czDate(ov.today)}` : "Načítám…"}{lastSource === "offline" && ". Offline data, Raspberry Pi neodpovídá."}</>}
+        sub={<>{ov ? (ov.today ? `Stav k ${czDate(ov.today)}` : "Ukázková data") : "Načítám…"}{lastSource === "offline" && ". Offline data, Raspberry Pi neodpovídá."}</>}
       />
       <ErrorBox error={error} />
       <DoctorMessages />
@@ -114,7 +114,7 @@ export default function Dashboard() {
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[0.95rem]">
               {([["dobrá (≥ 70 % nocí)", adh.good ?? 0, "ok"], ["riziko", adh.risk ?? 0, "warn"], ["nedostatečná", adh.poor ?? 0, "bad"]] as const).map(([l, n, t]) => (
                 <div key={l} className="flex items-baseline gap-2">
-                  <StatusDot tone={t}><dt className="text-muted">{l}</dt></StatusDot>
+                  <dt className="text-muted"><StatusDot tone={t}>{l}</StatusDot></dt>
                   <dd className="font-semibold tabular-nums">{n} <span className="font-normal text-muted">({pct(n)} %)</span></dd>
                 </div>
               ))}
@@ -131,7 +131,7 @@ export default function Dashboard() {
               {FILTERS.map(([f, l, n]) => (
                 <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
                   className={`min-h-10 rounded-md px-3 text-[0.9rem] ${filter === f ? "bg-white font-semibold text-foreground shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-foreground"}`}>
-                  {l}{alerts && n !== null ? <span className="ml-1 tabular-nums opacity-70">{n}</span> : null}
+                  {l}{alerts && n !== null ? <span className="ml-1 tabular-nums">{n}</span> : null}
                 </button>
               ))}
             </div>

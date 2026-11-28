@@ -63,7 +63,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   return (
     <div className="app-canvas min-h-dvh lg:flex">
-      <aside className="border-b border-line bg-background lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
+      <aside aria-label="Navigace aplikace" className="border-b border-line bg-background lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:px-3 lg:py-5">
           <Link href="/" className="flex items-center gap-3 rounded-lg px-1 py-1">
             <Logo />
