@@ -36,7 +36,7 @@ def q(v: str) -> str:
 
 
 CHECKS = [  # (popis, cesta, funkce → hodnota, očekávání)
-    ("pacienti", "Patient?_summary=count", lambda b: b["total"], 62),
+    ("pacienti (≥ 62, demo přidá S900)", "Patient?_summary=count", lambda b: b["total"] >= 62, True),
     ("syntetický tag", f"Patient?_tag={q(TAG)}&_summary=count", lambda b: b["total"], 62),
     ("MPI: pacient podle RČ", f"Patient?identifier={q(RC + '|5453014170')}", lambda b: b["entry"][0]["resource"]["id"],
      "S001"),
@@ -48,8 +48,9 @@ CHECKS = [  # (popis, cesta, funkce → hodnota, očekávání)
      lambda b: b["entry"][0]["resource"]["valueInteger"], 8),
     ("ODI přes LOINC (2. coding)", f"Observation?code={q('http://loinc.org|90567-9')}&_summary=count",
      lambda b: b["total"] > 60, True),
-    ("PG S001 + výsledky (_include)", "DiagnosticReport?subject=Patient/S001&code=pg&_include=DiagnosticReport:result",
-     lambda b: len(b.get("entry", [])), 10),
+    ("PG S001 + výsledky (_include, ≥ 10)",
+     "DiagnosticReport?subject=Patient/S001&code=pg&_include=DiagnosticReport:result",
+     lambda b: len(b.get("entry", [])) >= 10, True),  # import Nox přidá řádky tabulek
     ("kontroly do 14 dní (visit_due)", "Appointment?date=ge2026-11-27&date=le2026-12-11&_summary=count",
      lambda b: b["total"], 2),
     ("notifikace S011", "Communication?subject=Patient/S011", lambda b: len(b.get("entry", [])), 1),

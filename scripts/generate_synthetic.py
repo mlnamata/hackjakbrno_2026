@@ -11,6 +11,7 @@ Všechno je syntetické (meta.tag synthetic), RČ záměrně s neplatnou kontrol
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import math
 import random
@@ -233,6 +234,53 @@ def communication(pid: str, when: datetime, text: str) -> dict:
             "payload": [{"contentString": text}]}
 
 
+NOTE_TEXT = {  # klinický komentář podle příběhu (docs/05 §5); čísla doplní control_note z nocí
+    "good": "Přístroj používá pravidelně, s maskou bez potíží, úniky neguje. Subjektivně lepší spánek, méně únavy přes den. "
+            "Pokračovat v terapii beze změny nastavení.",
+    "entitlement": "Přístroj používá pravidelně, je spokojen. Vzniká nárok na náhradní komponenty (maska, filtry, hadice), "
+                   "vypsány poukazy, spoluúčast 10 %.",
+    "leaky": "Pacient udává úniky vzduchu kolem masky a suchost v ústech, partnerka slyší syčení. Vysoký únik, maska "
+             "pravděpodobně netěsní nebo je špatná velikost. Doporučena výměna masky, edukace nasazení, kontrola těsnění.",
+    "declining": "Pacient udává nepohodlí s maskou a obtížné usínání s přístrojem, v posledních týdnech používá jen "
+                 "nepravidelně. Edukace, zvážit jinou masku a delší rampu, telefonická kontrola za 14 dní.",
+    "poor": "Používání pod doporučené 4 hodiny za noc. Motivační rozhovor, upozorněn na riziko odebrání přístroje "
+            "při nedostatečném užívání (VZP).",
+    "rising_ahi": "Reziduální AHI v posledních týdnech stoupá. Zvážit úpravu tlaku nebo kontrolní titraci, "
+                  "vyloučit centrální apnoe a únik.",
+    "missing": "Z přístroje nepřicházejí data z cloudu, pravděpodobně výpadek modemu. Ověřit připojení přístroje "
+               "a domluvit přenos dat z SD karty.",
+}
+
+
+def control_note(pid: str, story: str, nights: list[dict], day: date, text: str | None = None) -> dict:
+    """Syntetická zpráva z kontroly PAP (DocumentReference, text/plain) = korpus pro IRIS Vector Search (#47)."""
+    since = (day - timedelta(days=30)).isoformat()
+    win = [n for n in nights if since <= n["effectiveDateTime"][:10] < day.isoformat()]
+    c = [{x["code"]["coding"][0]["code"]: x.get("valueQuantity", {}).get("value") for x in n["component"]} for n in win]
+    used = [x for x in c if x["pap-usage"]]
+    if text is None:
+        if used:
+            avg = sum(x["pap-usage"] for x in used) / len(used)
+            pct = 100 * sum(x["pap-usage"] >= 4 for x in c) / max(1, len(c))
+            ahi = sum(x["pap-ahi"] for x in used) / len(used)
+            leak = sum(x["pap-leak-p95"] for x in used) / len(used)
+            stats = (f"Za posledních {len(c)} nocí použito {len(used)}, průměrně {avg:.1f} h za noc, "
+                     f"{pct:.0f} % nocí ≥ 4 h. Reziduální AHI {ahi:.1f}/h, únik P95 {leak:.0f} l/min.")
+        else:
+            stats = "Za posledních 30 nocí nejsou k dispozici data z přístroje."
+        if story == "missing" and nights:
+            stats += f" Poslední data z přístroje {nights[-1]['effectiveDateTime'][:10]}."
+        text = f"Kontrola PAP terapie (telemonitoring). {stats} {NOTE_TEXT.get(story, NOTE_TEXT['good'])}"
+    body = base64.b64encode(text.encode("utf-8")).decode()
+    return {"resourceType": "DocumentReference", "id": f"{pid}-rep-{day.strftime('%Y%m%d')}-01-txt",
+            "meta": {"tag": [TAG]}, "status": "current", "docStatus": "final",
+            "type": {"text": "Zpráva z kontroly PAP terapie"}, "subject": ref("Patient", pid),
+            "date": iso(datetime.combine(day, datetime.min.time()).replace(hour=11)),
+            "description": "Zpráva z kontroly PAP terapie",
+            "content": [{"attachment": {"contentType": "text/plain; charset=utf-8", "data": body,
+                                        "title": "Zpráva z kontroly PAP terapie"}}]}
+
+
 def nights_for(pid: str, story: str, start: date, end: date, rng: random.Random, pmed: float) -> list[dict]:
     out, n_days = [], (end - start).days + 1
     for i in range(n_days):
@@ -301,9 +349,12 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
         if rng.random() < prev:
             n += 1
             res.append(condition(pid, n, icd, text, dg_day - timedelta(days=rng.randint(200, 3000))))
+    # E66 vykázaná jen u části obézních (VoZP: 10,5 % kohorty, docs/15)
     if bmi >= 30:
-        n += 1
-        res.append(condition(pid, n, "E66", "Obezita", dg_day - timedelta(days=rng.randint(200, 3000))))
+        onset = dg_day - timedelta(days=rng.randint(200, 3000))  # rng volat vždy, jinak se posune zbytek kohorty
+        if random.Random(f"{pid}-e66").random() < 0.25:
+            n += 1
+            res.append(condition(pid, n, "E66", "Obezita", onset))
     meta = {"id": pid, "sex": sex, "age": age, "severity": severity, "ahi": round(ahi, 1), "story": story}
     if story == "none":
         return pid, res, meta
@@ -339,6 +390,9 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
         res.append(communication(pid, datetime.combine(TODAY - timedelta(days=1), datetime.min.time()).replace(hour=9),
                                  "Přístroj jste 2 noci po sobě používal(a) méně než 4 hodiny. "
                                  "Pokud máte potíže s maskou nebo tlakem, ozvěte se prosím spánkové ambulanci."))
+    nights = [r for r in res if "-papnight-" in r["id"]]
+    recent = story in ("declining", "missing")  # stav, který vznikl v posledních dnech → zpráva ze včerejška
+    res.append(control_note(pid, story, nights, TODAY - timedelta(days=1 if recent else 3 + idx % 20)))
     meta.update({"device_issued": issued.isoformat(), "device": "ResMed" if resmed else "Löwenstein"})
     return pid, res, meta
 
@@ -408,6 +462,10 @@ def s002() -> tuple[str, list[dict], dict]:
                          abs(rng2.gauss(1.0, 0.6)), abs(rng2.gauss(4.5, 2.5)), 7.1, rng2.random() < 0.72))
     when = datetime(2026, 11, 16, 9, 30)
     res += ess_resources(pid, when, src["zprava_ambulantni"]["ess"], random.Random(9))
+    z = src["zprava_ambulantni"]
+    res.append(control_note(pid, "good", [], when.date(), " ".join(
+        [z["typ"] + ".", z["nalez"], f"Compliance: {z['compliance']['hodnoceni']}, průměr užití {z['compliance']['prumer_uziti']},",
+         f"rAHI {z['rahi_h']}/h, efekt {z['efekt']}. Nastavení: {z['nastaveni']}.", z["subj"], z["doporuceni"]])))
     res += [encounter(pid, when, "kontrola PAP (4 roky od výdeje)"),
             appointment(pid, datetime(2027, 12, 3, 9, 45), "Kontrola PAP terapie")]  # dle zprávy S002
     ts = when.strftime("%Y%m%d%H%M%S")

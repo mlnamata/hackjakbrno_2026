@@ -2,6 +2,9 @@
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
+# OCR skenů on-prem (#31): tesseract + čeština; font s diakritikou pro PDF export zpráv (#24)
+RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-ces fonts-dejavu-core \
+ && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app ./app
