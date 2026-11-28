@@ -1,4 +1,4 @@
-// Stav konfigurace pro stránku Nastavení. Jen lékař (kontroluje proxy.ts i tato cesta). Nikdy nevrací hodnoty tajných údajů.
+// Stav konfigurace pro stránku Nastavení. Jen správce (kontroluje proxy.ts i tato cesta). Nikdy nevrací hodnoty tajných údajů.
 import { cookies } from "next/headers";
 import { COOKIE, authEnabled, demoEnabled, passwordFor, readSession } from "@/lib/auth";
 import { describeFetchError } from "@/lib/backend-errors";
@@ -19,9 +19,10 @@ async function probeBackend() {
 
 export async function GET() {
   const role = await readSession((await cookies()).get(COOKIE)?.value);
-  if (role !== "doctor") return Response.json({ error: "forbidden" }, { status: 403 });
+  if (role !== "admin") return Response.json({ error: "forbidden" }, { status: 403 }); // jen správce (docs/27)
   return Response.json({
     auth: authEnabled(),
+    adminPassword: Boolean(passwordFor("admin")),
     doctorPassword: Boolean(passwordFor("doctor")),
     nursePassword: Boolean(passwordFor("nurse")),
     sessionSecret: Boolean(process.env.SESSION_SECRET),

@@ -1,8 +1,15 @@
 import { cookies } from "next/headers";
-import { COOKIE, ROLE_LABEL, authEnabled, readSession } from "@/lib/auth";
+import { COOKIE, ROLE_LABEL, accounts, authEnabled, readSessionUser } from "@/lib/auth";
+import { backendFetch } from "@/lib/backend-server";
 
 export async function GET() {
-  const role = await readSession((await cookies()).get(COOKIE)?.value);
-  if (!role) return Response.json({ role: null }, { status: 401 });
-  return Response.json({ role, label: ROLE_LABEL[role], auth: authEnabled() ? "on" : "off" });
+  const s = await readSessionUser((await cookies()).get(COOKIE)?.value);
+  if (!s) return Response.json({ role: null }, { status: 401 });
+  let label = accounts().find((a) => a.username === s.username)?.label;
+  if (!label && s.username) { // účet založený správcem (databáze na Pi): jméno a titul z profilu
+    const r = await backendFetch("/accounts");
+    if (r?.ok) label = ((await r.json()) as { username: string; label: string }[]).find((a) => a.username === s.username)?.label;
+  }
+  return Response.json({ role: s.role, username: s.username || null, label: label ?? ROLE_LABEL[s.role],
+    roleLabel: ROLE_LABEL[s.role], auth: authEnabled() ? "on" : "off" });
 }

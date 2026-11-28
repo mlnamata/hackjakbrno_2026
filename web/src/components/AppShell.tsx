@@ -7,24 +7,25 @@ import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
-import { ArrowLeftRight, CalendarDays, FilePenLine, FileUp, LayoutGrid, Package, Search, Settings, Tablet, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, FilePenLine, FileUp, LayoutGrid, Package, Search, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
-type Role = "doctor" | "nurse" | "demo";
+type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
 // Dvě skupiny: každodenní práce na klinice a systém (docs/24 §3.3).
 const NAV: Item[][] = [
   [
-    { href: "/", label: "Přehled", icon: LayoutGrid, roles: ["doctor", "nurse", "demo"] },
-    { href: "/pacienti", label: "Pacienti", icon: Users, roles: ["doctor", "nurse", "demo"] },
-    { href: "/kiosk", label: "Dotazník pro pacienta", icon: Tablet, roles: ["doctor", "nurse", "demo"] },
-    { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ["doctor", "nurse", "demo"] },
-    { href: "/pomucky", label: "Pomůcky", icon: Package, roles: ["doctor", "nurse", "demo"] },
-    { href: "/import", label: "Import dat", icon: FileUp, roles: ["doctor", "nurse", "demo"] },
-    { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["doctor", "nurse", "demo"] },
+    { href: "/", label: "Přehled", icon: LayoutGrid, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/pacienti", label: "Pacienti", icon: Users, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/kiosk", label: "Dotazník pro pacienta", icon: Tablet, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/pomucky", label: "Pomůcky", icon: Package, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/import", label: "Import dat", icon: FileUp, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["admin", "doctor", "nurse", "demo"] },
   ],
   [
-    { href: "/integrace", label: "Integrace NIS", icon: ArrowLeftRight, roles: ["doctor", "demo"] },
-    { href: "/nastaveni", label: "Nastavení", icon: Settings, roles: ["doctor"] },
+    { href: "/integrace", label: "Integrace NIS", icon: ArrowLeftRight, roles: ["admin", "doctor", "demo"] },
+    { href: "/nastaveni", label: "Nastavení", icon: Settings, roles: ["admin", "doctor"] },
+    { href: "/uzivatele", label: "Uživatelé", icon: UserCog, roles: ["admin"] },
   ],
 ];
 
@@ -60,7 +61,7 @@ function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const [me, setMe] = useState<{ role: Role; label: string } | null>(null);
-  const { rows: unreadRows } = useUnreadMessages(me?.role === "doctor" || me?.role === "demo");
+  const { rows: unreadRows } = useUnreadMessages(me?.role === "admin" || me?.role === "doctor" || me?.role === "demo");
   const unread = unreadRows.length;
   const [searchOpen, setSearchOpen] = useState(false);
   // Alt+P otevře vyhledání pacienta odkudkoli (jako v nemocničním systému); event.code kvůli české klávesnici

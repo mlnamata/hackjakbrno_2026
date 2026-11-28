@@ -4,7 +4,7 @@
 // Jedno načtení /api/auth/me na celou stránku.
 import { useEffect, useState } from "react";
 
-export type Role = "doctor" | "nurse" | "demo";
+export type Role = "admin" | "doctor" | "nurse" | "demo";
 let cached: Promise<Role | null> | null = null;
 const fetchRole = () => (cached ??= fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => (m?.role as Role) ?? null).catch(() => null));
 
@@ -15,4 +15,4 @@ export function useRole(): Role | null | undefined {
   return role;
 }
 /** Sestra nemá zprávy pro lékaře, telemetrii ani podobné pacienty (lib/auth.ts NURSE_API_DENIED). */
-export const canDoctorCards = (r: Role | null | undefined) => r === "doctor" || r === "demo";
+export const canDoctorCards = (r: Role | null | undefined) => r === "admin" || r === "doctor" || r === "demo";

@@ -1,38 +1,42 @@
-// Přihlášení personálu: role lékař a sestra, každá se svým heslem z prostředí (Vercel env), a role „demo“ pro porotu.
+// Přihlášení personálu: role správce, lékař a sestra (účty viz accounts() a databáze na Pi) a role „demo“ pro porotu.
 //   DOCTOR_PASSWORD  heslo lékaře (správce); DEMO_PASSWORD platí jako záloha pro lékaře
 //   NURSE_PASSWORD   heslo sestry; bez něj se sestra nemůže přihlásit
 //   SESSION_SECRET   volitelný klíč podpisu cookie (jinak se odvodí z hesel)
 //   DEMO_MODE=0      vypne vstup do dema bez hesla (výchozí je zapnuto; /demo a tlačítko „Přihlásit do dema“), role „demo“ viz can() a docs/20
 // Cookie je podepsaná (HMAC SHA-256) a obsahuje roli a čas vypršení. Bez jakéhokoli hesla je přihlášení vypnuté (lokální vývoj).
-export type Role = "doctor" | "nurse" | "demo";
+export type Role = "admin" | "doctor" | "nurse" | "demo";
 export const COOKIE = "sf_session";
 export const SESSION_TTL_S = 12 * 3600;
 export const REMEMBER_TTL_S = 30 * 24 * 3600; // „Zapamatovat na tomto zařízení“: personál se nepřihlašuje každý den
 
 export const DEMO_SESSION_TTL_S = 6 * 3600;
 
-export const ROLE_LABEL: Record<Role, string> = { doctor: "Lékař", nurse: "Sestra", demo: "Porota (demo)" };
+export const ROLE_LABEL: Record<Role, string> = { admin: "Správce", doctor: "Lékař", nurse: "Sestra", demo: "Porota (demo)" };
 
 export const demoEnabled = () => process.env.DEMO_MODE !== "0"; // výchozí zapnuto, vypnout DEMO_MODE=0
 
 export function passwordFor(role: Role): string | undefined {
   if (role === "demo") return undefined; // demo se nepřihlašuje heslem
+  if (role === "admin") return process.env.ADMIN_PASSWORD || undefined;
   const p = role === "doctor" ? process.env.DOCTOR_PASSWORD || process.env.DEMO_PASSWORD : process.env.NURSE_PASSWORD;
   return p || undefined;
 }
 
 // Účty personálu: role se určí podle přihlašovacího jména, na přihlašovací stránce se nevybírá.
-//   STAFF_USERS="jmeno:heslo:role[:Popisek];..." (role doctor | nurse), např. "novakova:xyz:nurse:Sestra Nováková"
-//   Výchozí účty bez STAFF_USERS: „lekar“ s DOCTOR_PASSWORD (záloha DEMO_PASSWORD) a „sestra“ s NURSE_PASSWORD.
+//   STAFF_USERS="jmeno:heslo:role[:Popisek];..." (role admin | doctor | nurse), např. "novakova:xyz:nurse:Sestra Nováková"
+//   Výchozí účty bez STAFF_USERS: „admin“ s ADMIN_PASSWORD (správce, vidí vše a spravuje profily), „lekar“
+//   s DOCTOR_PASSWORD (záloha DEMO_PASSWORD) a „sestra“ s NURSE_PASSWORD. Další účty zakládá správce v aplikaci
+//   (Uživatelé), ukládají se v databázi na Pi (docs/27).
 export type Account = { username: string; password: string; role: Exclude<Role, "demo">; label: string };
 
 export function accounts(): Account[] {
   const out: Account[] = [];
   for (const part of (process.env.STAFF_USERS ?? "").split(";")) {
     const [u, p, r, ...l] = part.split(":").map((x) => x.trim());
-    if (u && p && (r === "doctor" || r === "nurse")) out.push({ username: u.toLowerCase(), password: p, role: r, label: l.join(":") || ROLE_LABEL[r] });
+    if (u && p && (r === "admin" || r === "doctor" || r === "nurse")) out.push({ username: u.toLowerCase(), password: p, role: r, label: l.join(":") || ROLE_LABEL[r] });
   }
-  const d = passwordFor("doctor"), n = passwordFor("nurse");
+  const ad = passwordFor("admin"), d = passwordFor("doctor"), n = passwordFor("nurse");
+  if (ad && !out.some((a) => a.username === "admin")) out.push({ username: "admin", password: ad, role: "admin", label: ROLE_LABEL.admin });
   if (d && !out.some((a) => a.username === "lekar")) out.push({ username: "lekar", password: d, role: "doctor", label: ROLE_LABEL.doctor });
   if (n && !out.some((a) => a.username === "sestra")) out.push({ username: "sestra", password: n, role: "nurse", label: ROLE_LABEL.nurse });
   return out;
@@ -71,20 +75,34 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export async function issueSession(role: Role, ttl?: number): Promise<string> {
+export async function issueSession(role: Role, ttl?: number, username = ""): Promise<string> {
   const exp = Math.floor(Date.now() / 1000) + (ttl ?? (role === "demo" ? DEMO_SESSION_TTL_S : SESSION_TTL_S));
-  return `${role}.${exp}.${await hmac(`${role}.${exp}`)}`;
+  const user = username.replace(/[^a-z0-9_-]/g, ""); // jméno v cookie (podepsané), kvůli zobrazení a auditu
+  return `${role}.${exp}.${user}.${await hmac(`${role}.${exp}.${user}`)}`;
+}
+
+const ROLES = ["admin", "doctor", "nurse", "demo"] as const;
+
+/** Role a jméno z podepsané cookie. Starší cookie bez jména (role.exp.sig) platí dál. */
+export async function readSessionUser(cookie: string | undefined): Promise<{ role: Role; username: string } | null> {
+  if (!authEnabled()) return { role: "admin", username: "" }; // vypnuté přihlášení = plný přístup (jen lokální vývoj)
+  if (!cookie) return null;
+  const parts = cookie.split(".");
+  const [role, exp] = parts;
+  const user = parts.length === 4 ? parts[2] : "";
+  const sig = parts[parts.length - 1];
+  if (!(ROLES as readonly string[]).includes(role) || !exp || !sig || parts.length < 3 || parts.length > 4) return null;
+  if (Number(exp) < Date.now() / 1000) return null;
+  const msg = parts.length === 4 ? `${role}.${exp}.${user}` : `${role}.${exp}`;
+  if (!safeEqual(sig, await hmac(msg))) return null;
+  if (role === "demo") return demoEnabled() ? { role, username: "" } : null; // po vypnutí DEMO_MODE neplatí ani vydané cookies
+  // účet z prostředí musí dál existovat; účty z databáze (správce je zakládá) poznáme podle jména v cookie
+  const fromEnv = accounts().some((a) => a.role === role && (!user || a.username === user));
+  return fromEnv || user ? { role: role as Role, username: user } : null;
 }
 
 export async function readSession(cookie: string | undefined): Promise<Role | null> {
-  if (!authEnabled()) return "doctor"; // vypnuté přihlášení = plný přístup (jen lokální vývoj)
-  if (!cookie) return null;
-  const [role, exp, sig] = cookie.split(".");
-  if ((role !== "doctor" && role !== "nurse" && role !== "demo") || !exp || !sig) return null;
-  if (Number(exp) < Date.now() / 1000) return null;
-  if (!safeEqual(sig, await hmac(`${role}.${exp}`))) return null;
-  if (role === "demo") return demoEnabled() ? role : null; // po vypnutí DEMO_MODE přestanou platit i vydané cookies
-  return accounts().some((a) => a.role === role) ? role : null; // role bez účtu (např. odebraná) neplatí
+  return (await readSessionUser(cookie))?.role ?? null;
 }
 
 // ---- oprávnění ----
@@ -105,7 +123,13 @@ const DEMO_API_DENIED: [RegExp, string | null][] = [
   [/^\/api\/v1\/patient-app\/tokens$/, null], [/^\/api\/v1\/patients\/[^/]+\/app(\/rotate)?$/, null],
 ];
 
+// Jen správce: správa uživatelů a profilů, konfigurace systému.
+const ADMIN_ONLY = [/^\/uzivatele(\/|$)/, /^\/api\/admin\//, /^\/api\/v1\/accounts(\/|$)/];
+export const isAdminOnly = (pathname: string) => ADMIN_ONLY.some((re) => re.test(pathname));
+
 export function can(role: Role, pathname: string, method = "GET"): boolean {
+  if (role === "admin") return true; // správce vidí a smí vše
+  if (isAdminOnly(pathname)) return false;
   if (role === "doctor") return true;
   if (role === "demo") {
     if (pathname.startsWith("/api/")) {

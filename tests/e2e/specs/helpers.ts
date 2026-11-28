@@ -3,6 +3,7 @@ import path from "node:path";
 
 export const DOCTOR_PW = process.env.E2E_DOCTOR_PASSWORD ?? "x";
 export const NURSE_PW = process.env.E2E_NURSE_PASSWORD ?? "x";
+export const ADMIN_PW = process.env.E2E_ADMIN_PASSWORD ?? "x";
 export const DEMO_ON = process.env.E2E_DEMO === "1";
 export const VZORY = path.resolve(__dirname, "../../../data/vzory");
 
@@ -11,20 +12,20 @@ export const DOCTOR_USER = process.env.E2E_DOCTOR_USER ?? "lekar";
 export const NURSE_USER = process.env.E2E_NURSE_USER ?? "sestra";
 
 /** Přihlášení jménem a heslem, role se určí podle účtu (funguje i při vypnutém přihlášení, kdy server vezme cokoli). */
-export async function login(page: Page, role: "doctor" | "nurse" | "demo"): Promise<void> {
+export async function login(page: Page, role: "admin" | "doctor" | "nurse" | "demo"): Promise<void> {
   await page.goto("/prihlaseni");
   if (role === "demo") {
     await page.getByRole("button", { name: "Přihlásit do dema" }).click();
   } else {
     await page.waitForLoadState("networkidle"); // vyplnit až po hydrataci
-    await page.getByLabel("Přihlašovací jméno").fill(role === "nurse" ? NURSE_USER : DOCTOR_USER);
-    await page.getByLabel("Heslo").fill(role === "nurse" ? NURSE_PW : DOCTOR_PW);
+    await page.getByLabel("Přihlašovací jméno").fill(role === "admin" ? "admin" : role === "nurse" ? NURSE_USER : DOCTOR_USER);
+    await page.getByLabel("Heslo").fill(role === "admin" ? ADMIN_PW : role === "nurse" ? NURSE_PW : DOCTOR_PW);
     await page.getByRole("button", { name: "Přihlásit", exact: true }).click();
   }
   await page.waitForURL((u) => !u.pathname.startsWith("/prihlaseni"));
 }
 
-export async function newPageAs(context: BrowserContext, role: "doctor" | "nurse" | "demo"): Promise<Page> {
+export async function newPageAs(context: BrowserContext, role: "admin" | "doctor" | "nurse" | "demo"): Promise<Page> {
   const page = await context.newPage();
   await login(page, role);
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();

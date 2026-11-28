@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS kiosk_tablets (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT NOT NULL,
   pending_token TEXT, pending_at TEXT
 );
+CREATE TABLE IF NOT EXISTS staff_accounts (
+  username TEXT PRIMARY KEY, label TEXT NOT NULL, role TEXT NOT NULL, pw_hash TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS orders (
   id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, created_by TEXT, payload TEXT NOT NULL
 );
@@ -657,3 +661,40 @@ def save_appointment(a: dict) -> None:
             " status=excluded.status, updated_at=excluded.updated_at",
             (a["id"], a["patient_id"], a["start"], a["end"], a["minutes"], a["kind"], a["resource"], a.get("note"),
              a.get("status", "booked"), a.get("created_by"), now, now))
+
+
+# --- účty personálu (správce, docs/27): hesla jen jako hash (scrypt), nikdy v čitelné podobě
+
+def list_accounts() -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT username,label,role,active,created_at,updated_at FROM staff_accounts "
+                            "ORDER BY role, username").fetchall()
+    return [{**dict(r), "active": bool(r["active"])} for r in rows]
+
+
+def get_account(username: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM staff_accounts WHERE username=?", (username,)).fetchone()
+    return {**dict(r), "active": bool(r["active"])} if r else None
+
+
+def add_account(username: str, label: str, role: str, pw_hash: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO staff_accounts(username,label,role,pw_hash,active,created_at,updated_at) "
+                     "VALUES(?,?,?,?,1,?,?)", (username, label, role, pw_hash, _now(), _now()))
+
+
+def update_account(username: str, **fields) -> bool:
+    allowed = {k: v for k, v in fields.items() if k in ("label", "role", "pw_hash", "active") and v is not None}
+    if not allowed:
+        return get_account(username) is not None
+    sets = ", ".join(f"{k}=?" for k in allowed)
+    with _lock, connect() as conn:
+        cur = conn.execute(f"UPDATE staff_accounts SET {sets}, updated_at=? WHERE username=?",
+                           (*[int(v) if k == "active" else v for k, v in allowed.items()], _now(), username))
+        return cur.rowcount == 1
+
+
+def delete_account(username: str) -> bool:
+    with _lock, connect() as conn:
+        return conn.execute("DELETE FROM staff_accounts WHERE username=?", (username,)).rowcount == 1
