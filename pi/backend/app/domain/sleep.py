@@ -8,6 +8,8 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from app.domain import cz
+
 HPA_TO_CMH2O = 1.01972  # 1 hPa = 1,01972 cm H2O
 
 
@@ -167,15 +169,15 @@ def check_sleep_architecture(
     total = round(sum(stage_minutes.values()), 1)
     if stage_minutes and tst_min is not None and abs(total - tst_min) > tolerance_min:
         warnings.append(
-            f"Součet spánkových stadií ({total} min) nesouhlasí s uvedeným TST ({tst_min} min), "
-            f"rozdíl {round(abs(total - tst_min), 1)} min. Ověřte ve zdrojové zprávě."
+            f"Součet spánkových stadií ({cz.g(total)} min) nesouhlasí s uvedeným TST ({cz.g(tst_min)} min), "
+            f"rozdíl {cz.g(round(abs(total - tst_min), 1))} min. Ověřte ve zdrojové zprávě."
         )
     if tst_min is not None and trt_min and trt_min > 0 and efficiency_pct is not None:
         computed_eff = round(100.0 * tst_min / trt_min, 1)
         if abs(computed_eff - efficiency_pct) > efficiency_tolerance_pct:
             warnings.append(
-                f"Uvedená efektivita spánku ({efficiency_pct} %) nesouhlasí s poměrem TST/TRT "
-                f"({computed_eff} % z {tst_min}/{trt_min} min). Ověřte metodiku výpočtu."
+                f"Uvedená efektivita spánku ({cz.g(efficiency_pct)} %) nesouhlasí s poměrem TST/TRT "
+                f"({cz.g(computed_eff)} % z {cz.g(tst_min)}/{cz.g(trt_min)} min). Ověřte metodiku výpočtu."
             )
     return ArchitectureCheck(ok=not warnings, warnings=warnings)
 

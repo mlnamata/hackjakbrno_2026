@@ -10,6 +10,7 @@ import { ApiError, api, fmt, postJson } from "@/lib/api";
 import type { AdherenceCategory, Severity } from "@/lib/types";
 import { canDoctorCards, useRole } from "@/lib/role";
 import { PatientName } from "@/lib/patient-names";
+import { SimDot } from "@/components/sim-dot";
 
 function useApi<T>(path: string | null, refreshMs = 0) {
   const [data, setData] = useState<T | null>(null);
@@ -120,7 +121,7 @@ export function MdtcoreCard() {
   const pairs = Object.entries(info.data.patient_map);
   return (
     <Card title="MDTcore (onkologické konzilium, FHIR R4)">
-      <p className="text-sm text-muted">Souhrn spánku jako komorbidita: OSA, AHI, ESS, adherence k PAP, přístroj. Cíl: {info.data.target}.</p>
+      <p className="text-sm text-muted">Souhrn spánku jako komorbidita: OSA, AHI, ESS, adherence k PAP, přístroj. Cíl: {info.data.target === "simulátor" ? <>testovací schránka<SimDot show /></> : info.data.target}.</p>
       <ErrorBox error={error} />
       <div className="mt-3 flex flex-wrap gap-2">
         {pairs.map(([s, m]) => (

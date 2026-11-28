@@ -31,7 +31,7 @@ def test_pg_json_matched_by_rc_and_confirm_writes_full_table():
 def test_psg_flags_tst_mismatch_and_matches_by_name_dob():
     p = up("nox_S001_psg.json").json()
     assert p["patient_id"] == "S001" and p["match"]["method"] == "name_dob"
-    assert any(w["code"] == "tst_mismatch" and "313.4" in w["text"] for w in p["warnings"])
+    assert any(w["code"] == "tst_mismatch" and "313,4" in w["text"] for w in p["warnings"])
 
 
 def test_text_report_and_scanned_pdf():

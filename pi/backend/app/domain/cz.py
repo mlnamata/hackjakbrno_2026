@@ -21,3 +21,8 @@ def day(d: date | str | None) -> str:
         return "údaj chybí"
     x = d if isinstance(d, date) else date.fromisoformat(str(d)[:10])
     return f"{x.day}. {x.month}. {x.year}"
+
+
+def g(x: float | int) -> str:
+    """313.4 → „313,4“, 353.0 → „353“ (bez zbytečné nuly)."""
+    return f"{x:g}".replace(".", ",")

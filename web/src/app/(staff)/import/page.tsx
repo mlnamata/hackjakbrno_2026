@@ -7,13 +7,51 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { Card } from "@/components/ui";
 import { KINDS, confirmImport, uploadImport, type ImportPreview } from "@/lib/imports";
 import { SimDot } from "@/components/sim-dot";
+import { PatientName } from "@/lib/patient-names";
+
+// ukázkové exporty z web/public/demo-soubory (stejné jako na /demo): soubor, typ zdroje, popis
+const SAMPLES: [string, string, string][] = [
+  ["nox_S001_pg.json", "nox", "Nox: polygrafie S001, tabulka respiračních událostí"],
+  ["nox_S001_psg.json", "nox", "Nox: PSG titrace S001, nesoulad TST a součtu stadií"],
+  ["prismats_S002_noci.csv", "prismacloud", "prismaCLOUD: noční data S002"],
+  ["airview_S011_compliance.csv", "airview", "AirView: adherence S011"],
+];
 
 const WARN: Record<string, string> = {
   high: "border-red-200 bg-red-50 text-red-800",
   medium: "border-amber-200 bg-amber-50 text-amber-900",
   low: "border-sky-200 bg-sky-50 text-sky-800",
 };
-const EXTRACTION: Record<string, string> = { parser: "Parser", ocr: "OCR", ai: "AI návrh" };
+const EXTRACTION: Record<string, string> = { parser: "Načteno přímo ze souboru", ocr: "Rozpoznáno ze skenu (OCR)", ai: "AI návrh" };
+// názvy hodnot z importu pro lidi (klíče jsou z parserů v backendu)
+const VALUE_LABEL: Record<string, string> = {
+  ahi: "AHI (/h)", ahi_mean: "Reziduální AHI (/h)", odi: "ODI (/h)", odi_h: "ODI (/h)", rdi: "RDI (/h)",
+  t90_pct: "T90 (% času SpO₂ < 90 %)", si_pct: "Chrápání (% času)", spo2_mean_pct: "SpO₂ průměr (%)",
+  spo2_prumer_pct: "SpO₂ průměr (%)", spo2_min_pct: "SpO₂ minimum (%)", spo2_pod_90_min: "SpO₂ < 90 % (min)",
+  spo2_pod_90_pct: "SpO₂ < 90 % (% času)", tst_min: "Celková doba spánku TST (min)", tst_pct: "TST (% záznamu)",
+  trt_min: "Doba záznamu TRT (min)", sleep_efficiency_pct: "Efektivita spánku (%)", efektivita_pct: "Efektivita spánku (%)",
+  sleep_latency_min: "Usínání, latence (min)", spankova_latence_min: "Usínání, latence (min)",
+  rem_latency_min: "Latence REM (min)", rem_latence_min: "Latence REM (min)", tf_min: "Tepová frekvence min (/min)",
+  index_celkem_h: "Index celkem (/h)", index_na_zadech_h: "Index na zádech (/h)", index_na_boku_h: "Index na boku (/h)",
+  pct_ge4h: "Noci ≥ 4 h (%)", category: "Adherence", avg_usage_h_used: "Průměr užití v nocích s užitím (h)",
+  avg_usage_h_all: "Průměr užití (h)", usage_h: "Užití (h)", leak_p95_l_min: "Únik P95 (l/min)", leak_95_l_min: "Únik P95 (l/min)",
+  leak_median_l_min: "Únik medián (l/min)", leak_p95: "Únik P95 (l/min)", pressure_median_cmh2o: "Tlak medián (cm H₂O)",
+  pressure_median: "Tlak medián (cm H₂O)", nights_total: "Nocí s daty", nights_used: "Nocí s užitím", nights_ge4h: "Nocí ≥ 4 h",
+};
+const UNIT: [RegExp, string][] = [[/_pct$/, " (%)"], [/_l_min$/, " (l/min)"], [/_min$/, " (min)"], [/_cmh2o$/, " (cm H₂O)"], [/_h$/, " (h)"]];
+const ADHERENCE_CS: Record<string, string> = { good: "dobrá", risk: "riziková", poor: "nedostatečná" };
+/** Buňka tabulky pro lidi: desetinná čárka (13.5 → 13,5), prázdná = pomlčka. */
+const cell = (c: string | number | null) => (c === null || c === "" ? "–" : String(c).replace(/(\d)\.(\d)/g, "$1,$2"));
+
+/** Popisek hodnoty: známý název, jinak klíč bez podtržítek s jednotkou podle přípony (nikdy surový klíč). */
+function valueLabel(k: string): string {
+  if (VALUE_LABEL[k]) return VALUE_LABEL[k];
+  const unit = UNIT.find(([re]) => re.test(k));
+  const base = (unit ? k.replace(unit[0], "") : k).replace(/_/g, " ");
+  return base.charAt(0).toUpperCase() + base.slice(1) + (unit ? unit[1] : "");
+}
+const WARN_LABEL: Record<string, string> = { tst_mismatch: "Nesoulad v datech", missing_position: "Chybí údaj",
+  unit_converted: "Převod jednotek", hr_artifact: "Podezřelá hodnota" };
 
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Načítám…</p>}><ImportPage /></Suspense>;
@@ -41,10 +79,10 @@ function ImportPage() {
     return () => { alive = false; };
   }, [fromFolder]);
 
-  async function pick(file: File | undefined) {
+  async function pick(file: File | undefined, as: string = kind) {
     if (!file) return;
     setBusy("upload"); setErr(null); setDone(null); setEdits({});
-    try { setState(await uploadImport(file, kind)); } catch { setErr("Soubor se nepodařilo zpracovat."); }
+    try { setState(await uploadImport(file, as)); } catch { setErr("Soubor se nepodařilo zpracovat."); }
     setBusy(null);
   }
 
@@ -69,6 +107,24 @@ function ImportPage() {
         <h1 className="text-[1.85rem] font-bold">Import dat</h1>
         <p className="mt-1 max-w-3xl text-[15px] text-muted">Nahrajte export z diagnostického nebo PAP přístroje. Data se do záznamu zapíšou až po vašem potvrzení.</p>
       </header>
+      {!state && (
+        <Card title="Ukázkové exporty k vyzkoušení" description="Syntetické podklady (žádní skuteční pacienti). Kliknutím se nahrají stejně jako soubor z přístroje.">
+          <ul className="grid gap-2 sm:grid-cols-2" data-testid="import-samples">
+            {SAMPLES.map(([f, k, d]) => (
+              <li key={f}>
+                <button type="button" disabled={busy !== null} onClick={async () => {
+                  setKind(k);
+                  const r = await fetch(`/demo-soubory/${f}`).catch(() => null);
+                  if (!r?.ok) { setErr("Ukázkový soubor se nepodařilo načíst."); return; }
+                  await pick(new File([await r.blob()], f), k);
+                }} className="flex min-h-14 w-full flex-col justify-center rounded-lg border border-line px-4 py-2 text-left hover:bg-primary-soft disabled:opacity-50">
+                  <span className="font-semibold text-primary">{f}</span><span className="text-sm text-muted">{d}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       {done && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-800">{done}</p>}
       {err && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-[15px] font-medium text-red-800">{err}</p>}
@@ -101,7 +157,7 @@ function ImportPage() {
               <div>
                 <h2 className="text-[17px] font-bold">{p.source.filename}</h2>
                 <p className="mt-1 text-sm text-muted">
-                  Pacient <strong className="text-foreground">{p.patient_id ?? "nepřiřazen"}</strong> · párování: {p.match.method === "rc" ? "rodné číslo" : p.match.method === "name_dob" ? "jméno a datum narození" : "ručně"} (jistota {Math.round(p.match.confidence * 100)} %)
+                  Pacient <strong className="text-foreground">{p.patient_id ? <><PatientName id={p.patient_id} /> ({p.patient_id})</> : "nepřiřazen"}</strong> · párování: {p.match.method === "rc" ? "rodné číslo" : p.match.method === "name_dob" ? "jméno a datum narození" : "ručně"} (jistota {Math.round(p.match.confidence * 100)} %)
                   <SimDot show={state.sim} />
                 </p>
               </div>
@@ -115,7 +171,7 @@ function ImportPage() {
             <section aria-label="Varování" className="flex flex-col gap-3">
               {p.warnings.map((w) => (
                 <div key={w.code} role="alert" className={`rounded-lg border px-4 py-3 text-[15px] ${WARN[w.severity]}`}>
-                  <strong>{w.code === "tst_mismatch" ? "Nesoulad v datech" : w.code}</strong>: {w.text}
+                  <strong>{WARN_LABEL[w.code] ?? "Upozornění"}</strong>: {w.text}
                 </div>
               ))}
             </section>
@@ -126,14 +182,14 @@ function ImportPage() {
               <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
                 {Object.entries(p.values).map(([k, v]) => (
                   <label key={k} className="flex flex-col gap-1 text-xs font-semibold text-muted">
-                    {k}
-                    <input
+                    {valueLabel(k)}
+                    {k === "category" ? <span className="flex h-10 items-center rounded-lg border border-line bg-surface px-2.5 text-[15px] font-normal text-foreground">{ADHERENCE_CS[String(v)] ?? String(v ?? "údaj chybí")}</span> : <input
                       inputMode="decimal"
                       value={edits[k] ?? String(v ?? "")}
                       placeholder="údaj chybí"
                       onChange={(e) => setEdits((s) => ({ ...s, [k]: e.target.value }))}
                       className={`h-10 rounded-lg border px-2.5 text-[15px] font-normal text-foreground ${k in edits ? "border-primary bg-primary-soft" : "border-line bg-white"}`}
-                    />
+                    />}
                   </label>
                 ))}
               </div>
@@ -144,7 +200,7 @@ function ImportPage() {
                   <div tabIndex={0} role="region" aria-label="Tabulka" className="overflow-x-auto">
                     <table className="w-full border-collapse font-mono text-[13px]">
                       <thead><tr className="text-left text-muted">{t.columns.map((c) => <th key={c} className="px-3 py-2 font-semibold">{c}</th>)}</tr></thead>
-                      <tbody>{t.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="px-3 py-1.5">{c ?? "–"}</td>)}</tr>)}</tbody>
+                      <tbody>{t.rows.map((r, i) => <tr key={i} className="border-t border-line">{r.map((c, j) => <td key={j} className="px-3 py-1.5">{cell(c)}</td>)}</tr>)}</tbody>
                     </table>
                   </div>
                 </Card>
