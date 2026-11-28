@@ -40,6 +40,15 @@ Oprávnění jsou v `web/src/lib/auth.ts` (`can()`), vynucuje je `web/src/proxy.
 
 Soubory k nahrání jsou syntetické kopie `data/vzory/*` v `web/public/demo-soubory/` (Nox PG a PSG pro S001, prismaTS pro S002, AirView pro S011). Žádní skuteční pacienti.
 
+
+### Varianta s tabletem (dvě zařízení, docs/24 §8)
+
+1. Na tabletu (iPad) při přihlášení zaškrtnout **Toto zařízení je tablet** a zadat název, např. „Porota“ (nebo po vstupu: **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet**). Tablet čeká.
+2. Na notebooku: **Dotazník pro pacienta** → vybrat pacienta → u tabletu „Porota“ **Otevřít na tomto tabletu** (nebo „Demo“). Dotazník se na tabletu otevře sám.
+3. Po vyplnění a „Hotovo“ se tablet vrátí do čekání, odpověď je v Přehledu v „Nové dotazníky od pacientů“.
+
+Lékař stejný tablet nastaví v **Nastavení → Tento tablet**. Ověřují E2E `12-tablet-rezim` a `13-tablet-nastaveni`.
+
 ## 5. Příprava před hodnocením
 
 - [ ] Demo je zapnuté výchozím stavem (nesmí být `DEMO_MODE=0`); `https://<adresa>/demo` se otevře a tlačítko „Jsem lékař“ není šedé.

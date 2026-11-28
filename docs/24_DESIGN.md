@@ -134,3 +134,15 @@ Zpětná vazba týmu: design působí jako vygenerovaná šablona. Odstranili js
 | přechodové výplně grafů | plné barvy | data bez dekorace |
 
 Zůstává: písmo Atkinson Hyperlegible, noční pás, oddělené významové systémy (tíže / adherence / AI), tmavý režim, rozložení pro iPad.
+
+## 8. Kde se zapíná režim tablet (issue #63)
+
+Tablet se volí **při nastavování zařízení**. Protože na tom pracovaly dvě session souběžně a obě cesty dávají smysl, platí tři rovnocenné vstupy se stejným výsledkem:
+
+| Kdo | Postup na tabletu |
+|---|---|
+| kdokoli při přihlášení | zaškrtnout **Toto zařízení je tablet** → název → **Přihlásit tablet** |
+| lékař (už přihlášený) | **Nastavení → Tento tablet** → název → **Přepnout do režimu tablet** |
+| sestra, porota (už přihlášení, nemají Nastavení) | **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet** → název → **Spustit režim tablet** (`/tablet`) |
+
+Tablet se zaregistruje pod názvem (stejný název = stejný tablet) a čeká. Personál z jiného zařízení na stránce Dotazník pro pacienta vybere pacienta a klikne **Otevřít na tomto tabletu**. Režim tablet se ukončí na tabletu tlačítkem „Pro personál“ a heslem. E2E: `12-tablet-rezim` (přihlášení), `13-tablet-nastaveni` (Nastavení, nedostupný tablet).

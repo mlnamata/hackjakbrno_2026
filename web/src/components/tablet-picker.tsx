@@ -12,6 +12,10 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
   const [tablets, setTablets] = useState<Tablet[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [isDoctor, setIsDoctor] = useState(true); // tablet nastavuje lékař v Nastavení; sestra a porota Nastavení nemají (docs/24 §8)
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((m) => setIsDoctor(m.role === "doctor" || m.auth === "off")).catch(() => {});
+  }, []);
   const opening = useRef<{ id: string; name: string } | null>(null); // tablet, který si dotazník ještě nepřevzal
 
   const load = useCallback(() => api<Tablet[]>("/kiosk/tablets").then((list) => {
@@ -52,7 +56,7 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
     <Card title="Odeslat dotazník na tablet" description="Tablet nastavený v Nastavení čeká v režimu tablet. Vyberte pacienta výše a klikněte na tablet, na kterém se má dotazník otevřít.">
       {tablets === null && <p className="text-muted">Načítám tablety…</p>}
       {tablets !== null && visible.length === 0 && (
-        <p className="text-muted">Zatím není žádný tablet připravený. Na tabletu se přihlaste a v <strong>Nastavení → Tento tablet</strong> ho pojmenujte a přepněte do režimu tablet (bez přístupu do Nastavení otevřete na tabletu adresu <strong>/tablet</strong>).</p>
+        <p className="text-muted">Zatím není žádný tablet připravený. Na tabletu při přihlášení zaškrtněte <strong>Toto zařízení je tablet</strong> a zadejte název, nebo ho po přihlášení nastavte {isDoctor ? <>v <strong>Nastavení → Tento tablet</strong></> : <>odkazem <strong>Nastavit toto zařízení jako tablet</strong> níže</>}.</p>
       )}
       <ul className="grid gap-3 sm:grid-cols-2" data-testid="tablet-list">
         {visible.map((t) => (
@@ -70,7 +74,9 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
         ))}
       </ul>
       {msg && <p role={msg.ok ? "status" : "alert"} className={`mt-3 font-medium ${msg.ok ? "text-emerald-800" : "text-red-800"}`}>{msg.text}</p>}
-      <p className="mt-3 text-sm text-muted">Pacient: <strong>{patientLabel || "není vybrán"}</strong>. Nový tablet nastavíte v <Link href="/nastaveni#tablet" className="text-primary underline">Nastavení → Tento tablet</Link>.</p>
+      <p className="mt-3 text-sm text-muted">Pacient: <strong>{patientLabel || "není vybrán"}</strong>. {isDoctor
+        ? <>Nový tablet nastavíte v <Link href="/nastaveni#tablet" className="text-primary underline">Nastavení → Tento tablet</Link>.</>
+        : <>Je tohle zařízení tablet? <Link href="/tablet" className="text-primary underline" data-testid="setup-tablet">Nastavit toto zařízení jako tablet</Link></>}</p>
     </Card>
   );
 }
