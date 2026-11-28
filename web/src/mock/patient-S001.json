@@ -1,0 +1,141 @@
+{
+ "id": "S001",
+ "display": "S001 · žena · 72 let",
+ "sex": "female",
+ "age": 72,
+ "dg": {
+  "code": "G47.3",
+  "text": "Syndrom obstrukční spánkové apnoe těžkého stupně"
+ },
+ "severity": "severe",
+ "ahi_diag": 38.8,
+ "ahi_residual": 1.9,
+ "ess_last": 8,
+ "ess_delta": null,
+ "on_pap": true,
+ "adherence_30d_pct": 93.3,
+ "adherence_category": "good",
+ "alerts": [],
+ "next_visit": "2027-01-11",
+ "conditions": [
+  {
+   "code": "G47.3",
+   "text": "Syndrom obstrukční spánkové apnoe těžkého stupně",
+   "onset": "2026-10-30",
+   "note": "AHI 38.8/h, ODI 34.6/h, T90 17.8 %, ESS 8; indikována PAP terapie"
+  },
+  {
+   "code": "R06.5",
+   "text": "Ronchopatie",
+   "onset": "2026-10-30",
+   "note": "SI 23.2 %"
+  },
+  {
+   "code": "K57.3",
+   "text": "Divertikulóza colon",
+   "onset": "2026-10-30",
+   "note": "st. p. op. tlustého střeva, parc. resekce 5/2026"
+  },
+  {
+   "code": "I10",
+   "text": "Arteriální hypertenze",
+   "onset": "2026-10-30",
+   "note": null
+  },
+  {
+   "code": "E11",
+   "text": "Diabetes mellitus 2. typu na PAD",
+   "onset": "2026-10-30",
+   "note": null
+  },
+  {
+   "code": "E79.0",
+   "text": "Hyperurikémie",
+   "onset": "2026-10-30",
+   "note": null
+  },
+  {
+   "code": "K21.9",
+   "text": "GERD",
+   "onset": "2026-10-30",
+   "note": null
+  }
+ ],
+ "medications": [
+  {
+   "text": "Zorem 10 mg",
+   "atc": "C08CA01",
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Tezeo 80 mg",
+   "atc": "C09CA07",
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Betamed 20 mg",
+   "atc": null,
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Glucophage 750 mg",
+   "atc": "A10BA02",
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Milurit 100 mg",
+   "atc": "M04AA01",
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Emselex 15 mg",
+   "atc": "G04BD10",
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Nolpaza 40 mg",
+   "atc": "A02BC02",
+   "dosage": "1-0-0"
+  }
+ ],
+ "device": {
+  "manufacturer": "Löwenstein",
+  "model": "prisma SMART max",
+  "serial": null,
+  "mode": "APAP",
+  "settings": {
+   "Tlak min": "5 cm H2O",
+   "Tlak max": "11 cm H2O"
+  },
+  "issued": "2026-11-12"
+ },
+ "anthropometry": {
+  "height_cm": 158,
+  "date": "2026-10-29",
+  "weight_kg": 72,
+  "bmi": 28.8,
+  "neck_cm": 34
+ },
+ "entitlements": {
+  "maska": {
+   "due": "2027-11-12",
+   "entitled_now": false
+  },
+  "filtry": {
+   "due": "2027-11-12",
+   "entitled_now": false
+  },
+  "hadice": {
+   "due": "2027-11-12",
+   "entitled_now": false
+  },
+  "zvlhcovac": {
+   "due": "2028-11-12",
+   "entitled_now": false
+  }
+ },
+ "vzp_code": {
+  "code": "99979",
+  "text": "Pacient chodí na kontroly + je dobrá spolupráce"
+ }
+}

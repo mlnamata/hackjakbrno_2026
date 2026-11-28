@@ -51,3 +51,13 @@ def test_patient_app_summary_s011():
     app_sum = client.get(f"/api/v1/patient-app/{t['token']}/summary", headers=AUTH).json()
     assert app_sum["patient_display"].startswith("S002")
     assert client.get("/api/v1/patient-app/xyz/summary", headers=AUTH).status_code == 404
+
+
+def test_submissions_feed_and_device_label():
+    body = {"patient_id": "S002", "device": "Ambulance 2"}
+    r = client.post("/api/v1/kiosk/sessions", headers=AUTH, json=body).json()
+    client.post(f"/api/v1/kiosk/sessions/{r['token']}/submit", headers=AUTH,
+                json={"answers": ANS, "height_cm": 170, "weight_kg": 80})
+    feed = client.get("/api/v1/kiosk/submissions?limit=5", headers=AUTH).json()
+    assert feed[0]["patient_id"] == "S002" and feed[0]["device"] == "Ambulance 2" and feed[0]["ess_total"] == 8
+    assert feed[0]["patient_display"].startswith("S002")

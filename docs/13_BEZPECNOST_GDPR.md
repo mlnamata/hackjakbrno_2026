@@ -19,7 +19,7 @@ Repo je **veřejné**. Cokoli s jménem, RČ, adresou nebo datem narození skute
 - **On-prem:** backend i FHIR server v síti nemocnice (demo: Raspberry Pi), ven jen přes šifrovaný tunel s tokenem.
 - **Audit:** `Provenance` u importů, zpráv a AI návrhů, audit log v SQLite.
 - **Člověk rozhoduje:** nic se nestane oficiálním záznamem bez potvrzení lékařem; AI obsah označen `AIAST` a vizuálně.
-- **Komunikace s pacientem:** notifikace jen se souhlasem (v produkci), v demu simulované.
+- **Komunikace s pacientem:** SMS jen s uloženým souhlasem a telefonem, bez souhlasu se telefon neukládá, odvolání ho maže, telefon se zobrazuje maskovaný, text SMS neuvádí diagnózu. V demu simulované ([19](19_UPOZORNENI_SMS.md) §3).
 
 ## AI
 

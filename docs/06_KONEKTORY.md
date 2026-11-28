@@ -48,4 +48,6 @@ Převod jednotek: hPa → cm H₂O (×1,01972), všechno v UCUM.
 
 ## 5. Pacientská komunikace
 
+> **Aktuální popis je v [19_UPOZORNENI_SMS.md](19_UPOZORNENI_SMS.md)**: SMS pacientovi po 3 nocích bez užití, zpráva lékaři po 5 nocích, souhlas pacienta, SMS brána, nastavení a testy. Níže je původní popis z #28.
+
 Notifikace o nepoužívání přístroje: pravidlo `non_use` → `Communication` + záznam v pacientské aplikaci, simulovaná SMS/e-mail do logu (`deliveries` s `nis="sms-sim"`). V produkci SMS brána nemocnice a souhlas pacienta. ✅ `POST /api/v1/notifications/dispatch` (jednou denně na pacienta, lze pustit cronem) → `Communication` (médium SMS, `about` → Flag varování) do FHIR + SMS do `GET /api/v1/sim/sms-sim/inbox`; v aplikaci je zobrazí `GET /api/v1/patient-app/{token}/notifications` (#28).

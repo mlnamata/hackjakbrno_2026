@@ -2,7 +2,6 @@
 // token k backendu zná jen server (BACKEND_TOKEN), nikdy klient.
 // Kontrakt API: docs/04_ARCHITEKTURA.md §5.
 import type { NextRequest } from "next/server";
-import { STAFF_COOKIE, hasValidStaffCookie, isPublicApiPath } from "@/lib/auth";
 
 const HOP_BY_HOP = new Set([
   "connection",
@@ -27,12 +26,7 @@ async function forward(request: NextRequest, path: string[]): Promise<Response> 
   if (hasInvalidSegment(path)) {
     return Response.json({ error: "invalid_path", detail: "Neplatná cesta API." }, { status: 400 });
   }
-  if (!isPublicApiPath(request.method, path) && !hasValidStaffCookie(request.cookies.get(STAFF_COOKIE)?.value)) {
-    return Response.json(
-      { error: "staff_auth_required", detail: "Přihlaste se prosím heslem personálu." },
-      { status: 401 },
-    );
-  }
+  // přihlášení a role kontroluje src/proxy.ts (matcher /api/:path*) dřív, než požadavek dojde sem
 
   const base = process.env.BACKEND_URL?.trim();
   if (!base) {

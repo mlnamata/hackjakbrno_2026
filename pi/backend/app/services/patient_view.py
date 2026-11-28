@@ -110,14 +110,19 @@ class PatientView:
                  "humidifier": comp(n, "pap-humidifier")}
                 for n in self.nights if since <= n["effectiveDateTime"][:10] < self.today.isoformat()]
 
-    # --- varování
-    def alerts(self) -> list[dict]:
-        s = self.pap_summary(30)
-        nights = {}
+    def night_map(self) -> dict[date, Night]:
+        """Noci před „dneškem“ jako doménové objekty (pro pravidla varování a eskalaci)."""
+        out: dict[date, Night] = {}
         for n in self.nights:
             d = date.fromisoformat(n["effectiveDateTime"][:10])
             if d < self.today:
-                nights[d] = Night(d, comp(n, "pap-usage"), comp(n, "pap-ahi"), comp(n, "pap-leak-p95"))
+                out[d] = Night(d, comp(n, "pap-usage"), comp(n, "pap-ahi"), comp(n, "pap-leak-p95"))
+        return out
+
+    # --- varování
+    def alerts(self) -> list[dict]:
+        s = self.pap_summary(30)
+        nights = self.night_map()
         nv = self.next_visit()
         found = evaluate(AlertInput(
             today=self.today, device_issued=self.issued, nights=nights,

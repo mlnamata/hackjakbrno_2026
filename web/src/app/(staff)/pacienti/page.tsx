@@ -69,7 +69,7 @@ export default function Patients() {
                 {shown.map((r) => (
                   <tr key={r.id} className="border-t border-line">
                     <td className="py-3 font-medium">
-                      <Link href={`/pacienti/${r.id}`} className="text-primary hover:underline">
+                      <Link href={`/pacienti/${r.id}`} className="inline-flex min-h-11 items-center text-primary hover:underline">
                         {r.display}
                       </Link>
                       {r.new_on_pap && <Pill className="ml-2 bg-primary-soft text-primary">nováček</Pill>}

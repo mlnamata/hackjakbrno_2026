@@ -115,6 +115,11 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 |---|---|---|---|
 | GET | `/alerts?status=open` | `[{id, patient_id, patient_display, code, severity: "high"\|"medium"\|"low", text, evidence: {...}, created_at, status}]` | C2 |
 | POST | `/alerts/{id}/ack` | `{note?}` → alert se stavem `acknowledged` (nezmizí z historie) | C2 |
+| POST | `/notifications/dispatch` | ruční kontrola nepoužívání: SMS pacientovi po 3 nocích, zpráva lékaři po 5 → `{sent, notifications[], doctor_messages[], failed[], skipped[]}` | ✅ [19](19_UPOZORNENI_SMS.md) |
+| GET | `/notifications/config` | nastavení upozornění bez tajných údajů | ✅ |
+| GET/PUT/DELETE | `/patients/{id}/contact` | telefon a souhlas se SMS (`PUT {phone, consent: true}`; bez souhlasu 422; telefon se vrací maskovaný) | ✅ |
+| GET | `/staff/messages?unread=true` | zprávy pro lékaře `[{id, created_at, patient_id, title, text, severity, read}]` | ✅ |
+| POST | `/staff/messages/{id}/read` | označit jako přečtené | ✅ |
 
 Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](05_FHIR_MODEL.md) §4): `non_use`, `low_adherence`, `high_leak`, `residual_ahi`, `ess_worse`, `entitlement_due`, `visit_due`, `missing_data`, `data_mismatch`.
 

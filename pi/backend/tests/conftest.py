@@ -6,6 +6,7 @@ os.environ.setdefault("DB_PATH", os.path.join(tempfile.mkdtemp(), "test.db"))
 os.environ.setdefault("FHIR_BASE_URL", "http://127.0.0.1:9/fhir/r4")
 os.environ.setdefault("API_TOKEN", "test-token")
 os.environ.setdefault("FHIR_TIMEOUT_S", "0.5")
+os.environ.setdefault("NOTIFY_AUTORUN", "0")
 
 # Čtení pacientů v testech ze syntetických bundlů (deterministické), „dnešek“ = den generování dat.
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))

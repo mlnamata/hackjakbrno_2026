@@ -57,13 +57,14 @@ def _display(pid: str) -> str:
 class SessionIn(BaseModel):
     patient_id: str = Field(pattern=r"^S\d{3,4}$")
     questionnaire: Literal["ess"] = "ess"
+    device: str | None = Field(default=None, max_length=60)  # štítek tabletu/pobočky, jen pro přehled
 
 
 @router.post("/kiosk/sessions")
 def create_session(body: SessionIn) -> dict:
     token = secrets.token_urlsafe(9)
     expires = (_now() + timedelta(minutes=KIOSK_TTL_MIN)).isoformat(timespec="seconds")
-    store.create_kiosk_session(token, body.patient_id, expires)
+    store.create_kiosk_session(token, body.patient_id, expires, body.device)
     return {"token": token, "url": f"/dotaznik/{token}", "expires_at": expires,
             "patient_display": _display(body.patient_id)}
 
@@ -129,6 +130,7 @@ def submit(token: str, body: SubmitIn) -> dict:
         stored = "outbox"
     finally:
         client.close()
+    store.add_kiosk_submission(token, patient_id, result.total, result.label, bmi_value, stored)
     return {
         "ess_total": result.total,
         "interpretation": {"code": result.code, "label": result.label},
@@ -136,6 +138,15 @@ def submit(token: str, body: SubmitIn) -> dict:
         "stored": stored,
         "fhir_ids": [f"{r['resourceType']}/{r['id']}" for r in resources],
     }
+
+
+@router.get("/kiosk/submissions")
+def recent_submissions(limit: int = 20) -> list[dict]:
+    """Naposledy odeslané dotazníky z tabletů a telefonů (nejnovější první)."""
+    rows = store.list_kiosk_submissions(max(1, min(limit, 100)))
+    return [{"id": r["id"], "patient_id": r["patient_id"], "patient_display": _display(r["patient_id"]),
+             "submitted_at": r["submitted_at"], "device": r["device"], "ess_total": r["ess_total"],
+             "label": r["label"], "bmi": r["bmi"], "stored": r["stored"]} for r in rows]
 
 
 # --- pacientská aplikace

@@ -21,6 +21,10 @@ CREATE TABLE IF NOT EXISTS kiosk_sessions (
   token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT, used_at TEXT
 );
+CREATE TABLE IF NOT EXISTS kiosk_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
+  device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
+);
 CREATE TABLE IF NOT EXISTS outbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, kind TEXT NOT NULL,
   payload TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', error TEXT
@@ -36,6 +40,17 @@ CREATE TABLE IF NOT EXISTS reports (
 );
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
+);
+CREATE TABLE IF NOT EXISTS patient_contacts (
+  patient_id TEXT PRIMARY KEY, phone TEXT NOT NULL, consent_at TEXT NOT NULL, consent_by TEXT, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notification_log (
+  patient_id TEXT NOT NULL, stage TEXT NOT NULL, episode TEXT NOT NULL, created_at TEXT NOT NULL, detail TEXT,
+  PRIMARY KEY (patient_id, stage, episode)
+);
+CREATE TABLE IF NOT EXISTS staff_messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, patient_id TEXT, kind TEXT NOT NULL,
+  severity TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, read_at TEXT
 );
 CREATE TABLE IF NOT EXISTS deliveries (
   id INTEGER PRIMARY KEY AUTOINCREMENT, created_at TEXT NOT NULL, nis TEXT NOT NULL,
@@ -62,6 +77,9 @@ def connect() -> Iterator[sqlite3.Connection]:
                 conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA busy_timeout=5000")
             conn.executescript(_SCHEMA)
+            cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
+            if "device" not in cols:  # migrace: štítek tabletu/pobočky (C3)
+                conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
             if path != ":memory:":
                 _initialized_paths.add(resolved)
         with conn:
@@ -129,10 +147,26 @@ def alert_acks() -> dict[str, dict]:
         return {r["alert_id"]: dict(r) for r in conn.execute("SELECT * FROM alert_acks").fetchall()}
 
 
-def create_kiosk_session(token: str, patient_id: str, expires_at: str) -> None:
+def create_kiosk_session(token: str, patient_id: str, expires_at: str, device: str | None = None) -> None:
     with _lock, connect() as conn:
-        conn.execute("INSERT INTO kiosk_sessions(token,patient_id,created_at,expires_at) VALUES(?,?,?,?)",
-                     (token, patient_id, _now(), expires_at))
+        conn.execute("INSERT INTO kiosk_sessions(token,patient_id,created_at,expires_at,device) VALUES(?,?,?,?,?)",
+                     (token, patient_id, _now(), expires_at, device))
+
+
+def add_kiosk_submission(token: str, patient_id: str, ess_total: int, label: str, bmi: float | None,
+                         stored: str) -> None:
+    """Záznam o odeslaném dotazníku pro přehled sestry a lékaře (klinická data jsou ve FHIR)."""
+    with _lock, connect() as conn:
+        row = conn.execute("SELECT device FROM kiosk_sessions WHERE token=?", (token,)).fetchone()
+        conn.execute("INSERT INTO kiosk_submissions(token,patient_id,submitted_at,device,ess_total,label,bmi,stored)"
+                     " VALUES(?,?,?,?,?,?,?,?)",
+                     (token, patient_id, _now(), row["device"] if row else None, ess_total, label, bmi, stored))
+
+
+def list_kiosk_submissions(limit: int = 20) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM kiosk_submissions ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+        return [dict(r) for r in rows]
 
 
 def get_kiosk_session(token: str) -> dict | None:
@@ -194,3 +228,58 @@ def list_reports(patient_id: str) -> list[dict]:
     with _lock, connect() as conn:
         rows = conn.execute("SELECT payload FROM reports WHERE patient_id=? ORDER BY created_at DESC", (patient_id,))
         return [json.loads(r["payload"]) for r in rows.fetchall()]
+
+
+# --- kontakty pacientů (souhlas se SMS) a upozornění
+
+def set_contact(patient_id: str, phone: str, consent_by: str | None = None) -> None:
+    with _lock, connect() as conn:
+        now = _now()
+        conn.execute("INSERT INTO patient_contacts(patient_id,phone,consent_at,consent_by,updated_at) VALUES(?,?,?,?,?)"
+                     " ON CONFLICT(patient_id) DO UPDATE SET phone=excluded.phone, consent_at=excluded.consent_at,"
+                     " consent_by=excluded.consent_by, updated_at=excluded.updated_at",
+                     (patient_id, phone, now, consent_by, now))
+
+
+def get_contact(patient_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM patient_contacts WHERE patient_id=?", (patient_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def delete_contact(patient_id: str) -> bool:
+    """Odvolání souhlasu: telefon se maže, další SMS se neposílají."""
+    with _lock, connect() as conn:
+        return conn.execute("DELETE FROM patient_contacts WHERE patient_id=?", (patient_id,)).rowcount > 0
+
+
+def notification_sent(patient_id: str, stage: str, episode: str) -> bool:
+    with _lock, connect() as conn:
+        return conn.execute("SELECT 1 FROM notification_log WHERE patient_id=? AND stage=? AND episode=?",
+                            (patient_id, stage, episode)).fetchone() is not None
+
+
+def log_notification(patient_id: str, stage: str, episode: str, detail: str | None = None) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT OR IGNORE INTO notification_log(patient_id,stage,episode,created_at,detail)"
+                     " VALUES(?,?,?,?,?)", (patient_id, stage, episode, _now(), detail))
+
+
+def add_staff_message(patient_id: str | None, kind: str, severity: str, title: str, text: str) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO staff_messages(created_at,patient_id,kind,severity,title,text)"
+                           " VALUES(?,?,?,?,?,?)", (_now(), patient_id, kind, severity, title, text))
+        return int(cur.lastrowid or 0)
+
+
+def list_staff_messages(unread_only: bool = False, limit: int = 50) -> list[dict]:
+    with _lock, connect() as conn:
+        where = " WHERE read_at IS NULL" if unread_only else ""
+        q = f"SELECT * FROM staff_messages{where} ORDER BY id DESC LIMIT ?"
+        return [dict(r) for r in conn.execute(q, (limit,)).fetchall()]
+
+
+def mark_staff_message_read(message_id: int) -> bool:
+    with _lock, connect() as conn:
+        return conn.execute("UPDATE staff_messages SET read_at=? WHERE id=? AND read_at IS NULL",
+                            (_now(), message_id)).rowcount == 1

@@ -1,55 +1,65 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+// Přihlášení personálu: dvě role (lékař, sestra), každá se svým heslem z prostředí (Vercel env).
+//   DOCTOR_PASSWORD  heslo lékaře (správce); DEMO_PASSWORD platí jako záloha pro lékaře
+//   NURSE_PASSWORD   heslo sestry; bez něj se sestra nemůže přihlásit
+//   SESSION_SECRET   volitelný klíč podpisu cookie (jinak se odvodí z hesel)
+// Cookie je podepsaná (HMAC SHA-256) a obsahuje roli a čas vypršení. Bez jakéhokoli hesla je přihlášení vypnuté (lokální vývoj).
+export type Role = "doctor" | "nurse";
+export const COOKIE = "sf_session";
+export const SESSION_TTL_S = 12 * 3600;
 
-export const STAFF_COOKIE = "somnoflow_staff";
+export const ROLE_LABEL: Record<Role, string> = { doctor: "Lékař", nurse: "Sestra" };
 
-export function computeStaffCookieValue(password: string): string {
-  return createHmac("sha256", password).update("somnoflow-staff-v1").digest("hex");
+export function passwordFor(role: Role): string | undefined {
+  const p = role === "doctor" ? process.env.DOCTOR_PASSWORD || process.env.DEMO_PASSWORD : process.env.NURSE_PASSWORD;
+  return p || undefined;
 }
 
-export function isStaffAuthConfigured(): boolean {
-  return process.env.ENFORCE_STAFF_AUTH === "1" && Boolean(process.env.DEMO_PASSWORD?.trim());
+export const authEnabled = () => Boolean(passwordFor("doctor") || passwordFor("nurse"));
+
+function secret(): string {
+  return process.env.SESSION_SECRET || `sf|${passwordFor("doctor") ?? ""}|${passwordFor("nurse") ?? ""}`;
 }
 
-export function verifyStaffPassword(candidate: string): boolean {
-  const expected = process.env.DEMO_PASSWORD?.trim();
-  if (!expected) return true;
-  const a = Buffer.from(computeStaffCookieValue(candidate), "utf8");
-  const b = Buffer.from(computeStaffCookieValue(expected), "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
+async function hmac(msg: string): Promise<string> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret()), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(msg));
+  return Array.from(new Uint8Array(sig), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function hasValidStaffCookie(cookieValue: string | undefined): boolean {
-  if (!isStaffAuthConfigured()) return true;
-  const expected = process.env.DEMO_PASSWORD!.trim();
-  if (!cookieValue) return false;
-  const a = Buffer.from(cookieValue, "utf8");
-  const b = Buffer.from(computeStaffCookieValue(expected), "utf8");
-  return a.length === b.length && timingSafeEqual(a, b);
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 
-/**
- * Veřejné (pacientské a systémové) API cesty, které fungují bez přihlášení personálu:
- * - GET /api/v1/health (monitoring, smoke test)
- * - GET /api/v1/kiosk/sessions/{token} a POST /api/v1/kiosk/sessions/{token}/submit (iPad/telefon pacienta a poroty)
- *   POZOR: POST /api/v1/kiosk/sessions (založení relace sestrou) ZŮSTÁVÁ chráněné!
- * - GET /api/v1/patient-app/{token}/summary a /notifications (pacientská PWA s tokenem)
- */
-export function isPublicApiPath(method: string, segments: string[]): boolean {
-  const m = method.toUpperCase();
-  if (segments[0] !== "v1") return false;
-  if (m === "GET" && segments.length === 2 && segments[1] === "health") return true;
-  if (segments[1] === "kiosk" && segments[2] === "sessions") {
-    if (m === "GET" && segments.length === 4 && segments[3].length > 0) return true;
-    if (m === "POST" && segments.length === 5 && segments[3].length > 0 && segments[4] === "submit") return true;
-  }
-  if (
-    m === "GET" &&
-    segments.length === 4 &&
-    segments[1] === "patient-app" &&
-    segments[2].length > 0 &&
-    (segments[3] === "summary" || segments[3] === "notifications")
-  ) {
-    return true;
-  }
-  return false;
+export async function issueSession(role: Role): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_S;
+  return `${role}.${exp}.${await hmac(`${role}.${exp}`)}`;
+}
+
+export async function readSession(cookie: string | undefined): Promise<Role | null> {
+  if (!authEnabled()) return "doctor"; // vypnuté přihlášení = plný přístup (jen lokální vývoj)
+  if (!cookie) return null;
+  const [role, exp, sig] = cookie.split(".");
+  if ((role !== "doctor" && role !== "nurse") || !exp || !sig) return null;
+  if (Number(exp) < Date.now() / 1000) return null;
+  if (!safeEqual(sig, await hmac(`${role}.${exp}`))) return null;
+  return passwordFor(role) ? role : null; // role bez hesla (např. odebrané) neplatí
+}
+
+// ---- oprávnění ----
+const NURSE_PAGES = [/^\/$/, /^\/pacienti(\/[^/]+)?$/, /^\/import$/, /^\/kiosk$/];
+// Sestra nesmí: potvrzovat import, uzavírat zprávy ani je odesílat, přepínat NIS, výzkum, vyřizovat varování.
+const NURSE_API_DENIED = [
+  /^\/api\/v1\/imports\/[^/]+\/confirm$/, /^\/api\/v1\/reports/, /^\/api\/v1\/connectors/, /^\/api\/v1\/sim\//,
+  /^\/api\/v1\/alerts\/[^/]+\/ack$/, /^\/api\/v1\/analytics\/(cohort|benchmark)/, /^\/api\/v1\/search/, /^\/api\/v1\/telemetry/,
+  /^\/api\/v1\/export/, /^\/api\/admin\//,
+  /^\/api\/v1\/staff\//, /^\/api\/v1\/notifications\//, /^\/api\/v1\/patient-app\/tokens$/,
+];
+
+export function can(role: Role, pathname: string): boolean {
+  if (role === "doctor") return true;
+  if (pathname.startsWith("/api/")) return !NURSE_API_DENIED.some((re) => re.test(pathname));
+  return NURSE_PAGES.some((re) => re.test(pathname));
 }

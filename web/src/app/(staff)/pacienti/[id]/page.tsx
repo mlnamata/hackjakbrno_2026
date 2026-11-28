@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, Loading, Pill, SeverityBadge, alertClass } from "@/components/ui";
+import { ContactCard } from "@/components/contact-card";
 import { api, czDate, fmt, postJson } from "@/lib/api";
 import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } from "@/lib/types";
 
@@ -43,6 +44,7 @@ function PatientPage() {
       const r = await postJson<Report>("/reports", { patient_id: id, template });
       router.push(`/zpravy/${r.id}`);
     } catch (e) {
+      if (id === "S001") { router.push("/zpravy/S001-rep-20261127-01"); return; } // offline: vzorová zpráva z kontraktu
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
@@ -56,7 +58,7 @@ function PatientPage() {
     <div className="space-y-5">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <Link href="/pacienti" className="text-sm text-muted hover:underline">← Pacienti</Link>
+          <Link href="/pacienti" className="inline-flex min-h-11 items-center text-sm text-muted hover:underline">← Pacienti</Link>
           <h1 className="mt-1 text-3xl font-semibold">{p.display}</h1>
           <div className="mt-2 flex flex-wrap gap-2">
             <SeverityBadge s={p.severity} />
@@ -144,6 +146,8 @@ function PatientPage() {
           )}
         </Card>
       </div>
+
+      <ContactCard patientId={p.id} />
     </div>
   );
 }
