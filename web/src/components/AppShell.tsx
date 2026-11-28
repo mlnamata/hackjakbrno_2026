@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
+import { IconTile } from "@/components/ui";
 import { ArrowLeftRight, ChartNoAxesColumn, FileUp, LayoutGrid, Settings, Tablet, Users, type LucideIcon } from "lucide-react";
 
 type Role = "doctor" | "nurse" | "demo";
@@ -27,17 +28,16 @@ const NAV: Item[][] = [
 
 function Nav({ path, role, unread = 0 }: { path: string | null; role: Role | null; unread?: number }) {
   return (
-    <nav aria-label="Hlavní navigace" className="flex flex-wrap gap-1 lg:flex-col lg:gap-5">
+    <nav aria-label="Hlavní navigace" className="flex flex-wrap gap-1 lg:flex-col lg:gap-4">
       {NAV.map((group, gi) => (
-        <ul key={gi} className="flex flex-wrap gap-1 lg:flex-col">
+        <ul key={gi} className={`flex flex-wrap gap-1 lg:flex-col ${gi ? "lg:border-t lg:border-line lg:pt-4" : ""}`}>
           {group.filter((n) => role === null || n.roles.includes(role)).map((n) => {
             const active = path !== null && (n.href === "/" ? path === "/" : path.startsWith(n.href));
-            const Icon = n.icon;
             return (
               <li key={n.href}>
                 <Link href={n.href} aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-lg px-3 text-[0.95rem] transition-colors ${active ? "bg-primary text-white" : "text-foreground/80 hover:bg-primary-soft hover:text-foreground"}`}>
-                  <Icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                  className={`flex min-h-12 items-center gap-3 rounded-xl px-2.5 text-[0.95rem] transition ${active ? "bg-primary-soft font-semibold text-foreground" : "text-foreground/75 hover:bg-surface hover:text-foreground"}`}>
+                  <IconTile icon={n.icon} solid={active} size="sm" />
                   <span>{n.label}</span>
                   {n.href === "/" && unread > 0 && (
                     <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-bad px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
@@ -64,9 +64,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
   }, []);
   return (
-    <div className="min-h-dvh bg-surface lg:flex">
-      <aside className="border-b border-line bg-background lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:border-b-0 lg:border-r">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-7 lg:px-4 lg:py-6">
+    <div className="app-canvas min-h-dvh lg:flex">
+      <aside className="border-b border-line bg-background lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[17.5rem] lg:shrink-0 lg:flex-col lg:border-b-0 lg:bg-transparent lg:p-4 lg:pr-0">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:rounded-[var(--radius-card)] lg:border lg:border-line/70 lg:bg-white/80 lg:px-3 lg:py-5 lg:shadow-[var(--shadow-card)] lg:backdrop-blur">
           <Link href="/" className="flex items-center gap-3 rounded-lg px-1 py-1">
             <Logo />
             <span className="flex flex-col leading-tight">

@@ -101,3 +101,19 @@ Stejné tokeny, ale vždy světlé (čekárna, různé osvětlení), písmo 20�
 - `web/src/components/ui.tsx` je jediné místo pro odznaky, tlačítka a karty. Nové barvy jen jako token v `globals.css`.
 - `grep -rn "#[0-9a-fA-F]\{6\}" web/src --include=*.tsx` má vracet jen barvy pro QR kód a grafy (SVG potřebuje hodnotu, bere ji z `chartColors`).
 - Screenshoty 1366 px, iPad 820/1180 px, telefon 390 px, světlý i tmavý režim.
+
+## 6. Revize 28. 11. odpoledne: světlý „produktový“ styl
+
+Zadání od týmu: aplikace má působit **profesionálněji, jako hotový software**. Předloha byla tmavá dashboardová šablona (modré přechody, karty s ikonami, kruhové ukazatele), ale **ve světlých barvách**. Šablonu nekopírujeme (žádné její ilustrace ani rozložení), přebíráme jazyk:
+
+| Prvek | Proč |
+|---|---|
+| Modrá `#2D5BFF` (5,2 : 1 s bílou) místo tmavé noční modři | živější, „produktová“, pořád klidná a klinická; kontrast AA zůstává |
+| Podklad `#EEF2FA` s jemným modrým světlem v rozích, bílé karty s rádiusem 20 px a měkkým stínem | karty se oddělí bez tvrdých linek, plocha nepůsobí sterilně |
+| Ikony v dlaždicích (plná modrá dlaždice = aktivní / důležité, světlá = ostatní) | rychlejší orientace v menu a v kartách, hlavně na iPadu |
+| KPI karty s ikonou vpravo | čísla jdou číst zleva, ikona říká „o čem“ bez čtení popisu |
+| Hero karta s modrým přechodem a noční ilustrací (měsíc, hvězdy, vlny dechu) | jedno hlavní sdělení dne; motiv vychází ze spánku, ne z šablony |
+| Půlkruhový ukazatel adherence, prstenec „na PAP“ | podíl se čte tvarem rychleji než číslem |
+| Hladké křivky s přechodovou výplní, zaoblené sloupce | průběh v čase je čitelnější a vypadá jako moderní software |
+
+Co zůstává z §3: písmo Atkinson Hyperlegible, tři oddělené významové systémy (tíže OSA je ukazatel v modrých odstínech, adherence semafor, AI fialová s přerušovaným okrajem; **fialová se proto nepoužívá v přechodech značky**), noční pás, pravidla textů a kontrastu. Tmavý režim funguje dál se stejnými tokeny.
