@@ -83,6 +83,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, []);
   return (
     <div className="app-canvas min-h-dvh lg:flex">
+      <a href="#obsah" className="sr-only z-[60] rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Přeskočit na obsah</a>
       <aside aria-label="Navigace aplikace" className="border-b border-line bg-background lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:px-3 lg:py-5">
           <Link href="/" className="flex items-center gap-3 rounded-lg px-1 py-1">
@@ -109,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-9">
+      <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-9">
         {me?.role === "demo" && (
           <p role="note" className="mx-auto mb-5 max-w-6xl rounded-lg border border-dashed border-primary/40 bg-primary-soft px-4 py-2.5 text-[0.95rem] text-foreground">
             <strong>Demo pro porotu.</strong> Syntetická data, žádní skuteční pacienti. <Link href="/demo" className="font-semibold text-primary underline underline-offset-2">Průvodce a soubory k nahrání</Link>
