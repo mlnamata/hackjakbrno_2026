@@ -11,7 +11,10 @@ import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
 
 type Phase = "loading" | "intro" | "ess" | "body" | "review" | "done" | "locked" | "error";
-type Payload = { answers: Partial<EssAnswers>; height_cm: number | null; weight_kg: number | null; neck_cm: number | null; weight_method: "reported" };
+type Driving = "none" | "b" | "professional";
+type Payload = { answers: Partial<EssAnswers>; height_cm: number | null; weight_kg: number | null; neck_cm: number | null; weight_method: "reported";
+  phone?: string; sms_consent?: boolean; driving?: Driving };
+const DRIVING: [Driving, string][] = [["none", "Neřídím"], ["b", "Řídím osobní auto"], ["professional", "Řídím profesionálně (řidič z povolání)"]];
 type Result = { ess_total: number; label: string; bmi: number | null; queued?: boolean; unsaved?: boolean };
 
 const OFFLINE_DEMO = process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1";
@@ -75,6 +78,11 @@ export function Tablet({ token }: { token: string }) {
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [neck, setNeck] = useState("");
+  // co v systému chybí (backend missing_data): dotazník se na to zeptá a doplní to do záznamu
+  const [missing, setMissing] = useState<string[]>([]);
+  const [phone, setPhone] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [driving, setDriving] = useState<Driving | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,7 +103,7 @@ export function Tablet({ token }: { token: string }) {
           setError(r.status === 410 ? "Tento odkaz už byl použit nebo vypršel. Požádejte sestru o nový QR kód." : "Odkaz není platný. Požádejte sestru o nový QR kód.");
           setPhase("error"); return;
         }
-        if (r.ok) setWho((await r.json().catch(() => ({}))).patient_display ?? "");
+        if (r.ok) { const b = await r.json().catch(() => ({})); setWho(b.patient_display ?? ""); setMissing(Array.isArray(b.missing) ? b.missing : []); }
         setPhase("intro");
       })
       .catch(() => alive && setPhase("intro"));
@@ -173,6 +181,8 @@ export function Tablet({ token }: { token: string }) {
   const h = num(height), w = num(weight), n = num(neck);
   const bodyOk = useMemo(() => inRange(h, 50, 250) && inRange(w, 20, 350) && inRange(n, 20, 80), [h, w, n]);
   const bmiValue = h !== null && w !== null && bodyOk ? bmi(h, w) : null;
+  const phoneOk = !phone.trim() || /^\+?[\d ]{9,18}$/.test(phone.trim());
+  const extra = missing.filter((m) => m === "phone" || m === "driving");
 
   const pick = useCallback((index: number, v: 0 | 1 | 2 | 3) => {
     const id = ESS_ITEMS[index].linkId;
@@ -189,7 +199,8 @@ export function Tablet({ token }: { token: string }) {
   async function submit() {
     if (total === null || busy) return;
     setBusy(true);
-    const payload: Payload = { answers, height_cm: h, weight_kg: w, neck_cm: n, weight_method: "reported" };
+    const payload: Payload = { answers, height_cm: h, weight_kg: w, neck_cm: n, weight_method: "reported",
+      ...(phoneOk && phone.trim() && consent ? { phone: phone.trim(), sms_consent: true } : {}), ...(driving ? { driving } : {}) };
     if (OFFLINE_DEMO) { // offline demo build bez backendu (docs/20): skóre spočítá tablet, nic se neukládá
       setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue });
       setError(null); setPhase("done"); setBusy(false); return;
@@ -314,9 +325,9 @@ export function Tablet({ token }: { token: string }) {
   if (phase === "body") return (
     <main className={shell} data-testid="tablet-body">
       {top}
-      {heading("Výška a váha")}
-      <p className="mt-2 text-lg text-muted">Můžete přeskočit, sestra to změří. Hodnoty stačí přibližné.</p>
-      <form className="contents" onSubmit={(e) => { e.preventDefault(); if (bodyOk) setPhase("review"); }}>
+      {heading(extra.length || missing.includes("body") ? "Doplňte prosím chybějící údaje" : "Výška a váha")}
+      <p className="mt-2 text-lg text-muted">{missing.includes("body") ? "Výšku a váhu u vás zatím nemáme aktuální. " : ""}Můžete přeskočit, sestra to změří. Hodnoty stačí přibližné.</p>
+      <form className="contents" onSubmit={(e) => { e.preventDefault(); if (bodyOk && phoneOk) setPhase("review"); }}>
         <div className="mt-6 flex flex-col gap-5">
           {([
             ["Výška (cm)", height, setHeight, "numeric", "h", inRange(h, 50, 250), "50–250 cm"],
@@ -332,10 +343,35 @@ export function Tablet({ token }: { token: string }) {
             </label>
           ))}
           {bmiValue !== null && <p className="text-xl">BMI: <strong data-testid="tablet-bmi">{cz(bmiValue)}</strong></p>}
+          {missing.includes("driving") && (
+            <fieldset className="flex flex-col gap-3" data-testid="tablet-driving">
+              <legend className="mb-2 text-xl font-semibold">Řídíte motorové vozidlo?</legend>
+              {DRIVING.map(([v, l]) => (
+                <button key={v} type="button" aria-pressed={driving === v} onClick={() => setDriving(driving === v ? null : v)}
+                  className={`min-h-16 rounded-2xl border-2 px-5 text-left text-xl ${driving === v ? "border-primary bg-primary-soft font-semibold" : "border-line"}`}>{l}</button>
+              ))}
+            </fieldset>
+          )}
+          {missing.includes("phone") && (
+            <div className="flex flex-col gap-3">
+              <label className="flex flex-col gap-2 text-xl font-semibold">Telefon pro upozornění (volitelné)
+                <input inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+ ]/g, "").slice(0, 18))}
+                  placeholder="např. 777 123 456" data-testid="tablet-phone" aria-invalid={!phoneOk || undefined}
+                  className={`h-16 rounded-2xl border-2 px-5 text-2xl font-normal ${phoneOk ? "border-line" : "border-red-600"}`} />
+                {!phoneOk && <span className="text-lg font-medium text-red-700">Zadejte telefonní číslo, např. 777 123 456.</span>}
+              </label>
+              {phone.trim() && (
+                <label className="flex min-h-16 items-center gap-4 rounded-2xl border-2 border-line px-5 text-lg">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="size-7 shrink-0" data-testid="tablet-consent" />
+                  Souhlasím, aby mi ambulance posílala SMS, když přístroj delší dobu nepoužívám, a připomínky kontrol.
+                </label>
+              )}
+            </div>
+          )}
         </div>
         <div className="mt-auto flex justify-between gap-3 pt-8">
           <button type="button" className={secondary} onClick={() => { setStep(ESS_ITEMS.length - 1); setPhase("ess"); }}>← Zpět</button>
-          <button type="submit" className={primary} disabled={!bodyOk}>{h === null && w === null && n === null ? "Přeskočit →" : "Dál →"}</button>
+          <button type="submit" className={primary} disabled={!bodyOk || !phoneOk}>{h === null && w === null && n === null && !phone.trim() && !driving ? "Přeskočit →" : "Dál →"}</button>
         </div>
       </form>
     </main>

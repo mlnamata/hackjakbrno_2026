@@ -79,8 +79,8 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | Metoda | Cesta | Tělo → odpověď | Stav |
 |---|---|---|---|
 | POST | `/kiosk/sessions` | `{patient_id, questionnaire: "ess"}` → `{token, url, expires_at}` | C2 |
-| GET | `/kiosk/sessions/{token}` | → `{patient_display, questionnaire: <FHIR Questionnaire>, expires_at}` | C2 |
-| POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?}` → `{ess_total, interpretation:{code,label}, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
+| GET | `/kiosk/sessions/{token}` | → `{patient_display, questionnaire: <FHIR Questionnaire>, expires_at, missing: ["body"\|"neck"\|"phone"\|"driving"]}`: `missing` = co v systému chybí, dotazník se na to zeptá | ✅ |
+| POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?, phone?, sms_consent?, driving?: "none"\|"b"\|"professional"}` (telefon se uloží jen se souhlasem) → `{ess_total, interpretation:{code,label}, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
 | GET | `/patient-app/{token}/summary` | → `{patient_display, last_night:{date, usage_h, ok}, adherence_7d, adherence_30d, next_visit, notifications[]}` | C2 |
 | GET | `/patient-app/{token}/notifications` | → `[{id, created_at, kind: "non_use"\|"visit"\|"questionnaire", title, text, read}]` | C2 |
 | POST | `/kiosk/tablets/register` | `{name, id?}` → `{id, name}`: tablet vstoupí do režimu tablet (`/tablet`), `id` je tajné a drží si ho tablet | ✅ |

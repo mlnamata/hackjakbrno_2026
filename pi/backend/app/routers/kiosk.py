@@ -10,6 +10,7 @@
 from __future__ import annotations
 
 import json
+import re
 import secrets
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -85,12 +86,39 @@ def _session_patient(token: str, consume: bool = False) -> str:
     return s["patient_id"]
 
 
+ANTHRO_MAX_AGE_DAYS = 365  # výška a váha starší než rok se ptáme znovu
+
+
+def missing_data(pid: str) -> list[str]:
+    """Co důležitého v systému o pacientovi chybí, aby se na to dotazník zeptal (požadavek ambulance):
+    `body` = výška a váha nejsou nebo jsou starší než rok, `neck` = obvod krku, `phone` = telefon se souhlasem
+    pro upozornění, `driving` = řízení vozidla (pravidlo driving_risk)."""
+    out: list[str] = []
+    try:
+        data = datastore.snapshot()
+        v = PatientView(data[pid], datastore.demo_today(data)) if pid in data else None
+    except Exception:  # FHIR nedostupný: radši se zeptat na vše, než nic
+        v = None
+    anthro = (v.detail().get("anthropometry") or {}) if v else {}
+    when = anthro.get("date")
+    if not anthro.get("height_cm") or not anthro.get("weight_kg") or not when or \
+            (v and (v.today - date.fromisoformat(when)).days > ANTHRO_MAX_AGE_DAYS):
+        out.append("body")
+    if not anthro.get("neck_cm"):
+        out.append("neck")
+    if not store.get_contact(pid):
+        out.append("phone")
+    if (store.get_attr(pid, "driving") or "unknown") == "unknown":
+        out.append("driving")
+    return out
+
+
 @router.get("/kiosk/sessions/{token}")
 def get_session(token: str) -> dict:
     pid = _session_patient(token)
     s = store.get_kiosk_session(token) if token != "demo" else None
     return {"patient_display": _display(pid), "questionnaire": QUESTIONNAIRE,
-            "expires_at": s["expires_at"] if s else None}
+            "expires_at": s["expires_at"] if s else None, "missing": missing_data(pid)}
 
 
 class SubmitIn(BaseModel):
@@ -99,6 +127,10 @@ class SubmitIn(BaseModel):
     weight_kg: float | None = Field(default=None, ge=20, le=350)
     weight_method: Literal["measured", "reported"] = "reported"
     neck_cm: float | None = Field(default=None, ge=20, le=80)
+    # doplnění chybějících údajů (missing_data): telefon jen se souhlasem pacienta, řízení vozidla
+    phone: str | None = Field(default=None, max_length=20)
+    sms_consent: bool = False
+    driving: Literal["none", "b", "professional"] | None = None
 
 
 @router.post("/kiosk/sessions/{token}/submit")
@@ -107,6 +139,11 @@ def submit(token: str, body: SubmitIn) -> dict:
         result = ess.score(body.answers)
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
+    phone = (body.phone or "").replace(" ", "") or None
+    if phone and not re.match(r"^\+?\d{9,15}$", phone):
+        raise HTTPException(422, "invalid_phone")
+    if phone and not phone.startswith("+"):
+        phone = "+420" + phone[-9:]
     patient_id = _session_patient(token, consume=True)  # spotřebuje token až po validních odpovědích
     bmi_value = ess.bmi(body.height_cm, body.weight_kg)
     now = _now()
@@ -132,6 +169,10 @@ def submit(token: str, body: SubmitIn) -> dict:
     finally:
         client.close()
     store.add_kiosk_submission(token, patient_id, result.total, result.label, bmi_value, stored)
+    if phone and body.sms_consent:  # bez souhlasu se telefon neukládá (docs/19)
+        store.set_contact(patient_id, phone, "pacient na tabletu")
+    if body.driving:
+        store.set_attr(patient_id, "driving", body.driving)
     return {
         "ess_total": result.total,
         "interpretation": {"code": result.code, "label": result.label},

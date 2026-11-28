@@ -75,3 +75,31 @@ def test_patient_app_ess_session_belongs_to_app_patient():
     demo_view = client.get(f"/api/v1/kiosk/sessions/{demo['token']}", headers=AUTH).json()
     assert demo_view["patient_display"].startswith("S011")
     assert client.post("/api/v1/patient-app/xyz/ess-session", headers=AUTH).status_code == 404
+
+
+def test_missing_data_asked_and_filled_from_tablet():
+    from app import store as st
+    st.delete_contact("S002")
+    st.set_attr("S002", "driving", None)
+    r = client.post("/api/v1/kiosk/sessions", headers=AUTH, json={"patient_id": "S002"}).json()
+    miss = client.get(f"/api/v1/kiosk/sessions/{r['token']}", headers=AUTH).json()["missing"]
+    assert "phone" in miss and "driving" in miss
+    bad = client.post(f"/api/v1/kiosk/sessions/{r['token']}/submit", headers=AUTH,
+                      json={"answers": ANS, "phone": "12ab", "sms_consent": True})
+    assert bad.status_code == 422  # neplatný telefon token nespotřebuje
+    ok = client.post(f"/api/v1/kiosk/sessions/{r['token']}/submit", headers=AUTH,
+                     json={"answers": ANS, "phone": "777 123 456", "sms_consent": True, "driving": "professional"})
+    assert ok.status_code == 200
+    assert st.get_contact("S002")["phone"] == "+420777123456" and st.get_attr("S002", "driving") == "professional"
+    r2 = client.post("/api/v1/kiosk/sessions", headers=AUTH, json={"patient_id": "S002"}).json()
+    miss2 = client.get(f"/api/v1/kiosk/sessions/{r2['token']}", headers=AUTH).json()["missing"]
+    assert "phone" not in miss2 and "driving" not in miss2
+
+
+def test_phone_without_consent_is_not_stored():
+    from app import store as st
+    st.delete_contact("S001")
+    r = client.post("/api/v1/kiosk/sessions", headers=AUTH, json={"patient_id": "S001"}).json()
+    client.post(f"/api/v1/kiosk/sessions/{r['token']}/submit", headers=AUTH,
+                json={"answers": ANS, "phone": "+420777000111", "sms_consent": False})
+    assert st.get_contact("S001") is None
