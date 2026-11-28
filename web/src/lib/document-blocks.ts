@@ -94,6 +94,12 @@ const GENERATORS: Gen[] = [
         ["Váha", val(a.weight_kg, "kg")],
         ["BMI", val(a.bmi, "kg/m²")],
         ["Obvod krku", val(a.neck_cm, "cm")],
+        ["Obvod pasu", val(a.waist_cm, "cm")],
+        ["Obvod boků", val(a.hip_cm, "cm")],
+        ["Poměr pas/boky", val(a.waist_hip_ratio, "", 2)],
+        ["Poměr pas/výška", val(a.waist_height_ratio, "", 2)],
+        ["Krevní tlak", a.bp_sys && a.bp_dia ? `${a.bp_sys}/${a.bp_dia} mmHg` : "údaj chybí"],
+        ["Tepová frekvence", val(a.heart_rate, "/min", 0)],
         ["Měřeno", czDate(a.date)],
       ]);
     },

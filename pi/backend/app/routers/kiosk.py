@@ -25,7 +25,7 @@ from app.config import get_settings
 from app.domain import ess
 from app.fhir import codes as c
 from app.fhir.client import FhirClient, FhirError
-from app.fhir.resources import ess_bundle_resources
+from app.fhir.resources import body_vitals_resources, ess_bundle_resources
 from app.services import datastore
 from app.services.patient_view import PatientView, comp
 
@@ -127,6 +127,11 @@ class SubmitIn(BaseModel):
     weight_kg: float | None = Field(default=None, ge=20, le=350)
     weight_method: Literal["measured", "reported"] = "reported"
     neck_cm: float | None = Field(default=None, ge=20, le=80)
+    waist_cm: float | None = Field(default=None, ge=40, le=250)
+    hip_cm: float | None = Field(default=None, ge=40, le=250)
+    bp_sys: int | None = Field(default=None, ge=60, le=260)
+    bp_dia: int | None = Field(default=None, ge=30, le=160)
+    heart_rate: int | None = Field(default=None, ge=30, le=220)
     # doplnění chybějících údajů (missing_data): telefon jen se souhlasem pacienta, řízení vozidla
     phone: str | None = Field(default=None, max_length=20)
     sms_consent: bool = False
@@ -152,6 +157,19 @@ def sms_consent_resource(patient_id: str, now) -> dict:
                            "valueString": "tablet pacienta"}]}
 
 
+def _known_height(patient_id: str) -> float | None:
+    """Poslední zaznamenaná výška pacienta (pro poměr pas/výška, když ji pacient na tabletu nezadal)."""
+    try:
+        res = datastore.snapshot().get(patient_id, {})
+    except Exception:  # noqa: BLE001 - FHIR nedostupný: poměr pas/výška prostě nebude
+        return None
+    def is_height(o: dict) -> bool:
+        return o.get("code", {}).get("coding", [{}])[0].get("code") == "8302-2" and "valueQuantity" in o
+
+    obs = sorted(filter(is_height, res.get("Observation", [])), key=lambda o: o.get("effectiveDateTime", ""))
+    return obs[-1]["valueQuantity"]["value"] if obs else None
+
+
 @router.post("/kiosk/sessions/{token}/submit")
 def submit(token: str, body: SubmitIn) -> dict:
     try:
@@ -163,6 +181,10 @@ def submit(token: str, body: SubmitIn) -> dict:
         raise HTTPException(422, "invalid_phone")
     if phone and not phone.startswith("+"):
         phone = "+420" + phone[-9:]
+    if (body.bp_sys is None) != (body.bp_dia is None):
+        raise HTTPException(422, "Krevní tlak: zadejte systolický i diastolický")
+    if body.bp_sys is not None and body.bp_dia is not None and body.bp_sys <= body.bp_dia:
+        raise HTTPException(422, "Krevní tlak: systolický musí být vyšší než diastolický")
     patient_id = _session_patient(token, consume=True)  # spotřebuje token až po validních odpovědích
     bmi_value = ess.bmi(body.height_cm, body.weight_kg)
     now = _now()
@@ -176,6 +198,11 @@ def submit(token: str, body: SubmitIn) -> dict:
                                 c.coding(c.LOINC_ALIAS["neck-circ"])], "text": "Obvod krku"},
             "subject": {"reference": f"Patient/{patient_id}"}, "effectiveDateTime": now.isoformat(timespec="seconds"),
             "valueQuantity": {"value": body.neck_cm, "unit": "cm", "system": c.UCUM, "code": "cm"}})
+    sid = resources[0]["id"].rsplit("-", 1)[1]
+    height = body.height_cm or _known_height(patient_id)  # pas/výška i bez nově zadané výšky
+    resources += body_vitals_resources(patient_id, sid, now.isoformat(timespec="seconds"), waist_cm=body.waist_cm,
+                                       hip_cm=body.hip_cm, height_cm=height, bp_sys=body.bp_sys, bp_dia=body.bp_dia,
+                                       heart_rate=body.heart_rate)
     if phone and body.sms_consent:  # souhlas pacienta se zapisuje jako FHIR Consent (telefon do FHIR nejde)
         resources.append(sms_consent_resource(patient_id, now))
     bundle = ([DEMO_PATIENT] if patient_id == DEMO_PATIENT["id"] else []) + resources
@@ -199,6 +226,8 @@ def submit(token: str, body: SubmitIn) -> dict:
         "ess_total": result.total,
         "interpretation": {"code": result.code, "label": result.label},
         "bmi": bmi_value,
+        "waist_hip_ratio": ess.waist_hip_ratio(body.waist_cm, body.hip_cm),
+        "waist_height_ratio": ess.waist_height_ratio(body.waist_cm, height),
         "stored": stored,
         "fhir_ids": [f"{r['resourceType']}/{r['id']}" for r in resources],
     }

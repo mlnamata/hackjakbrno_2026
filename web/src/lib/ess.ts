@@ -45,3 +45,7 @@ export function bmi(heightCm: number, weightKg: number): number | null {
   const m = heightCm / 100;
   return Math.round((weightKg / (m * m)) * 10) / 10;
 }
+
+/** Poměr pas/boky a pas/výška (2 desetinná místa); stejný výpočet jako backend (domain/ess.py). */
+export const ratio = (a: number | null, b: number | null): number | null =>
+  a && b ? Math.round((a / b) * 100) / 100 : null;

@@ -62,3 +62,17 @@ def bmi(height_cm: float | None, weight_kg: float | None) -> float | None:
     if not (50 <= height_cm <= 250 and 20 <= weight_kg <= 350):
         return None
     return round(weight_kg / (height_cm / 100) ** 2, 1)
+
+
+def waist_hip_ratio(waist_cm: float | None, hip_cm: float | None) -> float | None:
+    """Poměr pas/boky (WHR), 2 desetinná místa. Bez obou hodnot není (nedopočítáváme)."""
+    if not waist_cm or not hip_cm:
+        return None
+    return round(waist_cm / hip_cm, 2)
+
+
+def waist_height_ratio(waist_cm: float | None, height_cm: float | None) -> float | None:
+    """Poměr pas/výška (WHtR), 2 desetinná místa."""
+    if not waist_cm or not height_cm:
+        return None
+    return round(waist_cm / height_cm, 2)

@@ -28,7 +28,7 @@
 |---|---|---|
 | Patient | `S###` (demo tablet `S900`) | `S001` |
 | QuestionnaireResponse (ESS) | `{pid}-ess-{yyyymmddHHMMSS}` | `S001-ess-20261127201512` |
-| Observation ESS/výška/váha/BMI/krk | `{pid}-{esstotal\|height\|weight\|bmi\|neck}-{ts}` | `S001-bmi-20261127201512` |
+| Observation ESS/výška/váha/BMI/krk/pas/boky/poměry/TK/TF | `{pid}-{esstotal\|height\|weight\|bmi\|neck\|waist\|hip\|whr\|whtr\|bp\|hr}-{ts}` | `S001-whr-20261127201512` |
 | DiagnosticReport PG/PSG | `{pid}-{pg\|psg}-{yyyymmdd}` | `S001-pg-20261030` |
 | Observation z diagnostiky | `{reportId}-{metrika}` | `S001-pg-20261030-ahi` |
 | Device (PAP přístroj) | `{pid}-pap-{n}` | `S002-pap-1` |
@@ -56,6 +56,7 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 | Výška / váha / BMI | `Observation` vital-signs | LOINC `8302-2`, `29463-7`, `39156-5`; `method.text` „zváženo“ / „dotazem“ |
 | Obvod krku / pasu / boků | `Observation` | lokální `neck-circ`, `waist-circ`, `hip-circ` + LOINC jako 2. coding: krk `56074-8`, pas `8280-0`; boky bez vhodného kódu (jen PhenX protokol 62409-8) |
 | TK, TF | `Observation` | `85354-9` (8480-6, 8462-4), `8867-4` |
+| Poměr pas/boky, pas/výška | `Observation` | lokální `waist-hip-ratio`, `waist-height-ratio`, jednotka `{ratio}`, 2 des. místa, `derivedFrom` → pas a boky / výška (výpočet `app/domain/ess.py`; bez výšky na tabletu se použije poslední výška ve FHIR) |
 | Diagnóza | `Condition` | MKN-10 `G47.3`, `stage`/`note` s AHI, `evidence` → DiagnosticReport |
 | PG / PSG vyšetření | `DiagnosticReport` | `code` lokální `pg`/`psg` + výkon 25261/25269, `result[]` → Observation, `conclusion`, `presentedForm` (PDF) |
 | Hodnoty diagnostiky | `Observation` | lokální kódy (tab. níže), `component` pro poloha na zádech / na boku a pro počty |

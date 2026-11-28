@@ -204,6 +204,9 @@ function PatientPage() {
             <dt className="text-muted">Výška / váha</dt><dd>{fmt(p.anthropometry?.height_cm)} cm / {fmt(p.anthropometry?.weight_kg)} kg</dd>
             <dt className="text-muted">BMI</dt><dd>{fmt(p.anthropometry?.bmi)}</dd>
             <dt className="text-muted">Obvod krku</dt><dd>{fmt(p.anthropometry?.neck_cm)} cm</dd>
+            <dt className="text-muted">Pas / boky</dt><dd>{p.anthropometry?.waist_cm || p.anthropometry?.hip_cm ? `${fmt(p.anthropometry?.waist_cm)} cm / ${fmt(p.anthropometry?.hip_cm)} cm` : "–"}</dd>
+            <dt className="text-muted">Poměr pas/boky, pas/výška</dt><dd>{fmt(p.anthropometry?.waist_hip_ratio, 2)} / {fmt(p.anthropometry?.waist_height_ratio, 2)}</dd>
+            <dt className="text-muted">TK / TF</dt><dd>{p.anthropometry?.bp_sys ? `${p.anthropometry.bp_sys}/${p.anthropometry.bp_dia} mmHg` : "–"} / {p.anthropometry?.heart_rate ? `${p.anthropometry.heart_rate}/min` : "–"}</dd>
             <dt className="text-muted">Příští kontrola</dt><dd>{czDate(p.next_visit)}</dd>
             <dt className="text-muted">Nárok na komponenty</dt>
             <dd className="flex flex-wrap gap-x-3 gap-y-1">{p.entitlements && Object.entries(p.entitlements).some(([, v]) => v.entitled_now)
