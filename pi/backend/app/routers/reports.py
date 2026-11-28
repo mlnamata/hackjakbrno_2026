@@ -111,11 +111,15 @@ def _clinical(rep: dict) -> ClinicalReport:
 
 class FinalizeIn(BaseModel):
     signed_by: str = "lékař (demo)"
+    confirm_incomplete: bool = False  # lékař potvrdil finalizaci i přes chybějící podklady (varování blocking)
 
 
 @router.post("/reports/{report_id}/finalize")
 def finalize(report_id: str, body: FinalizeIn) -> dict:
     rep = _get(report_id)
+    blocking = [w for w in rep.get("warnings", []) if w.get("blocking")]
+    if blocking and not body.confirm_incomplete:
+        raise HTTPException(409, {"error": "incomplete_confirm_required", "missing": [w["text"] for w in blocking]})
     rep["status"], rep["signed_by"] = "final", body.signed_by
     cr = _clinical(rep)
     resources = [e["resource"] for e in build_bundle(cr)["entry"]]

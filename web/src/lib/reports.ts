@@ -4,7 +4,7 @@ export type Table = { key: string; title: string; columns: string[]; rows: (stri
 export type Report = {
   id: string; patient_id: string; template: string; status: "draft" | "final"; title: string;
   sections: Section[]; tables: Table[]; text_mono: string;
-  warnings: { code?: string; text: string }[]; provenance: { sources: string[]; ai_model: string | null };
+  warnings: { code?: string; text: string; blocking?: boolean }[]; provenance: { sources: string[]; ai_model: string | null };
 };
 
 export const MOCK_REPORT_ID = "S001-rep-20261127-01";
@@ -34,9 +34,9 @@ export async function saveSections(r: Report, sim: boolean) {
   await fetch(`/api/v1/reports/${r.id}`, { method: "PUT", headers: json, body: JSON.stringify({ sections: r.sections }) });
 }
 
-export async function finalize(r: Report, signedBy: string, sim: boolean) {
+export async function finalize(r: Report, signedBy: string, sim: boolean, confirmIncomplete = false) {
   if (sim) return { status: "final" as const, composition_id: "simulace" };
-  const res = await fetch(`/api/v1/reports/${r.id}/finalize`, { method: "POST", headers: json, body: JSON.stringify({ signed_by: signedBy }) });
+  const res = await fetch(`/api/v1/reports/${r.id}/finalize`, { method: "POST", headers: json, body: JSON.stringify({ signed_by: signedBy, confirm_incomplete: confirmIncomplete }) });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json() as Promise<{ status: "final"; composition_id: string }>;
 }

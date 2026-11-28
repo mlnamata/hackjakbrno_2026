@@ -17,6 +17,7 @@ TEMPLATES = {
     "pg": "Zpráva z polygrafického vyšetření",
     "psg-titrace": "Zpráva z polysomnografie – titrace přetlakové léčby",
     "ambulantni-kontrola-pap": "Zpráva o ambulantním vyšetření – kontrola PAP terapie",
+    "zadost-pap": "Příloha k žádosti o CPAP/BiPAP (pojišťovna)",
 }
 METRIC_ROWS = [
     ("ahi", "AHI", "/h"),
@@ -97,6 +98,83 @@ def _sec(key: str, title: str, text: str, ai: bool = False) -> dict:
     return {"key": key, "title": title, "text": text, "ai": ai, "edited": False}
 
 
+def has_orl(v: PatientView) -> bool:
+    """ORL vyšetření s indikací léčby PAP: dokument nebo zpráva, jejíž název či typ obsahuje „ORL“."""
+    for key in ("DocumentReference", "DiagnosticReport"):
+        for r in v.r.get(key, []):
+            txt = " ".join(str(x) for x in (r.get("description"), (r.get("type") or {}).get("text"),
+                                            (r.get("code") or {}).get("text")) if x)
+            if "orl" in txt.lower():
+                return True
+    return False
+
+
+def completeness(v: PatientView) -> list[dict]:
+    """Povinné podklady přílohy k žádosti o PAP (formulář FN Brno). Každá položka: code, label, present, detail."""
+    d = v.detail()
+    anthro = d.get("anthropometry") or {}
+    dev = d.get("device") or {}
+    psg = _report(v, "psg")
+    items = [
+        ("diagnostika", "Diagnostické vyšetření (PG/PSG) s AHI", v.report_value("pg", "ahi") is not None
+         or v.report_value("psg", "ahi") is not None),
+        ("ess", "Dotazník spavosti ESS", d.get("ess_last") is not None),
+        ("bmi", "Výška a váha (BMI)", bool(anthro.get("bmi"))),
+        ("titrace", "Výsledek titrace (PSG) s nastavením přístroje", bool(psg and psg.get("conclusion")) and bool(dev)),
+        ("orl", "ORL vyšetření s indikací léčby PAP", has_orl(v)),
+        ("komorbidity", "Komorbidity", bool(d.get("conditions"))),
+    ]
+    return [{"code": c, "label": lbl, "present": ok} for c, lbl, ok in items]
+
+
+def _build_zadost(v: PatientView) -> tuple[list[dict], list[dict], list[str], list[dict]]:
+    """Příloha k žádosti o CPAP/BiPAP: tíže OSA, hodnoty, ESS, BMI, titrace, komorbidity, kontrola úplnosti."""
+    d = v.detail()
+    kind = "pg" if _report(v, "pg") else "psg"
+    rep = _report(v, kind)
+    if not rep:
+        raise ValueError(f"Pacient {v.id} nemá diagnostické vyšetření (PG/PSG).")
+    rid = rep["id"]
+    ahi = v.report_value("pg", "ahi") or v.report_value("psg", "ahi")
+    sev = ahi_severity(ahi)
+    sources = [f"DiagnosticReport/{rid}"]
+    secs = [
+        _sec("diagnoza", "Diagnóza a tíže OSA",
+             f"{(d.get('dg') or {}).get('text') or 'údaj chybí'}. "
+             f"Vyšetření ze dne {cz_date(rep['effectiveDateTime'])}. "
+             f"AHI {fmt(ahi) or 'údaj chybí'}/h, ODI {fmt(v.report_value(kind, 'odi')) or 'údaj chybí'}/h, "
+             f"T90 {fmt(v.report_value(kind, 't90')) or 'údaj chybí'} %. Tíže OSA podle AHI: "
+             f"{SEVERITY_CS.get(sev, 'neurčeno')}."),
+    ]
+    anthro = d.get("anthropometry") or {}
+    secs.append(_sec("spavost", "Spavost a antropometrie",
+                     (f"ESS {d['ess_last']} b. " if d.get("ess_last") is not None else "ESS: údaj chybí. ")
+                     + (f"BMI {fmt(anthro.get('bmi'))} kg/m², obvod krku {fmt(anthro.get('neck_cm'))} cm."
+                        if anthro.get("bmi") else "BMI: údaj chybí.")))
+    psg = _report(v, "psg")
+    dev = d.get("device")
+    if psg:
+        sources.append(f"DiagnosticReport/{psg['id']}")
+    secs.append(_sec("titrace", "Titrace a nastavení přístroje",
+                     (f"Titrace ze dne {cz_date(psg['effectiveDateTime'])}: "
+                      f"{(psg.get('conclusion') or 'závěr chybí').rstrip('.')}. "
+                      if psg else "Titrace (PSG): údaj chybí. ")
+                     + (f"Přístroj {dev.get('manufacturer', '')} {dev['model']}, režim {dev.get('mode', '')}"
+                        + (f", {', '.join(f'{k} {x}' for k, x in (dev.get('settings') or {}).items())}.")
+                        if dev else "Přístroj zatím nebyl vydán.")))
+    conds = d.get("conditions") or []
+    secs.append(_sec("komorbidity", "Komorbidity",
+                     "; ".join(f"{c['code']} {c['text']}" + (f" ({c['note']})" if c.get("note") else "") for c in conds)
+                     or "údaj chybí"))
+    checks = completeness(v)
+    missing = [c for c in checks if not c["present"]]
+    secs.append(_sec("uplnost", "Kontrola úplnosti přílohy",
+                     "\n".join(f"{'ano' if c['present'] else 'CHYBÍ'}: {c['label']}" for c in checks)))
+    warns = [{"code": f"missing_{c['code']}", "severity": "medium", "blocking": True,
+              "text": f"Chybí: {c['label']}. Bez něj pojišťovna žádost nemusí uznat."} for c in missing]
+    return secs, [_metric_table(v, rid, "Souhrn hodnot z vyšetření")], sources, warns
+
+
 def build(v: PatientView, template: str) -> dict:
     if template not in TEMPLATES:
         raise ValueError(f"Neznámá šablona: {template}")
@@ -104,7 +182,9 @@ def build(v: PatientView, template: str) -> dict:
     tables: list[dict] = []
     sources: list[str] = []
     warnings: list[dict] = []
-    if template in ("pg", "psg-titrace"):
+    if template == "zadost-pap":
+        sections, tables, sources, warnings = _build_zadost(v)
+    elif template in ("pg", "psg-titrace"):
         kind = "pg" if template == "pg" else "psg"
         rep = _report(v, kind)
         if not rep:

@@ -150,7 +150,7 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | POST | `/reports` | `{patient_id, template, encounter_date?}` → `Report` (draft) | C2 |
 | GET/PUT | `/reports/{id}` | `Report` / `{sections}` | C2 |
 | POST | `/reports/{id}/ai-draft` | `{section_keys[]}` → `Report` (sekce s `ai: true`) | C2 (P2) |
-| POST | `/reports/{id}/finalize` | `{signed_by}` → `{status: "final", composition_id}` | C2 |
+| POST | `/reports/{id}/finalize` | `{signed_by, confirm_incomplete?}` → `{status: "final", composition_id}`; při blokujícím varování (`warnings[].blocking`, např. chybějící ORL u šablony `zadost-pap`) bez `confirm_incomplete` vrací 409 `incomplete_confirm_required` se seznamem chybějícího | C2 |
 | GET | `/reports/{id}/export?format=text\|pdf\|fhir\|hl7` | soubor | C2 |
 | POST | `/reports/{id}/send` | `{nis?: "nis-a"\|"nis-b"}` → `Delivery` | C2 |
 

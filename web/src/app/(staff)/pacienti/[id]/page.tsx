@@ -18,6 +18,7 @@ const TEMPLATES = [
   { id: "pg", label: "Zpráva z polygrafie" },
   { id: "psg-titrace", label: "Zpráva z titrace PSG" },
   { id: "ambulantni-kontrola-pap", label: "Kontrola PAP" },
+  { id: "zadost-pap", label: "Příloha k žádosti o PAP" },
 ];
 
 function PatientPage() {
