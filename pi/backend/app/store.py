@@ -21,6 +21,10 @@ CREATE TABLE IF NOT EXISTS kiosk_sessions (
   token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL,
   expires_at TEXT, used_at TEXT
 );
+CREATE TABLE IF NOT EXISTS kiosk_tablets (
+  id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT NOT NULL,
+  pending_token TEXT, pending_at TEXT
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -399,3 +403,44 @@ def list_psg_protocols(patient_id: str) -> list[dict]:
         rows = conn.execute("SELECT * FROM psg_protocols WHERE patient_id=? ORDER BY measured_on DESC, id DESC",
                             (patient_id,)).fetchall()
         return [{**dict(r), "payload": _json.loads(r["payload"])} for r in rows]
+
+
+# --- registr tabletů („režim tablet“): tablet se pojmenuje a čeká, personál mu pošle dotazník
+
+def register_tablet(tablet_id: str, name: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO kiosk_tablets(id,name,created_at,last_seen) VALUES(?,?,?,?) "
+                     "ON CONFLICT(id) DO UPDATE SET name=excluded.name, last_seen=excluded.last_seen",
+                     (tablet_id, name, _now(), _now()))
+
+
+def list_tablets() -> list[dict]:
+    with _lock, connect() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM kiosk_tablets ORDER BY name COLLATE NOCASE").fetchall()]
+
+
+def get_tablet(tablet_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM kiosk_tablets WHERE id=?", (tablet_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def poll_tablet(tablet_id: str) -> str | None:
+    """Označí tablet jako živý a atomicky vydá (jednou) token čekající relace. None = tablet neznáme."""
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT pending_token FROM kiosk_tablets WHERE id=?", (tablet_id,)).fetchone()
+        if not r:
+            return None
+        conn.execute("UPDATE kiosk_tablets SET last_seen=?, pending_token=NULL, pending_at=NULL WHERE id=?",
+                     (_now(), tablet_id))
+        return r["pending_token"] or ""
+
+
+def assign_tablet(tablet_id: str, token: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("UPDATE kiosk_tablets SET pending_token=?, pending_at=? WHERE id=?", (token, _now(), tablet_id))
+
+
+def delete_tablet(tablet_id: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("DELETE FROM kiosk_tablets WHERE id=?", (tablet_id,))

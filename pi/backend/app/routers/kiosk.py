@@ -150,6 +150,80 @@ def recent_submissions(limit: int = 20) -> list[dict]:
              "label": r["label"], "bmi": r["bmi"], "stored": r["stored"]} for r in rows]
 
 
+# --- režim tablet: tablet se pojmenuje a čeká, personál mu jedním klikem pošle dotazník
+
+TABLET_ONLINE_S = 20  # tablet se hlásí každé 3 s; déle bez hlášení = nedostupný
+
+
+class TabletIn(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+    id: str | None = Field(default=None, max_length=40)
+
+
+@router.post("/kiosk/tablets/register")
+def register_tablet(body: TabletIn) -> dict:
+    """Tablet vstoupí do režimu tablet. Vrací tajné `id`, které si pamatuje (bez něj nelze přebírat relace)."""
+    name = " ".join(body.name.split())
+    if not name:
+        raise HTTPException(422, "empty_name")
+    tid = body.id if body.id and store.get_tablet(body.id) else secrets.token_urlsafe(12)
+    store.register_tablet(tid, name)
+    return {"id": tid, "name": name}
+
+
+@router.post("/kiosk/tablets/{tablet_id}/poll")
+def poll_tablet(tablet_id: str) -> dict:
+    """Hlášení tabletu (každé 3 s). Když mu personál poslal dotazník, vrátí ho jednou: `{session: {token, url}}`."""
+    token = store.poll_tablet(tablet_id)
+    if token is None:
+        raise HTTPException(404, "unknown_tablet")  # tablet se znovu zaregistruje
+    if token == "demo":
+        return {"session": {"token": token, "url": "/dotaznik/demo"}}
+    if token:
+        s = store.get_kiosk_session(token)
+        if s and not s["used_at"] and (not s["expires_at"] or datetime.fromisoformat(s["expires_at"]) >= _now()):
+            return {"session": {"token": token, "url": f"/dotaznik/{token}"}}
+    return {"session": None}
+
+
+@router.delete("/kiosk/tablets/{tablet_id}")
+def delete_tablet(tablet_id: str) -> dict:
+    store.delete_tablet(tablet_id)
+    return {"deleted": True}
+
+
+@router.get("/kiosk/tablets")
+def list_tablets() -> list[dict]:
+    """Tablety v režimu tablet pro výběr personálem (id je tajné, proto jen tady a jen pro přihlášený personál)."""
+    out = []
+    for t in store.list_tablets():
+        age = (_now() - datetime.fromisoformat(t["last_seen"])).total_seconds()
+        out.append({"id": t["id"], "name": t["name"], "online": age <= TABLET_ONLINE_S,
+                    "waiting": bool(t["pending_token"]), "last_seen": t["last_seen"]})
+    return out
+
+
+class OpenIn(BaseModel):
+    patient_id: str = Field(pattern=r"^(S\d{3,4}|demo)$")  # „demo“ = relace pro porotu (pacient S900)
+
+
+@router.post("/kiosk/tablets/{tablet_id}/open")
+def open_on_tablet(tablet_id: str, body: OpenIn) -> dict:
+    """Personál vybere tablet: vytvoří se relace ESS a tablet si ji převezme při příštím hlášení."""
+    t = store.get_tablet(tablet_id)
+    if not t:
+        raise HTTPException(404, "unknown_tablet")
+    if (_now() - datetime.fromisoformat(t["last_seen"])).total_seconds() > TABLET_ONLINE_S:
+        raise HTTPException(409, "tablet_offline")
+    if body.patient_id == "demo":
+        token, display = "demo", "Demo relace pro porotu (pacient S900)"
+    else:
+        s = create_session(SessionIn(patient_id=body.patient_id, device=t["name"]))
+        token, display = s["token"], s["patient_display"]
+    store.assign_tablet(tablet_id, token)
+    return {"tablet": t["name"], "token": token, "patient_display": display}
+
+
 # --- pacientská aplikace
 
 class AppTokenIn(BaseModel):

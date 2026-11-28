@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, ErrorBox } from "@/components/ui";
 import { SubmissionsFeed } from "@/components/submissions";
+import { TabletPicker } from "@/components/tablet-picker";
 import { ApiError, api, postJson } from "@/lib/api";
 import { getDevice } from "@/lib/device";
 import { QUEUE_EVENT, flushQueue, pendingCount } from "@/lib/offline-queue";
@@ -168,6 +169,8 @@ function Kiosk() {
           {" "}Demo relace patří syntetickému pacientovi S900, nikomu skutečnému.
         </p>
       </Card>
+
+      <TabletPicker patientId={pid} patientLabel={[...extra, ...patients].find((p) => p.id === pid)?.display ?? ""} />
 
       {session && (
         <Card title={`QR kód: ${session.patient_display}`}>

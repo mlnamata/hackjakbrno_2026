@@ -83,6 +83,11 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?}` → `{ess_total, interpretation:{code,label}, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
 | GET | `/patient-app/{token}/summary` | → `{patient_display, last_night:{date, usage_h, ok}, adherence_7d, adherence_30d, next_visit, notifications[]}` | C2 |
 | GET | `/patient-app/{token}/notifications` | → `[{id, created_at, kind: "non_use"\|"visit"\|"questionnaire", title, text, read}]` | C2 |
+| POST | `/kiosk/tablets/register` | `{name, id?}` → `{id, name}`: tablet vstoupí do režimu tablet (`/tablet`), `id` je tajné a drží si ho tablet | ✅ |
+| POST | `/kiosk/tablets/{id}/poll` | → `{session: {token, url} \| null}`: hlášení každé 3 s, relaci vydá jednou; 404 = tablet se zaregistruje znovu | ✅ |
+| GET | `/kiosk/tablets` | → `[{id, name, online, waiting, last_seen}]` (personál; online = hlášení do 20 s) | ✅ |
+| POST | `/kiosk/tablets/{id}/open` | `{patient_id: "Sxxx"\|"demo"}` → `{tablet, token, patient_display}`; 404 `unknown_tablet`, 409 `tablet_offline` | ✅ |
+| DELETE | `/kiosk/tablets/{id}` | → `{deleted: true}` (odebrání nedostupného tabletu) | ✅ |
 | POST | `/patient-app/{token}/ess-session` | → `{token, url, expires_at}`: jednorázová relace ESS pro pacienta z tokenu aplikace (dotazník před kontrolou), `device` = „Aplikace pacienta“ | C2 |
 
 ### 5.3 Pacienti
