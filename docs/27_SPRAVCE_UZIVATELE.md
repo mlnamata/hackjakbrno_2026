@@ -22,6 +22,15 @@ Přihlášení je jméno + heslo, role se určí podle účtu. Jméno nezávisí
 
 Cookie relace je podepsaná (HMAC) a nese roli, platnost a přihlašovací jméno.
 
+## Vynucená změna hesla (#71)
+
+Heslo, které nastaví správce (nový účet i reset hesla), je **dočasné**: po přihlášení proxy uživatele pošle na
+`/zmena-hesla` a jinam ho nepustí (API vrací 403 `password_change_required`), dokud si heslo nezmění. Nové heslo
+musí mít aspoň 8 znaků a být jiné než současné. Změnit heslo jde i dobrovolně z menu profilu (Změnit heslo).
+Backend: sloupec `must_change` v `staff_accounts`, `POST /accounts/{username}/password` (ověří současné heslo).
+Web: `web/src/app/zmena-hesla/page.tsx`, `web/src/app/api/auth/password/route.ts`, `mustChangePassword` v
+`lib/auth.ts`. Účtů z prostředí Vercelu se to netýká (heslo je v proměnných prostředí).
+
 ## Omezení (vědomě)
 
 - Zablokování nebo změna role platí od příštího přihlášení; běžící relace vyprší nejpozději za 12 h (se „Zapamatovat“ 30 dní). Okamžité odhlášení všech: změnit `SESSION_SECRET` na Vercelu.

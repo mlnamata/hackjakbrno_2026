@@ -3,7 +3,7 @@
 // Bez hesel v prostředí se nic nechrání (lokální vývoj).
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { COOKIE, authEnabled, can, readSession } from "@/lib/auth";
+import { COOKIE, authEnabled, can, mustChangePassword, readSession } from "@/lib/auth";
 
 const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/kiosk\/tablets\/(register|[^/]+\/poll)$/, /^\/api\/v1\/patient-app\/nia\/login$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|precheck|ess-session|values|components|component-requests|diary|sick|notes|threads)$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/threads\/\d+(\/(messages|image|images\/\d+))?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/notes\/\d+$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/diary\/\d+(\/close)?$/];
 
@@ -22,6 +22,12 @@ export async function proxy(request: NextRequest) {
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
+  // dočasné heslo od správce: nejdřív změna hesla, jinam nepustit (#71)
+  if (pathname === "/zmena-hesla") return NextResponse.next();
+  if (await mustChangePassword(request.cookies.get(COOKIE)?.value)) {
+    if (isApi) return Response.json({ error: "password_change_required", detail: "Nejdřív si změňte dočasné heslo." }, { status: 403 });
+    return NextResponse.redirect(new URL("/zmena-hesla", request.url));
+  }
   if (!can(role, pathname, request.method)) {
     if (isApi) return Response.json({ error: "forbidden", detail: "Tuto akci tento účet provést nesmí." }, { status: 403 });
     const url = new URL("/", request.url);
@@ -32,5 +38,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/uzivatele/:path*", "/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/dokument/:path*", "/integrace/:path*", "/kiosk/:path*", "/epoukaz/:path*", "/kalendar/:path*", "/pomucky/:path*", "/zpravy/:path*", "/zpravy-pacientu/:path*", "/nastaveni/:path*", "/status", "/api/:path*"],
+  matcher: ["/", "/zmena-hesla", "/uzivatele/:path*", "/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/dokument/:path*", "/integrace/:path*", "/kiosk/:path*", "/epoukaz/:path*", "/kalendar/:path*", "/pomucky/:path*", "/zpravy/:path*", "/zpravy-pacientu/:path*", "/nastaveni/:path*", "/status", "/api/:path*"],
 };

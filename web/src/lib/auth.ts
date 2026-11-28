@@ -110,9 +110,23 @@ export async function readSessionUser(cookie: string | undefined): Promise<{ rol
   return { role: role as Role, username: user };
 }
 
+/** Účet z databáze, který si musí změnit dočasné heslo od správce (#71). Kladnou odpověď z cache ověří čerstvě,
+ *  aby uživatel po změně hesla nezůstal 30 s zamčený na stránce změny hesla. */
+export async function mustChangePassword(cookie: string | undefined): Promise<boolean> {
+  const s = await readSessionUser(cookie);
+  if (!s?.username || accounts().some((a) => a.username === s.username)) return false; // účty z prostředí ne
+  if (!(await dbAccounts())?.get(s.username)?.must_change) return false;
+  return Boolean((await dbAccounts(true))?.get(s.username)?.must_change);
+}
+
+/** Po změně hesla načíst stav účtů znovu. */
+export async function refreshDbAccounts(): Promise<void> {
+  await dbAccounts(true);
+}
+
 // Stav účtů z databáze na Pi (správce je zakládá a blokuje), krátce v paměti, ať se Pi neptáme u každého požadavku.
 // Když Pi neodpovídá, platí poslední známý stav; bez něj se cookie přijme (bez Pi stejně nefunguje žádná data).
-type DbAccount = { role: string; active: boolean };
+type DbAccount = { role: string; active: boolean; must_change?: boolean };
 let dbCache: { at: number; map: Map<string, DbAccount> } | null = null;
 const DB_CACHE_MS = 30_000;
 async function dbAccounts(fresh = false): Promise<Map<string, DbAccount> | null> {
@@ -120,8 +134,8 @@ async function dbAccounts(fresh = false): Promise<Map<string, DbAccount> | null>
   const { backendFetch } = await import("@/lib/backend-server");
   const r = await backendFetch("/accounts");
   if (r?.ok) {
-    const list = (await r.json()) as { username: string; role: string; active: boolean }[];
-    dbCache = { at: Date.now(), map: new Map(list.map((a) => [a.username, { role: a.role, active: a.active }])) };
+    const list = (await r.json()) as { username: string; role: string; active: boolean; must_change?: boolean }[];
+    dbCache = { at: Date.now(), map: new Map(list.map((a) => [a.username, { role: a.role, active: a.active, must_change: a.must_change }])) };
   }
   return dbCache?.map ?? null;
 }

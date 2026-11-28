@@ -155,6 +155,9 @@ def connect() -> Iterator[sqlite3.Connection]:
                 conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA busy_timeout=5000")
             conn.executescript(_SCHEMA)
+            acc_cols = {r["name"] for r in conn.execute("PRAGMA table_info(staff_accounts)")}
+            if "must_change" not in acc_cols:  # migrace: vynucená změna hesla při prvním přihlášení (#71)
+                conn.execute("ALTER TABLE staff_accounts ADD COLUMN must_change INTEGER NOT NULL DEFAULT 0")
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
             if "device" not in cols:  # migrace: štítek tabletu/pobočky (C3)
                 conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
@@ -761,31 +764,33 @@ def save_appointment(a: dict) -> None:
 
 def list_accounts() -> list[dict]:
     with _lock, connect() as conn:
-        rows = conn.execute("SELECT username,label,role,active,created_at,updated_at FROM staff_accounts "
+        rows = conn.execute("SELECT username,label,role,active,must_change,created_at,updated_at FROM staff_accounts "
                             "ORDER BY role, username").fetchall()
-    return [{**dict(r), "active": bool(r["active"])} for r in rows]
+    return [{**dict(r), "active": bool(r["active"]), "must_change": bool(r["must_change"])} for r in rows]
 
 
 def get_account(username: str) -> dict | None:
     with _lock, connect() as conn:
         r = conn.execute("SELECT * FROM staff_accounts WHERE username=?", (username,)).fetchone()
-    return {**dict(r), "active": bool(r["active"])} if r else None
+    return {**dict(r), "active": bool(r["active"]), "must_change": bool(r["must_change"])} if r else None
 
 
-def add_account(username: str, label: str, role: str, pw_hash: str) -> None:
+def add_account(username: str, label: str, role: str, pw_hash: str, must_change: bool = True) -> None:
     with _lock, connect() as conn:
-        conn.execute("INSERT INTO staff_accounts(username,label,role,pw_hash,active,created_at,updated_at) "
-                     "VALUES(?,?,?,?,1,?,?)", (username, label, role, pw_hash, _now(), _now()))
+        conn.execute("INSERT INTO staff_accounts(username,label,role,pw_hash,active,must_change,created_at,updated_at) "
+                     "VALUES(?,?,?,?,1,?,?,?)", (username, label, role, pw_hash, int(must_change), _now(), _now()))
 
 
 def update_account(username: str, **fields) -> bool:
-    allowed = {k: v for k, v in fields.items() if k in ("label", "role", "pw_hash", "active") and v is not None}
+    allowed = {k: v for k, v in fields.items()
+               if k in ("label", "role", "pw_hash", "active", "must_change") and v is not None}
     if not allowed:
         return get_account(username) is not None
     sets = ", ".join(f"{k}=?" for k in allowed)
     with _lock, connect() as conn:
         cur = conn.execute(f"UPDATE staff_accounts SET {sets}, updated_at=? WHERE username=?",
-                           (*[int(v) if k == "active" else v for k, v in allowed.items()], _now(), username))
+                           (*[int(v) if k in ("active", "must_change") else v for k, v in allowed.items()], _now(),
+                            username))
         return cur.rowcount == 1
 
 

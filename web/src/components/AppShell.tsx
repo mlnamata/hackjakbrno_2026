@@ -7,7 +7,7 @@ import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
-import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ReceiptText, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronsUpDown, KeyRound, ReceiptText, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
@@ -71,7 +71,13 @@ function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
               </ul>
             </nav>
           )}
-          <div className={`px-1 py-2 ${items.length ? "mt-1 border-t border-line" : ""}`}><ThemeToggle /></div>
+          {me && me.role !== "demo" && (
+            <Link href="/zmena-hesla" onClick={() => setOpen(false)}
+              className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] text-foreground/80 hover:bg-surface hover:text-foreground ${items.length ? "mt-1 border-t border-line pt-1" : ""}`}>
+              <KeyRound aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} /> Změnit heslo
+            </Link>
+          )}
+          <div className="mt-1 border-t border-line px-1 py-2"><ThemeToggle /></div>
           <form action="/api/auth/logout" method="post" className="border-t border-line pt-1">
             <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-[0.95rem] font-semibold text-primary hover:bg-primary-soft">
               <LogOut aria-hidden="true" className="size-[18px] shrink-0" /> Odhlásit
