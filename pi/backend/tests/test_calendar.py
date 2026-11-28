@@ -20,9 +20,16 @@ def test_rules():
     assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-12-01T15:45"), d("2026-12-01T16:15"), TODAY) == "outside_hours"
     assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-11-26T09:00"), d("2026-11-26T09:30"), TODAY) == "in_the_past"
     assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-12-01T09:10"), d("2026-12-01T09:40"), TODAY) == "bad_step"
-    assert cal.validate("kontrola-pap", "Postel 1", d("2026-12-01T09:00"), d("2026-12-01T09:30"), TODAY) == "resource_not_for_kind"
-    assert cal.validate("psg", "Postel 3", d("2026-12-05T21:00"), d("2026-12-06T07:00"), TODAY) is None  # noc i o víkendu
-    assert cal.validate("psg", "Postel 3", d("2026-12-05T10:00"), d("2026-12-05T20:00"), TODAY) == "outside_lab_hours"
+    assert cal.validate("kontrola-pap", "Pokoj 1", d("2026-12-01T09:00"), d("2026-12-01T09:30"), TODAY) == "resource_not_for_kind"
+    # hospitalizace: nástup ve 13:00 (i o víkendu), pokoj do rána
+    assert cal.validate("psg", "Pokoj 3", d("2026-12-05T13:00"), d("2026-12-06T07:00"), TODAY) is None
+    assert cal.validate("psg", "Pokoj 3", d("2026-12-05T21:00"), d("2026-12-06T07:00"), TODAY) == "outside_lab_hours"
+    assert cal.KINDS["psg"][1] == 18 * 60 and cal.room("Postel 2") == "Pokoj 2"
+    closed = {date(2026, 12, 1)}  # zavřený den: nic nejde objednat, volné časy žádné
+    assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-12-01T09:00"), d("2026-12-01T09:30"), TODAY,
+                        closed) == "closed_day"
+    assert cal.free_slots([], "kontrola-pap", "Ambulance 1", date(2026, 12, 1), 30, TODAY, closed) == []
+    assert cal.free_slots([], "psg", "Pokoj 1", date(2026, 12, 2), cal.LAB_MINUTES, TODAY) == ["2026-12-02T13:00"]
 
 
 def test_free_slots_exclude_booked():
@@ -131,7 +138,7 @@ def test_demo_seed_is_realistic_and_conflict_free():
     local = [a for a in rows if a["source"] == "local"]
     assert len(local) == n
     res = {a["resource"] for a in local}
-    assert {"Ambulance 1", "Ambulance 2"} <= res and any(r.startswith("Postel") for r in res)
+    assert {"Ambulance 1", "Ambulance 2"} <= res and any(r.startswith("Pokoj") for r in res)
     # žádné dvě kolize na stejném zdroji ani u stejného pacienta
     for i, a in enumerate(local):
         for b in local[i + 1:]:
@@ -141,7 +148,7 @@ def test_demo_seed_is_realistic_and_conflict_free():
     for a in local:
         s = cal.parse(a["start"])
         if a["kind"] in ("psg", "titrace"):
-            assert 19 <= s.hour <= 23
+            assert s.hour == 13  # hospitalizace: nástup ve 13:00
         else:
             assert s.weekday() < 5 and 7 <= s.hour < 16
     again = client.post("/api/v1/sim/calendar/seed", headers=AUTH).json()

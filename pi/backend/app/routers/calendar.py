@@ -19,6 +19,8 @@ from app.config import get_settings
 from app.connectors import registry
 from app.connectors.base import NisAppointment
 from app.domain import calendar as cal
+from app.domain.cz import ITEM_CS
+from app.domain.sleep import visit_for
 from app.fhir import codes as c
 from app.services import datastore, sms
 from app.services.patient_view import PatientView
@@ -32,7 +34,7 @@ class AppointmentIn(BaseModel):
     patient_id: str
     start: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
     kind: KindCode = "kontrola-pap"
-    minutes: int | None = Field(default=None, ge=5, le=720)
+    minutes: int | None = Field(default=None, ge=5, le=24 * 60)  # hospitalizace 18 h
     resource: str | None = None
     note: str | None = Field(default=None, max_length=300)
     notify: bool = True  # poslat pacientovi SMS s potvrzením
@@ -41,7 +43,7 @@ class AppointmentIn(BaseModel):
 class AppointmentPatch(BaseModel):
     start: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
     kind: KindCode | None = None
-    minutes: int | None = Field(default=None, ge=5, le=720)
+    minutes: int | None = Field(default=None, ge=5, le=24 * 60)  # hospitalizace 18 h
     resource: str | None = None
     note: str | None = Field(default=None, max_length=300)
     notify: bool = True  # poslat pacientovi SMS o změně
@@ -86,7 +88,8 @@ def _seed_appointments() -> list[dict]:
 def _all() -> list[dict]:
     local = store.list_appointments()
     ids = {a["id"] for a in local}
-    return [{**a, "source": "local"} for a in local] + [a for a in _seed_appointments() if a["id"] not in ids]
+    rows = [{**a, "source": "local"} for a in local] + [a for a in _seed_appointments() if a["id"] not in ids]
+    return [{**a, "resource": cal.room(a.get("resource"))} for a in rows]
 
 
 def _out(a: dict) -> dict:
@@ -105,7 +108,7 @@ def sms_text(event: str, a: dict) -> str:
     """Text SMS o termínu. Bez klinických údajů (jen kdy a kde), s kontaktem na ambulanci, je-li nastaven."""
     s = get_settings()
     contact = f" na tel. {s.ambulance_phone}" if s.ambulance_phone else ""
-    what = ("noční vyšetření ve spánkové laboratoři, nástup" if a["kind"] in ("psg", "titrace")
+    what = ("pobyt ve spánkové laboratoři, nástup" if a["kind"] in ("psg", "titrace")
             else "návštěva spánkové ambulance")
     when = _when_cs(a)
     if event == "cancelled":
@@ -130,7 +133,7 @@ def _notify(event: str, a: dict, wanted: bool) -> dict:
 
 def _check(a: dict, ignore_id: str | None = None) -> None:
     start, end = cal.parse(a["start"]), cal.parse(a["end"])
-    err = cal.validate(a["kind"], a["resource"], start, end, _today())
+    err = cal.validate(a["kind"], a["resource"], start, end, _today(), closed_set())
     if err:
         raise HTTPException(422, err)
     hits = cal.conflicts(_all(), a["patient_id"], a["resource"], start, end, ignore_id)
@@ -152,7 +155,8 @@ def meta() -> dict:
              for k, v in cal.KINDS.items()]
     return {"kinds": kinds,
             "ambulances": cal.AMBULANCES, "beds": cal.BEDS, "step_min": cal.STEP_MIN,
-            "hours": {"from": "07:00", "to": "16:00", "days": "po až pá"}, "today": _today().isoformat()}
+            "hours": {"from": "07:00", "to": "16:00", "days": "po až pá"}, "lab_start": "13:00",
+            "today": _today().isoformat()}
 
 
 @router.get("/appointments")
@@ -192,8 +196,23 @@ def context(patient_id: str, start: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}T\d{
             nis_error = str(e)[:200]
     sick = [{"date_from": d["date_from"], "date_to": d["date_to"]} for d in store.list_diary(patient_id, 20)
             if d["kind"] == "nemoc"]
+    hints = cal.context_hints(when, kind, items, sick)
+    if when.date() in closed_set():
+        hints.insert(0, {"severity": "warn", "code": "closed_day", "text": "Tento den má ambulance zavřeno."})
+    if kind == "kontrola-pap":  # plán kontrol na PAP: co se na této kontrole předepisuje (domain/sleep.py)
+        plan = PatientView(data[patient_id], datastore.demo_today(data)).pap_plan() or []
+        v = visit_for(plan, when.date())
+        if v:
+            what = ", ".join(ITEM_CS.get(i, i) for i in v["items"])
+            hints.append({"severity": "info", "code": "pap_plan", "text": f"{v['label']} (plán {_cz_day(v['due'])})"
+                          + (f": předepsat {what}." if what else ": kontrola používání přístroje.")})
     return {"patient_id": patient_id, "start": start, "nis": nis.id, "nis_error": nis_error, "exchange": exchange,
-            "items": sorted(items, key=lambda x: x["start"]), "hints": cal.context_hints(when, kind, items, sick)}
+            "items": sorted(items, key=lambda x: x["start"]), "hints": hints}
+
+
+def _cz_day(iso: str) -> str:
+    d = date.fromisoformat(iso[:10])
+    return f"{d.day}. {d.month}. {d.year}"
 
 
 @router.get("/appointments/slots")
@@ -205,7 +224,7 @@ def slots(day: str, kind: KindCode = "kontrola-pap", resource: str | None = None
     mins = minutes or cal.KINDS[kind][1]
     allr = _all()
     return {"day": day, "minutes": mins,
-            "resources": {r: cal.free_slots(allr, kind, r, d, mins, _today())
+            "resources": {r: cal.free_slots(allr, kind, r, d, mins, _today(), closed_set())
                           for r in ([resource] if resource else cal.resources_for(kind))}}
 
 
@@ -543,3 +562,66 @@ def todo_delete(todo_id: int) -> dict:
     if not n:
         raise HTTPException(404, "todo_not_found")
     return {"deleted": todo_id}
+
+
+# --- Zavřené dny (ambulance i laboratoř): ten den nejde nic objednat ---------------------------------------------
+# Stav aplikace (provozní kalendář), ne pacientská data, proto SQLite jako úkoly. Už objednané termíny se nemažou,
+# personál je zruší hromadně (POST /appointments/bulk-cancel) a pacientům pošle SMS.
+_CLOSED_SQL = """CREATE TABLE IF NOT EXISTS closed_days (day TEXT PRIMARY KEY, reason TEXT, created_at TEXT NOT NULL,
+  created_by TEXT)"""
+
+
+@contextmanager
+def _closed():
+    with store._lock, store.connect() as conn:  # noqa: SLF001 - sdílený zámek SQLite
+        conn.execute(_CLOSED_SQL)
+        yield conn
+
+
+def closed_set() -> set[date]:
+    with _closed() as conn:
+        return {date.fromisoformat(r["day"]) for r in conn.execute("SELECT day FROM closed_days")}
+
+
+class ClosedDayIn(BaseModel):
+    day: str = Field(pattern=DAY)
+    reason: str = Field(default="", max_length=200)
+
+
+def _active_on(day: str) -> list[dict]:
+    return [a for a in _all() if a["start"][:10] == day and a["status"] != "cancelled"]
+
+
+@router.get("/calendar/closed-days")
+def closed_list(date_from: str | None = Query(default=None, alias="from"),
+                date_to: str | None = Query(default=None, alias="to")) -> list[dict]:
+    with _closed() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM closed_days ORDER BY day")]
+    lo, hi = (date_from or "")[:10], (date_to or "9999")[:10]
+    return [r for r in rows if lo <= r["day"] < hi]
+
+
+@router.post("/calendar/closed-days", status_code=201)
+def closed_add(body: ClosedDayIn, request: Request) -> dict:
+    """Zablokuje den. Vrací i termíny, které už na ten den jsou (zůstávají, personál rozhodne, zda je zrušit)."""
+    try:
+        d = date.fromisoformat(body.day)
+    except ValueError:
+        raise HTTPException(422, "bad_date") from None
+    if d < _today():
+        raise HTTPException(422, "in_the_past")
+    who = staff_label(request)  # před zámkem (get_account bere stejný zámek)
+    with _closed() as conn:
+        conn.execute("INSERT OR REPLACE INTO closed_days(day, reason, created_at, created_by) VALUES(?,?,?,?)",
+                     (body.day, body.reason.strip(), datetime.now(UTC).isoformat(timespec="seconds"), who))
+    booked = _active_on(body.day)
+    return {"day": body.day, "reason": body.reason.strip(), "created_by": who, "booked": len(booked)}
+
+
+@router.delete("/calendar/closed-days/{day}")
+def closed_remove(day: str) -> dict:
+    with _closed() as conn:
+        n = conn.execute("DELETE FROM closed_days WHERE day=?", (day,)).rowcount
+    if not n:
+        raise HTTPException(404, "not_closed")
+    return {"opened": day}

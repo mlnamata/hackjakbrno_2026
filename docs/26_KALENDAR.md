@@ -8,7 +8,9 @@ Nahrazuje stávající kalendář ambulance, ve kterém nešlo vyhledat pacienta
 - **Najít pacienta:** tlačítko otevře stejné vyhledání jako Alt+P (jméno, RČ, datum narození, pseudonym; výsledky jen pseudonym a maska). U pacienta **Termíny** ukáže jeho budoucí termíny, **Objednat** založí nový.
 - **Přesun a zrušení:** klik na termín → *Přesunout nebo změnit* / *Zrušit termín* (s potvrzením).
 - **Z detailu pacienta:** tlačítko *Objednat termín* otevře kalendář s předvyplněným pacientem (`/kalendar?novy=S001`; `?pacient=S001` ukáže jeho termíny).
-- **Spánková laboratoř:** noční vyšetření (PSG, titrace) jsou pod mřížkou po dnech, lůžka 1 až 5 jako na papírovém protokolu technika (docs/23). Nástup 19:00 až 23:00, výchozí délka 10 h.
+- **Spánková laboratoř (hospitalizace):** diagnostika (PSG) a titrace jsou pod mřížkou po dnech, pokoje 1 až 5. Pacient nastupuje vždy ve 13:00 a je na pokoji do rána (délka 18 h, do 7:00), upřesnila MVDr. Pavlacká 28. 11. Starší termíny s lůžkem „Postel N“ se čtou jako „Pokoj N“.
+- **Zavřené dny:** v záhlaví dne „Zavřít den“ (důvod nepovinný). Ten den nejde objednat do ambulance ani na hospitalizaci (`closed_day`), volné časy jsou prázdné. Už objednané termíny zůstávají, kalendář ukáže jejich počet a zruší se přes Hromadně zrušit (SMS pacientům). API `GET/POST /calendar/closed-days`, `DELETE /calendar/closed-days/{den}`, SQLite.
+- **Plán kontrol na PAP:** po 3 měsících užívání, po roce a po 2 letech od zahájení (dál ročně). Na roční kontrole se předepisuje hadice, filtr a maska, po 2 letech navíc zvlhčovač (`domain/sleep.py` `pap_visit_plan`). Karta pacienta ukazuje plán se stavem, při objednání kontroly PAP kalendář napíše, co se na ní předepisuje.
 
 ## Pravidla (návrh, ověřit se zadavatelkou, docs/21 §K)
 Druhy a výchozí délky: kontrola PAP 30 min, první vyšetření 45, nasazení polygrafu 30, výdej komponent 20, jiné 30. Kolize: dva termíny na stejné ambulanci nebo lůžku se nesmí překrývat; tentýž pacient nemůže mít dva termíny ve stejnou dobu. Minulost, víkend a čas mimo ordinační dobu server odmítne s vysvětlením. Čtvrthodinový krok.

@@ -16,6 +16,7 @@ import { PatientDiary } from "@/components/patient-diary";
 import { PatientNotes } from "@/components/patient-notes";
 import { InsuranceExport } from "@/components/insurance-export";
 import { DrivingCard } from "@/components/driving-card";
+import { PapPlanCard } from "@/components/pap-plan";
 import { SimilarPatients } from "@/components/insights";
 import { api, czDate, fmt, postJson } from "@/lib/api";
 import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } from "@/lib/types";
@@ -226,6 +227,7 @@ function PatientPage() {
         </Card>
       </div>
 
+      {p.pap_plan && p.pap_plan.length > 0 && <PapPlanCard patientId={p.id} plan={p.pap_plan} />}
       {sleep && <DrivingCard patientId={p.id} />}
       <ContactCard patientId={p.id} />
       {sleep && <SimilarPatients patientId={p.id} />}

@@ -150,6 +150,46 @@ def component_entitlements(device_issued: date, last_issued: dict[str, date], to
     return out
 
 
+# Kontroly pacienta na PAP (MVDr. Pavlacká, 28. 11.): po 3 měsících užívání, pak po roce a po 2 letech od zahájení.
+# Na roční kontrole se předepisuje vždy hadice, filtr a maska, na kontrole po 2 letech navíc zvlhčovač.
+# ponytail: po 2. roce pokračujeme stejným rytmem (každý rok, sudý rok se zvlhčovačem), odpovídá nárokům
+# COMPONENT_INTERVAL_MONTHS. Ověřit se zadavatelkou, pokud má ambulance po 2 letech jiný režim.
+VISIT_ITEMS_YEARLY = ["hadice", "filtry", "maska"]
+VISIT_MATCH_DAYS = 60  # kontrola v ±60 dnech od plánovaného data se počítá jako splněná
+
+
+def pap_visit_plan(therapy_start: date, today: date, visits: list[date] | None = None,
+                   horizon_months: int = 12) -> list[dict]:
+    """Plán kontrol od zahájení PAP: 3 měsíce, 1 rok, 2 roky, dál každý rok, nejdál `horizon_months` po dnešku.
+
+    `visits` = data uskutečněných kontrol; stav položky je done (kontrola v ±60 dnech), missed (prošlá bez
+    kontroly), next (první budoucí nebo právě probíhající) nebo planned."""
+    visits = visits or []
+    out: list[dict] = []
+    months, limit = 3, _add_months(today, horizon_months)
+    while True:
+        due = _add_months(therapy_start, months)
+        if due > limit and out:
+            break
+        years = months // 12
+        items = [] if months < 12 else VISIT_ITEMS_YEARLY + (["zvlhcovac"] if years % 2 == 0 else [])
+        label = ("Kontrola po 3 měsících" if months == 3 else "Roční kontrola" if years == 1
+                 else f"Kontrola po {years} letech")
+        done = any(abs((v - due).days) <= VISIT_MATCH_DAYS for v in visits)
+        status = "done" if done else "missed" if (today - due).days > VISIT_MATCH_DAYS else "planned"
+        out.append({"due": due.isoformat(), "months": months, "label": label, "items": items, "status": status})
+        months = 12 if months == 3 else months + 12
+    nxt = next((v for v in out if v["status"] == "planned"), None)
+    if nxt:
+        nxt["status"] = "next"
+    return out
+
+
+def visit_for(plan: list[dict], when: date) -> dict | None:
+    """Položka plánu, ke které patří kontrola v den `when` (±60 dní), jinak None."""
+    return next((v for v in plan if abs((date.fromisoformat(v["due"]) - when).days) <= VISIT_MATCH_DAYS), None)
+
+
 @dataclass
 class ArchitectureCheck:
     ok: bool

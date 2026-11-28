@@ -10,7 +10,14 @@ from datetime import date, timedelta
 from app import store
 from app.domain import cz
 from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
-from app.domain.sleep import adherence, ahi_severity, component_entitlements, excused_nights, vzp_signal_code
+from app.domain.sleep import (
+    adherence,
+    ahi_severity,
+    component_entitlements,
+    excused_nights,
+    pap_visit_plan,
+    vzp_signal_code,
+)
 from app.fhir import codes as fhir_codes
 from app.services import order_history
 
@@ -144,6 +151,14 @@ class PatientView:
         attends = (last and (self.today - last).days <= 400) or (self.issued and (self.today - self.issued).days <= 400)
         return vzp_signal_code(bool(attends), good)
 
+    def pap_plan(self) -> list[dict] | None:
+        """Plán kontrol od zahájení PAP s vyznačenými uskutečněnými kontrolami (Encounter „kontrola“)."""
+        if not self.issued:
+            return None
+        done = [date.fromisoformat(e["period"]["start"][:10]) for e in self.r.get("Encounter", [])
+                if "kontrola" in e["type"][0]["text"].lower()]
+        return pap_visit_plan(self.issued, self.today, done)
+
     def next_visit(self) -> str | None:
         future = sorted(a["start"] for a in self.r.get("Appointment", [])
                         if a.get("status") != "cancelled" and a["start"][:10] >= self.today.isoformat())
@@ -249,6 +264,7 @@ class PatientView:
         d["anthropometry"] = anthro or None
         d["entitlements"] = (component_entitlements(self.issued, order_history.last_issued(self.id), self.today)
                              if self.issued else None)
+        d["pap_plan"] = self.pap_plan()
         s = self.pap_summary(30)
         d["vzp_code"] = s["vzp_code"] if s else None
         return d

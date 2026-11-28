@@ -52,7 +52,7 @@ const czLong = (iso: string) => `${DAYS[(parseDay(iso).getDay() + 6) % 7] ?? "Ne
 const REASONS: Record<string, string> = {
   in_the_past: "Termín nelze objednat do minulosti.", weekend: "Ambulance o víkendu neordinuje.",
   outside_hours: "Termín je mimo pracovní dobu ambulance (7:00 až 16:00).", bad_step: "Čas musí začínat po čtvrthodinách.",
-  outside_lab_hours: "Nástup do laboratoře je možný od 19:00 do 23:00.", resource_not_for_kind: "Tento druh termínu nejde na vybraný zdroj.",
+  outside_lab_hours: "Nástup na hospitalizaci (diagnostika, titrace) je vždy ve 13:00.", closed_day: "Tento den má ambulance zavřeno.", resource_not_for_kind: "Tento druh termínu nejde na vybraný zdroj.",
   bad_duration: "Délka termínu není platná.", appointment_cancelled: "Zrušený termín nejde měnit.", patient_not_found: "Pacient nenalezen.",
 };
 function explain(e: unknown): string {
@@ -210,14 +210,14 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
           <label className="text-sm font-semibold">Datum
             <input type="date" value={date} min={meta.today} onChange={(e) => { setDate(e.target.value); setTime(""); }} className={`${field} mt-1 font-normal`} />
           </label>
-          <label className="text-sm font-semibold">{lab ? "Lůžko" : "Ambulance"}
+          <label className="text-sm font-semibold">{lab ? "Pokoj" : "Ambulance"}
             <select value={resource} onChange={(e) => { setResource(e.target.value); setTime(""); }} className={`${field} mt-1 font-normal`}>
               {kindInfo.resources.map((r) => <option key={r}>{r}</option>)}
             </select>
           </label>
           <label className="text-sm font-semibold">Délka
             <select value={minutes} onChange={(e) => { setMinutes(Number(e.target.value)); setTime(""); }} className={`${field} mt-1 font-normal`}>
-              {[...new Set([15, 20, 30, 45, 60, 90, 120, 600, minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m >= 120 ? `${m / 60} h` : `${m} min`}</option>)}
+              {[...new Set(lab ? [minutes] : [15, 20, 30, 45, 60, 90, 120, minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m >= 120 ? `${m / 60} h` : `${m} min`}</option>)}
             </select>
           </label>
         </div>
@@ -231,7 +231,7 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
             </div>
           )}
         </fieldset>
-        {patient && <PatientContext patientId={patient.id} start={`${date}T${time || (lab ? "20:00" : "08:00")}`} kind={kind} ignoreId={edit?.id} />}
+        {patient && <PatientContext patientId={patient.id} start={`${date}T${time || (lab ? "13:00" : "08:00")}`} kind={kind} ignoreId={edit?.id} />}
         <label className="block text-sm font-semibold">Poznámka
           <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="např. přinést výsledek ORL" className={`${field} mt-1 font-normal`} />
         </label>
@@ -333,7 +333,7 @@ function DetailDialog({ a, onClose, onEdit, onCancelled }: { a: Appt; onClose: (
         <dt className="text-muted">Pacient</dt><dd className="font-semibold"><PatientName id={a.patient_id} display={a.display} /> <span className="font-normal text-muted">{a.display}</span></dd>
         <dt className="text-muted">Druh</dt><dd>{a.kind_label}</dd>
         <dt className="text-muted">Kdy</dt><dd>{czLong(a.start)}, {a.start.slice(11)} až {a.end.slice(11)}{a.end.slice(0, 10) !== a.start.slice(0, 10) && ` (${czShort(a.end)})`}</dd>
-        <dt className="text-muted">{LAB.has(a.kind) ? "Lůžko" : "Ambulance"}</dt><dd>{a.resource ?? "neurčeno"}</dd>
+        <dt className="text-muted">{LAB.has(a.kind) ? "Pokoj" : "Ambulance"}</dt><dd>{a.resource ?? "neurčeno"}</dd>
         {a.note && (<><dt className="text-muted">Poznámka</dt><dd>{a.note}</dd></>)}
         <dt className="text-muted">Potvrzení</dt>
         <dd data-testid="appt-confirmation" className={a.confirmation ? `font-semibold ${CONFIRM[a.confirmation].cls}` : "text-muted"}>
@@ -388,6 +388,7 @@ export function Calendar() {
   const [resFilter, setResFilter] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [bulk, setBulk] = useState(false);
+  const [closed, setClosed] = useState<Record<string, string>>({}); // den → důvod (zavřeno, nejde objednat)
 
   useEffect(() => {
     api<Meta>("/appointments/meta").then((m) => {
@@ -409,7 +410,25 @@ export function Calendar() {
     if (!days.length) return;
     api<Appt[]>(`/appointments?from=${days[0]}T00:00&to=${addDays(days[days.length - 1], 1)}T00:00`)
       .then((r) => { setItems(r); setError(null); }).catch((e: Error) => setError(e.message));
+    api<{ day: string; reason: string }[]>(`/calendar/closed-days?from=${days[0]}&to=${addDays(days[days.length - 1], 1)}`)
+      .then((r) => setClosed(Object.fromEntries(r.map((x) => [x.day, x.reason])))).catch(() => undefined);
   }, [days]);
+  /** Zavřít den (nic nejde objednat) nebo ho znovu otevřít. Už objednané termíny zůstávají, zruší se hromadně. */
+  async function toggleClosed(d: string) {
+    try {
+      if (d in closed) {
+        if (!window.confirm(`Otevřít ${czLong(d)} pro objednávání?`)) return;
+        await api(`/calendar/closed-days/${d}`, { method: "DELETE" });
+        setNotice(`${czLong(d)}: den je znovu otevřený.`);
+      } else {
+        const reason = window.prompt(`Zavřít ${czLong(d)}? Důvod (nepovinný, vidí jen personál):`, "");
+        if (reason === null) return;
+        const r = await postJson<{ booked: number }>("/calendar/closed-days", { day: d, reason });
+        setNotice(`${czLong(d)}: zavřeno, nejde objednat.${r.booked ? ` Na tento den je už objednáno ${r.booked} termínů, zrušte je přes Hromadně zrušit.` : ""}`);
+      }
+      load();
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
+  }
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, [load]);
 
   useEffect(() => {
@@ -481,6 +500,11 @@ export function Calendar() {
               <button type="button" className="min-h-9 w-full" onClick={() => { setAnchor(d); setView("den"); }} aria-label={`Zobrazit den ${czLong(d)}`}>
                 {DAYS[(parseDay(d).getDay() + 6) % 7]} {czShort(d)}
               </button>
+              {d in closed && <span className="block text-xs font-bold uppercase text-bad" title={closed[d] || undefined} data-testid="day-closed">Zavřeno{closed[d] ? `: ${closed[d]}` : ""}</span>}
+              {d >= meta.today && (
+                <button type="button" onClick={() => void toggleClosed(d)} data-testid="day-close-toggle"
+                  className="min-h-8 text-xs font-semibold text-muted underline hover:text-primary">{d in closed ? "Otevřít den" : "Zavřít den"}</button>
+              )}
             </div>
           ))}
           <div className="relative" style={{ height: (CLOSE - OPEN) * PX }}>
@@ -489,9 +513,9 @@ export function Calendar() {
           {days.map((d) => {
             const dayItems = shown.filter((a) => a.start.slice(0, 10) === d && !LAB.has(a.kind) && mins(a.start.slice(11)) < CLOSE);
             const lay = lanes(dayItems);
-            const past = d < meta.today;
+            const past = d < meta.today || d in closed;
             return (
-              <div key={d} className="relative border-l border-line" style={{ height: (CLOSE - OPEN) * PX }}>
+              <div key={d} className={`relative border-l border-line ${d in closed ? "bg-[repeating-linear-gradient(45deg,transparent,transparent_8px,var(--color-surface)_8px,var(--color-surface)_16px)]" : ""}`} style={{ height: (CLOSE - OPEN) * PX }}>
                 {rows.map((m) => (
                   <button key={m} type="button" disabled={past} onClick={() => setBook({ date: d, time: hhmm(m) })} aria-label={`Objednat ${czLong(d)} ${hhmm(m)}`}
                     className="block w-full border-t border-line/70 text-left hover:bg-primary-soft focus-visible:bg-primary-soft disabled:cursor-not-allowed disabled:bg-surface"
@@ -516,7 +540,7 @@ export function Calendar() {
         </div>
       </div>
 
-      <Card title="Spánková laboratoř (noční vyšetření, lůžka 1 až 5)" description="Nástup 19:00 až 23:00. Kliknutím na den objednáte noc.">
+      <Card title="Spánková laboratoř (hospitalizace, pokoje 1 až 5)" description="Diagnostika a titrace: nástup vždy ve 13:00, pacient je na pokoji do rána.">
         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
           {days.map((d) => {
             const nights = shown.filter((a) => a.start.slice(0, 10) === d && LAB.has(a.kind));
@@ -526,7 +550,8 @@ export function Calendar() {
                 <ul className="space-y-1">
                   {nights.map((a) => <li key={a.id}><button type="button" onClick={() => setDetail(a)} className="w-full rounded-md bg-primary-soft px-2 py-1.5 text-left text-sm hover:ring-1 hover:ring-primary"><strong>{a.resource}</strong> · <PatientName id={a.patient_id} display={a.display} /><span className="block text-muted">{a.kind_label}</span></button></li>)}
                 </ul>
-                <Button variant="ghost" size="sm" className="mt-1" disabled={d < meta.today} onClick={() => setBook({ date: d, time: "21:00" })}>+ noc</Button>
+                {d in closed ? <p className="mt-1 text-xs font-semibold text-bad">Zavřeno</p>
+                  : <Button variant="ghost" size="sm" className="mt-1" disabled={d < meta.today} onClick={() => setBook({ date: d, time: "13:00" })}>+ hospitalizace</Button>}
               </div>
             );
           })}

@@ -107,7 +107,7 @@ export function ProtocolForm({ patientId }: { patientId: string }) {
       <Card title="Měření">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
           <label className={lab}>Datum měření<input type="date" className={field} value={f.measured_on} onChange={(e) => set("measured_on", e.target.value)} /></label>
-          <label className={lab}>Postel č.<select className={field} value={f.bed} onChange={(e) => set("bed", e.target.value)}><option value="">–</option>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></label>
+          <label className={lab}>Pokoj č.<select className={field} value={f.bed} onChange={(e) => set("bed", e.target.value)}><option value="">–</option>{[1, 2, 3, 4, 5].map((n) => <option key={n}>{n}</option>)}</select></label>
           <label className={lab}>Přístroj<input className={field} value={f.device} onChange={(e) => set("device", e.target.value)} /></label>
           <label className={lab}>Lékař<input className={field} value={f.doctor} onChange={(e) => set("doctor", e.target.value)} /></label>
           <label className={lab}>Polštářů<select className={field} value={f.pillows} onChange={(e) => set("pillows", e.target.value)}><option value="">–</option><option>1</option><option>2</option></select></label>

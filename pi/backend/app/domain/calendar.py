@@ -11,10 +11,18 @@ from datetime import date, datetime, timedelta
 FMT = "%Y-%m-%dT%H:%M"
 STEP_MIN = 15  # nejmenší krok začátku termínu
 AMBULANCE_OPEN, AMBULANCE_CLOSE = (7, 0), (16, 0)  # po až pá
-LAB_START_FROM, LAB_START_TO = (19, 0), (23, 0)  # nástup do spánkové laboratoře
+# Hospitalizace (diagnostika PSG, titrace): nástup vždy ve 13:00, pacient je na jednom z 5 pokojů do rána
+# (MVDr. Pavlacká, 28. 11.). Délka 18 h = do 7:00 dalšího dne.
+LAB_START_FROM, LAB_START_TO = (13, 0), (13, 0)
+LAB_MINUTES = 18 * 60
 
 AMBULANCES = ["Ambulance 1", "Ambulance 2"]
-BEDS = [f"Postel {n}" for n in range(1, 6)]  # lůžka 1 až 5 jako na papírovém protokolu technika (#51)
+BEDS = [f"Pokoj {n}" for n in range(1, 6)]  # 5 pokojů laboratoře, na každém jeden pacient (#51)
+LEGACY_BED = "Postel "  # starší termíny ukládaly lůžko jako „Postel N“, čte se jako „Pokoj N“
+
+
+def room(resource: str | None) -> str | None:
+    return f"Pokoj {resource[len(LEGACY_BED):]}" if resource and resource.startswith(LEGACY_BED) else resource
 
 # kód → (název, výchozí délka v minutách, skupina zdrojů)
 KINDS: dict[str, tuple[str, int, str]] = {
@@ -22,8 +30,8 @@ KINDS: dict[str, tuple[str, int, str]] = {
     "prvni-vysetreni": ("První vyšetření", 45, "ambulance"),
     "predani-pg": ("Polygrafie: nasazení přístroje", 30, "ambulance"),
     "komponenty": ("Výdej a výběr komponent", 20, "ambulance"),
-    "psg": ("Polysomnografie (noc)", 600, "lab"),
-    "titrace": ("Titrace PAP (noc)", 600, "lab"),
+    "psg": ("Polysomnografie (hospitalizace)", LAB_MINUTES, "lab"),
+    "titrace": ("Titrace PAP (hospitalizace)", LAB_MINUTES, "lab"),
     "jine": ("Jiné", 30, "ambulance"),
 }
 
@@ -44,10 +52,13 @@ def overlaps(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datet
     return a_start < b_end and b_start < a_end
 
 
-def validate(kind: str, resource: str, start: datetime, end: datetime, today: date) -> str | None:
-    """Vrací kód chyby, nebo None, když je termín přípustný."""
+def validate(kind: str, resource: str, start: datetime, end: datetime, today: date,
+             closed: set[date] | frozenset[date] = frozenset()) -> str | None:
+    """Vrací kód chyby, nebo None, když je termín přípustný. `closed` = dny, kdy má ambulance zavřeno."""
     if kind not in KINDS:
         return "unknown_kind"
+    if start.date() in closed:
+        return "closed_day"
     if resource not in resources_for(kind):
         return "resource_not_for_kind"
     if end <= start:
@@ -83,7 +94,8 @@ def conflicts(existing: list[dict], patient_id: str, resource: str, start: datet
     return out
 
 
-def free_slots(existing: list[dict], kind: str, resource: str, day: date, minutes: int, today: date) -> list[str]:
+def free_slots(existing: list[dict], kind: str, resource: str, day: date, minutes: int, today: date,
+               closed: set[date] | frozenset[date] = frozenset()) -> list[str]:
     """Volné začátky termínu v daný den (po krocích STEP_MIN) pro jeden zdroj."""
     if KINDS[kind][2] == "lab":
         first = datetime.combine(day, datetime.min.time()).replace(hour=LAB_START_FROM[0], minute=LAB_START_FROM[1])
@@ -94,7 +106,7 @@ def free_slots(existing: list[dict], kind: str, resource: str, day: date, minute
     out, t = [], first
     while t <= last:
         end = t + timedelta(minutes=minutes)
-        if validate(kind, resource, t, end, today) is None and not conflicts(existing, "", resource, t, end):
+        if validate(kind, resource, t, end, today, closed) is None and not conflicts(existing, "", resource, t, end):
             out.append(fmt(t))
         t += timedelta(minutes=STEP_MIN)
     return out

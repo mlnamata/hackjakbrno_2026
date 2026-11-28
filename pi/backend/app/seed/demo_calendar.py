@@ -106,7 +106,8 @@ def build(patients: list[str], today: date, taken_ids: set[str], seed: str = "so
         beds = rng.randint(2, 4) if weekday < 4 else rng.randint(0, 2) if weekday == 4 else rng.randint(0, 1)
         for bed in rng.sample(cal.BEDS, beds):
             kind = "psg" if rng.random() < 0.55 else "titrace"
-            start = datetime.combine(day, time(rng.choice([20, 20, 21]), rng.choice([0, 30, 0])))
+            rng.choice([20, 20, 21]), rng.choice([0, 30, 0])  # ponytail: drží stejnou náhodnou řadu jako dřív
+            start = datetime.combine(day, time(*cal.LAB_START_FROM))  # hospitalizace: nástup ve 13:00
             add(next_patient(day), kind, bed, start, cal.KINDS[kind][1], NIGHT_NOTE[kind])
     return sorted(out, key=lambda a: (a["start"], a["resource"]))
 

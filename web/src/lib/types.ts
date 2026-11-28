@@ -43,6 +43,7 @@ export type PatientDetail = PatientRow & {
   anthropometry: { height_cm?: number; weight_kg?: number; bmi?: number; neck_cm?: number; waist_cm?: number; hip_cm?: number;
     waist_hip_ratio?: number; waist_height_ratio?: number; bp_sys?: number; bp_dia?: number; heart_rate?: number; date?: string } | null;
   entitlements: Record<string, { due: string; entitled_now: boolean }> | null;
+  pap_plan?: import("@/components/pap-plan").PlanVisit[] | null; // plán kontrol na PAP (3 měsíce, rok, 2 roky)
   vzp_code: { code: string; text: string } | null;
 };
 
