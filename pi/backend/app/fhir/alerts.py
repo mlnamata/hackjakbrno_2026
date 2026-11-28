@@ -79,12 +79,13 @@ def acknowledge(resource: dict, by: str, note: str | None = None, when: datetime
 
 
 def detected_issue(patient_id: str, text: str, severity: str = "medium", implicated: list[str] | None = None,
-                   evidence: dict | None = None, day: date | None = None, code: str = "data_mismatch") -> dict:
+                   evidence: dict | None = None, day: date | None = None, code: str = "data_mismatch",
+                   issue_id: str | None = None) -> dict:
     """Nesoulad v datech (např. TST ≠ součet stadií). Ukázat lékaři, nikdy neopravovat potichu."""
     day = day or datetime.now(UTC).date()
     di = {
         "resourceType": "DetectedIssue",
-        "id": alert_id(patient_id, code, day),
+        "id": issue_id or alert_id(patient_id, code, day),
         "extension": _ext(severity, evidence),
         "status": "preliminary",
         "code": {"coding": [_coding(code)]},

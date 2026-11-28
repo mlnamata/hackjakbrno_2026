@@ -8,7 +8,8 @@ from datetime import UTC, date, datetime
 import httpx
 
 from app import store
-from app.domain import mpi
+from app.domain import data_quality, mpi
+from app.fhir import alerts as fhir_alerts
 from app.fhir import codes as c
 from app.fhir.client import FhirClient, FhirError
 from app.importers import evidence, nox, pap
@@ -79,6 +80,7 @@ def create_preview(kind: str, filename: str, data: bytes, patient_id: str | None
         "values": parsed.values,
         "conclusion": parsed.conclusion,
         "warnings": warnings,
+        "quality": data_quality.summary(warnings),  # V3 (#53)
         "source": {"filename": filename, "extraction": parsed.extraction},
     }
     store.save_import(preview["id"], kind, status, preview)
@@ -159,6 +161,14 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
         ],
         "entity": [{"role": "source", "what": {"display": p["source"]["filename"]}}],
     }
+    dq = [w for w in p.get("warnings", []) if w["code"] in data_quality.CODES and w["severity"] in ("medium", "high")]
+    if dq:  # V3 (#53): nesoulady a artefakty zůstanou ve FHIR viditelné u vyšetření, nic se neopravuje
+        worst = "high" if any(w["severity"] == "high" for w in dq) else "medium"
+        report_ref = f"DiagnosticReport/{rid}"
+        issue = fhir_alerts.detected_issue(pid, " ".join(w["text"] for w in dq), worst, implicated=[report_ref],
+                                           evidence={"codes": [w["code"] for w in dq]}, issue_id=f"{rid}-dq")
+        prov["target"].append({"reference": f"DetectedIssue/{issue['id']}"})
+        return [*obs, report, issue, prov]
     return [*obs, report, prov]
 
 

@@ -19,7 +19,7 @@ Vše, co přichází zvenku nebo odchází ven, jde přes konektor. Jádro Somno
 - **Vstup v demu:** „digitální export“ odvozený 1:1 z reportu S001: `data/vzory/nox_S001_pg.json` (s RČ → párování `rc`), `data/vzory/nox_S001_psg.json` (titrace, bez RČ → párování `name_dob`, nesoulad TST 313,4 vs. 353 min) a `data/vzory/nox_S001_pg_report.txt` (textová vrstva PDF reportu pro parser PDF). Generuje `scripts/make_vzory_devices.py`.
 - **V produkci:** Noxturnal exportuje reporty jako **PDF** (výchozí), HTML nebo RTF, signály jako EDF/EDF+ a tabulky přes Export v datových pohledech ([18_ZJISTENO.md](18_ZJISTENO.md) §1). Hlavní cesta je **PDF report → parser**, tabulkový export jako doplněk.
 - **Výstup:** `DiagnosticReport` + `Observation` na každý řádek tabulek: respirační události (celkem / na zádech / na boku / počet), SpO₂ a TF, architektura spánku (min, % TST), arousal, PLMS.
-- **Validace:** součet stadií vs. TST (v S001 nesoulad 313,4 vs. 353 min), chybějící sloupce poloh, rozsahy hodnot (SpO₂ 50–100, AHI 0–150).
+- **Validace (Data Quality Guard, `app/domain/data_quality.py`, #53):** součet stadií vs. TST (S001: 313,4 vs. 353 min), efektivita spánku vs. TST/TRT (S001: uvedeno 81,4 %, z TST/TRT 73,7 %), artefakt tepové frekvence mimo 30–180/min (S001 PSG: max 200, min 29,1), chybějící indexy polohy, rozsahy hodnot. Náhled má `quality: {score, issues, level}`, po potvrzení vznikne `DetectedIssue/{reportId}-dq` navázaný na vyšetření. Nic se neopravuje. Kontrola počet × index × doba záměrně chybí (jmenovatel indexu je hodnoticí doba, falešné poplachy).
 - **PDF → FHIR:** text-based PDF → `pdfplumber` tabulky; sken → OCR `tesseract` (`ces`) nebo AI extrakce (P2), vždy s kontrolou lékařem.
 
 ## 3. Domácí PAP: prismaCLOUD (Löwenstein) a AirView (ResMed)

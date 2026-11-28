@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
+from app.domain import data_quality
 from app.domain.sleep import check_sleep_architecture, parse_hm
 
 
@@ -84,6 +85,8 @@ def parse_json(d: dict) -> NoxParsed:
             "spo2_mean_pct": ox.get("spo2_prumer_pct"),
             "spo2_min_pct": ox.get("spo2_min_pct"),
         }
+        out.warnings += data_quality.check_heart_rate([{"faze": "záznam", "max": ox.get("tf_max"),
+                                                         "min": ox.get("tf_min")}])
         if all(r.get("index_na_zadech_h") is None for r in ev.get("radky", [])):
             out.warnings.append(
                 {
@@ -128,6 +131,8 @@ def parse_json(d: dict) -> NoxParsed:
                 {"code": "tst_mismatch", "severity": "medium", "text": w}
                 for w in check_sleep_architecture(stages, tst).warnings
             ]
+        out.warnings += data_quality.check_efficiency(tst, a.get("trt_min"), a.get("efektivita_pct"))
+        out.warnings += data_quality.check_heart_rate(d.get("heart_rate", []))
     return out
 
 
@@ -247,6 +252,12 @@ def from_ocr(r: dict) -> NoxParsed:
 
 
 def parse(filename: str, data: bytes) -> NoxParsed:
+    p = _parse(filename, data)
+    p.warnings += data_quality.check_ranges(p.values)  # V3 (#53): nemožné hodnoty u všech vstupů
+    return p
+
+
+def _parse(filename: str, data: bytes) -> NoxParsed:
     name = filename.lower()
     if name.endswith(".json"):
         return parse_json(json.loads(data.decode("utf-8")))
