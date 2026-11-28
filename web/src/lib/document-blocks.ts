@@ -16,6 +16,7 @@ export type DocBlock = {
   group: string;
   mono?: boolean;
   edited?: boolean;
+  titleEdited?: boolean;
 };
 
 export type DocSources = {
@@ -25,7 +26,17 @@ export type DocSources = {
   nights: Night[];
   timeline: TimelineEvent[];
   tables: { reportTitle: string; table: Table }[];
+  opts?: DocOptions;
 };
+
+/** Rozsah a podrobnost dat, které si lékař nastaví v tvorbě dokumentu. */
+export type Detail = "brief" | "standard" | "full";
+export type DocOptions = { days: 7 | 14 | 30 | 90; detail: Detail };
+export const DEFAULT_OPTIONS: DocOptions = { days: 30, detail: "standard" };
+export const DAYS_CHOICES = [7, 14, 30, 90] as const;
+export const DETAIL_CS: Record<Detail, string> = { brief: "Stručně", standard: "Běžně", full: "Podrobně" };
+const pick = <T,>(o: DocOptions | undefined, v: Record<Detail, T>): T => v[o?.detail ?? "standard"];
+const nightsCs = (n: number) => (n === 1 ? "noc" : n < 5 ? "noci" : "nocí");
 
 const num = (v: number | null | undefined, digits = 1) =>
   v === null || v === undefined || Number.isNaN(v) ? null : v.toLocaleString("cs-CZ", { maximumFractionDigits: digits });
@@ -49,7 +60,7 @@ function lines(rows: [string, string][]): string {
   return rows.map(([k, v]) => `${(k + ":").padEnd(w + 1)} ${v}`).join("\n");
 }
 
-type Gen = { kind: string; group: string; title: string; source: string; mono?: boolean; text: (s: DocSources) => string | null };
+type Gen = { kind: string; group: string; title: string | ((o: DocOptions) => string); source: string; mono?: boolean; text: (s: DocSources) => string | null };
 
 // Pořadí = pořadí v nabídce. `text` vrací null, když blok pro pacienta nedává smysl (např. bez přístroje).
 const GENERATORS: Gen[] = [
@@ -89,21 +100,23 @@ const GENERATORS: Gen[] = [
   },
   {
     kind: "ess", group: "Dotazníky a diagnostika", title: "Epworthská škála spavosti (ESS)", source: "QuestionnaireResponse, Observation ess-total",
-    text: ({ patient: p, obs }) => {
+    text: ({ patient: p, obs, opts }) => {
       const pts = obs?.["ess-total"] ?? [];
       const last = pts.at(-1);
       const score = last?.value ?? p.ess_last;
       if (score === null || score === undefined) return `Skóre ESS: ${MISSING}`;
       const head = `Skóre ESS: ${score}/24 bodů${last ? ` (${czDate(last.date)})` : ""}${score > 10 ? ", nadměrná denní spavost (> 10)" : ""}.`;
-      if (pts.length < 2) return head;
-      return `${head}\nVývoj: ${pts.map((x) => `${czDate(x.date)} ${x.value}`).join(" → ")}.`;
+      const hist = pts.slice(-pick(opts, { brief: 0, standard: 5, full: pts.length }));
+      if (hist.length < 2) return head;
+      return `${head}\nVývoj: ${hist.map((x) => `${czDate(x.date)} ${x.value}`).join(" → ")}.`;
     },
   },
   {
     kind: "diagnostika", group: "Dotazníky a diagnostika", title: "Výsledky spánkové diagnostiky", source: "DiagnosticReport, Observation ahi",
     mono: true,
-    text: ({ patient: p, obs }) => {
-      const diag = (obs?.ahi ?? []).filter((x) => x.source !== "PAP");
+    text: ({ patient: p, obs, opts }) => {
+      const all = (obs?.ahi ?? []).filter((x) => x.source !== "PAP");
+      const diag = opts?.detail === "brief" ? all.slice(-1) : all;
       const rows: [string, string][] = diag.length
         ? diag.map((x) => [`AHI ${x.source} ${czDate(x.date)}`, `${num(x.value)} /h`])
         : [["AHI diagnostické", val(p.ahi_diag, "/h")]];
@@ -128,11 +141,18 @@ const GENERATORS: Gen[] = [
     },
   },
   {
-    kind: "pap30", group: "PAP terapie", title: "Data z přístroje (posledních 30 nocí)", source: "data z cloudu přístroje (Observation)",
+    kind: "pap30", group: "PAP terapie", title: (o) => `Data z přístroje (posledních ${o.days} ${nightsCs(o.days)})`, source: "data z cloudu přístroje (Observation)",
     mono: true,
-    text: ({ summary: s }) => {
+    text: ({ summary: s, opts }) => {
       if (!s) return null;
-      return lines([
+      const brief: [string, string][] = [
+        ["Noci ≥ 4 h", `${s.nights_ge4h} z ${s.nights_total} (${num(s.pct_ge4h)} %)`],
+        ["Průměr užití", val(s.avg_usage_h_all, "h")],
+        ["Reziduální AHI", val(s.ahi_mean, "/h")],
+      ];
+      if (opts?.detail === "brief") return lines(brief);
+      const rows: [string, string][] = [
+        ["Období", `posledních ${s.days} ${nightsCs(s.days)}`],
         ["Noci s daty", `${s.nights_total}, použito ${s.nights_used}`],
         ["Noci ≥ 4 h", `${s.nights_ge4h} (${num(s.pct_ge4h)} %)`],
         ["Adherence", s.category ? ADHERENCE_CS[s.category] ?? s.category : MISSING],
@@ -140,13 +160,15 @@ const GENERATORS: Gen[] = [
         ["Reziduální AHI", val(s.ahi_mean, "/h")],
         ["Únik P95", val(s.leak_p95_l_min, "l/min")],
         ["Tlak medián", val(s.pressure_median_cmh2o, "cm H2O")],
-      ]);
+      ];
+      if (opts?.detail === "full" && s.excused_nights?.length) rows.push(["Omluvené noci", `${s.excused_nights.length} (nemoc, do adherence se nepočítají)`]);
+      return lines(rows);
     },
   },
   {
-    kind: "noci", group: "PAP terapie", title: "Užívání po nocích (posledních 14)", source: "data z cloudu přístroje (Observation)", mono: true,
-    text: ({ nights }) => {
-      const last = nights.slice(-14);
+    kind: "noci", group: "PAP terapie", title: (o) => `Užívání po nocích (posledních ${nightRows(o)})`, source: "data z cloudu přístroje (Observation)", mono: true,
+    text: ({ nights, opts }) => {
+      const last = nights.slice(-nightRows(opts ?? DEFAULT_OPTIONS));
       if (!last.length) return null;
       return monoTable({
         key: "noci", title: "Noc po noci",
@@ -190,11 +212,16 @@ const GENERATORS: Gen[] = [
   },
   {
     kind: "casova-osa", group: "Sledování", title: "Průběh péče", source: "časová osa pacienta",
-    text: ({ timeline }) => (timeline.length
-      ? timeline.slice(0, 10).map((e) => `- ${czDate(e.date)} ${e.title}${e.summary ? `: ${e.summary}` : ""}`).join("\n")
+    text: ({ timeline, opts }) => (timeline.length
+      ? timeline.slice(0, pick(opts, { brief: 5, standard: 10, full: timeline.length })).map((e) => `- ${czDate(e.date)} ${e.title}${e.summary ? `: ${e.summary}` : ""}`).join("\n")
       : null),
   },
 ];
+
+/** Kolik nocí ukázat v tabulce noc po noci: stručně týden, běžně 14, podrobně celé období (vždy nejvýš období). */
+function nightRows(o: DocOptions): number {
+  return Math.min(o.days, pick(o, { brief: 7, standard: 14, full: o.days }));
+}
 
 let seq = 0;
 export const newUid = () => `b${Date.now().toString(36)}${(seq++).toString(36)}`;
@@ -205,7 +232,8 @@ export function availableBlocks(s: DocSources): DocBlock[] {
   for (const g of GENERATORS) {
     const text = g.text(s);
     if (text === null) continue;
-    out.push({ uid: g.kind, kind: g.kind, title: g.title, text, source: g.source, group: g.group, mono: g.mono });
+    const title = typeof g.title === "function" ? g.title(s.opts ?? DEFAULT_OPTIONS) : g.title;
+    out.push({ uid: g.kind, kind: g.kind, title, text, source: g.source, group: g.group, mono: g.mono });
   }
   s.tables.forEach(({ reportTitle, table }, i) => {
     out.push({

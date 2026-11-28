@@ -8,13 +8,13 @@ import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, Eye, FilePlus
 import { Button, Card, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import {
-  PRESETS, availableBlocks, composeDocument, czDate, freeBlock, fromPreset, newUid,
-  type DocBlock, type DocSources,
+  DAYS_CHOICES, DEFAULT_OPTIONS, DETAIL_CS, PRESETS, availableBlocks, composeDocument, czDate, freeBlock, fromPreset, newUid,
+  type DocBlock, type DocOptions, type DocSources,
 } from "@/lib/document-blocks";
 import { MOCK_REPORT_ID, getReport } from "@/lib/reports";
 import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } from "@/lib/types";
 
-type Saved = { title: string; date: string; blocks: DocBlock[] };
+type Saved = { title: string; date: string; blocks: DocBlock[]; opts?: DocOptions };
 const storageKey = (id: string) => `sf-doc-${id}`;
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -40,6 +40,9 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   const [title, setTitle] = useState("Lékařská zpráva");
   const [date, setDate] = useState(todayIso);
   const [blocks, setBlocks] = useState<DocBlock[]>([]);
+  const [opts, setOpts] = useState<DocOptions>(DEFAULT_OPTIONS);
+  // data z přístroje za zvolené období (souhrn a noci se načítají znovu při změně období)
+  const [pap, setPap] = useState<{ days: number; summary: PapSummary | null; nights: Night[] } | null>(null);
   const [restored, setRestored] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [preview, setPreview] = useState(false);
@@ -66,6 +69,7 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
           if (raw) {
             const saved = JSON.parse(raw) as Saved;
             setTitle(saved.title); setDate(saved.date); setBlocks(saved.blocks);
+            if (saved.opts) setOpts(saved.opts);
           }
         } catch { /* poškozený koncept ignorovat */ }
         setRestored(true);
@@ -78,12 +82,30 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
 
   useEffect(() => {
     if (!restored) return;
-    if (blocks.length) localStorage.setItem(storageKey(patientId), JSON.stringify({ title, date, blocks } satisfies Saved));
+    if (blocks.length) localStorage.setItem(storageKey(patientId), JSON.stringify({ title, date, blocks, opts } satisfies Saved));
     else localStorage.removeItem(storageKey(patientId));
-  }, [restored, patientId, title, date, blocks]);
+  }, [restored, patientId, title, date, blocks, opts]);
 
-  const available = useMemo(() => (sources ? availableBlocks(sources) : []), [sources]);
-  const text = useMemo(() => composeDocument(title, date, blocks), [title, date, blocks]);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([
+      api<PapSummary>(`/patients/${patientId}/pap/summary?days=${opts.days}`).catch(() => null),
+      api<Night[]>(`/patients/${patientId}/pap/nightly?days=${opts.days}`).catch(() => [] as Night[]),
+    ]).then(([summary, nights]) => { if (alive) setPap({ days: opts.days, summary, nights }); });
+    return () => { alive = false; };
+  }, [patientId, opts.days]);
+
+  const available = useMemo(() => (sources
+    ? availableBlocks({ ...sources, ...(pap ? { summary: pap.summary, nights: pap.nights } : {}), opts })
+    : []), [sources, pap, opts]);
+  // bloky z dat, které lékař neupravil, se odvozují z aktuálních dat (změna období nebo podrobnosti je hned přepočítá);
+  // upravené bloky a vlastní text zůstávají, jak je lékař napsal
+  const view = useMemo(() => blocks.map((b) => {
+    if (b.kind === "volny" || b.edited) return b;
+    const fresh = available.find((x) => x.kind === b.kind);
+    return fresh ? { ...b, text: fresh.text, title: b.title === fresh.title || !b.titleEdited ? fresh.title : b.title } : b;
+  }), [blocks, available]);
+  const text = useMemo(() => composeDocument(title, date, view), [title, date, view]);
   const usedKinds = useMemo(() => new Set(blocks.map((b) => b.kind)), [blocks]);
   // vložené bloky v nabídce nejsou: po odebrání z dokumentu se tam vrátí
   const groups = useMemo(() => {
@@ -129,7 +151,7 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   });
   const refresh = (b: DocBlock) => {
     const fresh = available.find((a) => a.kind === b.kind);
-    if (fresh) update(b.uid, { text: fresh.text, edited: false });
+    if (fresh) update(b.uid, { text: fresh.text, title: fresh.title, edited: false });
   };
   const startPreset = (id: string) => {
     const p = PRESETS.find((x) => x.id === id);
@@ -222,6 +244,25 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
             {blocks.length > 0 && <Button variant="ghost" onClick={reset}><RotateCcw aria-hidden="true" className="size-4" />Začít znovu</Button>}
             <span className="ml-auto text-[0.85rem] text-muted">{blocks.length ? `${blocks.length} bloků · koncept uložen v tomto prohlížeči` : "Dokument je prázdný"}</span>
           </div>
+          <Card title="Rozsah a podrobnost dat" description="Za jaké období a jak podrobně se vloží data z přístroje, dotazníků a časové osy. Bloky, které jste ručně upravili, se nemění.">
+            <div className="flex flex-wrap items-end gap-x-6 gap-y-3" data-testid="doc-options">
+              <label className="flex flex-col gap-1 text-[0.9rem] font-semibold">Období
+                <select value={opts.days} onChange={(e) => setOpts((o) => ({ ...o, days: Number(e.target.value) as DocOptions["days"] }))}
+                  data-testid="doc-days" className="h-11 rounded-lg border border-line bg-white px-3 text-[1rem] font-normal">
+                  {DAYS_CHOICES.map((d) => <option key={d} value={d}>posledních {d} dní</option>)}
+                </select>
+              </label>
+              <fieldset className="flex flex-col gap-1">
+                <legend className="mb-1 text-[0.9rem] font-semibold">Podrobnost</legend>
+                <div role="radiogroup" className="inline-flex rounded-lg border border-line bg-white p-1">
+                  {(Object.keys(DETAIL_CS) as DocOptions["detail"][]).map((d) => (
+                    <button key={d} type="button" role="radio" aria-checked={opts.detail === d} onClick={() => setOpts((o) => ({ ...o, detail: d }))}
+                      className={`min-h-9 rounded-md px-4 text-[0.92rem] font-semibold ${opts.detail === d ? "bg-primary text-white" : "text-muted hover:text-foreground"}`}>{DETAIL_CS[d]}</button>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+          </Card>
           <Card>
             <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
               <label className="flex flex-col gap-1 text-[0.9rem] font-semibold">Název dokumentu
@@ -241,14 +282,14 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
             </Card>
           ) : (
             <ol className="flex flex-col gap-3">
-              {blocks.map((b, i) => {
+              {view.map((b, i) => {
                 const fromData = b.kind !== "volny";
                 return (
                   <li key={b.uid}>
                     <Card className={fromData ? "" : "!border-dashed"}>
                       <div className="mb-2 flex flex-wrap items-center gap-2">
                         <label className="sr-only" htmlFor={`t-${b.uid}`}>Nadpis bloku</label>
-                        <input id={`t-${b.uid}`} value={b.title} onChange={(e) => update(b.uid, { title: e.target.value })}
+                        <input id={`t-${b.uid}`} value={b.title} onChange={(e) => update(b.uid, { title: e.target.value, titleEdited: true })}
                           className="h-10 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 text-[1.05rem] font-bold hover:border-line focus:border-line" />
                         <span className="flex items-center gap-0.5">
                           <IconBtn label="Posunout nahoru" onClick={() => move(b.uid, -1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
