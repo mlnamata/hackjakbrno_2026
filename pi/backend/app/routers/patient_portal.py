@@ -189,6 +189,59 @@ def extend_sickness(pid: str, entry_id: int, body: ExtendIn) -> dict:
     return {"extended_until": body.until.isoformat()}
 
 
+# --- poznámky pacienta (docs/28 §F1)
+
+class NoteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=2000)
+    note_date: date | None = None
+    shared: bool = False  # „Ukázat lékaři“; výchozí soukromá
+    for_visit: bool = False  # „Na kontrolu“
+
+
+def _note_out(n: dict) -> dict:
+    return {k: n[k] for k in ("id", "note_date", "text", "shared", "for_visit", "created_at", "updated_at")}
+
+
+@router.get("/patient-app/{token}/notes")
+def my_notes(token: str) -> list[dict]:
+    return [_note_out(n) for n in store.list_notes(_app_view(token).id)]
+
+
+@router.post("/patient-app/{token}/notes")
+def add_note(token: str, body: NoteIn) -> dict:
+    v = _app_view(token)
+    if not body.text.strip():
+        raise HTTPException(422, "empty_text")
+    nid = store.save_note(v.id, None, (body.note_date or max(v.today, date.today())).isoformat(), body.text.strip(),
+                          body.shared, body.for_visit)
+    return _note_out(next(n for n in store.list_notes(v.id) if n["id"] == nid))
+
+
+@router.put("/patient-app/{token}/notes/{note_id}")
+def edit_note(token: str, note_id: int, body: NoteIn) -> dict:
+    v = _app_view(token)
+    if not body.text.strip():
+        raise HTTPException(422, "empty_text")
+    cur = next((n for n in store.list_notes(v.id) if n["id"] == note_id), None)
+    if not cur or store.save_note(v.id, note_id, (body.note_date.isoformat() if body.note_date else cur["note_date"]),
+                                  body.text.strip(), body.shared, body.for_visit) is None:
+        raise HTTPException(404, "unknown_note")
+    return _note_out(next(n for n in store.list_notes(v.id) if n["id"] == note_id))
+
+
+@router.delete("/patient-app/{token}/notes/{note_id}")
+def remove_note(token: str, note_id: int) -> dict:
+    if not store.delete_note(_app_view(token).id, note_id):
+        raise HTTPException(404, "unknown_note")
+    return {"deleted": True}
+
+
+@router.get("/patients/{pid}/notes")
+def patient_notes(pid: str) -> list[dict]:
+    """Poznámky, které pacient sdílel s lékařem. Soukromé poznámky personál nevidí."""
+    return [_note_out(n) for n in store.list_notes(pid, shared_only=True)]
+
+
 @router.get("/patients/{pid}/diary")
 def patient_diary(pid: str) -> list[dict]:
     """Deník pacienta pro lékaře a sestru (složka pacienta)."""

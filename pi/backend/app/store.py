@@ -55,6 +55,11 @@ CREATE TABLE IF NOT EXISTS prescriptions (
 CREATE TABLE IF NOT EXISTS sick_extensions (
   diary_id INTEGER PRIMARY KEY, until TEXT NOT NULL, by_role TEXT, note TEXT, created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS patient_notes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  note_date TEXT NOT NULL, text TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, for_visit INTEGER NOT NULL DEFAULT 0,
+  deleted_at TEXT
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -842,3 +847,37 @@ def extend_sick(entry_id: int, until: str, by_role: str | None, note: str | None
         conn.execute("INSERT INTO sick_extensions(diary_id,until,by_role,note,created_at) VALUES(?,?,?,?,?) "
                      "ON CONFLICT(diary_id) DO UPDATE SET until=excluded.until, by_role=excluded.by_role, "
                      "note=excluded.note, created_at=excluded.created_at", (entry_id, until, by_role, note, _now()))
+
+
+# --- poznámky pacienta (docs/28 §F1): soukromé, nebo sdílené s lékařem; mazání jen měkké
+
+def _note(r) -> dict:
+    return {**dict(r), "shared": bool(r["shared"]), "for_visit": bool(r["for_visit"])}
+
+
+def list_notes(patient_id: str, shared_only: bool = False) -> list[dict]:
+    q = "SELECT * FROM patient_notes WHERE patient_id=? AND deleted_at IS NULL"
+    q += " AND shared=1" if shared_only else ""
+    with _lock, connect() as conn:
+        return [_note(r) for r in conn.execute(q + " ORDER BY note_date DESC, id DESC", (patient_id,)).fetchall()]
+
+
+def save_note(patient_id: str, note_id: int | None, note_date: str, text: str, shared: bool,
+              for_visit: bool) -> int | None:
+    with _lock, connect() as conn:
+        if note_id is None:
+            cur = conn.execute("INSERT INTO patient_notes(patient_id,created_at,updated_at,note_date,text,shared,"
+                               "for_visit) VALUES(?,?,?,?,?,?,?)",
+                               (patient_id, _now(), _now(), note_date, text, int(shared), int(for_visit)))
+            return int(cur.lastrowid or 0)
+        cur = conn.execute("UPDATE patient_notes SET note_date=?, text=?, shared=?, for_visit=?, updated_at=? "
+                           "WHERE id=? AND patient_id=? AND deleted_at IS NULL",
+                           (note_date, text, int(shared), int(for_visit), _now(), note_id, patient_id))
+        return note_id if cur.rowcount == 1 else None
+
+
+def delete_note(patient_id: str, note_id: int) -> bool:
+    with _lock, connect() as conn:
+        cur = conn.execute("UPDATE patient_notes SET deleted_at=? WHERE id=? AND patient_id=? AND deleted_at IS NULL",
+                           (_now(), note_id, patient_id))
+        return cur.rowcount == 1

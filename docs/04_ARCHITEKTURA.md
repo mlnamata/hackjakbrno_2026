@@ -96,6 +96,7 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | POST | `/patient-app/nia/login` | `{means: "eobcanka"\|"mobilni-klic"\|"bankid", rc}` → `{token, url, means, patient_display}`: **simulace** přihlášení přes Identitu občana (NIA), pacient podle RČ v MPI; 404 `not_a_patient`; `NIA_SIMULATION=0` vypne (503). V produkci skutečná NIA (SAML/OIDC) | ✅ simulace |
 | GET/POST | `/patient-app/{token}/diary` | `{kind: "nemoc"\|"maska"\|"spatny_spanek"\|"cesta"\|"jine", date_from, date_to?, note?}` → zápis deníku pacienta; DELETE `…/diary/{id}`. Lékař: `GET /patients/{id}/diary`. Nemoc / maska / cesta se u varování `non_use` a `low_adherence` připíše do textu jako souvislost, závažnost se nemění | ✅ |
 | GET | `/patient-app/{token}/sick` | `{excused_nights, excused_dates[], open_episode, long_sickness, max_nights}`; `POST …/diary/{id}/close` = „Už jsem zdravý/á“; lékař `POST /patients/{id}/sick/{entry_id}/extend {until, note?}`; `pap/summary` má `excused_nights[]`; nemoc v deníku max. 7 dní zpětně (422 `too_far_back`), docs/05 §4.3b | ✅ |
+| GET/POST | `/patient-app/{token}/notes` | `{text (≤2000), note_date?, shared?, for_visit?}`; PUT/DELETE `…/notes/{id}` (měkké smazání); personál `GET /patients/{id}/notes` jen sdílené, docs/28 §F1 | ✅ |
 | POST | `/patient-app/{token}/ess-session` | → `{token, url, expires_at}`: jednorázová relace ESS pro pacienta z tokenu aplikace (dotazník před kontrolou), `device` = „Aplikace pacienta“ | C2 |
 
 ### 5.3 Pacienti

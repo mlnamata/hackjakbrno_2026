@@ -13,6 +13,7 @@ import { PatientFollowup } from "@/components/patient-followup";
 import { ModuleCards } from "@/components/module-cards";
 import { PatientAppCard } from "@/components/patient-app-card";
 import { PatientDiary } from "@/components/patient-diary";
+import { PatientNotes } from "@/components/patient-notes";
 import { InsuranceExport } from "@/components/insurance-export";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
@@ -181,6 +182,7 @@ function PatientPage() {
       <PatientFollowup patientId={id} />
       <PatientQuestionnaires patientId={id} />
       <PatientDiary patientId={id} />
+      <PatientNotes patientId={id} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Časová osa">
