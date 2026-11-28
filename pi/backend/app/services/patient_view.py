@@ -181,7 +181,8 @@ class PatientView:
         day = self.today.strftime("%Y%m%d")
         note = self.diary_context()
         return [{"id": f"{self.id}-alert-{a.code.replace('_', '-')}-{day}", "patient_id": self.id,
-                 "patient_display": self.display, "code": a.code, "severity": a.severity,
+                 "patient_display": self.display, "patient_name": self.name,  # jméno jen pro UI personálu
+                 "code": a.code, "severity": a.severity,
                  "text": a.text + (f" · {note}" if note and a.code in USAGE_ALERTS else ""),
                  "evidence": {**a.evidence, **({"patient_diary": note} if note and a.code in USAGE_ALERTS else {})},
                  "created_at": f"{self.today.isoformat()}T07:00:00Z", "status": "open"}

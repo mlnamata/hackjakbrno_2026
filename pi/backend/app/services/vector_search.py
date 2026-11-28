@@ -181,6 +181,14 @@ def similar_patients(patient_id: str, top: int = 5) -> dict | None:
     return {"engine": eng, "patient_id": patient_id, "features": [f[0] for f in FEATURES], "results": out}
 
 
+def warm_up() -> str:
+    """Postaví index předem (po startu backendu), aby první „Podobní pacienti“ při předvedení nečekali ~10 s."""
+    eng = engine()
+    if eng == "iris":
+        _ensure_iris(datastore.snapshot())
+    return eng
+
+
 def reindex() -> dict:
     data = datastore.snapshot(force=True)
     if engine() == "iris":

@@ -27,14 +27,15 @@ function AlertRow({ a, onAck, isNew }: { a: Alert; onAck: (id: string) => void; 
       <span aria-hidden="true" className={`absolute bottom-3 left-0 top-3 w-1 rounded-full ${BAR[a.severity]}`} />
       <div className="min-w-0 flex-1 basis-64">
         <p className="flex flex-wrap items-baseline gap-x-3">
-          <Link href={`/pacienti/${a.patient_id}`} className="font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline">{a.patient_display}</Link>
+          <Link href={`/pacienti/${a.patient_id}`} className="font-semibold text-foreground underline-offset-2 hover:text-primary hover:underline">{a.patient_name ?? a.patient_display}</Link>
+          {a.patient_name && <span className="text-[0.85rem] text-muted">{a.patient_display}</span>}
           <span className="text-[0.85rem] text-muted">{czDate(a.created_at)}{isNew && ", nováček na PAP"}</span>
           <span className="sr-only">{SEVERITY_LABEL[a.severity]} závažnost</span>
         </p>
         <p className="mt-0.5"><span className={`font-semibold ${TXT[a.severity]}`}>{alertLabel(a.code)}</span> <span className="text-[0.95rem] text-muted">{a.text}</span></p>
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <Link href={`/pacienti/${a.patient_id}`} className={`${linkButton("secondary")} min-h-10 px-3`} aria-label={`Otevřít ${a.patient_display}`}>Otevřít</Link>
+        <Link href={`/pacienti/${a.patient_id}`} className={`${linkButton("secondary")} min-h-10 px-3`} aria-label={`Otevřít ${a.patient_name ?? a.patient_display}`}>Otevřít</Link>
         <Button variant="ghost" size="sm" onClick={() => onAck(a.id)}>Vyřízeno</Button>
       </div>
     </li>

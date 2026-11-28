@@ -232,7 +232,7 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader
-        back={<Link href={`/pacienti/${patientId}`} className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline"><ChevronLeft aria-hidden="true" className="size-4" />{p.display}</Link>}
+        back={<Link href={`/pacienti/${patientId}`} className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline"><ChevronLeft aria-hidden="true" className="size-4" />{p.name ? `${p.name} · ${p.display}` : p.display}</Link>}
         title="Tvorba dokumentu"
         sub="Vyberte údaje z dat pacienta, doplňte vlastní text a hotový dokument zkopírujte do NIS. Čísla se nepřepisují ručně."
       />
