@@ -1,12 +1,12 @@
 "use client";
 
-// Doplňky nad backendem Claude-1: telemetrie 25268 (#44), podobní pacienti a hledání ve zprávách
+// Doplňky nad backendem Claude-1: telemetrie 25268 (#44), podobní pacienti
 // přes IRIS Vector Search (#47), most do MDTcore (#18). Když roli chybí oprávnění (403, sestra) nebo backend
 // neodpovídá, karta se nevykreslí: nic z toho není nutné pro hlavní tok.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Empty, ErrorBox, Loading, SeverityBadge, AdherenceBadge } from "@/components/ui";
-import { ApiError, api, czDate, fmt, postJson } from "@/lib/api";
+import { ApiError, api, fmt, postJson } from "@/lib/api";
 import type { AdherenceCategory, Severity } from "@/lib/types";
 
 function useApi<T>(path: string | null, refreshMs = 0) {
@@ -95,50 +95,6 @@ export function SimilarPatients({ patientId }: { patientId: string }) {
 function EngineBadge({ engine }: { engine: string }) {
   return <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
     {engine === "iris" ? "IRIS Vector Search" : "výpočet v aplikaci"}</span>;
-}
-
-// ---- #47 Hledání ve zprávách ----
-type Hit = { id: string; patient_id: string; patient_display: string; date: string; title: string; text: string; score: number };
-
-export function ReportSearch() {
-  const [q, setQ] = useState("vysoký únik maska");
-  const [res, setRes] = useState<{ engine: string; results: Hit[] } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  async function search(e?: React.FormEvent) {
-    e?.preventDefault();
-    if (q.trim().length < 2) return;
-    setBusy(true);
-    setError(null);
-    try { setRes(await api(`/search/reports?q=${encodeURIComponent(q.trim())}&top=5`)); }
-    catch (err) { setError(err instanceof ApiError && err.status === 403 ? "Hledání ve zprávách je jen pro lékaře." : String(err)); }
-    finally { setBusy(false); }
-  }
-  return (
-    <Card title="Hledání ve zprávách" actions={res && <EngineBadge engine={res.engine} />}>
-      <form onSubmit={search} className="flex flex-wrap gap-2">
-        <label className="sr-only" htmlFor="report-q">Hledaný text</label>
-        <input id="report-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="např. únik kolem masky, modem nepřenáší data"
-          className="min-h-11 flex-1 rounded-lg border border-line px-3" />
-        <Button type="submit" disabled={busy}>{busy ? "Hledám…" : "Hledat"}</Button>
-      </form>
-      <ErrorBox error={error} />
-      {res && (res.results.length === 0 ? <p className="mt-3 text-muted">Nic nenalezeno.</p> : (
-        <ul className="mt-3 space-y-2">
-          {res.results.map((h) => (
-            <li key={h.id} className="rounded-lg bg-surface p-3">
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Link href={`/pacienti/${h.patient_id}`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">{h.patient_display}</Link>
-                <span className="text-muted">{h.title} · {czDate(h.date)}</span>
-                <span className="ml-auto tabular-nums text-muted">shoda {Math.round(h.score * 100)} %</span>
-              </div>
-              <p className="mt-1 line-clamp-3 text-[0.95rem]">{h.text}</p>
-            </li>
-          ))}
-        </ul>
-      ))}
-    </Card>
-  );
 }
 
 // ---- #18 Most do MDTcore ----

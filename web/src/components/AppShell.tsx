@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
-import { ArrowLeftRight, ChartNoAxesColumn, FileUp, LayoutGrid, Settings, Tablet, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, FileUp, LayoutGrid, Settings, Tablet, Users, type LucideIcon } from "lucide-react";
 
 type Role = "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
@@ -20,7 +20,6 @@ const NAV: Item[][] = [
   ],
   [
     { href: "/integrace", label: "Integrace NIS", icon: ArrowLeftRight, roles: ["doctor", "demo"] },
-    { href: "/vyzkum", label: "Výzkum", icon: ChartNoAxesColumn, roles: ["doctor", "demo"] },
     { href: "/nastaveni", label: "Nastavení", icon: Settings, roles: ["doctor"] },
   ],
 ];

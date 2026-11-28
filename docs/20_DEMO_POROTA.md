@@ -74,7 +74,7 @@ Když selže Wi-Fi nebo Pi, jde demo pustit z notebooku bez jakéhokoli serveru.
 cd web && npm ci && npm run build:offline && npx next start -p 3000
 ```
 
-Ověřeno: všech 13 stránek (Přehled, Pacienti a detaily S001/S002/S011, Kiosk, Import, Integrace, Výzkum, editor zprávy, tablet, aplikace pacienta, `/demo`) se načte bez chyby a bez backendu. Omezení:
+Ověřeno: všech 12 stránek (Přehled, Pacienti a detaily S001/S002/S011, Kiosk, Import, Integrace, editor zprávy, tablet, aplikace pacienta, `/demo`) se načte bez chyby a bez backendu. Omezení:
 
 - Nic se neukládá do FHIR. Dotazník na tabletu se zachová v paměti zařízení a po výsledku ukáže „odpovědi jsou uložené v tabletu“.
 - Zapisovací akce (vyřízení varování, zápis telemetrie) hlásí chybu. Import, zpráva a odeslání do NIS-A/NIS-B fungují jako simulace.
