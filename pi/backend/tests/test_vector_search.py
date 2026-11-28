@@ -40,3 +40,29 @@ def test_similar_patients():
 def test_reindex_python_engine():
     body = client.post("/api/v1/search/reindex", headers=AUTH).json()
     assert body["engine"] == "python" and body["reports"] > 100 and body["patients"] == 62
+
+
+def test_concurrent_first_queries_index_once(monkeypatch):
+    """Dva souběžné první dotazy (React dev, dva lékaři) nesmí spustit indexaci IRIS dvakrát naráz."""
+    import threading
+    import time
+
+    from app.services import vector_search as vs
+
+    running, calls = [0], []
+
+    def fake_reindex(data):
+        running[0] += 1
+        calls.append(running[0])
+        time.sleep(0.05)
+        vs._indexed["model"] = vs.embeddings.model_name()
+        running[0] -= 1
+
+    monkeypatch.setattr(vs, "reindex_iris", fake_reindex)
+    monkeypatch.setitem(vs._indexed, "model", None)
+    threads = [threading.Thread(target=vs._ensure_iris, args=({},)) for _ in range(4)]
+    for th in threads:
+        th.start()
+    for th in threads:
+        th.join()
+    assert calls == [1]  # jedna indexace, nikdy dvě souběžně

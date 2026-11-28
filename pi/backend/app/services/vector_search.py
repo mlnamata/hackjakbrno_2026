@@ -21,6 +21,7 @@ from app.services.patient_view import PatientView
 FEATURES = [("age", 60, 12), ("male", 0.5, 0.5), ("bmi", 31, 5), ("ahi_diag", 30, 18), ("ess_last", 10, 5),
             ("on_pap", 0.5, 0.5), ("adherence_30d_pct", 75, 25), ("ahi_residual", 2, 2), ("comorbidities", 1, 1)]
 _lock = threading.Lock()
+_reindex_lock = threading.Lock()
 _indexed: dict = {"model": None}
 
 
@@ -108,10 +109,12 @@ def reindex_iris(data: datastore.Grouped) -> dict:
 
 
 def _ensure_iris(data: datastore.Grouped) -> None:
-    with _lock:
-        ok = _indexed["model"] == embeddings.model_name()
-    if not ok:
-        reindex_iris(data)
+    # Jedna indexace naráz: dva souběžné první dotazy by si navzájem DROP/CREATE tabulek (IRIS SQL chyba -400).
+    with _reindex_lock:
+        with _lock:
+            ok = _indexed["model"] == embeddings.model_name()
+        if not ok:
+            reindex_iris(data)
 
 
 def _query(sql: str, params: list) -> list[tuple]:
@@ -178,5 +181,6 @@ def similar_patients(patient_id: str, top: int = 5) -> dict | None:
 def reindex() -> dict:
     data = datastore.snapshot(force=True)
     if engine() == "iris":
-        return reindex_iris(data)
+        with _reindex_lock:
+            return reindex_iris(data)
     return {"engine": "python", "reports": len(corpus(data)), "patients": len(data), "model": embeddings.model_name()}

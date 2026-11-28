@@ -6,6 +6,7 @@ import { Button, ErrorBox, Kpi, Loading } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { DoctorMessages } from "@/components/doctor-messages";
 import { SubmissionsFeed } from "@/components/submissions";
+import { TelemetryCard, TimeSavedTile } from "@/components/insights";
 import type { Alert, Overview } from "@/lib/types";
 
 const SEV_CS = { high: "vysoká", medium: "střední", low: "nízká" } as const;
@@ -90,11 +91,14 @@ export default function Dashboard() {
             <Kpi label="Nováčci na PAP" value={ov.new_on_pap ?? 0} hint="prvních 30 dní" />
             <Kpi label="Dobrá adherence" value={adh.good ?? 0} hint={`z ${adhTotal} na PAP`} tone="good" />
             <Kpi label="Změna ESS" value={ov.ess_mean_change === null ? "–" : `${ov.ess_mean_change > 0 ? "+" : ""}${ov.ess_mean_change.toLocaleString("cs-CZ")}`} hint="body, nižší = lepší" />
+            <div className="col-span-2"><TimeSavedTile /></div>
           </div>
         </section>
       ) : !error && <Loading />}
 
       <SubmissionsFeed title="Nové dotazníky od pacientů" limit={5} />
+
+      <TelemetryCard />
 
       <section id="worklist" aria-labelledby="wl" className="scroll-mt-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">

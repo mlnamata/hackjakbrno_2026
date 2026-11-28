@@ -4,6 +4,7 @@
 // Filtr běží nad PatientRow (stejný tvar jako GET /analytics/cohort); data VoZP jsou orientační agregáty (docs/15).
 import { useEffect, useMemo, useState } from "react";
 import { Card, Kpi } from "@/components/ui";
+import { ReportSearch } from "@/components/insights";
 import { api } from "@/lib/api";
 import type { PatientRow } from "@/lib/types";
 import vozp from "@/mock/vozp.json";
@@ -106,6 +107,8 @@ export default function ResearchPage() {
           <p className="mt-4 text-xs text-muted">VoZP je mladší a mužská populace (Ø {vozp.vek_prumer} let, {vozp.muzi_pct} % mužů), FN Brno má Ø 60 let. Zdroj: docs/15.</p>
         </Card>
       </div>
+
+      <ReportSearch />
 
       <Card title="Kohorta">
         <div className="flex flex-wrap items-end gap-3">

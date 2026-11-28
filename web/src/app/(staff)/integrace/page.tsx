@@ -4,6 +4,7 @@
 // Řešení není svázané s NIS: vše jde přes konektor, tady je to vidět (HL7 v2 vs. FHIR).
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui";
+import { MdtcoreCard } from "@/components/insights";
 import { api, type Connector, type InboxItem } from "@/lib/connectors";
 
 const NIS = ["nis-a", "nis-b"] as const;
@@ -95,6 +96,8 @@ export default function IntegrationPage() {
           </Card>
         ))}
       </div>
+
+      <MdtcoreCard />
     </div>
   );
 }
