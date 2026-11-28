@@ -11,19 +11,23 @@ import { QUEUE_EVENT, pendingCount } from "@/lib/offline-queue";
 import { SimDot } from "@/components/sim-dot";
 
 type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean; demoMode?: boolean; backendProbe?: { ok: boolean; status?: number; ms?: number; fhir?: string | null; code?: string; detail?: string } };
-type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean; visit_reminder_days?: number[] };
+type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean; visit_reminder_days?: number[];
+  visit_confirm_days?: number; followup_interval_days?: number };
 type Dispatch = { sent: number; doctor_messages: unknown[]; failed: unknown[]; skipped: { reason: string }[] };
 type Health = { status: string; fhir: string; version?: string; nis_active?: string };
 
-const MATRIX: [string, boolean, boolean][] = [
-  ["Přehled, varování, seznam a detail pacientů (čtení)", true, true],
-  ["Nahrát soubor k importu a prohlédnout náhled", true, true],
-  ["Potvrdit import do záznamu", true, false],
-  ["QR kód a předání tabletu pacientovi", true, true],
-  ["Vyřídit varování", true, false],
-  ["Zprávy: návrh, finalizace, odeslání do NIS", true, false],
-  ["Integrace NIS a export", true, false],
-  ["Nastavení a správa", true, false],
+// akce → [správce, lékař, sestra]
+const MATRIX: [string, boolean, boolean, boolean][] = [
+  ["Přehled, varování, seznam a detail pacientů (čtení)", true, true, true],
+  ["Nahrát soubor k importu a prohlédnout náhled", true, true, true],
+  ["Potvrdit import do záznamu", true, true, false],
+  ["QR kód a předání tabletu pacientovi", true, true, true],
+  ["Objednávky pomůcek (ePoukaz), kalendář, zprávy pacientů", true, true, true],
+  ["Vyřídit varování", true, true, false],
+  ["Zprávy: návrh, finalizace, odeslání do NIS", true, true, false],
+  ["Integrace NIS a export", true, true, false],
+  ["Nastavení tohoto zařízení a upozornění", true, true, false],
+  ["Uživatelé: účty, role, hesla", true, false, false],
 ];
 
 const THRESHOLDS: [string, string][] = [
@@ -94,7 +98,7 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="text-[1.85rem] font-bold">Nastavení a správa</h1>
-        <p className="text-muted">Stav systému, přístupy a nastavení tohoto zařízení. Dostupné jen lékaři.</p>
+        <p className="text-muted">Stav systému, přístupy a nastavení tohoto zařízení. Dostupné lékaři a správci.</p>
       </div>
       <ErrorBox error={error} />
 
@@ -140,6 +144,10 @@ export default function SettingsPage() {
               <li><Dot ok={!!notify.visit_reminder_days?.length} />Připomenutí kontroly SMS: {notify.visit_reminder_days?.length
                 ? <><strong>{notify.visit_reminder_days.join(" a ")} {notify.visit_reminder_days.length === 1 && notify.visit_reminder_days[0] === 1 ? "den" : "dny"}</strong> předem (VISIT_REMINDER_DAYS){notify.ambulance_phone_set ? ", s telefonem ambulance" : ", bez telefonu ambulance (AMBULANCE_PHONE)"}.</>
                 : "vypnuto (VISIT_REMINDER_DAYS)."}</li>
+              <li><Dot ok={(notify.visit_confirm_days ?? 0) > 0} />Potvrzení účasti SMS: {(notify.visit_confirm_days ?? 0) > 0
+                ? <><strong>{notify.visit_confirm_days} dny</strong> před termínem, platí jen odpověď „OK“ (VISIT_CONFIRM_DAYS).</> : "vypnuto (VISIT_CONFIRM_DAYS)."}</li>
+              <li><Dot ok={(notify.followup_interval_days ?? 0) > 0} />Dotazníky mezi kontrolami: {(notify.followup_interval_days ?? 0) > 0
+                ? <>odkaz na dotazník spavosti <strong>každých {notify.followup_interval_days} dní</strong> (FOLLOWUP_INTERVAL_DAYS).</> : "vypnuto (FOLLOWUP_INTERVAL_DAYS)."}</li>
               <li><Dot ok={notify.autorun} />Automatická kontrola {notify.autorun ? `každých ${notify.interval_min} min` : "VYPNUTA"}.</li>
               <li><Dot ok={notify.provider === "webhook" && notify.webhook_configured} />SMS brána: <strong>{notify.provider === "webhook" ? (notify.webhook_configured ? "připojena" : "chybí SMS_WEBHOOK_URL") : "nepřipojena"}</strong><SimDot show={notify.provider !== "webhook"} /></li>
             </ul>
@@ -176,11 +184,12 @@ export default function SettingsPage() {
         <Card title="Role a oprávnění">
           <div role="region" aria-label="Tabulka oprávnění" tabIndex={0} className="overflow-x-auto">
             <table className="w-full min-w-[420px] text-[0.95rem]">
-              <thead><tr className="text-left text-sm text-muted"><th className="py-2 pr-3 font-medium">Akce</th><th className="px-2 font-medium">Lékař</th><th className="px-2 font-medium">Sestra</th></tr></thead>
+              <thead><tr className="text-left text-sm text-muted"><th className="py-2 pr-3 font-medium">Akce</th><th className="px-2 font-medium">Správce</th><th className="px-2 font-medium">Lékař</th><th className="px-2 font-medium">Sestra</th></tr></thead>
               <tbody>
-                {MATRIX.map(([a, d, n]) => (
+                {MATRIX.map(([a, ad, d, n]) => (
                   <tr key={a} className="border-t border-line">
                     <td className="py-2 pr-3">{a}</td>
+                    <td className="px-2">{ad ? <span aria-label="ano">✓</span> : <span aria-label="ne" className="text-muted">–</span>}</td>
                     <td className="px-2">{d ? <span aria-label="ano">✓</span> : <span aria-label="ne" className="text-muted">–</span>}</td>
                     <td className="px-2">{n ? <span aria-label="ano">✓</span> : <span aria-label="ne" className="text-muted">–</span>}</td>
                   </tr>
