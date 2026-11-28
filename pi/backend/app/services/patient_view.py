@@ -8,6 +8,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from app import store
+from app.domain import cz
 from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
 from app.domain.sleep import adherence, ahi_severity, component_entitlements, excused_nights, vzp_signal_code
 from app.fhir import codes as fhir_codes
@@ -195,8 +196,8 @@ class PatientView:
         if not hits:
             return None
         d = hits[0]
-        until = f" do {d['date_to']}" if d["date_to"] else ""
-        return f"pacient v deníku: {DIARY_LABEL[d['kind']]} od {d['date_from']}{until}"
+        until = f" do {cz.day(d['date_to'])}" if d["date_to"] else ""
+        return f"pacient v deníku: {DIARY_LABEL[d['kind']]} od {cz.day(d['date_from'])}{until}"
 
     # --- tvary API
     def row(self) -> dict:

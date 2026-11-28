@@ -22,7 +22,7 @@
   "patient_display": "S011 · žena · 58 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 30.0 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 30,0 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 30.0
   },
@@ -52,7 +52,7 @@
   "patient_display": "S012 · žena · 50 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 20.0 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 20,0 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 20.0
   },
@@ -82,7 +82,7 @@
   "patient_display": "S013 · muž · 74 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 26.7 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 26,7 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 26.7
   },
@@ -112,7 +112,7 @@
   "patient_display": "S014 · muž · 54 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 20.0 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 20,0 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 20.0
   },
@@ -142,7 +142,7 @@
   "patient_display": "S015 · žena · 46 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 23.3 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 23,3 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 23.3
   },
@@ -189,7 +189,7 @@
   "patient_display": "S027 · žena · 58 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 23.3 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 23,3 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 23.3
   },
@@ -202,7 +202,7 @@
   "patient_display": "S032 · žena · 76 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 30.0 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 30,0 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 30.0
   },
@@ -215,7 +215,7 @@
   "patient_display": "S034 · muž · 51 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 16.7 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 16,7 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 16.7
   },
@@ -228,7 +228,7 @@
   "patient_display": "S042 · žena · 77 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 13.3 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 13,3 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 13.3
   },
@@ -241,7 +241,7 @@
   "patient_display": "S043 · muž · 61 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 13.3 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 13,3 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 13.3
   },
@@ -254,7 +254,7 @@
   "patient_display": "S045 · muž · 63 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 20.0 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 20,0 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 20.0
   },
@@ -284,7 +284,7 @@
   "patient_display": "S048 · žena · 74 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 26.7 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 26,7 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 26.7
   },
@@ -331,7 +331,7 @@
   "patient_display": "S069 · muž · 60 let",
   "code": "low_adherence",
   "severity": "high",
-  "text": "Adherence 23.3 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 23,3 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 23.3
   },
@@ -448,7 +448,7 @@
   "patient_display": "S019 · muž · 64 let",
   "code": "low_adherence",
   "severity": "medium",
-  "text": "Adherence 66.7 % nocí ≥ 4 h za 30 dní",
+  "text": "Adherence 66,7 % nocí ≥ 4 h za 30 dní",
   "evidence": {
    "pct_ge4h": 66.7
   },
@@ -474,7 +474,7 @@
   "patient_display": "S002 · muž · 60 let",
   "code": "entitlement_due",
   "severity": "low",
-  "text": "Nárok na komponenty: maska, filtry, hadice, zvlhcovac",
+  "text": "Nárok na komponenty: maska, filtry, hadice, zvlhčovač",
   "evidence": {
    "components": {
     "maska": {

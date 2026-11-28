@@ -16,10 +16,11 @@ from __future__ import annotations
 
 import json
 import random
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 
 from app import store
 from app.config import get_settings
+from app.domain import ess as ess_rules
 from app.fhir import records
 from app.routers import products
 from app.services import datastore
@@ -28,8 +29,12 @@ from app.services.patient_view import PatientView
 FLAG = "demo_state_seeded"
 SEED = "somnoflow-state"
 
-REQUEST_NOTES = [None, None, "maska začíná praskat u nosu", "ráno mám otlak na kořeni nosu, možná menší velikost",
-                 "filtr je šedý, vyměnil bych ho", "hadice u přístroje netěsní", "zvlhčovač má prasklou komoru"]
+# poznámka pacienta k žádosti vždy odpovídá první žádané položce
+REQUEST_NOTES = {"maska": [None, "maska začíná praskat u nosu", "ráno mám otlak na kořeni nosu, možná menší velikost"],
+                 "filtry": [None, "filtr je šedý, vyměnil bych ho"], "hadice": [None, "hadice u přístroje netěsní"],
+                 "zvlhcovac": [None, "zvlhčovač má prasklou komoru"]}
+# hlavní demo pacienti (vzoroví S001, S002 a „příběh“ S011): mají vždy všechno, ať je předvedení úplné
+FEATURED = ["S011", "S001", "S002"]
 THREADS = [
     ("maska", "Dobrý den, maska mi v noci uniká a budí mě to. Mám ji víc utáhnout?", None),
     ("pristroj", "Přístroj ráno hlásí vysoký únik, ale maska sedí dobře. Je to v pořádku?",
@@ -62,9 +67,11 @@ def seed() -> dict:
         return {}
     data = datastore.snapshot()
     today = datastore.demo_today(data)
-    now = datetime.now(UTC)
+    # „teď“ podle hodin aplikace (CLOCK_TODAY), ať demo data nejsou z budoucnosti proti „Stav k …“
+    now = min(datetime.now(UTC), datetime.combine(today, time(16, 0), tzinfo=UTC))
     views = {pid: PatientView(res, today) for pid, res in sorted(data.items())}
     pap = [pid for pid, v in views.items() if v.issued]
+    pap = [p for p in FEATURED if p in pap] + [p for p in pap if p not in FEATURED]  # hlavní demo pacienti první
     products._seed()  # katalog pomůcek
     masks = [p for p in store.list_products() if p["category"] == "maska"]
     has_contact = {pid for pid in views if store.get_contact(pid)}  # před zámkem (store._lock není reentrantní)
@@ -79,7 +86,7 @@ def seed() -> dict:
     if get_settings().sms_provider == "sim":
         for i, pid in enumerate(views):
             rng = random.Random(f"{SEED}-{pid}-tel")
-            if rng.random() < 0.8 and pid not in has_contact:
+            if (pid in FEATURED or rng.random() < 0.8) and pid not in has_contact:
                 phone = f"+420999{100000 + i * 137 % 900000:06d}"
                 fhir.append(store._contact_resource({"patient_id": pid, "phone": phone,
                                                      "consent_at": _ts(now, rng.randint(20, 300)),
@@ -110,32 +117,46 @@ def seed() -> dict:
     # 3) žádosti pacientů o pomůcky: otevřené, připravené i vyřízené a zamítnuté (pro výpis za 30/90 dní)
     rng = random.Random(f"{SEED}-requests")
     for i, status in enumerate(["open"] * 6 + ["ready"] * 2 + ["done"] * 4 + ["rejected"]):
-        pid = pap[(i * 7 + 3) % len(pap)]
+        pid = pap[i] if i < len(FEATURED) else pap[(i * 7 + 3) % len(pap)]
         comps = sorted(rng.sample(["maska", "filtry", "hadice", "zvlhcovac"], rng.choice([1, 1, 2])))
+        if pid == "S011" and status == "open":
+            comps = ["filtry", "maska"]
         days_ago = rng.uniform(0.1, 3) if status in ("open", "ready") else rng.uniform(8, 80)
         fhir.append(store._req_resource({
             "id": store.next_seq("component-request"), "patient_id": pid, "created_at": _ts(now, days_ago),
-            "updated_at": _ts(now, max(0, days_ago - 1)), "components": comps, "note": rng.choice(REQUEST_NOTES),
+            "updated_at": _ts(now, max(0, days_ago - 1)), "components": comps,
+            "note": "ráno mám otlak na kořeni nosu, možná menší velikost" if pid == "S011" and status == "open"
+            else rng.choice(REQUEST_NOTES[comps[0]]),
             "status": status, "details": {c: {"same_as_last": rng.random() < 0.75, "last": None} for c in comps},
             "status_reason": "nárok vznikne až za 3 měsíce, ozvěte se prosím potom" if status == "rejected" else None}))
         add("component_requests")
 
     # 4) sdílené poznámky (část „Na kontrolu“) a 5) deník
     for i, (text, shared, for_visit) in enumerate(NOTES):
-        pid = pap[(i * 5 + 1) % len(pap)]
+        pid = pap[i] if i < len(FEATURED) else pap[(i * 5 + 1) % len(pap)]
         fhir.append(store._note_resource({
             "id": store.next_seq("patient-note"), "patient_id": pid, "created_at": _ts(now, 2 + i),
             "updated_at": _ts(now, 2 + i), "note_date": (today - timedelta(days=2 + i)).isoformat(), "text": text,
             "shared": shared, "for_visit": for_visit, "deleted_at": None}))
         add("notes")
     for i, (kind, note) in enumerate(DIARY):
-        pid = pap[(i * 9 + 2) % len(pap)]
+        pid = pap[i] if i < len(FEATURED) else pap[(i * 9 + 2) % len(pap)]
         d = today - timedelta(days=3 + i * 4)
         fhir.append(store._diary_resource({
             "id": store.next_seq("diary"), "patient_id": pid, "created_at": _ts(now, 3 + i * 4), "kind": kind,
             "date_from": d.isoformat(), "date_to": (d + timedelta(days=2)).isoformat() if kind == "cesta" else None,
             "note": note}))
         add("diary")
+    # 6) odeslané dotazníky (ESS) za poslední 2 týdny: přehled „Nové dotazníky od pacientů“ ukáže skutečný provoz
+    recent = sorted((o["effectiveDateTime"], pid, o["valueInteger"]) for pid, v in views.items() for o in v.ess
+                    if (today - date.fromisoformat(o["effectiveDateTime"][:10])).days <= 14)
+    devices = ["Tablet Ambulance 1", "Aplikace pacienta", "Telefon (QR kód)", "Tablet Ambulance 2"]
+    for i, (when, pid, total) in enumerate(recent):
+        fhir.append(store._kiosk_resource({
+            "id": store.next_seq("kiosk-submission"), "token": f"demo-{pid}-{i}", "patient_id": pid,
+            "submitted_at": when if "T" in when else f"{when}T09:00:00+00:00", "device": devices[i % len(devices)],
+            "ess_total": total, "label": ess_rules._interpret(total)[1], "bmi": None, "stored": "fhir"}))
+        add("kiosk_submissions")
     if fhir:
         records.save(*fhir)  # výpadek IRIS = výjimka, seed se zkusí znovu (příznak se nezapíše)
 
@@ -143,7 +164,7 @@ def seed() -> dict:
     with store._lock, store.connect() as conn:
         # 6) zprávy pacientů personálu (část čeká na odpověď)
         for i, (topic, question, answer) in enumerate(THREADS):
-            pid = pap[(i * 11 + 5) % len(pap)]
+            pid = pap[i] if i < len(FEATURED) else pap[(i * 11 + 5) % len(pap)]
             asked = _ts(now, 0.2 + i * 0.7)
             cur = conn.execute("INSERT INTO message_threads(patient_id,topic,status,created_at,updated_at)"
                                " VALUES(?,?,?,?,?)", (pid, topic, "answered" if answer else "open", asked, asked))

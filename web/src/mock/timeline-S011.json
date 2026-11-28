@@ -17,7 +17,7 @@
   "date": "2026-11-27",
   "kind": "alert",
   "title": "Varování: low_adherence",
-  "summary": "Adherence 30.0 % nocí ≥ 4 h za 30 dní",
+  "summary": "Adherence 30,0 % nocí ≥ 4 h za 30 dní",
   "fhir_ref": "Flag/S011-alert-low-adherence-20261127"
  },
  {

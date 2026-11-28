@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
+from app.domain import cz
 from app.domain.sleep import ahi_severity, component_entitlements
 
 
@@ -79,7 +80,7 @@ def evaluate(i: AlertInput) -> list[Alert]:
                                  {"nights": {d.isoformat(): u for d, u in zip(days, usage, strict=True)}}))
         if i.adherence_30d_pct is not None and i.adherence_30d_pct < LOW_ADHERENCE_PCT:
             out.append(Alert("low_adherence", "high" if i.adherence_30d_pct < POOR_ADHERENCE_PCT else "medium",
-                             f"Adherence {i.adherence_30d_pct} % nocí ≥ 4 h za 30 dní",
+                             f"Adherence {cz.num(i.adherence_30d_pct)} % nocí ≥ 4 h za 30 dní",
                              {"pct_ge4h": i.adherence_30d_pct}))
         last3 = [i.nights.get(i.today - timedelta(days=k)) for k in (3, 2, 1)]
         if all(x and x.usage_h and (x.ahi or 0) > RESIDUAL_AHI for x in last3):
@@ -97,7 +98,8 @@ def evaluate(i: AlertInput) -> list[Alert]:
         ent = component_entitlements(i.device_issued, i.last_issued_components, i.today)
         due = [k for k, v in ent.items() if v["entitled_now"]]
         if due:
-            out.append(Alert("entitlement_due", "low", "Nárok na komponenty: " + ", ".join(due), {"components": ent}))
+            what = ", ".join(cz.ITEM_CS.get(k, k) for k in due)
+            out.append(Alert("entitlement_due", "low", f"Nárok na komponenty: {what}", {"components": ent}))
     if len(i.ess_values) >= 2 and i.ess_values[-1] - i.ess_values[-2] >= ESS_WORSE:
         a, b = i.ess_values[-2], i.ess_values[-1]
         out.append(Alert("ess_worse", "medium", f"ESS {a} → {b} (+{b - a} b.)", {"previous": a, "last": b}))
@@ -109,7 +111,7 @@ def evaluate(i: AlertInput) -> list[Alert]:
         out.append(risk)
     for ep in i.long_sickness:  # úkol pro lékaře: nemoc delší než 14 nocí, další noci se už počítají
         out.append(Alert("long_sickness", "medium",
-                         f"Dlouhodobá nemoc: pacient hlásí nemoc od {ep['date_from']} ({ep['nights']} nocí), "
+                         f"Dlouhodobá nemoc: pacient hlásí nemoc od {cz.day(ep['date_from'])} ({ep['nights']} nocí), "
                          "omluva platí jen 14 nocí, posoudit prodloužení", {"sick_episode": ep}))
     return sorted(out, key=lambda a: SEVERITY_ORDER[a.severity])
 
@@ -130,7 +132,7 @@ def driving_risk(i: AlertInput, found: list[Alert]) -> Alert | None:
     if any(a.code == "non_use" for a in found):
         reasons.append("nepoužívá přístroj")
     if i.adherence_30d_pct is not None and i.adherence_30d_pct < LOW_ADHERENCE_PCT:
-        reasons.append(f"adherence {i.adherence_30d_pct} %")
+        reasons.append(f"adherence {cz.num(i.adherence_30d_pct)} %")
     if i.ess_values and i.ess_values[-1] >= ESS_DRIVING:
         reasons.append(f"ESS {i.ess_values[-1]}")
     if not reasons:
