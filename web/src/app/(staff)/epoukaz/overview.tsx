@@ -3,6 +3,7 @@
 // ePoukaz Přehled (AMIS*HD, bezkontextová úloha): všechny vystavené poukazy s filtry a tlačítkem „Načíst změny“.
 // Sloupec „Změna“ ukazuje poukazy, u kterých výdejna nebo pojišťovna změnila stav a lékař má něco udělat.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { CloudDownload } from "lucide-react";
 import { Button, Card, ErrorBox, Loading, PageHeader, Pill } from "@/components/ui";
@@ -13,6 +14,7 @@ import { PatientName } from "@/lib/patient-names";
 const field = "h-11 w-full rounded-md border border-line bg-surface px-3 text-[0.95rem] focus:border-primary focus:bg-white focus:outline-none";
 
 export function EpoukazOverview() {
+  const router = useRouter();
   const [rows, setRows] = useState<Epk[] | null>(null);
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -75,8 +77,10 @@ export function EpoukazOverview() {
             </tr></thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-b border-line hover:bg-primary-soft">
-                  <td className="py-2 pr-2 tabular-nums"><Link className="font-semibold text-primary underline" href={`/pacienti/${r.patient_id}/epoukaz?id=${r.id}`}>{r.id}</Link></td>
+                // celý řádek otevře detail poukazu (dřív jen číslo ID); odkaz na pacienta zůstává
+                <tr key={r.id} data-testid="epk-row" onClick={(e) => { if (!(e.target as HTMLElement).closest("a")) router.push(`/pacienti/${r.patient_id}/epoukaz?id=${r.id}`); }}
+                  className="cursor-pointer border-b border-line hover:bg-primary-soft">
+                  <td className="py-2 pr-2 tabular-nums"><Link className="font-semibold text-primary underline" href={`/pacienti/${r.patient_id}/epoukaz?id=${r.id}`} aria-label={`Otevřít poukaz ${r.id}`}>{r.id}</Link></td>
                   <td className="pr-2">{r.type_label}<span className="block text-muted">{r.item}</span></td>
                   <td className="pr-2 tabular-nums">{r.number ?? "–"}</td>
                   <td className="pr-2">{r.changed ? <Pill tone="warn">ano</Pill> : "ne"}</td>
