@@ -18,14 +18,26 @@ test("import Nox PSG → varování TST → potvrzení → zpráva → NIS-A i N
   await expect(d.getByRole("heading", { level: 1 })).toBeVisible();
   // AI návrhy (pokud nějaké jsou) musí lékař potvrdit, jinak nejde finalizovat
   for (const b of await d.getByRole("button", { name: "Potvrdit", exact: true }).all()) await b.click();
-  await d.getByRole("button", { name: /Finalizovat/ }).click();
-  await expect(d.getByRole("status")).toContainText("finalizována", { timeout: 20_000 });
+  // Potvrdit a finalizovat → celoobrazovkový upravitelný náhled → Podepsat a odeslat (NIS-A)
+  await d.getByTestId("report-open-doc").click();
+  const doc = d.getByTestId("report-doc");
+  await expect(doc).toBeVisible();
+  const first = doc.locator("textarea").first();
+  await first.click();
+  await first.press("End");
+  await first.type(" Doplněno v náhledu.");
+  await doc.locator("#doc-nis").selectOption("nis-a");
+  await doc.getByTestId("report-sign-send").click();
+  await expect(d.getByRole("status")).toContainText("podepsána a odeslána do nis-a", { timeout: 20_000 });
+  await expect(doc).toBeHidden();
 
-  for (const nis of ["nis-a", "nis-b"]) {
-    await d.locator("#nis").selectOption(nis);
-    await d.getByRole("button", { name: "Odeslat", exact: true }).click();
-    await expect(d.getByRole("status")).toContainText(`Odesláno do ${nis}`, { timeout: 20_000 });
-  }
+  // podepsanou zprávu jde z náhledu (klik na náhled vpravo) poslat i do NIS-B; text už upravit nejde
+  await d.getByTestId("report-preview").click();
+  await expect(doc.locator("textarea").first()).toHaveAttribute("readonly", "");
+  await expect(doc.locator("textarea").first()).toHaveValue(/Doplněno v náhledu\./);
+  await doc.locator("#doc-nis").selectOption("nis-b");
+  await doc.getByTestId("report-sign-send").click();
+  await expect(d.getByRole("status")).toContainText("odeslána do nis-b", { timeout: 20_000 });
 
   await d.goto("/integrace");
   await expect(d.getByRole("heading", { name: /Schránka NIS-A/ })).toBeVisible();

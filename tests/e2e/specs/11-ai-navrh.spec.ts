@@ -11,9 +11,11 @@ test("AI návrh sekce zprávy: odlišený, blokuje finalizaci do potvrzení, uv�
   await section.getByRole("button", { name: "Návrh AI" }).click();
   await expect(d.getByRole("status").filter({ hasText: "AI návrh je připravený" })).toBeVisible({ timeout: 20_000 });
   await expect(section.getByText("návrh AI")).toBeVisible();
-  const fin = d.getByRole("button", { name: "Finalizovat a podepsat" });
-  await expect(fin).toBeDisabled();
-  await section.getByRole("button", { name: "Potvrdit", exact: true }).click();
-  await expect(fin).toBeEnabled();
+  await d.getByTestId("report-open-doc").click(); // celoobrazovkový náhled: AI návrh blokuje podpis
+  const sign = d.getByTestId("report-sign-send");
+  await expect(sign).toBeDisabled();
+  await d.getByTestId("report-doc").getByRole("button", { name: "Potvrdit návrh" }).click();
+  await expect(sign).toBeEnabled();
+  await d.getByRole("button", { name: "Zavřít náhled" }).click();
   await expect(d.locator("section").filter({ hasText: "Původ údajů" })).toContainText("AI:");
 });
