@@ -57,10 +57,10 @@
 
 ## 4. Bezpečnost toku
 
-1. Prohlížeč → Vercel: HTTPS, demo přihlášení personálu (cookie, `proxy.ts`), tablet jen s jednorázovým tokenem v URL.
+1. Prohlížeč → Vercel: HTTPS, demo přihlášení personálu (`POST /api/auth` nastaví HttpOnly cookie `somnoflow_staff`, ochrana stránek přes `proxy.ts` a ochrana API v `app/api/[...path]/route.ts`), tablet a pacientská aplikace jen s tokenem v URL.
 2. Vercel → Pi: HTTPS (Funnel), `Authorization: Bearer <API_TOKEN>`.
 3. Pi interně: backend → FHIR na Docker síti, porty FHIR jen `127.0.0.1`.
-4. Veřejné je jen `GET /api/v1/health`.
+4. Bez cookie personálu proxy propustí jen: `GET /api/v1/health`, `GET /api/v1/kiosk/sessions/{token}`, `POST /api/v1/kiosk/sessions/{token}/submit` a `GET /api/v1/patient-app/{token}/summary|notifications`. Vše ostatní vyžaduje `somnoflow_staff` (když je nastavené `DEMO_PASSWORD`).
 
 ## 5. API kontrakty v1 (prefix `/api/v1`)
 

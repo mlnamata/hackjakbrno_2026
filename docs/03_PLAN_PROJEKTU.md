@@ -123,7 +123,7 @@ Priorita: **P0** = bez toho neprojdeme (slide 5) · **P1** = konzultace, výrazn
 
 ## 4. Demo příběh (osa celého produktu)
 
-Pacientka **S001** (72 let, těžká OSA): vyplní ESS na tabletu → lékař naimportuje PG z Nox, systém upozorní na nesoulad TST → zpráva s kompletní tabulkou → titrace → přístroj prisma → po měsíci dashboard hlásí 3 noci bez přístroje, pacientka dostala upozornění → kontrola: report z prismaCLOUD, adherence, návrh kódu VZP, nárok na zvlhčovač → zpráva odešle do NIS-A (AMIS) a po přepnutí stejná zpráva do NIS-B (nový NIS). Scénář krok za krokem: [12_PITCH_A_DEMO.md](12_PITCH_A_DEMO.md).
+Pacientka **S001** (72 let, těžká OSA): vyplní ESS na tabletu → lékař naimportuje PG z Nox (kompletní tabulka 1:1) a PSG titraci, kde systém upozorní na nesoulad TST (353 min vs. součet stadií 313,4 min) → zpráva s kompletní tabulkou → odeslání do NIS-A (AMIS) a po přepnutí stejná zpráva do NIS-B (nový NIS). V worklistu pak ukážeme **S011** (3 noci bez přístroje → upozornění v pacientské aplikaci) a u **S002** 4letou kontrolu z prismaCLOUD (adherence 80 %, návrh kódu VZP 99979, nárok na komponenty). Scénář krok za krokem: [12_PITCH_A_DEMO.md](12_PITCH_A_DEMO.md).
 
 ## 5. Definice „hotovo“ pro celý projekt
 

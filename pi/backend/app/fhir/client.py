@@ -58,16 +58,27 @@ class FhirClient:
     def put(self, resource: dict) -> dict:
         return self._check(self._client.put(f"{resource['resourceType']}/{resource['id']}", json=resource))
 
-    def search(self, rtype: str, params: dict[str, Any] | None = None, max_pages: int = 20) -> list[dict]:
+    def _rewrite_next_url(self, nxt: str) -> str:
+        """Přepíše origin v linku 'next' na nakonfigurovaný FHIR server (když IRIS/HAPI v Dockeru vrátí localhost)."""
+        parsed = httpx.URL(nxt)
+        base = self._client.base_url
+        if parsed.is_absolute_url and (parsed.scheme, parsed.host, parsed.port) != (base.scheme, base.host, base.port):
+            return str(parsed.copy_with(scheme=base.scheme, host=base.host, port=base.port))
+        return nxt
+
+    def search(self, rtype: str, params: dict[str, Any] | None = None, max_pages: int = 50) -> list[dict]:
         """Vrátí resources ze všech stránek (sleduje link 'next')."""
         out: list[dict] = []
-        bundle = self._check(self._client.get(rtype, params=params or {}))
-        for _ in range(max_pages):
+        q = dict(params or {})
+        if "$" not in rtype and "_count" not in q and "_summary" not in q:
+            q["_count"] = 100
+        bundle = self._check(self._client.get(rtype, params=q))
+        for page in range(max_pages):
             out.extend(e["resource"] for e in bundle.get("entry", []) if "resource" in e)
             nxt = next((link["url"] for link in bundle.get("link", []) if link.get("relation") == "next"), None)
-            if not nxt:
+            if not nxt or page + 1 >= max_pages:
                 break
-            bundle = self._check(self._client.get(nxt))
+            bundle = self._check(self._client.get(self._rewrite_next_url(nxt)))
         return out
 
     def transaction(self, resources: list[dict]) -> dict:

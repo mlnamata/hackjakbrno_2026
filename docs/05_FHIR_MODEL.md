@@ -37,7 +37,7 @@
 | Observation souhrn PAP (30 d) | `{pid}-papsum-{yyyymmdd}` | |
 | Composition / DocumentReference zprávy | `{pid}-rep-{yyyymmdd}-{nn}` / `…-pdf`, `…-txt` | `S001-rep-20261127-01` |
 | Provenance | `{targetId}-prov` | |
-| Flag / DetectedIssue (varování) | `{pid}-alert-{kód}-{yyyymmdd}` | `S001-alert-non_use-20261201` |
+| Flag / DetectedIssue (varování) | `{pid}-alert-{kód-s-pomlčkou}-{yyyymmdd}` | `S001-alert-non-use-20261201` |
 | Communication (notifikace pacientovi) | `{pid}-notif-{ts}` | |
 | Condition | `{pid}-dg-{n}` | `S001-dg-1` |
 | Encounter (proběhlá návštěva / hospitalizace) | `{pid}-enc-{yyyymmdd}` | `S001-enc-20261029` |
@@ -157,7 +157,7 @@ Pacient v prvních 30 dnech od výdeje přístroje (`DeviceUseStatement.timingPe
 
 ## 6. MPI: identifikace a sjednocení (REDCap / Excel / NIS)
 
-1. **RČ** (normalizace: bez lomítka a mezer; validace délky, data a mod 11) → shoda = stejný pacient.
+1. **RČ** (normalizace: bez lomítka a mezer; validace délky 9/10 číslic a platného data narození; kontrola mod 11 rozliší `valid` vs. `synthetic` u fiktivních RČ, ale párování neblokuje) → shoda = stejný pacient.
 2. Bez RČ: **příjmení + jméno + datum narození** (bez diakritiky, case-insensitive) → shoda s jistotou 0,9.
 3. Jen jméno nebo sporné hodnoty → **ruční potvrzení** v UI (nikdy automaticky).
 4. Konflikty hodnot mezi zdroji (např. jiná výška) ukázat jako `data_mismatch`, zdroj každé hodnoty v `Provenance`.

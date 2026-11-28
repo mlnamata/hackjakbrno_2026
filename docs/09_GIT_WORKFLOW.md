@@ -47,7 +47,7 @@ git push origin main
 | Raspberry Pi (backend) | `pi/deploy/autodeploy.sh` (systemd timer, 60 s) | push, který mění `pi/backend/` |
 | Infrastruktura Pi | ručně Claude-Pi | změna `pi/deploy/docker-compose.yml` nebo `pi/deploy/iris/` |
 
-**Vercel Ignored Build Step** (Project Settings → Git): `git diff --quiet HEAD^ HEAD -- . ../shared` (Root Directory je `web`). Šetří build minuty a frontu deployů.
+**Vercel Ignored Build Step** (Project Settings → Git): `git diff --quiet "${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}" HEAD -- . ../shared 2>/dev/null` (Root Directory je `web`; `VERCEL_GIT_PREVIOUS_SHA` zachytí i push více commitů najednou). Šetří build minuty a frontu deployů.
 
 ## Tagy milníků
 

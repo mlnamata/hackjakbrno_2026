@@ -69,8 +69,7 @@ def ess_bundle_resources(
     method = {"text": "zváženo" if weight_method == "measured" else "dotazem (uvedeno pacientem)"}
     if height_cm:
         out.append(_obs(f"{patient_id}-height-{sid}", patient_id, c.HEIGHT, when, "vital-signs",
-                        valueQuantity={"value": height_cm, "unit": "cm", "system": c.UCUM, "code": "cm"},
-                        method=method))
+                        valueQuantity={"value": height_cm, "unit": "cm", "system": c.UCUM, "code": "cm"}))
     if weight_kg:
         out.append(_obs(f"{patient_id}-weight-{sid}", patient_id, c.WEIGHT, when, "vital-signs",
                         valueQuantity={"value": weight_kg, "unit": "kg", "system": c.UCUM, "code": "kg"},

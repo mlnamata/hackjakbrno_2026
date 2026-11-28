@@ -67,10 +67,13 @@ def test_hpa_conversion_and_time_parse():
     assert sleep.parse_hm("5h 53m") == 353
     assert sleep.parse_hm("5:47") == 347
     assert sleep.parse_hm("53m") == 53 and sleep.parse_hm("30 min") == 30
+    assert sleep.parse_hm("7,5 min") == 7.5
+    assert sleep.parse_hm("108.4 m") == 108.4
+    assert sleep.parse_hm("05:53:30") == 353.5
 
 
 def test_architecture_mismatch_from_s001_is_flagged():
     stages = {"NREM1": 108.4, "NREM2": 103, "NREM3": 53.5, "REM": 48.5}
-    chk = sleep.check_sleep_architecture(stages, sleep.parse_hm("5h 53m"))
-    assert not chk.ok and "313.4" in chk.warnings[0]
+    chk = sleep.check_sleep_architecture(stages, sleep.parse_hm("5h 53m"), trt_min=478.9, efficiency_pct=81.4)
+    assert not chk.ok and len(chk.warnings) == 2 and "313.4" in chk.warnings[0] and "73.7" in chk.warnings[1]
     assert sleep.check_sleep_architecture(stages, 313.4).ok

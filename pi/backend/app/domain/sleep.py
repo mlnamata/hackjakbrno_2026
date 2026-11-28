@@ -1,6 +1,6 @@
 """Deterministická klinická logika spánkové medicíny. Prahy a zdroje: docs/05_FHIR_MODEL.md §4.
 
-Nic z toho nepočítá LLM. Každá funkce má test v tests/test_sleep.py.
+Nic z toho nepočítá LLM. Každá funkce má test v tests/test_domain.py.
 """
 
 from __future__ import annotations
@@ -108,27 +108,49 @@ class ArchitectureCheck:
     warnings: list[str] = field(default_factory=list)
 
 
-def check_sleep_architecture(stage_minutes: dict[str, float], tst_min: float | None,
-                             tolerance_min: float = 5.0) -> ArchitectureCheck:
-    """Ověří, že součet stadií sedí s TST. Nesoulad jen hlásí (neopravuje)."""
+def check_sleep_architecture(
+    stage_minutes: dict[str, float],
+    tst_min: float | None,
+    tolerance_min: float = 5.0,
+    trt_min: float | None = None,
+    efficiency_pct: float | None = None,
+    efficiency_tolerance_pct: float = 3.0,
+) -> ArchitectureCheck:
+    """Ověří, že součet stadií sedí s TST a efektivita spánku sedí s TST/TRT. Nesoulad jen hlásí (neopravuje)."""
     warnings: list[str] = []
     total = round(sum(stage_minutes.values()), 1)
-    if tst_min is not None and abs(total - tst_min) > tolerance_min:
+    if stage_minutes and tst_min is not None and abs(total - tst_min) > tolerance_min:
         warnings.append(
             f"Součet spánkových stadií ({total} min) nesouhlasí s uvedeným TST ({tst_min} min), "
             f"rozdíl {round(abs(total - tst_min), 1)} min. Ověřte ve zdrojové zprávě."
         )
+    if tst_min is not None and trt_min and trt_min > 0 and efficiency_pct is not None:
+        computed_eff = round(100.0 * tst_min / trt_min, 1)
+        if abs(computed_eff - efficiency_pct) > efficiency_tolerance_pct:
+            warnings.append(
+                f"Uvedená efektivita spánku ({efficiency_pct} %) nesouhlasí s poměrem TST/TRT "
+                f"({computed_eff} % z {tst_min}/{trt_min} min). Ověřte metodiku výpočtu."
+            )
     return ArchitectureCheck(ok=not warnings, warnings=warnings)
 
 
 def parse_hm(text: str) -> float:
-    """'5h 53m' / '5:47' / '5 h 47 min' → minuty."""
-    t = text.lower().replace("min", "m").replace(" ", "")
+    """'5h 53m' / '5:47' / '05:53:30' / '7,5 min' → minuty."""
+    t = text.strip().lower().replace(",", ".").replace("hod.", "h").replace("hod", "h").replace("min.", "m")
+    t = t.replace("min", "m").replace(" ", "")
+    if not t:
+        raise ValueError("Prázdný časový údaj")
     if ":" in t:
-        h, m = t.split(":")[:2]
-        return int(h) * 60 + int(m.rstrip("hm") or 0)
-    if "h" not in t:  # jen minuty: '53m', '30 min'
-        return int(t.rstrip("m"))
+        parts = [p.rstrip("hms") for p in t.split(":")]
+        hours = float(parts[0] or 0)
+        mins = float(parts[1] or 0) if len(parts) > 1 else 0.0
+        secs = float(parts[2] or 0) if len(parts) > 2 else 0.0
+        res = round(hours * 60 + mins + secs / 60.0, 2)
+        return int(res) if res.is_integer() else res
+    if "h" not in t:  # jen minuty: '53m', '30 min', '7.5m', '108,4 min'
+        res = round(float(t.rstrip("m")), 2)
+        return int(res) if res.is_integer() else res
     h, _, rest = t.partition("h")
     m = rest.rstrip("m") or "0"
-    return int(h or 0) * 60 + int(m)
+    res = round(float(h or 0) * 60 + float(m), 2)
+    return int(res) if res.is_integer() else res

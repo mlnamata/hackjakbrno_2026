@@ -2,6 +2,7 @@
 // token k backendu zná jen server (BACKEND_TOKEN), nikdy klient.
 // Kontrakt API: docs/04_ARCHITEKTURA.md §5.
 import type { NextRequest } from "next/server";
+import { STAFF_COOKIE, hasValidStaffCookie, isPublicApiPath } from "@/lib/auth";
 
 const HOP_BY_HOP = new Set([
   "connection",
@@ -18,8 +19,22 @@ const HOP_BY_HOP = new Set([
   "cookie",
 ]);
 
+function hasInvalidSegment(path: string[]): boolean {
+  return path.length === 0 || path.some((seg) => !seg || seg === "." || seg === ".." || /[\\/]/.test(seg));
+}
+
 async function forward(request: NextRequest, path: string[]): Promise<Response> {
-  const base = process.env.BACKEND_URL;
+  if (hasInvalidSegment(path)) {
+    return Response.json({ error: "invalid_path", detail: "Neplatná cesta API." }, { status: 400 });
+  }
+  if (!isPublicApiPath(request.method, path) && !hasValidStaffCookie(request.cookies.get(STAFF_COOKIE)?.value)) {
+    return Response.json(
+      { error: "staff_auth_required", detail: "Přihlaste se prosím heslem personálu." },
+      { status: 401 },
+    );
+  }
+
+  const base = process.env.BACKEND_URL?.trim();
   if (!base) {
     return Response.json(
       { error: "backend_not_configured", detail: "Na Vercelu chybí env BACKEND_URL." },
@@ -27,7 +42,7 @@ async function forward(request: NextRequest, path: string[]): Promise<Response> 
     );
   }
 
-  const target = new URL(`/api/${path.map(encodeURIComponent).join("/")}`, base);
+  const target = new URL(`${base.replace(/\/+$/, "")}/api/${path.map(encodeURIComponent).join("/")}`);
   target.search = request.nextUrl.search;
 
   const headers = new Headers();

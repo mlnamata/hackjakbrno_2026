@@ -10,8 +10,11 @@ services:
     env_file: .env
     environment:
       DB_PATH: /data/somnoflow.db
+      BUNDLES_DIR: /repo/data/synthetic/bundles
     volumes:
       - backend_data:/data
+      - ../../shared:/repo/shared:ro
+      - ../../data:/repo/data:ro
     ports:
       - "127.0.0.1:8000:8000"   # ven jen přes Tailscale Funnel / tunel
 
@@ -25,17 +28,42 @@ services:
     # Data žijí v kontejneru: přežijí restart i reboot, NEpřežijí `docker compose down` / rebuild iris.
     # Po rebuildu stačí znovu: python3 scripts/seed_fhir.py
 
-  # Fallback: HAPI FHIR (Java), méně RAM, bez autentizace. Base URL http://hapi:8080/fhir
+  # Fallback: HAPI FHIR (Java) + lehký Postgres (aby data přežila reboot místo výchozí in-memory H2).
   hapi:
     profiles: ["hapi"]
     image: hapiproject/hapi:v9.0.0-1
     restart: unless-stopped
+    depends_on:
+      hapi-db:
+        condition: service_healthy
     environment:
       hapi.fhir.fhir_version: R4
       hapi.fhir.allow_external_references: "true"
       hapi.fhir.cors.allow_Credentials: "false"
+      SPRING_DATASOURCE_URL: jdbc:postgresql://hapi-db:5432/hapi
+      SPRING_DATASOURCE_USERNAME: hapi
+      SPRING_DATASOURCE_PASSWORD: hapi_local_only
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: org.postgresql.Driver
+      SPRING_JPA_PROPERTIES_HIBERNATE_DIALECT: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect
     ports:
       - "127.0.0.1:8080:8080"
 
+  hapi-db:
+    profiles: ["hapi"]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hapi
+      POSTGRES_USER: hapi
+      POSTGRES_PASSWORD: hapi_local_only
+    volumes:
+      - hapi_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hapi -d hapi"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
 volumes:
   backend_data:
+  hapi_pgdata:

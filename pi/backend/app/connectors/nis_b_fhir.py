@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import base64
+import html
 import json
 
 import httpx
@@ -13,6 +14,17 @@ from app import store
 from app.config import get_settings
 from app.connectors.base import ClinicalReport, Delivery
 from app.fhir import codes as c
+
+
+def _obs_value(o: dict) -> dict:
+    val = o.get("value")
+    if isinstance(val, int | float) and not isinstance(val, bool):
+        unit = str(o.get("unit") or "").strip()
+        qty: dict = {"value": val}
+        if unit:
+            qty.update({"unit": unit, "system": c.UCUM, "code": unit})
+        return {"valueQuantity": qty}
+    return {"valueString": str(val) if val is not None else "údaj chybí"}
 
 
 def build_bundle(report: ClinicalReport) -> dict:
@@ -38,8 +50,13 @@ def build_bundle(report: ClinicalReport) -> dict:
         "author": [{"display": report.author}],
         "title": report.title,
         "section": [
-            {"title": s["title"], "text": {"status": "generated",
-                                           "div": f'<div xmlns="http://www.w3.org/1999/xhtml">{s["text"]}</div>'}}
+            {
+                "title": s["title"],
+                "text": {
+                    "status": "generated",
+                    "div": f'<div xmlns="http://www.w3.org/1999/xhtml"><p>{html.escape(str(s["text"]))}</p></div>',
+                },
+            }
             for s in report.sections
         ],
     }
@@ -50,8 +67,7 @@ def build_bundle(report: ClinicalReport) -> dict:
             "status": "final",
             "code": {"coding": [{"system": c.CS_SLEEP, "code": o["code"], "display": o["display"]}]},
             "subject": {"reference": f"Patient/{pid}"},
-            **({"valueQuantity": {"value": o["value"], "unit": o.get("unit", "")}}
-               if isinstance(o.get("value"), int | float) else {"valueString": str(o.get("value"))}),
+            **_obs_value(o),
         }
         for i, o in enumerate(report.observations)
     ]
@@ -59,7 +75,7 @@ def build_bundle(report: ClinicalReport) -> dict:
     return {
         "resourceType": "Bundle",
         "type": "transaction",
-        "entry": [{"fullUrl": f"{r['resourceType']}/{r['id']}", "resource": r,
+        "entry": [{"fullUrl": f"{c.BASE}/{r['resourceType']}/{r['id']}", "resource": r,
                    "request": {"method": "PUT", "url": f"{r['resourceType']}/{r['id']}"}} for r in resources],
     }
 

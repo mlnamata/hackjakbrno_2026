@@ -79,8 +79,7 @@
       "nazev": "Betamed",
       "sila": "20 mg",
       "davkovani": "1-0-0",
-      "atc": null,
-      "poznamka": "ATC ověřit"
+      "atc": "C07AB05"
     },
     {
       "nazev": "Glucophage",

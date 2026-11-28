@@ -11,10 +11,10 @@
 | 0:00–0:25 | **Problém** (QR na slidu: „Vyplňte si dotazník spavosti“) | „Dotazník na papír a přepis. Výsledky vyšetření kopírované jako text. Data z přístroje vytištěná a přepsaná. **20 minut na pacienta, 1 200 hodin ročně.** A přístroj za 35–100 tisíc často leží ve skříni: u VoZP nemá ve 2. roce žádnou aktivitu 29,9 % pacientů.“ |
 | 0:25–0:35 | **Řešení** + checklist slidu 5 (4 ✓) | „SomnoFlow: jeden datový tok, nezávislý na nemocničním systému, postavený na standardu FHIR.“ |
 | 0:35–1:05 | **Demo 1: dotazník** | dashboard: vaše odpovědi z telefonů, skóre a BMI spočítané, **počítadlo ušetřeného času** roste; iPad v ruce = stejný dotazník pro pacienta v čekárně |
-| 1:05–1:45 | **Demo 2: PDF → zpráva** | nahrát PDF z Noxu (S001) → pacient přiřazen podle RČ → **varování: TST nesedí se součtem stadií** → zpráva podle šablony s celou tabulkou → „Kopírovat do AMIS“ |
+| 1:05–1:45 | **Demo 2: Nox → zpráva** | nahrát report z Noxu (S001: PG pro tabulku respiračních událostí 1:1 / PSG titrace pro **varování: TST 353 min nesedí se součtem stadií 313,4 min**) → pacient přiřazen podle RČ → zpráva podle šablony s celou tabulkou → „Kopírovat do AMIS“ |
 | 1:45–2:15 | **Demo 3: přenositelnost** | odeslat do NIS-A (HL7 v2, dnešní AMIS) → přepnout → stejná zpráva do NIS-B (FHIR, budoucí NIS). „Výměna NIS = výměna jednoho konektoru.“ |
 | 2:15–2:35 | **Worklist (jeden pohled)** | 3 noci bez přístroje → pacient už má upozornění v aplikaci; „telemetrie 25268 připravena k vykázání (n)“ = peníze pro nemocnici |
-| 2:35–3:00 | **Dopad a další krok** | Raspberry Pi nad hlavou: „celé spánkové centrum on-prem, data neopustí nemocnici, FHIR na InterSystems IRIS“; „pilot ve FN Brno v Q1 2027“ |
+| 2:35–3:00 | **Dopad a další krok** | Raspberry Pi nad hlavou: „celé spánkové centrum on-prem, data neopustí nemocnici, FHIR na InterSystems IRIS“; „připraveno k pilotnímu ověření ve FN Brno v Q1 2027“ |
 
 **Co se do 3 minut nevejde** (ukázat jen při Q&A nebo u stolu): pacientská aplikace podrobně, prvních 30 dní terapie, REDCap/Excel sjednocení, grafy efektivity léčby, Vector Search.
 
@@ -27,7 +27,7 @@
 - [ ] iPad s dotazníkem v režimu **Řízený přístup** (Nastavení → Zpřístupnění → Řízený přístup), přidaný na plochu jako aplikace.
 - [ ] Telefon (pacientská aplikace S0xx) zrcadlený nebo screenshot na slidu.
 - [ ] QR kód s demo tokenem na slidu (vede na `/dotaznik/demo`).
-- [ ] Soubor `nox_S001_pg.json` na ploše pro upload.
+- [ ] Soubory `data/vzory/nox_S001_pg.json`, `nox_S001_psg.json` (a PDF podklad S001) na ploše pro upload; před demem `touch pi/deploy/FREEZE` na Pi (zastaví autodeploy během pitche).
 - [ ] Záložní video (2–3 min) v decku a offline režim (`NEXT_PUBLIC_DEMO_OFFLINE=1` build na notebooku).
 - [ ] Hotspot z telefonu, HDMI/USB-C redukce, nabíječky, Pi na stole (pro „zvednutí“) + napájení.
 

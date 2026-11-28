@@ -39,4 +39,4 @@ jobs:
       - name: Žádné osobní údaje ani tajné hodnoty v repu
         run: |
           python3 scripts/check_pii.py
-          ! git ls-files | grep -E '(^|/)\.env$' || { echo ".env v repu!"; exit 1; }
+          ! git ls-files | grep -E '(^|/)(\.env(\..+)?|\.ruch/)' | grep -vE '\.env\.example$' || { echo "Tajný soubor (.env / .ruch) v repu!"; exit 1; }

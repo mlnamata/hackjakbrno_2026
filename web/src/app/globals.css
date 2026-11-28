@@ -2,6 +2,7 @@
 
 /* Klidný klinický styl (docs/04 §6.1): bílá plocha, tmavě modrá, velké písmo, oddělené barevné systémy. */
 :root {
+  color-scheme: light;
   --background: #ffffff;
   --foreground: #0f1b2d;
   --muted: #5b6b80;
@@ -20,6 +21,9 @@
   /* AI obsah */
   --ai: #6d4bc4;
   --ai-soft: #f3effc;
+  /* lokální systémová typografie – funguje 100% offline i v nemocniční síti bez Google Fonts */
+  --font-geist-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-geist-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
 }
 
 @theme inline {

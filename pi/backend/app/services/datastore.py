@@ -19,7 +19,7 @@ from app.fhir.client import FhirClient
 
 TYPES = ["Patient", "Observation", "DiagnosticReport", "Condition", "Device", "DeviceUseStatement",
          "QuestionnaireResponse", "Encounter", "Appointment", "MedicationStatement", "Communication",
-         "DocumentReference", "Procedure"]
+         "DocumentReference", "Composition", "Flag", "DetectedIssue", "Provenance", "Procedure"]
 
 Grouped = dict[str, dict[str, list[dict]]]
 
