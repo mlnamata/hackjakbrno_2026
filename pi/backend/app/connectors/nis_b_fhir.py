@@ -12,7 +12,8 @@ import httpx
 
 from app import store
 from app.config import get_settings
-from app.connectors.base import ClinicalReport, Delivery
+from app.connectors import nis_directory
+from app.connectors.base import ClinicalReport, Delivery, PatientDemographics
 from app.fhir import codes as c
 
 
@@ -87,6 +88,39 @@ class NisBFhirConnector:
     id = "nis-b"
     name = "NIS-B (budoucí NIS, HL7 FHIR R4)"
     description = "Nový NIS: FHIR R4 transaction (Composition, DocumentReference, Observation)."
+
+    def fetch_patient(self, rc: str) -> PatientDemographics | None:
+        """Příjem pacienta podle RČ: FHIR `Patient?identifier=…/rcis|RČ`. Bez NIS_B_FHIR_URL odpovídá simulátor."""
+        query = f"Patient?identifier={c.RCIS}|{rc}"
+        url = get_settings().nis_b_fhir_url
+        if url:
+            try:
+                r = httpx.get(f"{url.rstrip('/')}/{query}", headers={"Accept": "application/fhir+json"}, timeout=15)
+                r.raise_for_status()
+                bundle = r.json()
+            except (httpx.HTTPError, ValueError):
+                return None
+        else:
+            p = nis_directory.lookup(rc)
+            entry = [] if not p else [{"resource": {
+                "resourceType": "Patient", "id": f"nis-{rc[-4:]}",
+                "identifier": [{"system": c.RCIS, "value": p["rc"]},
+                               {"system": f"{c.BASE}/sid/insurer", "value": p["insurer"]}],
+                "name": [{"family": p["family"], "given": [p["given"]]}],
+                "gender": p["sex"], "birthDate": p["birth_date"],
+            }}]
+            bundle = {"resourceType": "Bundle", "type": "searchset", "total": len(entry), "entry": entry}
+        entries = bundle.get("entry") or []
+        if not entries:
+            return None
+        res = entries[0]["resource"]
+        name = (res.get("name") or [{}])[0]
+        insurer = next((i["value"] for i in res.get("identifier", [])
+                        if i.get("system", "").endswith("/insurer")), None)
+        exchange = f"→ GET {query}\n\n← {json.dumps(bundle, ensure_ascii=False, indent=2)}"
+        return PatientDemographics(rc=rc, family=name.get("family", ""), given=" ".join(name.get("given", [])),
+                                   birth_date=res.get("birthDate", ""), sex=res.get("gender", "unknown"),
+                                   insurer=insurer, source=self.id, exchange=exchange)
 
     def send_report(self, report: ClinicalReport) -> Delivery:
         bundle = build_bundle(report)

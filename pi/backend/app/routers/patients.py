@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from app import store
 from app.routers.analytics import time_saved_endpoint
-from app.services import datastore
+from app.services import datastore, intake
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["patients"])
@@ -24,6 +24,19 @@ def _view(pid: str) -> PatientView:
     if pid not in data:
         raise HTTPException(404, "patient_not_found")
     return PatientView(data[pid], datastore.demo_today(data))
+
+
+class IntakeIn(BaseModel):
+    rc: str
+
+
+@router.post("/patients")
+def intake_patient(body: IntakeIn) -> dict:
+    """Příjem pacienta podle RČ z aktivního NIS (existující se najde přes MPI, nový se založí)."""
+    try:
+        return intake.intake(body.rc)
+    except intake.IntakeError as e:
+        raise HTTPException(e.status, e.code) from e
 
 
 @router.get("/patients")

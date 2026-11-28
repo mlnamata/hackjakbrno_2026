@@ -9,7 +9,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 
 from app import store
-from app.connectors.base import ClinicalReport, Delivery
+from app.connectors import nis_directory
+from app.connectors.base import ClinicalReport, Delivery, PatientDemographics
 
 
 def hl7_escape(value: str) -> str:
@@ -52,8 +53,54 @@ class NisAHl7v2Connector:
     name = "NIS-A (AMIS-like, HL7 v2)"
     description = "Současný NIS: HL7 v2.5.1 ORU^R01 a text zprávy v neproporcionálním písmu pro vložení."
 
+    def fetch_patient(self, rc: str) -> PatientDemographics | None:
+        """Příjem pacienta podle RČ: QRY^A19 → simulátor AMIS → ADR^A19 (v produkci MLLP / integrační engine)."""
+        query = build_qry_a19(rc)
+        reply = _sim_adr_a19(query)
+        found = parse_adr_a19(reply, self.id)
+        if found:
+            found.exchange = f"→ {query.replace(chr(13), chr(10))}\n\n← {reply.replace(chr(13), chr(10))}"
+        return found
+
     def send_report(self, report: ClinicalReport) -> Delivery:
         msg = build_oru_r01(report)
         did = store.add_delivery(self.id, report.patient_id, "x-application/hl7-v2+er7", msg, "delivered")
         return Delivery(nis=self.id, status="delivered", content_type="x-application/hl7-v2+er7",
                         payload_preview=msg[:1500].replace("\r", "\n"), delivery_id=did)
+
+
+def build_qry_a19(rc: str, now: datetime | None = None) -> str:
+    """Dotaz na demografii pacienta podle RČ (HL7 v2.5.1 QRY^A19, segmenty MSH a QRD)."""
+    ts = (now or datetime.now(UTC)).strftime("%Y%m%d%H%M%S")
+    return "\r".join([
+        f"MSH|^~\\&|SOMNOFLOW|FNBRNO-SPANKOVE-CENTRUM|NIS-A|FNBRNO|{ts}||QRY^A19^QRY_A19|Q{ts}|P|2.5.1",
+        f"QRD|{ts}|R|I|Q{ts}|||1^RD|{hl7_escape(rc)}^^^RCIS|DEM",
+    ])
+
+
+def _sim_adr_a19(query: str) -> str:
+    """Odpověď simulátoru AMIS: ADR^A19 s PID, nebo AE, když RČ NIS nezná."""
+    qrd = next(s for s in query.split("\r") if s.startswith("QRD"))
+    rc = qrd.split("|")[8].split("^")[0]
+    qid = qrd.split("|")[4]
+    p = nis_directory.lookup(rc)
+    ts = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
+    head = f"MSH|^~\\&|NIS-A|FNBRNO|SOMNOFLOW|FNBRNO-SPANKOVE-CENTRUM|{ts}||ADR^A19^ADR_A19|R{qid}|P|2.5.1"
+    if not p:
+        return "\r".join([head, f"MSA|AE|{qid}|Pacient nenalezen"])
+    pid = (f"PID|1||{p['rc']}^^^RCIS||{hl7_escape(p['family'])}^{hl7_escape(p['given'])}||"
+           f"{p['birth_date'].replace('-', '')}|{'F' if p['sex'] == 'female' else 'M'}")
+    return "\r".join([head, f"MSA|AA|{qid}", f"QRD|{qrd.split('|', 1)[1]}", pid, f"IN1|1||{p['insurer']}"])
+
+
+def parse_adr_a19(msg: str, source: str = "nis-a") -> PatientDemographics | None:
+    segs = {s.split("|", 1)[0]: s.split("|") for s in msg.split("\r") if s}
+    if "PID" not in segs or segs.get("MSA", [None, "AE"])[1] != "AA":
+        return None
+    pid = segs["PID"]
+    name = pid[5].split("^")
+    d = pid[7]
+    return PatientDemographics(
+        rc=pid[3].split("^")[0], family=name[0], given=name[1] if len(name) > 1 else "",
+        birth_date=f"{d[:4]}-{d[4:6]}-{d[6:8]}", sex="female" if pid[8] == "F" else "male",
+        insurer=segs["IN1"][3] if "IN1" in segs and len(segs["IN1"]) > 3 else None, source=source)

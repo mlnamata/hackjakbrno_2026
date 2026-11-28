@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+import { newPageAs } from "./helpers";
+
+// Fiktivní RČ ze simulovaného adresáře NIS (pi/backend/app/connectors/nis_directory.py), kontrolní číslice neplatná.
+test("příjem pacienta podle RČ: existující, nový a neznámý, v NIS-A (HL7) i NIS-B (FHIR)", async ({ browser }) => {
+  const nurse = await newPageAs(await browser.newContext(), "doctor");
+  await nurse.goto("/kiosk");
+  const rc = nurse.getByLabel("Rodné číslo");
+  const load = nurse.getByRole("button", { name: "Načíst z NIS" });
+
+  for (const [nis, marker] of [["nis-a", "QRY^A19"], ["nis-b", "Patient?identifier="]] as const) {
+    expect((await nurse.request.put("/api/v1/connectors/active", { data: { nis } })).ok()).toBeTruthy();
+    await rc.fill("545301/4170");
+    await load.click();
+    await expect(nurse.getByRole("status").filter({ hasText: "Pacient už je evidován" })).toContainText("S001");
+    await expect(nurse.getByRole("status").filter({ hasText: "A. H." })).toBeVisible(); // jen iniciály, ne jméno
+    await expect(nurse.getByText("Hrubá")).toHaveCount(0);
+    await nurse.getByText("Ukázat výměnu s NIS").click();
+    await expect(nurse.getByLabel("Výměna s NIS")).toContainText(marker);
+  }
+
+  await rc.fill("7511201000");
+  await load.click();
+  await expect(nurse.getByRole("status").filter({ hasText: /Nový pacient založen|Pacient už je evidován/ })).toContainText("T. V.");
+
+  await rc.fill("6208011110");
+  await load.click();
+  await expect(nurse.getByRole("alert").filter({ hasText: /není v nemocničním systému|platný tvar/ })).toBeVisible();
+  await nurse.request.put("/api/v1/connectors/active", { data: { nis: "nis-a" } });
+});

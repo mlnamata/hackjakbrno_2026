@@ -8,18 +8,30 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, ErrorBox } from "@/components/ui";
 import { SubmissionsFeed } from "@/components/submissions";
-import { api, postJson } from "@/lib/api";
+import { ApiError, api, postJson } from "@/lib/api";
 import { getDevice } from "@/lib/device";
 import type { PatientRow } from "@/lib/types";
 
 type Session = { token: string; url: string; expires_at: string | null; patient_display: string; sim: boolean };
 type Status = "waiting" | "filled" | "expired";
+type Intake = {
+  status: "existing" | "created"; patient_id: string; display: string; source: string; stored: string;
+  masked: { initials: string; birth_year: number; sex: string; insurer: string | null }; exchange: string; conflicts: string[];
+};
+const INTAKE_ERR: Record<string, string> = {
+  invalid_rc: "Rodné číslo nemá platný tvar.", not_in_nis: "Pacient není v nemocničním systému nalezen.",
+  manual_review_needed: "Údaje se částečně shodují s více záznamy, rozhodne lékař.",
+};
 
 function Kiosk() {
   const router = useRouter();
   const done = useSearchParams().get("hotovo") === "1";
   const [patients, setPatients] = useState<PatientRow[]>([]);
   const [pid, setPid] = useState("");
+  const [rc, setRc] = useState("");
+  const [intake, setIntake] = useState<Intake | null>(null);
+  const [intakeErr, setIntakeErr] = useState<string | null>(null);
+  const [extra, setExtra] = useState<{ id: string; display: string }[]>([]); // pacienti založení z NIS, které seznam ještě nezná
   const [session, setSession] = useState<Session | null>(null);
   const [qr, setQr] = useState("");
   const [status, setStatus] = useState<Status>("waiting");
@@ -32,6 +44,19 @@ function Kiosk() {
     api<PatientRow[]>("/patients").then((p) => { setPatients(p); setPid((cur) => cur || p[0]?.id || ""); }).catch(() => setPatients([]));
   }, []);
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+
+  async function fetchFromNis() {
+    setBusy(true); setIntakeErr(null); setIntake(null);
+    try {
+      const r = await postJson<Intake>("/patients", { rc });
+      setIntake(r); setPid(r.patient_id); setSession(null); setRc("");
+      if (!patients.some((p) => p.id === r.patient_id)) setExtra((e) => [...e.filter((x) => x.id !== r.patient_id), { id: r.patient_id, display: r.display }]);
+    } catch (e) {
+      const code = e instanceof ApiError ? e.message : "";
+      setIntakeErr(INTAKE_ERR[code] ?? "Načtení z NIS se nepodařilo.");
+    }
+    setBusy(false);
+  }
 
   const create = useCallback(async (mode: "tablet" | "qr" | "demo") => {
     setBusy(true); setErr(null); setStatus("waiting");
@@ -74,10 +99,39 @@ function Kiosk() {
       {done && <p role="status" className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-800">Tablet je zpátky u personálu. Pacientova odpověď je v přehledu níže.</p>}
       <ErrorBox error={err} />
 
+      <Card title="Pacient podle rodného čísla (z NIS)">
+        <p className="mb-3 text-muted">Zadejte RČ a systém načte pacienta z aktivního nemocničního systému. Existujícího najde, nového založí. Jméno se v aplikaci nezobrazuje, jen iniciály a rok narození.</p>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-sm font-medium">Rodné číslo
+            <input value={rc} onChange={(e) => setRc(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="např. 751120/1000"
+              className="min-h-12 w-56 rounded-lg border border-line bg-white px-3 text-base font-normal" />
+          </label>
+          <Button disabled={busy || rc.replace(/\D/g, "").length < 9} onClick={fetchFromNis}>Načíst z NIS</Button>
+        </div>
+        {intakeErr && <p role="alert" className="mt-3 text-red-800">{intakeErr}</p>}
+        {intake && (
+          <div role="status" className="mt-3 rounded-lg border border-line bg-surface p-3">
+            <p className="font-semibold">
+              {intake.status === "created" ? "Nový pacient založen: " : "Pacient už je evidován: "}{intake.display}
+            </p>
+            <p className="text-sm text-muted">
+              {intake.masked.initials}, nar. {intake.masked.birth_year}{intake.masked.insurer ? `, pojišťovna ${intake.masked.insurer}` : ""}, zdroj {intake.source === "nis-a" ? "NIS-A (HL7 v2)" : "NIS-B (FHIR)"}
+              {intake.stored === "outbox" && " · zápis do FHIR čeká na spojení"}
+            </p>
+            {intake.conflicts.length > 0 && <p className="mt-1 text-sm text-amber-900">Rozdíl proti záznamu: {intake.conflicts.join("; ")}</p>}
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer text-muted">Ukázat výměnu s NIS</summary>
+              <pre tabIndex={0} aria-label="Výměna s NIS" className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-xs">{intake.exchange}</pre>
+            </details>
+          </div>
+        )}
+      </Card>
+
       <Card title="Nový dotazník">
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm font-medium">Pacient
             <select value={pid} onChange={(e) => { setPid(e.target.value); setSession(null); }} className="min-h-12 min-w-64 rounded-lg border border-line bg-white px-3 text-base font-normal">
+              {extra.filter((x) => !patients.some((p) => p.id === x.id)).map((x) => <option key={x.id} value={x.id}>{x.display}</option>)}
               {patients.map((p) => <option key={p.id} value={p.id}>{p.display}</option>)}
               {patients.length === 0 && <option value="">Načítám…</option>}
             </select>

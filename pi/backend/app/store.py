@@ -41,6 +41,9 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
+CREATE TABLE IF NOT EXISTS intake_patients (
+  rc_hash TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, source TEXT
+);
 CREATE TABLE IF NOT EXISTS patient_contacts (
   patient_id TEXT PRIMARY KEY, phone TEXT NOT NULL, consent_at TEXT NOT NULL, consent_by TEXT, updated_at TEXT NOT NULL
 );
@@ -283,3 +286,22 @@ def mark_staff_message_read(message_id: int) -> bool:
     with _lock, connect() as conn:
         return conn.execute("UPDATE staff_messages SET read_at=? WHERE id=? AND read_at IS NULL",
                             (_now(), message_id)).rowcount == 1
+
+
+# --- příjem pacienta z NIS (rc_hash = SHA-256 RČ, samotné RČ se v lokální DB neukládá)
+
+def get_intake(rc_hash: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM intake_patients WHERE rc_hash=?", (rc_hash,)).fetchone()
+        return dict(r) if r else None
+
+
+def add_intake(rc_hash: str, patient_id: str, source: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT OR IGNORE INTO intake_patients(rc_hash,patient_id,created_at,source) VALUES(?,?,?,?)",
+                     (rc_hash, patient_id, _now(), source))
+
+
+def intake_patient_ids() -> list[str]:
+    with _lock, connect() as conn:
+        return [r["patient_id"] for r in conn.execute("SELECT patient_id FROM intake_patients").fetchall()]

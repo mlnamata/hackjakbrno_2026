@@ -86,6 +86,11 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 
 ### 5.3 Pacienti
 
+| Metoda | Cesta | Tělo → odpověď | Stav |
+|---|---|---|---|
+| POST | `/patients` | `{rc}` → `{status: "existing"\|"created", patient_id, display, source, masked: {initials, birth_year, sex, insurer}, exchange, conflicts[], stored}`; 422 `invalid_rc`, 404 `not_in_nis`, 409 `manual_review_needed` | ✅ příjem z aktivního NIS, [06](06_KONEKTORY.md) §1 |
+
+
 | Metoda | Cesta | Odpověď | Stav |
 |---|---|---|---|
 | GET | `/patients?q=&severity=&adherence=&has_alerts=` | `[PatientRow]` | C2 |
