@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS kiosk_tablets (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT NOT NULL,
   pending_token TEXT, pending_at TEXT
 );
+CREATE TABLE IF NOT EXISTS patient_documents (
+  id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, title TEXT NOT NULL, doc_date TEXT NOT NULL, text TEXT NOT NULL,
+  signed_by TEXT, stored TEXT, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS staff_accounts (
   username TEXT PRIMARY KEY, label TEXT NOT NULL, role TEXT NOT NULL, pw_hash TEXT NOT NULL,
   active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
@@ -779,3 +783,25 @@ def save_epoukaz(epk_id: int, **fields) -> dict:
     with _lock, connect() as conn:
         conn.execute(f"UPDATE epoukaz SET {', '.join(sets)} WHERE id=?", (*args, epk_id))
         return _epk(conn.execute("SELECT * FROM epoukaz WHERE id=?", (epk_id,)).fetchone())
+
+
+# --- dokumenty z „Tvorby dokumentu“ uložené do záznamu (FHIR DocumentReference)
+
+def add_document(d: dict) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO patient_documents(id,patient_id,title,doc_date,text,signed_by,stored,created_at)"
+                     " VALUES(?,?,?,?,?,?,?,?)", (d["id"], d["patient_id"], d["title"], d["date"], d["text"],
+                                                   d.get("signed_by"), d.get("stored"), _now()))
+
+
+def list_documents(patient_id: str) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT id,patient_id,title,doc_date AS date,signed_by,stored,created_at,text"
+                            " FROM patient_documents WHERE patient_id=? ORDER BY created_at DESC", (patient_id,))
+        return [dict(r) for r in rows.fetchall()]
+
+
+def count_documents(prefix: str) -> int:
+    with _lock, connect() as conn:
+        q = "SELECT COUNT(*) AS n FROM patient_documents WHERE id LIKE ?"
+        return conn.execute(q, (prefix + "%",)).fetchone()["n"]

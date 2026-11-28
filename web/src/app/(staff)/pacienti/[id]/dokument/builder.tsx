@@ -4,9 +4,9 @@
 // z vyšetření…), bloky upraví, seřadí a celé to zkopíruje do NIS. Žádné přepisování čísel ručně.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, FilePlus2, Plus, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, Eye, FilePlus2, Plus, Printer, RotateCcw, Trash2, X } from "lucide-react";
 import { Button, Card, ErrorBox, Loading, PageHeader } from "@/components/ui";
-import { api } from "@/lib/api";
+import { ApiError, api, postJson } from "@/lib/api";
 import {
   PRESETS, availableBlocks, composeDocument, czDate, freeBlock, fromPreset, newUid,
   type DocBlock, type DocSources,
@@ -43,6 +43,9 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   const [blocks, setBlocks] = useState<DocBlock[]>([]);
   const [restored, setRestored] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [preview, setPreview] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState<{ id: string; title: string; date: string; created_at: string; stored: string | null }[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -81,13 +84,40 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
   }, [restored, patientId, title, date, blocks]);
 
   const available = useMemo(() => (sources ? availableBlocks(sources) : []), [sources]);
-  const groups = useMemo(() => {
-    const m = new Map<string, DocBlock[]>();
-    for (const b of available) m.set(b.group, [...(m.get(b.group) ?? []), b]);
-    return [...m.entries()];
-  }, [available]);
   const text = useMemo(() => composeDocument(title, date, blocks), [title, date, blocks]);
   const usedKinds = useMemo(() => new Set(blocks.map((b) => b.kind)), [blocks]);
+  // vložené bloky v nabídce nejsou: po odebrání z dokumentu se tam vrátí
+  const groups = useMemo(() => {
+    const m = new Map<string, DocBlock[]>();
+    for (const b of available) if (!usedKinds.has(b.kind)) m.set(b.group, [...(m.get(b.group) ?? []), b]);
+    return [...m.entries()];
+  }, [available, usedKinds]);
+  const loadSaved = useCallback(() => {
+    api<typeof saved>(`/patients/${patientId}/documents`).then(setSaved).catch(() => setSaved([]));
+  }, [patientId]);
+  useEffect(loadSaved, [loadSaved]);
+
+  /** Uložení do záznamu pacienta (FHIR DocumentReference) až po prohlédnutí finálního textu v náhledu. */
+  async function saveToRecord() {
+    setSaving(true);
+    try {
+      const r = await postJson<{ id: string; stored: string }>(`/patients/${patientId}/documents`, { title, date, text });
+      setPreview(false);
+      setMsg({ ok: true, text: r.stored === "fhir" ? `Uloženo do záznamu pacienta (FHIR, ${r.id}).`
+        : `Uloženo (${r.id}). FHIR server je teď nedostupný, záznam se do FHIR dopíše automaticky.` });
+      loadSaved();
+    } catch (e) {
+      setMsg({ ok: false, text: `Uložení se nepodařilo${e instanceof ApiError ? ` (${e.message})` : ""}. Dokument zůstává rozpracovaný.` });
+      setPreview(false);
+    }
+    setSaving(false);
+  }
+  useEffect(() => {
+    if (!preview) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setPreview(false); };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [preview]);
 
   const insert = (b: DocBlock) => { setBlocks((bs) => [...bs, { ...b, uid: newUid(), edited: false }]); setMsg(null); };
   const update = (uid: string, patch: Partial<DocBlock>) => setBlocks((bs) => bs.map((b) => (b.uid === uid ? { ...b, ...patch } : b)));
@@ -154,8 +184,9 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
       <div className="flex flex-wrap items-start gap-5">
         {/* Nabídka bloků z dat */}
         <aside aria-label="Údaje pacienta k vložení" className="flex min-w-0 flex-1 basis-72 flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
-          <Card title="Údaje k vložení" description="Kliknutím vložíte blok na konec dokumentu.">
+          <Card title="Údaje k vložení" description="Kliknutím vložíte blok na konec dokumentu. Vložené bloky z nabídky zmizí, po odebrání se vrátí.">
             <div className="flex flex-col gap-5">
+              {groups.length === 0 && <p className="text-[0.9rem] text-muted">Všechny údaje z dat jsou v dokumentu.</p>}
               {groups.map(([group, items]) => (
                 <div key={group}>
                   <h3 className="mb-2 text-[0.85rem] font-semibold uppercase tracking-wide text-muted">{group}</h3>
@@ -168,7 +199,6 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center justify-between gap-2 font-semibold">
                               {b.title}
-                              {usedKinds.has(b.kind) && <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[0.75rem] font-semibold text-ok">vloženo</span>}
                             </span>
                             <span className="mt-1 line-clamp-2 whitespace-pre-line font-mono text-[0.75rem] leading-snug text-muted">{b.text}</span>
                           </span>
@@ -186,7 +216,8 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
         {/* Skládaný dokument */}
         <section aria-label="Dokument" className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
           <div role="toolbar" aria-label="Akce s dokumentem" className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line/70 bg-white/95 p-3 shadow-[var(--shadow-card)] backdrop-blur">
-            <Button onClick={copy} disabled={!blocks.length}><ClipboardCopy aria-hidden="true" className="size-4" />Kopírovat do NIS</Button>
+            <Button onClick={() => setPreview(true)} disabled={!blocks.length}><Eye aria-hidden="true" className="size-4" />Náhled a uložení</Button>
+            <Button variant="secondary" onClick={copy} disabled={!blocks.length}><ClipboardCopy aria-hidden="true" className="size-4" />Kopírovat do NIS</Button>
             <Button variant="secondary" onClick={print} disabled={!blocks.length}><Printer aria-hidden="true" className="size-4" />Tisk</Button>
             <Button variant="secondary" onClick={download} disabled={!blocks.length}><Download aria-hidden="true" className="size-4" />Stáhnout text</Button>
             {blocks.length > 0 && <Button variant="ghost" onClick={reset}><RotateCcw aria-hidden="true" className="size-4" />Začít znovu</Button>}
@@ -247,9 +278,41 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
               <pre tabIndex={0} aria-label="Náhled textu dokumentu" className="mt-3 max-h-[32rem] overflow-auto whitespace-pre font-mono text-[12px] leading-relaxed">{text}</pre>
             </details>
           )}
+          {saved.length > 0 && (
+            <Card title={`Uložené dokumenty (${saved.length})`} description="V záznamu pacienta (FHIR DocumentReference).">
+              <ul className="divide-y divide-line">
+                {saved.map((d) => (
+                  <li key={d.id} className="flex flex-wrap items-baseline justify-between gap-2 py-2 text-[0.92rem]">
+                    <span><strong className="font-semibold">{d.title}</strong> <span className="text-muted">({czDate(d.date)})</span></span>
+                    <span className="text-muted">{d.id}{d.stored === "outbox" ? " · čeká na FHIR" : ""}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
         </section>
 
       </div>
+
+      {preview && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreview(false); }}>
+          <div role="dialog" aria-modal="true" aria-labelledby="doc-preview-title" data-testid="doc-preview" className="w-full max-w-4xl rounded-lg bg-white">
+            <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
+              <div>
+                <h2 id="doc-preview-title" className="text-[1.15rem] font-semibold">Náhled finálního dokumentu</h2>
+                <p className="text-[0.9rem] text-muted">Takto se dokument uloží do záznamu pacienta. Zkontrolujte text, potom potvrďte.</p>
+              </div>
+              <button type="button" onClick={() => setPreview(false)} aria-label="Zavřít náhled" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-surface"><X className="size-5" /></button>
+            </div>
+            <pre tabIndex={0} aria-label="Finální text dokumentu" data-testid="doc-preview-text" className="max-h-[60vh] overflow-auto whitespace-pre-wrap px-5 py-4 font-mono text-[13px] leading-relaxed">{text}</pre>
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-5 py-4">
+              <Button variant="ghost" onClick={() => setPreview(false)}>Zpět k úpravám</Button>
+              <Button variant="secondary" onClick={copy}><ClipboardCopy aria-hidden="true" className="size-4" />Kopírovat do NIS</Button>
+              <Button onClick={saveToRecord} disabled={saving}>{saving ? "Ukládám…" : "Potvrdit a uložit do záznamu"}</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

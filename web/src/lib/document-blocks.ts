@@ -54,8 +54,10 @@ type Gen = { kind: string; group: string; title: string; source: string; mono?: 
 // Pořadí = pořadí v nabídce. `text` vrací null, když blok pro pacienta nedává smysl (např. bez přístroje).
 const GENERATORS: Gen[] = [
   {
-    kind: "identifikace", group: "Pacient", title: "Pacient", source: "registr pacientů (pseudonym)",
-    text: ({ patient: p }) => `${p.display}\nPlná identita (jméno, RČ) se doplní z registru pacientů při odeslání do NIS.`,
+    kind: "identifikace", group: "Pacient", title: "Pacient", source: "registr pacientů",
+    text: ({ patient: p }) => p.name
+      ? [`${p.name} (${p.display})`, `RČ: ${p.rc ?? "údaj chybí"}`, `Datum narození: ${p.birth_date ? czDate(p.birth_date) : "údaj chybí"}`].join("\n")
+      : `${p.display}\nJméno a RČ: údaj chybí.`,
   },
   {
     kind: "diagnozy", group: "Pacient", title: "Diagnózy", source: "Condition",
