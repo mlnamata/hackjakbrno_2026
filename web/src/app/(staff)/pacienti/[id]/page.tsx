@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, KpiCard, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
 import { alertLabel } from "@/lib/labels";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, FilePenLine } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
 import { PatientAppCard } from "@/components/patient-app-card";
@@ -94,6 +94,7 @@ function PatientPage() {
 
         <Card title="Zprávy, žádosti a objednávky" description="Vše se předvyplní z dat pacienta, AI části potvrzujete vy.">
           <div className="flex flex-wrap gap-2">
+            <Link href={`/pacienti/${id}/dokument`} className={linkButton("primary")}><FilePenLine aria-hidden="true" className="size-4" />Tvorba dokumentu</Link>
             {TEMPLATES.map((t) => (
               <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
             ))}
