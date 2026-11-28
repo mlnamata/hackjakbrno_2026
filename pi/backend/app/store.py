@@ -933,9 +933,10 @@ def save_epoukaz(epk_id: int, **fields) -> dict:
 
 # --- dokumenty z „Tvorby dokumentu“ uložené do záznamu (FHIR DocumentReference)
 
-def add_document(d: dict, resource: dict) -> None:
-    """Dokument = hotový DocumentReference (`resource`) označený jako záznam aplikace (kind document)."""
-    records.save(records.tag(resource, "document", {**d, "created_at": _now()}))
+def add_document(d: dict, resource: dict, *extra: dict) -> None:
+    """Dokument = hotový DocumentReference (`resource`) označený jako záznam aplikace (kind document).
+    `extra` (např. Provenance) se zapíše stejnou transakcí."""
+    records.save(records.tag(resource, "document", {**d, "created_at": _now()}), *extra)
 
 
 def list_documents(patient_id: str) -> list[dict]:
@@ -1180,6 +1181,11 @@ def set_email(patient_id: str, email: str, prefs: dict) -> None:
                                   "verified_at": cur["verified_at"] if same else None,
                                   "consent_at": cur["consent_at"] if same else _now(), "unsubscribed_at": None,
                                   "prefs": prefs}), outbox_ok=True)
+
+
+def list_emails() -> list[dict]:
+    """Všechny uložené e-mailové kontakty (pro týdenní souhrn)."""
+    return [{**r, "prefs": r.get("prefs") or {}} for r in records.rows("Basic", "email-contact")]
 
 
 def delete_email(patient_id: str) -> None:

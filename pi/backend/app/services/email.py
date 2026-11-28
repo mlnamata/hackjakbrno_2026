@@ -5,7 +5,8 @@
 * ``webhook``  HTTP brána: POST JSON {"to","from","subject","text"} s ``Authorization: Bearer <token>``.
 
 Posílá se jen na ověřenou adresu (double opt-in), ne po odhlášení, jen pro zapnutou událost a nejvýš 1 e-mail
-stejného druhu za 12 h. Texty neobsahují zdravotní údaje ani jméno: jen „otevřete aplikaci“ a odkaz na odhlášení.
+stejného druhu za 12 h (týdenní souhrn 7 dní).
+Texty neobsahují zdravotní údaje ani jméno: jen „otevřete aplikaci“ a odkaz na odhlášení.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ from app.config import get_settings
 LOG = "email-log"
 VERIFY_HOURS = 48
 MIN_GAP_HOURS = 12
+WEEKLY_GAP_DAYS = 7
 RETRIES = 3
 
 # událost → (výchozí zapnuto, předmět, text); bez zdravotních údajů, číslic a zkratek
@@ -33,7 +35,7 @@ EVENTS: dict[str, tuple[bool, str, str]] = {
     "visit": (True, "Blíží se kontrola", "Blíží se kontrola ve spánkové ambulanci, otevřete prosím aplikaci."),
     "questionnaire": (True, "Dotazník před kontrolou", "Vyplňte prosím krátký dotazník před kontrolou."),
     "non_use": (True, "Nové upozornění", "Máte v aplikaci SomnoFlow nové upozornění."),
-    "weekly": (False, "Týdenní přehled", "Váš týdenní přehled je připravený."),
+    "weekly": (False, "Týdenní přehled", "Váš týdenní přehled je připravený v aplikaci, otevřete ji prosím."),
 }
 DEFAULT_PREFS = {k: v[0] for k, v in EVENTS.items()}
 
@@ -117,7 +119,8 @@ def notify(patient_id: str, kind: str) -> EmailResult:
     if not {**DEFAULT_PREFS, **e["prefs"]}.get(kind):
         return EmailResult("skipped", "pref_off")
     last = store.last_email_sent(patient_id, kind)
-    if last and datetime.fromisoformat(last) > datetime.now(UTC) - timedelta(hours=MIN_GAP_HOURS):
+    gap = timedelta(days=WEEKLY_GAP_DAYS) if kind == "weekly" else timedelta(hours=MIN_GAP_HOURS)
+    if last and datetime.fromisoformat(last) > datetime.now(UTC) - gap:
         return EmailResult("skipped", "rate_limited")
     _, subject, text = EVENTS[kind]
     try:
@@ -126,6 +129,17 @@ def notify(patient_id: str, kind: str) -> EmailResult:
         provider, err = get_settings().email_provider, str(ex)[:300]
     store.add_email_log(patient_id, kind, subject, "failed" if err else "sent", provider, err, RETRIES if err else 1)
     return EmailResult("failed", err) if err else EmailResult("sent")
+
+
+def dispatch_weekly() -> dict[str, int]:
+    """Týdenní souhrn všem s ověřenou adresou a zapnutým `weekly` (nejvýš 1 za 7 dní, hlídá `notify`). Pro cron."""
+    sent = skipped = 0
+    for e in store.list_emails():
+        if notify(e["patient_id"], "weekly").status == "sent":
+            sent += 1
+        else:
+            skipped += 1
+    return {"sent": sent, "skipped": skipped}
 
 
 def consent_resource(patient_id: str, active: bool) -> dict:

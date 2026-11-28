@@ -7,12 +7,13 @@ from datetime import UTC, datetime
 from typing import Literal
 
 import httpx
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel
 
 from app import store
 from app.ai import draft as ai_draft
+from app.auth import staff_name
 from app.connectors import registry
 from app.connectors.base import ClinicalReport
 from app.connectors.nis_a_hl7v2 import build_oru_r01
@@ -144,18 +145,28 @@ class FinalizeIn(BaseModel):
 
 
 @router.post("/reports/{report_id}/finalize")
-def finalize(report_id: str, body: FinalizeIn) -> dict:
+def finalize(report_id: str, body: FinalizeIn, request: Request) -> dict:
     rep = _get(report_id)
+    if rep["status"] == "final":
+        raise HTTPException(409, "already_final")
+    signer = staff_name(request) or body.signed_by
     blocking = [w for w in rep.get("warnings", []) if w.get("blocking")]
     if blocking and not body.confirm_incomplete:
         raise HTTPException(409, {"error": "incomplete_confirm_required", "missing": [w["text"] for w in blocking]})
-    rep["status"], rep["signed_by"] = "final", body.signed_by
+    rep["status"], rep["signed_by"] = "final", signer
     cr = _clinical(rep)
     resources = [e["resource"] for e in build_bundle(cr)["entry"]]
-    resources[0]["attester"] = [{"mode": "legal", "party": {"display": body.signed_by}}]
+    resources[0]["attester"] = [{"mode": "legal", "party": {"display": signer}}]
     if any(s.get("ai") for s in rep["sections"]):
         resources[0].setdefault("meta", {})["security"] = [
             {"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue", "code": "AIAST"}]
+        aiast = resources[0]["meta"]["security"]
+        resources.append({"resourceType": "Provenance", "id": f"{rep['id']}-prov", "meta": {"security": aiast},
+                          "target": [{"reference": f"Composition/{rep['id']}"}],
+                          "recorded": datetime.now(UTC).isoformat(timespec="seconds"),
+                          "activity": {"text": "AI návrh potvrzen lékařem"},
+                          "agent": [{"type": {"text": "verifier"}, "who": {"display": signer}},
+                                    {"type": {"text": "author"}, "who": {"display": "AI návrh textu (SomnoFlow)"}}]})
     client = FhirClient()
     stored = "fhir"
     try:

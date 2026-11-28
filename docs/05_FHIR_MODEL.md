@@ -150,7 +150,7 @@ Zdroj: rozhodnutí majitele projektu 28. 11., **NÁVRH, ověřit se zadavatelkou
 | Strop omluvených nocí | **30 za 365 dní** (nad strop jen prodloužením lékařem) |
 | Nemoc jde zapsat zpětně | nejvýš **7 dní** |
 | Noc s užitím ≥ 4 h | počítá se normálně, nikdy se neomlouvá |
-| Okno po vyřazení < 7 nocí | kategorie `insufficient` („málo dat“) |
+| Okno po vyřazení < 7 nocí | kategorie `insufficient` („málo dat“), `compliant` = null, kód VZP „nelze určit“ |
 | Během omluvy | žádné varování `non_use`, série nepoužívání (SMS, zpráva lékaři) se přeruší |
 | Epizoda > 14 nocí bez prodloužení | varování `long_sickness` (střední), lékař může prodloužit `POST /patients/{id}/sick/{id}/extend` |
 | Nárok na komponenty | beze změny (podle data výdeje) |
@@ -174,7 +174,7 @@ Výchozí prahy podle výrobců, AASM, ATS a Úhradového katalogu VZP (rešerš
 
 ### 4.5 Signální kódy VZP (příloha FN Brno)
 
-99977 nechodí na kontroly · 99978 chodí + není dobrá spolupráce · 99979 chodí + je dobrá spolupráce. „Dobrá spolupráce“ = adherence ≥ 70 % (návrh, potvrdit).
+99977 nechodí na kontroly · 99978 chodí + není dobrá spolupráce · 99979 chodí + je dobrá spolupráce. „Dobrá spolupráce“ = adherence ≥ 70 % (návrh, potvrdit). Když chybí doklad o kontrolách (import bez přiřazeného pacienta) nebo je v okně málo dat (`insufficient`), kód je `nelze určit` a nic se nevykazuje: systém spolupráci nedomýšlí.
 
 ### 4.6 Nároky na komponenty (zpráva FN Brno)
 

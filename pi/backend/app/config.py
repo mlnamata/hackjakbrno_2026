@@ -89,6 +89,9 @@ class Settings(BaseSettings):
 
     # Aktivní NIS konektor: nis-a (AMIS-like, HL7 v2) | nis-b (FHIR-native). Přepíná se i za běhu přes API.
     active_nis: str = "nis-a"
+    # NIS-A přes MLLP (HL7 v2): prázdný host = jen simulovaná schránka. Při výpadku spojení zpráva zůstane ve schránce.
+    nis_a_mllp_host: str = ""
+    nis_a_mllp_port: int = 2575
     nis_b_fhir_url: str = ""  # prázdné = simulátor uvnitř backendu
 
     # AI (volitelné): mock | gemini (rozhodnutí týmu) | anthropic. Jen syntetická / fiktivní data.

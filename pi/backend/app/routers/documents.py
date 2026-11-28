@@ -7,10 +7,11 @@ from __future__ import annotations
 import base64
 from datetime import UTC, date, datetime
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from app import store
+from app.auth import staff_name
 from app.fhir import codes as c
 from app.fhir import records
 from app.services import datastore
@@ -45,16 +46,30 @@ def resource(doc_id: str, pid: str, body: DocumentIn, now: str) -> dict:
     return res
 
 
+def provenance(doc_id: str, body: DocumentIn, now: str) -> dict:
+    return {"resourceType": "Provenance", "id": f"{doc_id}-prov", "recorded": now,
+            "meta": {"security": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
+                                   "code": "AIAST"}]},
+            "target": [{"reference": f"DocumentReference/{doc_id}"}],
+            "activity": {"text": "AI návrh potvrzen lékařem"},
+            "agent": [{"type": {"text": "verifier"}, "who": {"display": records.bmp(body.signed_by)}},
+                      {"type": {"text": "author"}, "who": {"display": "AI návrh textu (SomnoFlow)"}}]}
+
+
 @router.post("/patients/{pid}/documents")
-def save_document(pid: str, body: DocumentIn) -> dict:
+def save_document(pid: str, body: DocumentIn, request: Request) -> dict:
     if pid not in datastore.snapshot():
         raise HTTPException(404, "patient_not_found")
+    role = request.headers.get("x-staff-role")
+    if body.ai and role and role not in {"doctor", "admin", "demo"}:
+        raise HTTPException(403, "ai_requires_doctor")  # AI text do záznamu potvrzuje jen lékař
+    body.signed_by = staff_name(request) or body.signed_by
     now = datetime.now(UTC).isoformat(timespec="seconds")
     prefix = f"{pid}-doc-{now[:10].replace('-', '')}-"
     doc_id = f"{prefix}{store.count_documents(prefix) + 1:02d}"
     store.add_document({"id": doc_id, "patient_id": pid, "title": body.title, "date": body.date.isoformat(),
                         "text": body.text, "signed_by": body.signed_by, "stored": "fhir"},
-                       resource(doc_id, pid, body, now))
+                       resource(doc_id, pid, body, now), *([provenance(doc_id, body, now)] if body.ai else []))
     return {"id": doc_id, "fhir_id": f"DocumentReference/{doc_id}", "stored": "fhir"}
 
 

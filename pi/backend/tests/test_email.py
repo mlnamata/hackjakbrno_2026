@@ -53,3 +53,32 @@ def test_staff_reply_sends_email():
     t = c.post(f"/api/v1/patient-app/{tok}/threads", json={"topic": "termin", "text": "Můžu přijít dřív?"}).json()
     c.post(f"/api/v1/threads/{t['id']}/messages", json={"text": "Ano."})
     assert store.last_email_sent(pid, "message")
+
+
+def _verified(pid: str, addr: str, prefs: dict | None = None) -> None:
+    tok = _token(pid)
+    c.put(f"/api/v1/patient-app/{tok}/email", json={"email": addr, "consent": True, "prefs": prefs or {}})
+    c.get("/api/v1/email/verify", params={"k": _last_link("overit")})
+
+
+def test_weekly_dispatch_once_per_week():
+    _verified("S014", "w14@example.org", {"weekly": True})
+    _verified("S015", "w15@example.org")  # weekly vypnuto (výchozí)
+    tok16 = _token("S016")
+    c.put(f"/api/v1/patient-app/{tok16}/email", json={"email": "w16@example.org", "consent": True,
+                                                       "prefs": {"weekly": True}})  # neověřeno
+    r = c.post("/api/v1/email/weekly/dispatch").json()
+    assert r["sent"] >= 1 and r["skipped"] >= 2
+    assert store.last_email_sent("S014", "weekly")
+    assert not store.last_email_sent("S015", "weekly") and not store.last_email_sent("S016", "weekly")
+    body = store.list_deliveries(mail.LOG, 5)
+    assert any("Týdenní přehled" in d["payload"] for d in body)
+    assert mail.notify("S014", "weekly").reason == "rate_limited"
+    assert c.post("/api/v1/email/weekly/dispatch").json()["sent"] == 0
+
+
+def test_weekly_skips_unsubscribed():
+    _verified("S017", "w17@example.org", {"weekly": True})
+    mail.notify("S017", "message")  # odhlašovací odkaz je až v patičce e-mailu
+    c.get("/api/v1/email/unsubscribe", params={"k": _last_link("odhlasit")})
+    assert mail.notify("S017", "weekly").reason == "unsubscribed"

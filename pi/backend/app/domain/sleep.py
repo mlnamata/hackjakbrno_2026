@@ -43,7 +43,7 @@ class Adherence:
     avg_usage_h_all: float
     avg_usage_h_used: float
     category: str  # good | risk | poor | insufficient (po omluvených nocích < 7 nocí v okně)
-    compliant: bool
+    compliant: bool | None  # None = nelze určit (v okně málo nocí po vyřazení omluvených)
 
 
 # Výchozí prahy (konfigurovatelné): ≥ 4 h/noc v ≥ 70 % nocí = adherence (běžná definice, CMS).
@@ -99,7 +99,7 @@ def adherence(usage_hours: list[float | None], excused: list[bool] | None = None
             return Adherence(total, len(used), len([h for h in used if h >= MIN_HOURS]),
                              round(100 * len([h for h in used if h >= MIN_HOURS]) / total, 1) if total else 0.0,
                              round(sum(used) / total, 2) if total else 0.0,
-                             round(sum(used) / len(used), 2) if used else 0.0, "insufficient", True)
+                             round(sum(used) / len(used), 2) if used else 0.0, "insufficient", None)
     total = len(usage_hours)
     if total == 0:
         raise ValueError("Prázdné okno")
@@ -119,10 +119,14 @@ def adherence(usage_hours: list[float | None], excused: list[bool] | None = None
     )
 
 
-def vzp_signal_code(attends_controls: bool, good_cooperation: bool) -> tuple[str, str]:
-    """Signální kódy VZP (odbornost 999) z přílohy FN Brno k žádosti o CPAP/BiPAP."""
+def vzp_signal_code(attends_controls: bool | None, good_cooperation: bool | None) -> tuple[str, str]:
+    """Signální kódy VZP (odbornost 999) z přílohy FN Brno k žádosti o CPAP/BiPAP. None = podklad chybí."""
+    if attends_controls is None:
+        return "nelze určit", "Nelze určit: chybí doklad o kontrolách"
     if not attends_controls:
         return "99977", "Pacient nechodí na kontroly"
+    if good_cooperation is None:
+        return "nelze určit", "Nelze určit: v okně méně než 7 nocí po vyřazení omluvených"
     if not good_cooperation:
         return "99978", "Pacient chodí na kontroly + není dobrá spolupráce"
     return "99979", "Pacient chodí na kontroly + je dobrá spolupráce"

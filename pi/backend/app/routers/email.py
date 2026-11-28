@@ -111,6 +111,12 @@ def staff_email(patient_id: str) -> dict:
             "unsubscribed": bool(e and e["unsubscribed_at"]), "masked": mail.mask_email(e["email"]) if e else None}
 
 
+@router.post("/email/weekly/dispatch")
+def weekly_dispatch() -> dict:
+    """Týdenní souhrn (docs/28 §F5): spouští cron nebo personál, opakované volání do 7 dní nic nepošle."""
+    return mail.dispatch_weekly()
+
+
 @router.get("/email/log")
 def email_log(limit: int = 50) -> list[dict]:
     return store.list_email_log(max(1, min(limit, 200)))

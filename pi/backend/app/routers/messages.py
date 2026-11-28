@@ -15,11 +15,13 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
+import httpx
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from app import store
+from app.ai import draft
 from app.config import get_settings
 from app.routers.kiosk import _app_view, _display
 from app.services import datastore, patient_files
@@ -276,6 +278,24 @@ def staff_reply(thread_id: int, body: StaffReplyIn) -> dict:
                       ai_suggested=body.ai_suggested)
     mail.notify(t["patient_id"], "message")
     return staff_thread(thread_id)
+
+
+@router.post("/threads/{thread_id}/suggest")
+def suggest_reply(thread_id: int) -> dict:
+    """AI návrh odpovědi (docs/28 §F2). Nic se neukládá: text odešle až člověk (`ai_suggested: true` při odeslání).
+
+    Do modelu jde jen pseudonym `display` a texty zpráv vlákna, žádné identifikační údaje pacienta.
+    """
+    t = store.get_thread(thread_id)
+    if not t:
+        raise HTTPException(404, "unknown_thread")
+    try:
+        text = draft.suggest_reply(_display(t["patient_id"]), TOPICS.get(t["topic"], t["topic"]), t["messages"])
+    except (httpx.HTTPError, KeyError, IndexError) as e:
+        raise HTTPException(502, "ai_failed") from e
+    if not text:
+        raise HTTPException(503, "ai_unavailable")
+    return {"text": text[:2000], "ai": True}
 
 
 @router.post("/threads/{thread_id}/attachment")

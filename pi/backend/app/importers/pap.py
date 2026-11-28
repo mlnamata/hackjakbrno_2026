@@ -36,6 +36,14 @@ def _warn(code: str, text: str, severity: str = "medium") -> dict:
     return {"code": code, "severity": severity, "text": text}
 
 
+def _warn_usage_missing(out: PapParsed) -> None:
+    miss = [n["date"] for n in out.nights if n["usage_h"] is None]
+    if miss:
+        out.warnings.append(_warn("usage_missing", f"Doba užití chybí u {len(miss)} nocí ({', '.join(miss[:5])}"
+                                  f"{'…' if len(miss) > 5 else ''}): údaj chybí, adherence je počítá jako noci "
+                                  "bez užití. Ověřte v přístroji.", "medium"))
+
+
 def parse_prismats(data: bytes) -> PapParsed:
     text = data.decode("utf-8-sig").replace(CRLF, LF)  # export z Windows PC (prismaTS) má CRLF
     head, _, table = text.partition(LF + LF)
@@ -47,14 +55,18 @@ def parse_prismats(data: bytes) -> PapParsed:
                     {"model": meta.get("Přístroj"), "serial": meta.get("Sériové číslo"), "manufacturer": "Löwenstein"},
                     warnings=[_warn("unit_converted", "Tlak převeden z hPa na cm H2O (× 1,01972).", "low")])
     for r in rows:
-        usage = parse_hm(r["Doba užití [h:mm]"]) / 60 if r.get("Doba užití [h:mm]") else 0.0
+        raw_usage = (r.get("Doba užití [h:mm]") or "").strip()
+        usage = parse_hm(raw_usage) / 60 if raw_usage else None  # prázdná buňka = údaj chybí, ne 0
         pm, p90 = _num(r.get("Tlak medián [hPa]")), _num(r.get("Tlak P90 [hPa]"))
-        out.nights.append({"date": r["Datum"], "usage_h": round(usage, 2), "ahi": _num(r.get("AHI [1/h]")),
+        out.nights.append({"date": r["Datum"], "usage_h": round(usage, 2) if usage is not None else None,
+                           "ahi": _num(r.get("AHI [1/h]")),
                            "leak_median": _num(r.get("Únik medián [l/min]")),
                            "leak_p95": _num(r.get("Únik P95 [l/min]")),
+                           "pressure_median_hpa": pm, "pressure_p90_hpa": p90,
                            "pressure_median": hpa_to_cmh2o(pm) if pm is not None else None,
                            "pressure_p90": hpa_to_cmh2o(p90) if p90 is not None else None,
                            "humidifier": {"ano": True, "ne": False}.get((r.get("Zvlhčovač") or "").strip())})
+    _warn_usage_missing(out)
     return out
 
 
@@ -67,10 +79,11 @@ def parse_airview(data: bytes) -> PapParsed:
                                 "birth_date": r0.get("date_of_birth")},
                     {"model": r0.get("device"), "serial": None, "manufacturer": "ResMed"})
     for r in rows:
-        out.nights.append({"date": r["date"], "usage_h": _num(r["usage_hours"]) or 0.0, "ahi": _num(r.get("ahi")),
+        out.nights.append({"date": r["date"], "usage_h": _num(r["usage_hours"]), "ahi": _num(r.get("ahi")),
                            "leak_median": None, "leak_p95": _num(r.get("leak_95_l_min")),
                            "pressure_median": _num(r.get("pressure_median_cmh2o")), "pressure_p90": None,
                            "humidifier": None})
+    _warn_usage_missing(out)
     if len(rows) <= 30:
         out.warnings.append(_warn("short_history", "AirView drží podrobná data jen 30 dní (AirSense 11: 90): "
                                                    "importujte aspoň jednou týdně.", "low"))
@@ -82,7 +95,7 @@ def validate(p: PapParsed) -> None:
     dates = [n["date"] for n in p.nights]
     if len(set(dates)) != len(dates):
         p.warnings.append(_warn("duplicate_nights", "Soubor obsahuje stejnou noc víckrát."))
-    bad = [n["date"] for n in p.nights if not 0 <= n["usage_h"] <= 24 or (n["ahi"] or 0) > 150
+    bad = [n["date"] for n in p.nights if not 0 <= (n["usage_h"] or 0) <= 24 or (n["ahi"] or 0) > 150
            or (n["leak_p95"] or 0) > 200]
     if bad:
         p.warnings.append(_warn("out_of_range", f"Hodnoty mimo rozsah u nocí: {', '.join(bad[:5])}"))

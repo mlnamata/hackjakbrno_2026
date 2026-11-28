@@ -1,16 +1,21 @@
 """NIS-A: simulovaný „AMIS-like“ nemocniční systém. Rozhraní HL7 v2.5.1 ORU^R01 + text zprávy.
 
-V produkci by se zpráva posílala přes MLLP/integrační engine; v demu ji ukládáme do simulované schránky
-(tabulka deliveries), kterou ukazuje stránka /integrace.
+Zpráva se vždy uloží do schránky (tabulka deliveries, stránka /integrace). Je-li nastaven NIS_A_MLLP_HOST,
+odešle se navíc přes MLLP a stav doručenky odpovídá ACK; při výpadku spojení zůstane ve schránce s chybou.
 """
 
 from __future__ import annotations
 
+import logging
+import socket
 from datetime import UTC, date, datetime, timedelta
 
 from app import store
+from app.config import get_settings
 from app.connectors import nis_directory
 from app.connectors.base import ClinicalReport, Delivery, NisAppointment, PatientDemographics, ScheduledItem
+
+log = logging.getLogger(__name__)
 
 
 def hl7_escape(value: str) -> str:
@@ -48,6 +53,40 @@ def build_oru_r01(report: ClinicalReport, now: datetime | None = None) -> str:
     return "\r".join(seg) + "\r"
 
 
+def mllp_send(host: str, port: int, msg: str, timeout: float = 5.0) -> str:
+    """Odešle HL7 v2 přes MLLP (0x0B zpráva 0x1C 0x0D), počká na ACK a ověří MSA-1 AA/CA. Vrátí text ACK."""
+    framed = b"\x0b" + msg.rstrip("\r").encode("utf-8") + b"\r\x1c\r"
+    with socket.create_connection((host, port), timeout=timeout) as s:
+        s.settimeout(timeout)
+        s.sendall(framed)
+        buf = b""
+        while b"\x1c" not in buf:
+            chunk = s.recv(4096)
+            if not chunk:
+                raise ConnectionError("NIS ukončil spojení bez ACK")
+            buf += chunk
+    ack = buf.split(b"\x1c")[0].lstrip(b"\x0b").decode("utf-8", "replace")
+    msa = next((x.split("|") for x in ack.split("\r") if x.startswith("MSA")), [])
+    if len(msa) < 2 or msa[1] not in ("AA", "CA"):
+        raise ConnectionError(f"NIS odmítl zprávu: {msa[1] if len(msa) > 1 else 'ACK bez MSA'}")
+    return ack
+
+
+def _deliver(patient_id: str, msg: str, nis: str) -> tuple[str, int]:
+    """MLLP, je-li nastaveno; výpadek spojení → doručenka „queued“ s chybou (zpráva zůstane ve schránce)."""
+    s = get_settings()
+    status, err = "delivered", ""
+    if s.nis_a_mllp_host:
+        try:
+            mllp_send(s.nis_a_mllp_host, s.nis_a_mllp_port, msg)
+        except (OSError, ConnectionError) as e:
+            status, err = "queued", f"MLLP {s.nis_a_mllp_host}:{s.nis_a_mllp_port}: {e}"[:300]
+    did = store.add_delivery(nis, patient_id, "x-application/hl7-v2+er7", msg, status)
+    if err:
+        log.warning("%s (doručenka %s zůstává ve schránce)", err, did)
+    return status, did
+
+
 class NisAHl7v2Connector:
     id = "nis-a"
     name = "NIS-A (AMIS-like, HL7 v2)"
@@ -82,15 +121,15 @@ class NisAHl7v2Connector:
 
     def send_report(self, report: ClinicalReport) -> Delivery:
         msg = build_oru_r01(report)
-        did = store.add_delivery(self.id, report.patient_id, "x-application/hl7-v2+er7", msg, "delivered")
-        return Delivery(nis=self.id, status="delivered", content_type="x-application/hl7-v2+er7",
+        status, did = _deliver(report.patient_id, msg, self.id)
+        return Delivery(nis=self.id, status=status, content_type="x-application/hl7-v2+er7",
                         payload_preview=msg[:1500].replace("\r", "\n"), delivery_id=did)
 
     def send_appointment(self, appt: NisAppointment) -> Delivery:
         """Termín do AMIS jako HL7 SIU (S12 nový, S13 přesun, S14 změna, S15 zrušení); v demu simulovaná schránka."""
         msg = build_siu(appt)
-        did = store.add_delivery(self.id, appt.patient_id, "x-application/hl7-v2+er7", msg, "delivered")
-        return Delivery(nis=self.id, status="delivered", content_type="x-application/hl7-v2+er7",
+        status, did = _deliver(appt.patient_id, msg, self.id)
+        return Delivery(nis=self.id, status=status, content_type="x-application/hl7-v2+er7",
                         payload_preview=msg[:1500].replace("\r", "\n"), delivery_id=did)
 
     def parse_appointment(self, payload: str) -> NisAppointment:

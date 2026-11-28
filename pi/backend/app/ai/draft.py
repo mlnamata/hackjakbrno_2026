@@ -73,3 +73,25 @@ def draft_section(report: dict, key: str, settings: Settings | None = None) -> t
         return current, model
     text = _gemini(PROMPT.format(title=sec["title"], current=current, report=report.get("text_mono", "")), s)
     return (text or "údaj chybí"), model
+
+
+REPLY_PROMPT = """Jsi asistent sestry nebo lékaře spánkové ambulance. Navrhni stručnou, laskavou odpověď pacientovi.
+Pravidla:
+- Pacient je označen jen pseudonymem „{display}“. Nepoužívej jméno ani žádné osobní údaje.
+- Odpověz jen na to, co pacient napsal. Žádné diagnózy, hodnoty ani léčebná doporučení.
+- Když si nejsi jistý, navrhni, ať se pacient objedná nebo zavolá do ambulance. Při akutních potížích odkaž na 155.
+- Maximálně 5 vět, bez Markdown, bez podpisu.
+
+Konverzace (téma: {topic}):
+{thread}
+"""
+
+
+def suggest_reply(display: str, topic: str, messages: list[dict], settings: Settings | None = None) -> str | None:
+    """Návrh odpovědi personálu na vlákno; None = jazykový model není nastavený (volající vrátí 503)."""
+    s = settings or get_settings()
+    if model_name(s) == MOCK_MODEL:
+        return None
+    lines = (f"{'Pacient' if m['author'] == 'patient' else 'Ambulance'}: {m['text']}" for m in messages[-12:])
+    thread = "\n".join(lines)
+    return _gemini(REPLY_PROMPT.format(display=display, topic=topic, thread=thread), s).strip() or None

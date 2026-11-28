@@ -1,6 +1,7 @@
 """Ověření sdíleného tokenu mezi Vercelem a Pi (hlavička Authorization: Bearer)."""
 
 import hmac
+from urllib.parse import unquote
 
 from fastapi import Depends, HTTPException, Request, status
 
@@ -15,3 +16,9 @@ def require_token(request: Request, settings: Settings = Depends(get_settings)) 
     token = raw_token.strip() if sep and scheme.lower() == "bearer" else ""
     if not token or not hmac.compare_digest(token, settings.api_token):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="invalid_token")
+
+
+def staff_name(request: Request) -> str | None:
+    """Jméno přihlášeného zaměstnance z hlaviček, které doplňuje proxy webu (klient je podvrhnout nemůže)."""
+    label = unquote(request.headers.get("x-staff-label", "")).strip()
+    return label or request.headers.get("x-staff-user", "").strip() or None
