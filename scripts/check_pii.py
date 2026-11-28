@@ -24,14 +24,16 @@ def is_real_looking(m: re.Match) -> bool:
 
 
 def main() -> int:
-    files = subprocess.run(["git", "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
+    # -z: bez něj git dává cesty s diakritikou do uvozovek s escapy a open() je tiše přeskočil
+    out = subprocess.run(["git", "ls-files", "-z"], capture_output=True, check=True).stdout
+    files = [p for p in out.decode("utf-8").split("\0") if p]
     bad = []
     for f in files:
         if any(s in f for s in SKIP):
             continue
         try:
             text = open(f, encoding="utf-8").read()
-        except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError):
+        except (UnicodeDecodeError, FileNotFoundError, IsADirectoryError, PermissionError):
             continue
         for m in RC.finditer(text):
             if is_real_looking(m):
