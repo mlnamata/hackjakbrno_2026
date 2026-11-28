@@ -1,0 +1,173 @@
+{
+ "resourceType": "Questionnaire",
+ "id": "psg-protokol",
+ "url": "https://somnoflow.example.org/fhir/Questionnaire/psg-protokol",
+ "version": "1.0",
+ "name": "ProtokolPolysomnografickeVysetreni",
+ "title": "Protokol o polysomnografickém vyšetření (noční protokol technika)",
+ "status": "draft",
+ "publisher": "SomnoFlow (Hack jak Brno 2026) dle papírového protokolu FN Brno, Všeobecná interní klinika (str. 14–15 podkladu)",
+ "description": "Digitální podoba papírového nočního protokolu spánkového technika. Pole 1:1 podle formuláře, zkratky pozic těla (BK, R, L, PR) a stage (W, 1, 2, 3, R) beze změny. Výklad zkratek ověřit s technikem.",
+ "item": [
+  {
+   "linkId": "exam",
+   "text": "Název vyšetření: diagnostika, titrace, autonomní testování, výzkum, jiné",
+   "type": "choice"
+  },
+  {
+   "linkId": "height_cm",
+   "text": "Výška (cm)",
+   "type": "decimal"
+  },
+  {
+   "linkId": "weight_kg",
+   "text": "Hmotnost (kg)",
+   "type": "decimal"
+  },
+  {
+   "linkId": "neck_cm",
+   "text": "Obvod krku (cm)",
+   "type": "decimal"
+  },
+  {
+   "linkId": "waist_cm",
+   "text": "Obvod pasu (cm)",
+   "type": "decimal"
+  },
+  {
+   "linkId": "hip_cm",
+   "text": "Obvod boků (cm)",
+   "type": "decimal"
+  },
+  {
+   "linkId": "thigh_cm",
+   "text": "Obvod stehna (cm)",
+   "type": "decimal"
+  },
+  {
+   "linkId": "bed",
+   "text": "Postel č. (1 až 5)",
+   "type": "integer"
+  },
+  {
+   "linkId": "device",
+   "text": "Přístroj (Nox)",
+   "type": "string"
+  },
+  {
+   "linkId": "doctor",
+   "text": "Lékař",
+   "type": "string"
+  },
+  {
+   "linkId": "pillows",
+   "text": "Polštářů (1 nebo 2)",
+   "type": "integer"
+  },
+  {
+   "linkId": "head_raised",
+   "text": "Zvednutí pod hlavou",
+   "type": "boolean"
+  },
+  {
+   "linkId": "bp",
+   "text": "TK",
+   "type": "string"
+  },
+  {
+   "linkId": "pulse",
+   "text": "P",
+   "type": "integer"
+  },
+  {
+   "linkId": "temp_c",
+   "text": "TT",
+   "type": "decimal"
+  },
+  {
+   "linkId": "ess",
+   "text": "ESS",
+   "type": "integer"
+  },
+  {
+   "linkId": "av_consent",
+   "text": "Souhlas s audio a video záznamem",
+   "type": "boolean"
+  },
+  {
+   "linkId": "lights_out",
+   "text": "Čas zhasnutí",
+   "type": "string"
+  },
+  {
+   "linkId": "connected",
+   "text": "Zapojil(a): kdo, čas, komentář",
+   "type": "group"
+  },
+  {
+   "linkId": "saved",
+   "text": "Uložil(a): kdo, čas, komentář",
+   "type": "group"
+  },
+  {
+   "linkId": "disconnected",
+   "text": "Odpojil(a): kdo, čas, komentář",
+   "type": "group"
+  },
+  {
+   "linkId": "row",
+   "text": "Řádek nočního zápisu po 45 minutách: čas, stage (W, 1, 2, 3, R), SpO2 max a min, pozice (BK, R, L, PR), poznámka, chrápání",
+   "type": "group"
+  },
+  {
+   "linkId": "eeg",
+   "text": "EEG",
+   "type": "string"
+  },
+  {
+   "linkId": "ecg",
+   "text": "ECG",
+   "type": "string"
+  },
+  {
+   "linkId": "mask_type",
+   "text": "Typ masky: FF, nasal, jiná",
+   "type": "choice"
+  },
+  {
+   "linkId": "mask_model",
+   "text": "Model masky",
+   "type": "string"
+  },
+  {
+   "linkId": "mask_size",
+   "text": "Velikost masky",
+   "type": "string"
+  },
+  {
+   "linkId": "ventilation",
+   "text": "Typ ventilace: CPAP (tlak, EPR), BiPAP (IPAP, EPAP), ASV (EPAP, minPS, maxPS), cm H2O",
+   "type": "group"
+  },
+  {
+   "linkId": "notes",
+   "text": "Důležité informace o průběhu měření a o pacientovi",
+   "type": "text"
+  },
+  {
+   "linkId": "conclusion",
+   "text": "Závěr",
+   "type": "text"
+  },
+  {
+   "linkId": "patient_signed",
+   "text": "Podpis pacienta",
+   "type": "boolean"
+  },
+  {
+   "linkId": "nurse_signed_by",
+   "text": "Podpis sestry",
+   "type": "string"
+  }
+ ]
+}

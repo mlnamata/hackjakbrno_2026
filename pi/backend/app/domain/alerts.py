@@ -8,7 +8,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from app.domain.sleep import component_entitlements
+from app.domain.sleep import ahi_severity, component_entitlements
 
 MIN_HOURS = 4.0
 NON_USE_NIGHTS = 3
@@ -42,6 +42,8 @@ class AlertInput:
     ess_values: list[int] = field(default_factory=list)  # chronologicky
     next_visit: date | None = None
     last_issued_components: dict[str, date] = field(default_factory=dict)
+    ahi_diag: float | None = None  # AHI z diagnostiky (tíže OSA)
+    driving: str | None = None  # none | b | professional (řízení vozidla)
 
 
 @dataclass
@@ -95,4 +97,35 @@ def evaluate(i: AlertInput) -> list[Alert]:
     if i.next_visit and 0 <= (i.next_visit - i.today).days <= VISIT_SOON_DAYS:
         out.append(Alert("visit_due", "low", f"Kontrola {i.next_visit.isoformat()}",
                          {"appointment": i.next_visit.isoformat()}))
+    risk = driving_risk(i, out)
+    if risk:
+        out.append(risk)
     return sorted(out, key=lambda a: SEVERITY_ORDER[a.severity])
+
+
+DRIVING_LABEL = {"b": "řidič skupiny B", "professional": "profesionální řidič"}
+ESS_DRIVING = 11  # ESS ≥ 11 = nadměrná denní spavost (docs/05 §4.1)
+
+
+def driving_risk(i: AlertInput, found: list[Alert]) -> Alert | None:
+    """Řidič s těžkou OSA a nedostatečnou léčbou: upozornit lékaře, nikdy automatický závěr o způsobilosti.
+
+    NÁVRH, prahy a postup je třeba ověřit u MVDr. Pavlacké a podle vyhlášky o zdravotní způsobilosti k řízení
+    (docs/21, otázka I). Léčba je nedostatečná při `non_use`, adherenci < 70 % nebo ESS ≥ 11.
+    """
+    if i.driving not in DRIVING_LABEL or ahi_severity(i.ahi_diag) != "severe":
+        return None
+    reasons = []
+    if any(a.code == "non_use" for a in found):
+        reasons.append("nepoužívá přístroj")
+    if i.adherence_30d_pct is not None and i.adherence_30d_pct < LOW_ADHERENCE_PCT:
+        reasons.append(f"adherence {i.adherence_30d_pct} %")
+    if i.ess_values and i.ess_values[-1] >= ESS_DRIVING:
+        reasons.append(f"ESS {i.ess_values[-1]}")
+    if not reasons:
+        return None
+    sev = "high" if i.driving == "professional" else "medium"
+    return Alert("driving_risk", sev,
+                 f"{DRIVING_LABEL[i.driving].capitalize()} s těžkou OSA a nedostatečnou léčbou ({', '.join(reasons)}): "
+                 "zvážit poučení pacienta a posouzení způsobilosti (návrh, k ověření lékařem)",
+                 {"driving": i.driving, "reasons": reasons, "rule": "návrh, ověřit s MVDr. Pavlackou"})

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 import secrets
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
@@ -20,6 +20,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app import store
+from app.config import get_settings
 from app.domain import ess
 from app.fhir import codes as c
 from app.fhir.client import FhirClient, FhirError
@@ -174,6 +175,10 @@ NON_USE_TEXT = ("Přístroj jste {n} noci po sobě používal(a) méně než 4 h
                 "tlakem, ozvěte se prosím spánkové ambulanci.")
 
 
+def days_cs(d: int) -> str:
+    return "dnes" if d == 0 else "zítra" if d == 1 else f"za {d} dny"
+
+
 def _notifications(v: PatientView) -> list[dict]:
     out = []
     for cm in v.r.get("Communication", []):
@@ -190,6 +195,15 @@ def _notifications(v: PatientView) -> list[dict]:
         if a["code"] == "visit_due":
             out.append({"id": f"{v.id}-notif-visit", "created_at": a["created_at"], "kind": "visit",
                         "title": "Blíží se kontrola", "text": a["text"], "read": False})
+    nv = v.next_visit()
+    if nv:
+        days = (date.fromisoformat(nv) - v.today).days
+        since = (datetime.now(UTC) - timedelta(days=8)).isoformat(timespec="seconds")
+        if 0 <= days <= get_settings().precheck_notify_days and not store.latest_precheck(v.id, since):
+            out.append({"id": f"{v.id}-notif-precheck-{nv}", "created_at": f"{v.today.isoformat()}T08:00:00+00:00",
+                        "kind": "questionnaire", "title": "Dotazník před kontrolou",
+                        "text": f"Kontrola ve spánkové ambulanci je {days_cs(days)}. Vyplňte prosím krátký dotazník "
+                                "(asi 2 minuty), ušetříte čas při kontrole.", "read": False})
     for n in out:
         if n["kind"] == "non_use":
             n["title"] = "Přístroj jste nepoužíval(a)"
@@ -212,12 +226,3 @@ def app_summary(token: str) -> dict:
 @router.get("/patient-app/{token}/notifications")
 def app_notifications(token: str) -> list[dict]:
     return _notifications(_app_view(token))
-
-
-@router.post("/patient-app/{token}/ess-session")
-def app_ess_session(token: str) -> dict:
-    """Dotazník ESS před kontrolou z pacientské aplikace: jednorázová relace pro pacienta, kterému patří token
-    aplikace (odpovědi se zapíšou k němu, ne k demo pacientovi)."""
-    v = _app_view(token)
-    s = create_session(SessionIn(patient_id=v.id, device="Aplikace pacienta"))
-    return {"token": s["token"], "url": s["url"], "expires_at": s["expires_at"]}

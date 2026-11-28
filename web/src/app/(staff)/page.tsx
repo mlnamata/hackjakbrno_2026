@@ -7,25 +7,27 @@ import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { DoctorMessages } from "@/components/doctor-messages";
 import { SubmissionsFeed } from "@/components/submissions";
 import { TelemetryCard, TimeSavedTile } from "@/components/insights";
-import type { Alert, Overview } from "@/lib/types";
+import type { Alert, Overview, PatientRow } from "@/lib/types";
 
 const SEV_CS = { high: "vysoká", medium: "střední", low: "nízká" } as const;
 const CODE_CS: Record<string, string> = {
   non_use: "Nepoužívá přístroj", low_adherence: "Nízká adherence", residual_ahi: "Vysoké reziduální AHI",
   high_leak: "Vysoký únik", ess_worse: "Zhoršení ESS", entitlement_due: "Nárok na komponenty",
-  visit_due: "Blíží se kontrola", missing_data: "Chybí data z cloudu", data_mismatch: "Nesoulad v datech",
+  visit_due: "Blíží se kontrola", driving_risk: "Riziko při řízení", missing_data: "Chybí data z cloudu", data_mismatch: "Nesoulad v datech",
 };
 
 export default function Dashboard() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState<"all" | "high" | "medium" | "low">("all");
+  const [filter, setFilter] = useState<"all" | "high" | "medium" | "low" | "new">("all");
+  const [newIds, setNewIds] = useState<Set<string>>(new Set()); // nováčci: prvních 30 dní terapie (docs/05 §4.10)
 
   const load = useCallback(() => {
     Promise.all([api<Overview>("/analytics/overview"), api<Alert[]>("/alerts?status=open")])
       .then(([o, a]) => { setOv(o); setAlerts(a); })
       .catch((e: Error) => setError(e.message));
+    api<PatientRow[]>("/patients").then((p) => setNewIds(new Set(p.filter((x) => x.new_on_pap).map((x) => x.id)))).catch(() => undefined);
   }, []);
   useEffect(() => { load(); const t = setInterval(load, 15000); return () => clearInterval(t); }, [load]);
 
@@ -36,7 +38,7 @@ export default function Dashboard() {
     } catch (e) { setError(e instanceof Error ? e.message : String(e)); }
   }
 
-  const shown = (alerts ?? []).filter((a) => filter === "all" || a.severity === filter);
+  const shown = (alerts ?? []).filter((a) => filter === "all" || (filter === "new" ? newIds.has(a.patient_id) : a.severity === filter));
   const count = (sev: "high" | "medium" | "low") => (alerts ?? []).filter((a) => a.severity === sev).length;
   const nPatients = new Set((alerts ?? []).map((a) => a.patient_id)).size;
   const adh = ov?.adherence ?? {};
@@ -44,7 +46,7 @@ export default function Dashboard() {
   const seg = (n: number) => `${adhTotal ? (n / adhTotal) * 100 : 0}%`;
   const TOP: Record<string, string> = { high: "border-t-red-600", medium: "border-t-amber-500", low: "border-t-sky-500" };
   const SEV_TXT: Record<string, string> = { high: "text-red-700", medium: "text-amber-800", low: "text-sky-800" };
-  const FILTERS = [["all", "Vše"], ["high", "Vysoká"], ["medium", "Střední"], ["low", "Nízká"]] as const;
+  const FILTERS = [["all", "Vše"], ["high", "Vysoká"], ["medium", "Střední"], ["low", "Nízká"], ["new", "Nováčci (30 dní)"]] as const;
 
   return (
     <div className="space-y-6">
@@ -107,7 +109,7 @@ export default function Dashboard() {
             {FILTERS.map(([f, l]) => (
               <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
                 className={`min-h-10 rounded-full px-4 text-sm font-medium ${filter === f ? "bg-primary text-white" : "bg-white text-primary ring-1 ring-line hover:bg-primary-soft"}`}>
-                {l}{alerts && f !== "all" ? ` ${count(f)}` : ""}
+                {l}{alerts && f !== "all" ? ` ${f === "new" ? (alerts ?? []).filter((a) => newIds.has(a.patient_id)).length : count(f)}` : ""}
               </button>
             ))}
           </div>

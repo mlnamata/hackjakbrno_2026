@@ -77,6 +77,7 @@ def dispatch_once() -> dict:
             doc_sms = sms.send_to_doctor(f"SomnoFlow: {title}. {v.display}.", f"{pid}-{episode}-doctor")
             out_doc.append({"patient_id": pid, "patient_display": v.display, "streak": streak, "episode": episode,
                             "message_id": mid, "doctor_sms": doc_sms.status if doc_sms else "not_configured"})
+    precheck_sms = _precheck_sms(data, today, s)
     stored = "none"
     if resources:
         client = FhirClient()
@@ -90,7 +91,33 @@ def dispatch_once() -> dict:
         finally:
             client.close()
     return {"sent": len(out_sms), "stored": stored, "notifications": out_sms, "doctor_messages": out_doc,
+            "precheck_sms": precheck_sms,
             "failed": failed, "skipped": skipped, "checked_at": datetime.now(UTC).isoformat(timespec="seconds")}
+
+
+def _precheck_sms(data: dict, today, s) -> list[dict]:
+    """SMS s odkazem na předkontrolní dotazník (#52) `precheck_notify_days` dní před kontrolou, jednou za kontrolu."""
+    if not s.public_base_url:
+        return []  # bez veřejné adresy nemáme odkaz, který by SMS mohla nést
+    out = []
+    for pid, res in sorted(data.items()):
+        v = PatientView(res, today)
+        nv = v.next_visit()
+        if not nv or not 0 <= (datetime.fromisoformat(nv).date() - today).days <= s.precheck_notify_days:
+            continue
+        if store.notification_sent(pid, "precheck", nv) or store.latest_precheck(pid, nv[:4] + "-01-01"):
+            continue
+        link = f"{s.public_base_url.rstrip('/')}/aplikace/{store.get_or_create_app_token(pid)}/pred-kontrolou"
+        days = (datetime.fromisoformat(nv).date() - today).days
+        when = "dnes" if days == 0 else "zítra" if days == 1 else f"za {days} dny"
+        text = (f"SomnoFlow: kontrola ve spánkové ambulanci je {when}. "
+                f"Vyplňte prosím krátký dotazník (2 minuty): {link}")
+        r = sms.send_to_patient(pid, v.display, text, f"{pid}-precheck-{nv}")
+        if r.ok:
+            store.log_notification(pid, "precheck", nv, r.provider)
+            out.append({"patient_id": pid, "patient_display": v.display, "kind": "precheck", "visit": nv,
+                        "provider": r.provider, "text": text})
+    return out
 
 
 @router.post("/notifications/dispatch")

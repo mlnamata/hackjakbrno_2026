@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from app import store
 from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
 from app.domain.sleep import adherence, ahi_severity, component_entitlements, vzp_signal_code
 
@@ -128,6 +129,8 @@ class PatientView:
             today=self.today, device_issued=self.issued, nights=nights,
             adherence_30d_pct=s["pct_ge4h"] if s else None,
             ess_values=[o["valueInteger"] for o in self.ess],
+            ahi_diag=self.report_value("pg", "ahi") or self.report_value("psg", "ahi"),
+            driving=store.get_attr(self.id, "driving"),
             next_visit=date.fromisoformat(nv) if nv else None))
         day = self.today.strftime("%Y%m%d")
         return [{"id": f"{self.id}-alert-{a.code.replace('_', '-')}-{day}", "patient_id": self.id,

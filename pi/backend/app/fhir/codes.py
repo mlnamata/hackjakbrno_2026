@@ -1,6 +1,7 @@
 """Kódy a URI. Jediný zdroj pravdy je docs/05_FHIR_MODEL.md – změny dělej nejdřív tam."""
 
 BASE = "https://somnoflow.example.org/fhir"
+RCIS = "https://ncez.mzcr.cz/fhir/sid/rcis"  # rodné číslo (identifikátor pacienta v MPI)
 SID_PSEUDONYM = f"{BASE}/sid/pseudonym"
 CS_SLEEP = f"{BASE}/CodeSystem/sleep-metric"
 CS_ESS_INTERP = f"{BASE}/CodeSystem/ess-interpretation"

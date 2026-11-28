@@ -205,7 +205,7 @@ export function Tablet({ token }: { token: string }) {
       )}
       {unlocking && <Unlock onClose={() => setUnlocking(false)} onOk={() => router.push("/kiosk?hotovo=1")} />}
       {(!online || queued > 0) && phase !== "locked" && (
-        <p role="status" data-testid="tablet-offline" className={`mb-4 rounded-xl px-4 py-3 text-base ${showStaff ? "mr-36" : ""} ${online ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
+        <p aria-live="polite" data-testid="tablet-offline" className={`mb-4 rounded-xl px-4 py-3 text-base ${showStaff ? "mr-36" : ""} ${online ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
           {!online ? "Tablet je bez připojení. Můžete pokračovat, odpovědi se uloží v tabletu." : `Odesílám uložené odpovědi z tabletu (${queued})…`}
         </p>
       )}

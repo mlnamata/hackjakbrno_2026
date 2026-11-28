@@ -61,6 +61,8 @@
 > Exporty přístrojů, prahy varování a pole REDCap jsme dohledali sami: [18_ZJISTENO.md](18_ZJISTENO.md).
 
 
+> **Rozšířený seznam otázek (58 otázek v 10 skupinách, s našimi předpoklady a prioritami): [21_OTAZKY_PRO_ZADAVATELKU.md](21_OTAZKY_PRO_ZADAVATELKU.md).**
+
 - [ ] Jaké zprávy píší nejčastěji (kontrola PAP, PG, PSG, závěrečná)? Mají vzory?
 - [ ] Mohou pacienti dostávat SMS/e-mail z nemocnice (souhlas)?
 - [ ] Co by pro ně byl „úspěch pilotu“?

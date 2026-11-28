@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "build:offline": "NEXT_PUBLIC_DEMO_OFFLINE=1 next build"
   },
   "dependencies": {
     "@types/qrcode": "^1.5.6",

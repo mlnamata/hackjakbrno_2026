@@ -60,7 +60,7 @@
 1. Prohlížeč → Vercel: HTTPS, demo přihlášení personálu (`POST /api/auth` nastaví HttpOnly cookie `somnoflow_staff`, ochrana stránek přes `proxy.ts` a ochrana API v `app/api/[...path]/route.ts`), tablet a pacientská aplikace jen s tokenem v URL.
 2. Vercel → Pi: HTTPS (Funnel), `Authorization: Bearer <API_TOKEN>`.
 3. Pi interně: backend → FHIR na Docker síti, porty FHIR jen `127.0.0.1`.
-4. Bez cookie personálu proxy propustí jen: `GET /api/v1/health`, `GET /api/v1/kiosk/sessions/{token}`, `POST /api/v1/kiosk/sessions/{token}/submit` `GET /api/v1/patient-app/{token}/summary|notifications` a `POST /api/v1/patient-app/{token}/ess-session`. Vše ostatní vyžaduje `somnoflow_staff` (když je nastavené `DEMO_PASSWORD`).
+4. Bez cookie personálu proxy propustí jen: `GET /api/v1/health`, `GET /api/v1/kiosk/sessions/{token}`, `POST /api/v1/kiosk/sessions/{token}/submit` a `GET /api/v1/patient-app/{token}/summary|notifications`. Vše ostatní vyžaduje `somnoflow_staff` (když je nastavené `DEMO_PASSWORD`).
 
 ## 5. API kontrakty v1 (prefix `/api/v1`)
 
@@ -83,9 +83,13 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?}` → `{ess_total, interpretation:{code,label}, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
 | GET | `/patient-app/{token}/summary` | → `{patient_display, last_night:{date, usage_h, ok}, adherence_7d, adherence_30d, next_visit, notifications[]}` | C2 |
 | GET | `/patient-app/{token}/notifications` | → `[{id, created_at, kind: "non_use"\|"visit"\|"questionnaire", title, text, read}]` | C2 |
-| POST | `/patient-app/{token}/ess-session` | → `{token, url, expires_at}`: jednorázová relace ESS pro pacienta z tokenu aplikace (dotazník před kontrolou), `device` = „Aplikace pacienta“ | C2 |
 
 ### 5.3 Pacienti
+
+| Metoda | Cesta | Tělo → odpověď | Stav |
+|---|---|---|---|
+| POST | `/patients` | `{rc}` → `{status: "existing"\|"created", patient_id, display, source, masked: {initials, birth_year, sex, insurer}, exchange, conflicts[], stored}`; 422 `invalid_rc`, 404 `not_in_nis`, 409 `manual_review_needed` | ✅ příjem z aktivního NIS, [06](06_KONEKTORY.md) §1 |
+
 
 | Metoda | Cesta | Odpověď | Stav |
 |---|---|---|---|
@@ -151,7 +155,7 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | POST | `/reports` | `{patient_id, template, encounter_date?}` → `Report` (draft) | C2 |
 | GET/PUT | `/reports/{id}` | `Report` / `{sections}` | C2 |
 | POST | `/reports/{id}/ai-draft` | `{section_keys[]}` → `Report` (sekce s `ai: true`) | C2 (P2) |
-| POST | `/reports/{id}/finalize` | `{signed_by}` → `{status: "final", composition_id}` | C2 |
+| POST | `/reports/{id}/finalize` | `{signed_by, confirm_incomplete?}` → `{status: "final", composition_id}`; při blokujícím varování (`warnings[].blocking`, např. chybějící ORL u šablony `zadost-pap`) bez `confirm_incomplete` vrací 409 `incomplete_confirm_required` se seznamem chybějícího | C2 |
 | GET | `/reports/{id}/export?format=text\|pdf\|fhir\|hl7` | soubor | C2 |
 | POST | `/reports/{id}/send` | `{nis?: "nis-a"\|"nis-b"}` → `Delivery` | C2 |
 

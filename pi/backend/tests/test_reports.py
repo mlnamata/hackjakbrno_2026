@@ -67,3 +67,53 @@ def test_imported_full_table_appears_in_report(monkeypatch):
     monkeypatch.setattr(datastore, "snapshot", lambda force=False: data)
     r = create("S001", "pg").json()
     assert "Přehled respiračních událostí" in r["text_mono"] and "Hypoventilace" in r["text_mono"]
+
+
+def test_nis_b_observations_have_time_and_ess_is_integer():
+    """#49: Observation ve zprávě má effectiveDateTime a ESS je valueInteger (ne valueQuantity)."""
+    from app.connectors.base import ClinicalReport
+    from app.connectors.nis_b_fhir import build_bundle
+
+    rep = ClinicalReport(report_id="S001-rep-x", patient_id="S001", patient_display="S001", title="t",
+                         authored="2026-11-28T09:00:00+00:00", author="a",
+                         observations=[{"code": "ess-total", "display": "ESS", "value": 8, "unit": "{score}"},
+                                       {"code": "ahi", "display": "AHI", "value": 38.8, "unit": "/h"}])
+    obs = [e["resource"] for e in build_bundle(rep)["entry"] if e["resource"]["resourceType"] == "Observation"]
+    assert all(o["effectiveDateTime"] == "2026-11-28T09:00:00+00:00" for o in obs)
+    assert obs[0]["valueInteger"] == 8 and "valueQuantity" not in obs[0]
+    assert obs[1]["valueQuantity"]["unit"] == "/h"
+
+
+def test_zadost_pap_prefills_and_flags_missing_orl():
+    """#55: příloha k žádosti o PAP se předvyplní, chybějící ORL je blokující a finalizace chce potvrzení."""
+    r = client.post("/api/v1/reports", headers=AUTH, json={"patient_id": "S001", "template": "zadost-pap"})
+    assert r.status_code == 200
+    rep = r.json()
+    keys = [s["key"] for s in rep["sections"]]
+    assert keys == ["diagnoza", "spavost", "titrace", "komorbidity", "uplnost"]
+    diag = rep["sections"][0]["text"]
+    assert "AHI 38,8/h" in diag and "těžká" in diag.lower()
+    assert any(w["code"] == "missing_orl" and w["blocking"] for w in rep["warnings"])
+    assert "CHYBÍ: ORL vyšetření" in rep["sections"][-1]["text"]
+    assert "ORL" in rep["text_mono"]
+
+    blocked = client.post(f"/api/v1/reports/{rep['id']}/finalize", headers=AUTH, json={})
+    assert blocked.status_code == 409 and blocked.json()["detail"]["error"] == "incomplete_confirm_required"
+    assert any("ORL" in m for m in blocked.json()["detail"]["missing"])
+
+    ok = client.post(f"/api/v1/reports/{rep['id']}/finalize", headers=AUTH, json={"confirm_incomplete": True})
+    assert ok.status_code == 200 and ok.json()["status"] == "final"
+
+
+def test_zadost_pap_complete_when_orl_present_and_not_blocking():
+    from app.reports import render
+    from app.services import datastore
+    from app.services.patient_view import PatientView
+
+    data = datastore.snapshot()
+    res = {k: list(v) if isinstance(v, list) else v for k, v in data["S001"].items()}
+    res["DocumentReference"] = [{"resourceType": "DocumentReference", "id": "S001-orl", "description": "ORL"}]
+    v = PatientView(res, datastore.demo_today(data))
+    assert render.has_orl(v) and all(c["present"] for c in render.completeness(v))
+    assert not render.build(v, "zadost-pap")["warnings"]
+    assert render.has_orl(PatientView(data["S002"], datastore.demo_today(data))) is False

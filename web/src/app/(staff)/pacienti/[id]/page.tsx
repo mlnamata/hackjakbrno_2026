@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, Loading, Pill, SeverityBadge, alertClass } from "@/components/ui";
 import { ContactCard } from "@/components/contact-card";
+import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
 import { api, czDate, fmt, postJson } from "@/lib/api";
 import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } from "@/lib/types";
@@ -18,6 +19,7 @@ const TEMPLATES = [
   { id: "pg", label: "Zpráva z polygrafie" },
   { id: "psg-titrace", label: "Zpráva z titrace PSG" },
   { id: "ambulantni-kontrola-pap", label: "Kontrola PAP" },
+  { id: "zadost-pap", label: "Příloha k žádosti o PAP" },
 ];
 
 function PatientPage() {
@@ -72,6 +74,7 @@ function PatientPage() {
           {TEMPLATES.map((t) => (
             <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
           ))}
+          <Link href={`/pacienti/${id}/protokol`} className="inline-flex min-h-11 items-center rounded-lg border border-line bg-white px-4 text-[0.95rem] font-medium hover:bg-slate-50">Noční protokol (PSG)</Link>
         </div>
       </header>
       <ErrorBox error={error} />
@@ -148,6 +151,7 @@ function PatientPage() {
         </Card>
       </div>
 
+      <DrivingCard patientId={p.id} />
       <ContactCard patientId={p.id} />
       <SimilarPatients patientId={p.id} />
     </div>

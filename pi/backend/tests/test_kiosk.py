@@ -61,17 +61,3 @@ def test_submissions_feed_and_device_label():
     feed = client.get("/api/v1/kiosk/submissions?limit=5", headers=AUTH).json()
     assert feed[0]["patient_id"] == "S002" and feed[0]["device"] == "Ambulance 2" and feed[0]["ess_total"] == 8
     assert feed[0]["patient_display"].startswith("S002")
-
-
-def test_patient_app_ess_session_belongs_to_app_patient():
-    t = client.post("/api/v1/patient-app/tokens", headers=AUTH, json={"patient_id": "S002"}).json()
-    s = client.post(f"/api/v1/patient-app/{t['token']}/ess-session", headers=AUTH).json()
-    assert s["url"] == f"/dotaznik/{s['token']}" and s["expires_at"]
-    assert client.get(f"/api/v1/kiosk/sessions/{s['token']}", headers=AUTH).json()["patient_display"].startswith("S002")
-    client.post(f"/api/v1/kiosk/sessions/{s['token']}/submit", headers=AUTH, json={"answers": ANS})
-    feed = client.get("/api/v1/kiosk/submissions?limit=1", headers=AUTH).json()
-    assert feed[0]["patient_id"] == "S002" and feed[0]["device"] == "Aplikace pacienta"
-    demo = client.post("/api/v1/patient-app/demo-S011/ess-session", headers=AUTH).json()
-    demo_view = client.get(f"/api/v1/kiosk/sessions/{demo['token']}", headers=AUTH).json()
-    assert demo_view["patient_display"].startswith("S011")
-    assert client.post("/api/v1/patient-app/xyz/ess-session", headers=AUTH).status_code == 404

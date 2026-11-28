@@ -13,6 +13,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
   const [nis, setNis] = useState<"nis-a" | "nis-b">("nis-a");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmIncomplete, setConfirmIncomplete] = useState(false);
 
   useEffect(() => {
     getReport(reportId).then((s) => { setState(s); setReport(s.report); });
@@ -33,6 +34,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
 
   const final = report.status === "final";
   const pendingAi = report.sections.filter((s) => s.ai && !accepted.has(s.key));
+  const blocking = report.warnings.filter((w) => w.blocking);
   const edit = (key: string, text: string) =>
     setReport((r) => r && { ...r, sections: r.sections.map((s) => (s.key === key ? { ...s, text, edited: true } : s)) });
 
@@ -49,7 +51,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
   const doFinalize = () => run(async () => {
     if (!report || !state) return "";
     await saveSections(report, state.sim);
-    await finalize(report, "MUDr. Nováková (demo)", state.sim);
+    await finalize(report, "MUDr. Nováková (demo)", state.sim, confirmIncomplete);
     setReport({ ...report, status: "final" });
     return "Zpráva finalizována, upravit ji už nelze.";
   });
@@ -112,7 +114,13 @@ export function ReportEditor({ reportId }: { reportId: string }) {
           <Card title="Akce">
             <div className="flex flex-col gap-2.5">
               <button type="button" onClick={copy} disabled={busy} className="h-11 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50">Kopírovat do AMIS (text)</button>
-              <button type="button" onClick={doFinalize} disabled={busy || final || pendingAi.length > 0} className="h-11 rounded-lg bg-primary text-sm font-semibold text-white hover:opacity-85 disabled:opacity-40">Finalizovat a podepsat</button>
+              <button type="button" onClick={doFinalize} disabled={busy || final || pendingAi.length > 0 || (blocking.length > 0 && !confirmIncomplete)} className="h-11 rounded-lg bg-primary text-sm font-semibold text-white hover:opacity-85 disabled:opacity-40">Finalizovat a podepsat</button>
+              {blocking.length > 0 && !final && (
+                <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+                  <input type="checkbox" checked={confirmIncomplete} onChange={(e) => setConfirmIncomplete(e.target.checked)} className="mt-0.5 size-5" />
+                  Beru na vědomí chybějící podklady ({blocking.length}) a zprávu přesto finalizuji.
+                </label>
+              )}
               {pendingAi.length > 0 && !final && <p className="text-xs text-ai">Nejdřív potvrďte {pendingAi.length}× AI návrh, jinak nejde finalizovat.</p>}
               <div className="mt-2 flex gap-2">
                 <label className="sr-only" htmlFor="nis">Cílový NIS</label>

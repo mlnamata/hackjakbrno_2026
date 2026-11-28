@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from app import store
 from app.routers.analytics import time_saved_endpoint
-from app.services import datastore
+from app.services import datastore, intake
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["patients"])
@@ -24,6 +24,39 @@ def _view(pid: str) -> PatientView:
     if pid not in data:
         raise HTTPException(404, "patient_not_found")
     return PatientView(data[pid], datastore.demo_today(data))
+
+
+class IntakeIn(BaseModel):
+    rc: str
+
+
+@router.post("/patients")
+def intake_patient(body: IntakeIn) -> dict:
+    """Příjem pacienta podle RČ z aktivního NIS (existující se najde přes MPI, nový se založí)."""
+    try:
+        return intake.intake(body.rc)
+    except intake.IntakeError as e:
+        raise HTTPException(e.status, e.code) from e
+
+
+class DrivingIn(BaseModel):
+    status: str  # none | b | professional
+
+
+@router.get("/patients/{pid}/driving")
+def get_driving(pid: str) -> dict:
+    _view(pid)
+    return {"patient_id": pid, "status": store.get_attr(pid, "driving") or "unknown"}
+
+
+@router.put("/patients/{pid}/driving")
+def put_driving(pid: str, body: DrivingIn) -> dict:
+    """Řízení vozidla (žádné / skupina B / profesionální řidič) pro pravidlo `driving_risk`."""
+    _view(pid)
+    if body.status not in ("none", "b", "professional", "unknown"):
+        raise HTTPException(422, "invalid_status")
+    store.set_attr(pid, "driving", None if body.status == "unknown" else body.status)
+    return {"patient_id": pid, "status": body.status}
 
 
 @router.get("/patients")

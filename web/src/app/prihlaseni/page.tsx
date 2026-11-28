@@ -14,7 +14,6 @@ export default function LoginPage() {
         <Suspense fallback={null}>
           <LoginForm />
         </Suspense>
-        <p className="mt-6 text-sm text-muted">Demo prostředí se syntetickými daty. Pacienti vyplňují dotazník přes odkaz nebo QR kód od sestry.</p>
       </div>
     </main>
   );

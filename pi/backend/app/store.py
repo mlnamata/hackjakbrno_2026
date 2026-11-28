@@ -41,6 +41,21 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
+CREATE TABLE IF NOT EXISTS psg_protocols (
+  id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, measured_on TEXT NOT NULL, created_at TEXT NOT NULL,
+  payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS precheck_responses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
+  visit_date TEXT, payload TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS patient_attrs (
+  patient_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL,
+  PRIMARY KEY (patient_id, key)
+);
+CREATE TABLE IF NOT EXISTS intake_patients (
+  rc_hash TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, source TEXT
+);
 CREATE TABLE IF NOT EXISTS patient_contacts (
   patient_id TEXT PRIMARY KEY, phone TEXT NOT NULL, consent_at TEXT NOT NULL, consent_by TEXT, updated_at TEXT NOT NULL
 );
@@ -154,13 +169,14 @@ def create_kiosk_session(token: str, patient_id: str, expires_at: str, device: s
 
 
 def add_kiosk_submission(token: str, patient_id: str, ess_total: int, label: str, bmi: float | None,
-                         stored: str) -> None:
+                         stored: str, device: str | None = None) -> None:
     """Záznam o odeslaném dotazníku pro přehled sestry a lékaře (klinická data jsou ve FHIR)."""
     with _lock, connect() as conn:
         row = conn.execute("SELECT device FROM kiosk_sessions WHERE token=?", (token,)).fetchone()
         conn.execute("INSERT INTO kiosk_submissions(token,patient_id,submitted_at,device,ess_total,label,bmi,stored)"
                      " VALUES(?,?,?,?,?,?,?,?)",
-                     (token, patient_id, _now(), row["device"] if row else None, ess_total, label, bmi, stored))
+                     (token, patient_id, _now(), device or (row["device"] if row else None), ess_total, label, bmi,
+                      stored))
 
 
 def list_kiosk_submissions(limit: int = 20) -> list[dict]:
@@ -283,3 +299,103 @@ def mark_staff_message_read(message_id: int) -> bool:
     with _lock, connect() as conn:
         return conn.execute("UPDATE staff_messages SET read_at=? WHERE id=? AND read_at IS NULL",
                             (_now(), message_id)).rowcount == 1
+
+
+# --- příjem pacienta z NIS (rc_hash = SHA-256 RČ, samotné RČ se v lokální DB neukládá)
+
+def get_intake(rc_hash: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM intake_patients WHERE rc_hash=?", (rc_hash,)).fetchone()
+        return dict(r) if r else None
+
+
+def add_intake(rc_hash: str, patient_id: str, source: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT OR IGNORE INTO intake_patients(rc_hash,patient_id,created_at,source) VALUES(?,?,?,?)",
+                     (rc_hash, patient_id, _now(), source))
+
+
+def intake_patient_ids() -> list[str]:
+    with _lock, connect() as conn:
+        return [r["patient_id"] for r in conn.execute("SELECT patient_id FROM intake_patients").fetchall()]
+
+
+# --- doplňující atributy pacienta (např. řízení vozidla), mimo klinická data ve FHIR
+
+def get_attr(patient_id: str, key: str) -> str | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT value FROM patient_attrs WHERE patient_id=? AND key=?", (patient_id, key)).fetchone()
+        return r["value"] if r else None
+
+
+def set_attr(patient_id: str, key: str, value: str | None) -> None:
+    with _lock, connect() as conn:
+        if value is None:
+            conn.execute("DELETE FROM patient_attrs WHERE patient_id=? AND key=?", (patient_id, key))
+        else:
+            conn.execute("INSERT INTO patient_attrs(patient_id,key,value,updated_at) VALUES(?,?,?,?)"
+                         " ON CONFLICT(patient_id,key) DO UPDATE SET value=excluded.value,"
+                         " updated_at=excluded.updated_at",
+                         (patient_id, key, value, _now()))
+
+
+# --- předkontrolní dotazník (odpovědi pacienta před ambulantní kontrolou)
+
+def add_precheck(patient_id: str, visit_date: str | None, payload: dict) -> int:
+    import json as _json
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO precheck_responses(patient_id,submitted_at,visit_date,payload) VALUES(?,?,?,?)",
+                           (patient_id, _now(), visit_date, _json.dumps(payload, ensure_ascii=False)))
+        return int(cur.lastrowid or 0)
+
+
+def latest_precheck(patient_id: str, since_iso: str | None = None) -> dict | None:
+    """Poslední odpovědi pacienta (volitelně jen novější než `since_iso`, ISO datum)."""
+    import json as _json
+    with _lock, connect() as conn:
+        q = "SELECT * FROM precheck_responses WHERE patient_id=?" + (" AND submitted_at>=?" if since_iso else "")
+        args = (patient_id, since_iso) if since_iso else (patient_id,)
+        r = conn.execute(q + " ORDER BY id DESC LIMIT 1", args).fetchone()
+        if not r:
+            return None
+        return {**dict(r), "payload": _json.loads(r["payload"])}
+
+
+def get_or_create_app_token(patient_id: str) -> str:
+    import secrets as _secrets
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT token FROM app_tokens WHERE patient_id=? ORDER BY created_at LIMIT 1",
+                         (patient_id,)).fetchone()
+        if r:
+            return r["token"]
+        token = _secrets.token_urlsafe(12)
+        conn.execute("INSERT INTO app_tokens(token,patient_id,created_at) VALUES(?,?,?)", (token, patient_id, _now()))
+        return token
+
+
+# --- noční protokol spánkového technika
+
+def add_psg_protocol(patient_id: str, measured_on: str, payload: dict) -> str:
+    import json as _json
+    prefix = f"{patient_id}-psgprot-{measured_on.replace('-', '')}-"
+    with _lock, connect() as conn:
+        n = conn.execute("SELECT COUNT(*) AS n FROM psg_protocols WHERE id LIKE ?", (prefix + "%",)).fetchone()["n"]
+        pid = f"{prefix}{n + 1:02d}"
+        conn.execute("INSERT INTO psg_protocols(id,patient_id,measured_on,created_at,payload) VALUES(?,?,?,?,?)",
+                     (pid, patient_id, measured_on, _now(), _json.dumps(payload, ensure_ascii=False)))
+        return pid
+
+
+def get_psg_protocol(protocol_id: str) -> dict | None:
+    import json as _json
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM psg_protocols WHERE id=?", (protocol_id,)).fetchone()
+        return {**dict(r), "payload": _json.loads(r["payload"])} if r else None
+
+
+def list_psg_protocols(patient_id: str) -> list[dict]:
+    import json as _json
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM psg_protocols WHERE patient_id=? ORDER BY measured_on DESC, id DESC",
+                            (patient_id,)).fetchall()
+        return [{**dict(r), "payload": _json.loads(r["payload"])} for r in rows]

@@ -2,7 +2,7 @@
 
 // Pacientská aplikace (PWA, issue #39): jak jsem na tom s terapií, upozornění, další kontrola.
 // Jazyk pro laiky, velké písmo. Bez sítě se zobrazí poslední uložená data.
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useForceLight } from "@/components/theme-toggle";
 
@@ -41,26 +41,13 @@ export function PatientApp({ token }: { token: string }) {
   const [data, setData] = useState<Summary | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "cached" | "error">("loading");
   const [read, setRead] = useState<Set<string>>(new Set());
-  const [essBusy, setEssBusy] = useState(false);
-  const [essErr, setEssErr] = useState<string | null>(null);
-  const router = useRouter();
-
-  // dotazník před kontrolou: jednorázová relace pro tohoto pacienta (ne demo pacienta), viz docs/04 §5
-  async function startEss() {
-    setEssBusy(true); setEssErr(null);
-    try {
-      const r = await fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/ess-session`, { method: "POST", cache: "no-store" });
-      if (r.ok) { router.push((await r.json()).url); return; }
-      setEssErr("Dotazník se teď nepodařilo otevřít. Zkuste to prosím později.");
-    } catch {
-      setEssErr("Telefon je bez připojení. Dotazník otevřete, až bude připojení.");
-    }
-    setEssBusy(false);
-  }
+  const [pre, setPre] = useState<{ due: boolean; already_submitted: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/precheck`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => alive && setPre(j)).catch(() => undefined);
     (async () => {
       try {
         const r = await fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/summary`, { cache: "no-store" });
@@ -127,11 +114,15 @@ export function PatientApp({ token }: { token: string }) {
       <section className="rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">Další kontrola</h2>
         <p className="mt-1 text-[17px]">{data.next_visit ? fmtDate(data.next_visit) : "údaj chybí"}</p>
-        <button type="button" onClick={startEss} disabled={essBusy} data-testid="app-ess"
-          className="mt-3 flex min-h-14 w-full items-center justify-center rounded-xl bg-primary px-4 py-2 text-center text-[17px] font-semibold text-white disabled:opacity-50">
-          {essBusy ? "Otevírám dotazník…" : "Vyplnit dotazník spavosti před kontrolou"}
-        </button>
-        {essErr && <p role="alert" className="mt-2 text-[15px] text-red-700">{essErr}</p>}
+        {pre?.due && !pre.already_submitted && (
+          <Link href={`/aplikace/${token}/pred-kontrolou`} className="mt-3 flex min-h-14 items-center justify-center rounded-lg bg-primary px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník před kontrolou (2 minuty)</Link>
+        )}
+        {pre?.already_submitted && (
+          <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-[17px] text-emerald-800">
+            Dotazník před kontrolou jste odeslal(a), děkujeme.{" "}
+            <Link href={`/aplikace/${token}/pred-kontrolou`} className="font-semibold underline">Změnit odpovědi</Link>
+          </p>
+        )}
       </section>
 
       {data.notifications.length > 0 && (

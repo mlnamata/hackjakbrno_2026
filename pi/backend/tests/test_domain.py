@@ -77,3 +77,26 @@ def test_architecture_mismatch_from_s001_is_flagged():
     chk = sleep.check_sleep_architecture(stages, sleep.parse_hm("5h 53m"), trt_min=478.9, efficiency_pct=81.4)
     assert not chk.ok and len(chk.warnings) == 2 and "313.4" in chk.warnings[0] and "73.7" in chk.warnings[1]
     assert sleep.check_sleep_architecture(stages, 313.4).ok
+
+
+def test_driving_risk_rule():
+    """#54: řidič s těžkou OSA a nedostatečnou léčbou → varování driving_risk (profesionál high, skupina B medium)."""
+    from datetime import date, timedelta
+
+    from app.domain.alerts import Alert, AlertInput, Night, driving_risk
+
+    today = date(2026, 11, 27)
+    nights = {today - timedelta(days=k): Night(today - timedelta(days=k), 1.0) for k in (1, 2, 3)}
+    base = {"today": today, "device_issued": date(2026, 1, 1), "nights": nights, "ahi_diag": 38.8}
+    nu = [Alert("non_use", "high", "x", {})]
+    assert driving_risk(AlertInput(**base, driving=None), nu) is None
+    assert driving_risk(AlertInput(**base, driving="none"), nu) is None
+    b = driving_risk(AlertInput(**base, driving="b"), nu)
+    assert b and b.code == "driving_risk" and b.severity == "medium" and "nepoužívá přístroj" in b.text
+    assert "návrh" in b.text and b.evidence["reasons"] == ["nepoužívá přístroj"]
+    assert driving_risk(AlertInput(**base, driving="professional"), nu).severity == "high"
+    mild = {**base, "ahi_diag": 12.0}
+    assert driving_risk(AlertInput(**mild, driving="b"), nu) is None  # ne těžká OSA
+    assert driving_risk(AlertInput(**base, driving="b"), []) is None  # léčba je v pořádku
+    ess = driving_risk(AlertInput(**base, driving="b", ess_values=[8, 12]), [])
+    assert ess and ess.evidence["reasons"] == ["ESS 12"]
