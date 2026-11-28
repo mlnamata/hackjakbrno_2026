@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { AidsTabs } from "@/components/aids-tabs";
 
 export const metadata: Metadata = { title: "ePoukaz" };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return children;
+  return <><AidsTabs />{children}</>;
 }

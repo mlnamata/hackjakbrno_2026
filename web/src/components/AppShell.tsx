@@ -8,10 +8,10 @@ import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
-import { ArrowLeftRight, CalendarDays, ChevronsUpDown, KeyRound, ReceiptText, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronsUpDown, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
-type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
+type Item = { href: string; label: string; icon: LucideIcon; roles: Role[]; also?: string[] }; // also: další cesty téže kategorie
 // Sidebar: každodenní práce na klinice. Systémové stránky jsou v menu profilu dole (docs/24 §3.3).
 const NAV: Item[][] = [
   [
@@ -20,8 +20,8 @@ const NAV: Item[][] = [
     { href: "/kiosk", label: "Dotazník pro pacienta", icon: Tablet, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/zpravy-pacientu", label: "Zprávy pacientů", icon: MessagesSquare, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ["admin", "doctor", "nurse", "demo"] },
-    { href: "/epoukaz", label: "ePoukaz", icon: ReceiptText, roles: ["doctor", "nurse", "demo"] },
-    { href: "/pomucky", label: "Pomůcky", icon: Package, roles: ["admin", "doctor", "nurse", "demo"] },
+    // Pomůcky a ePoukazy jsou jedna kategorie, mezi stránkami přepínají záložky (components/aids-tabs.tsx)
+    { href: "/pomucky", label: "Pomůcky a ePoukazy", icon: Package, roles: ["admin", "doctor", "nurse", "demo"], also: ["/epoukaz"] },
     { href: "/import", label: "Import dat", icon: FileUp, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["admin", "doctor", "nurse", "demo"] },
   ],
@@ -137,7 +137,7 @@ function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; rol
       {NAV.map((group, gi) => (
         <ul key={gi} className={`flex flex-wrap gap-1 lg:flex-col ${gi ? "lg:border-t lg:border-line lg:pt-4" : ""}`}>
           {group.filter((n) => role === null || n.roles.includes(role)).map((n) => {
-            const active = path !== null && (n.href === "/" ? path === "/" : path.startsWith(n.href));
+            const active = path !== null && (n.href === "/" ? path === "/" : [n.href, ...(n.also ?? [])].some((h) => path.startsWith(h)));
             return (
               <li key={n.href}>
                 <Link href={n.href} aria-current={active ? "page" : undefined}
