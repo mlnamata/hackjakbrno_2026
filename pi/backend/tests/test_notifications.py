@@ -1,21 +1,145 @@
+from datetime import date, timedelta
+
+import httpx
 from fastapi.testclient import TestClient
 
+from app import store
+from app.config import get_settings
+from app.domain.alerts import Night
+from app.domain.escalation import nights_cs, non_use_streak, stages
 from app.main import app
+from app.services import sms
 
 client = TestClient(app)
 AUTH = {"Authorization": "Bearer test-token"}
+TODAY = date(2026, 11, 27)
 
 
-def test_dispatch_non_use_sms_once_per_day():
+# --- doména: série nocí a kroky eskalace
+
+def _nights(usage: list[float | None]) -> dict[date, Night]:
+    """usage[0] = včerejšek, usage[1] = předevčírem, ..."""
+    return {TODAY - timedelta(days=i + 1): Night(TODAY - timedelta(days=i + 1), u) for i, u in enumerate(usage)}
+
+
+def test_streak_counts_back_from_yesterday():
+    issued = date(2026, 10, 1)
+    assert non_use_streak(_nights([1.0, 0.0, 3.9, 6.0, 7.0]), TODAY, issued) == (3, TODAY - timedelta(days=3))
+    assert non_use_streak(_nights([6.0, 0.0, 0.0]), TODAY, issued) == (0, None)       # včera použil → žádná série
+    assert non_use_streak(_nights([4.0, 0.0]), TODAY, issued)[0] == 0                  # 4,0 h už je užití
+    n, start = non_use_streak(_nights([None, None, None, None, None, 7.0]), TODAY, issued)  # chybějící data = nepoužil
+    assert n == 5 and start == TODAY - timedelta(days=5)
+
+
+def test_streak_stops_at_device_issue_and_needs_device():
+    assert non_use_streak({}, TODAY, TODAY - timedelta(days=2)) == (2, TODAY - timedelta(days=2))
+    assert non_use_streak({}, TODAY, None) == (0, None)
+
+
+def test_czech_nights():
+    assert [nights_cs(n) for n in (1, 3, 5, 19)] == ["1 noc", "3 noci", "5 nocí", "19 nocí"]
+
+
+def test_stages_thresholds():
+    assert stages(2, 3, 5) == [] and stages(3, 3, 5) == ["patient_sms"]
+    assert stages(5, 3, 5) == ["patient_sms", "doctor_msg"]
+
+
+# --- dispatch: SMS po 3 nocích, zpráva lékaři po 5, jednou za epizodu
+
+def test_dispatch_sms_after_3_nights_and_doctor_after_5_once():
     r = client.post("/api/v1/notifications/dispatch", headers=AUTH).json()
-    pids = {n["patient_id"] for n in r["notifications"]}
-    assert {"S011", "S012", "S013", "S014", "S015"} <= pids and r["sent"] == len(pids)
+    sms_to = {n["patient_id"] for n in r["notifications"]}
+    assert {"S011", "S012", "S013", "S014", "S015", "S048"} <= sms_to and r["sent"] == len(sms_to)
     s011 = next(n for n in r["notifications"] if n["patient_id"] == "S011")
-    assert s011["communication_id"].startswith("S011-notif-") and "méně než 4 hodiny" in s011["text"]
-    inbox = client.get("/api/v1/sim/sms-sim/inbox", headers=AUTH).json()
+    assert s011["communication_id"].startswith("S011-notif-") and "nocí po sobě nepoužil" in s011["text"] and s011["streak"] >= 5
+    docs = {m["patient_id"] for m in r["doctor_messages"]}
+    assert {"S011", "S069"} <= docs and "S048" not in docs  # S048 má 3 noci → jen SMS, lékaře ještě netrápíme
+    inbox = client.get("/api/v1/sim/sms-sim/inbox?limit=200", headers=AUTH).json()
     assert any(d["patient_id"] == "S011" and d["payload"].startswith("SMS → S011 ·") for d in inbox)
     again = client.post("/api/v1/notifications/dispatch", headers=AUTH).json()
-    assert again["sent"] == 0 and "S011" in again["skipped_already_today"]  # idempotentní
+    assert again["sent"] == 0 and again["doctor_messages"] == []  # idempotentní: jednou za epizodu
+
+
+def test_staff_messages_inbox_and_read():
+    client.post("/api/v1/notifications/dispatch", headers=AUTH)
+    msgs = client.get("/api/v1/staff/messages?unread=true", headers=AUTH).json()
+    m = next(x for x in msgs if x["patient_id"] == "S011")
+    assert m["kind"] == "non_use_escalation" and "nepoužívá" in m["text"] and "SMS" in m["text"]
+    assert not m["read"]
+    assert client.post(f"/api/v1/staff/messages/{m['id']}/read", headers=AUTH).json()["read"] is True
+    left = client.get("/api/v1/staff/messages?unread=true", headers=AUTH).json()
+    assert all(x["id"] != m["id"] for x in left)
+
+
+def test_new_episode_after_restart_gets_new_notifications():
+    store.log_notification("S900", "patient_sms", "2026-10-01")
+    assert store.notification_sent("S900", "patient_sms", "2026-10-01")
+    assert not store.notification_sent("S900", "patient_sms", "2026-11-20")  # jiná epizoda = znovu
+
+
+# --- souhlas a kontakt
+
+def test_contact_requires_consent_and_valid_phone_and_masks():
+    url = "/api/v1/patients/S002/contact"
+    assert client.put(url, headers=AUTH, json={"phone": "+420777123456", "consent": False}).status_code == 422
+    assert client.put(url, headers=AUTH, json={"phone": "777123456", "consent": True}).status_code == 422
+    body = {"phone": "+420 777 123 456", "consent": True, "consent_by": "sestra"}
+    ok = client.put(url, headers=AUTH, json=body).json()
+    assert ok["has_contact"] and ok["phone_masked"] == "+420 *** *** 456" and "777123" not in str(ok)
+    assert client.delete(url, headers=AUTH).json()["has_contact"] is False  # odvolání souhlasu maže telefon
+
+
+# --- SMS brána (webhook)
+
+class _Resp:
+    def __init__(self, code=200):
+        self.status_code = code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            req = httpx.Request("POST", "http://x")
+            raise httpx.HTTPStatusError("boom", request=req, response=httpx.Response(self.status_code))
+
+
+def _webhook_settings(monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "sms_provider", "webhook")
+    monkeypatch.setattr(s, "sms_webhook_url", "https://sms.example/send")
+    monkeypatch.setattr(s, "sms_webhook_token", "tok")
+    return s
+
+
+def test_webhook_skips_without_contact_and_sends_with_consent(monkeypatch):
+    _webhook_settings(monkeypatch)
+    calls = []
+    def fake_post(url, json, headers, timeout):
+        calls.append((url, json, headers))
+        return _Resp()
+
+    monkeypatch.setattr(sms.httpx, "post", fake_post)
+    store.delete_contact("S777")
+    r = sms.send_to_patient("S777", "S777 · test", "text", "ref")
+    assert r.status == "no_contact" and not calls
+    store.set_contact("S777", "+420601000111", "sestra")
+    r = sms.send_to_patient("S777", "S777 · test", "text", "ref-1")
+    assert r.ok and calls[0][1]["to"] == "+420601000111" and calls[0][2]["Authorization"] == "Bearer tok"
+    assert calls[0][1]["reference"] == "ref-1"
+    store.delete_contact("S777")
+
+
+def test_webhook_failure_is_reported_not_logged_as_sent(monkeypatch):
+    _webhook_settings(monkeypatch)
+    store.set_contact("S778", "+420601000222")
+    monkeypatch.setattr(sms.httpx, "post", lambda *a, **k: _Resp(502))
+    r = sms.send_to_patient("S778", "S778", "text", "ref")
+    assert r.status == "failed" and not r.ok
+    store.delete_contact("S778")
+
+
+def test_notification_config_has_no_secrets():
+    c = client.get("/api/v1/notifications/config", headers=AUTH).json()
+    assert c["patient_days"] == 3 and c["doctor_days"] == 5 and "token" not in str(c).lower()
 
 
 def test_app_shows_notification_for_s011():

@@ -45,6 +45,19 @@ class Settings(BaseSettings):
     # Stav aplikace (kiosk tokeny, outbox, doručenky, nastavení konektorů). Klinická data jen ve FHIR.
     db_path: str = "/data/somnoflow.db"
 
+    # Upozornění na nepoužívání PAP (docs/19): po N nocích SMS pacientovi, po M nocích zpráva lékaři.
+    notify_patient_days: int = 3
+    notify_doctor_days: int = 5
+    notify_autorun: bool = True       # na pozadí kontroluje každých notify_interval_min minut
+    notify_interval_min: int = 60
+    # SMS: sim = jen záznam do logu (demo), webhook = HTTP brána (POST JSON, Bearer token), viz app/services/sms.py
+    sms_provider: str = "sim"
+    sms_webhook_url: str = ""
+    sms_webhook_token: str = ""
+    sms_sender: str = "SomnoFlow"
+    ambulance_phone: str = ""         # uvede se v textu SMS pacientovi
+    doctor_notify_phone: str = ""     # volitelně: zpráva lékaři i jako SMS (E.164)
+
     # Aktivní NIS konektor: nis-a (AMIS-like, HL7 v2) | nis-b (FHIR-native). Přepíná se i za běhu přes API.
     active_nis: str = "nis-a"
     nis_b_fhir_url: str = ""  # prázdné = simulátor uvnitř backendu

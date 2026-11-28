@@ -1,5 +1,9 @@
 """SomnoFlow backend (FastAPI) – běží na Raspberry Pi. Kontrakty: docs/04_ARCHITEKTURA.md §5."""
 
+import asyncio
+import contextlib
+import logging
+
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -20,8 +24,32 @@ from app.routers import (
 )
 
 settings = get_settings()
+log = logging.getLogger("somnoflow.notify")
+
+
+@contextlib.asynccontextmanager
+async def lifespan(_: FastAPI):
+    """Na pozadí pravidelně kontroluje nepoužívání PAP a posílá upozornění (SMS pacientovi, zpráva lékaři)."""
+    task = None
+    if settings.notify_autorun:
+        async def loop() -> None:
+            while True:
+                try:
+                    r = await asyncio.to_thread(notifications.dispatch_once)
+                    if r["sent"] or r["doctor_messages"] or r["failed"]:
+                        log.info("upozornění: SMS %s, lékaři %s, selhalo %s",
+                                 r["sent"], len(r["doctor_messages"]), len(r["failed"]))
+                except Exception:  # noqa: BLE001 - smyčka nesmí spadnout kvůli jedné chybě
+                    log.exception("kontrola upozornění selhala")
+                await asyncio.sleep(max(60, settings.notify_interval_min * 60))
+        task = asyncio.create_task(loop())
+    yield
+    if task:
+        task.cancel()
+
+
 app = FastAPI(title="SomnoFlow API", version=settings.app_version, docs_url="/api/docs",
-              openapi_url="/api/openapi.json")
+              openapi_url="/api/openapi.json", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_list, allow_methods=["*"], allow_headers=["*"])
 
 # Veřejné: jen health. Vše ostatní vyžaduje Bearer token (posílá ho proxy na Vercelu).

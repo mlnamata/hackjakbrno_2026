@@ -1,43 +1,82 @@
-"""Notifikace pacientům o nepoužívání přístroje (#28, docs/06 §5): varování non_use → Communication (FHIR) +
-simulovaná SMS (doručenka nis="sms-sim"). V produkci SMS brána nemocnice a souhlas pacienta."""
+"""Upozornění na nepoužívání PAP (docs/19, #28): po 3 nocích SMS pacientovi, po 5 nocích zpráva lékaři.
+
+Každý krok odejde za „epizodu“ (souvislou sérii nocí bez užití) jen jednou. Kontrola běží na pozadí každou hodinu
+(NOTIFY_AUTORUN) a jde ji pustit ručně (POST /notifications/dispatch). SMS posílá app/services/sms.py.
+"""
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, time
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
 
 from app import store
+from app.config import get_settings
+from app.domain.escalation import nights_cs, non_use_streak, stages
 from app.fhir import alerts as fhir_alerts
 from app.fhir.client import FhirClient, FhirError
-from app.services import datastore
+from app.services import datastore, sms
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["notifications"])
-SMS = "sms-sim"
-TEXT = ("SomnoFlow: přístroj jste {n} noci po sobě používal(a) méně než 4 hodiny. Máte-li potíže s maskou "
-        "nebo tlakem, ozvěte se prosím spánkové ambulanci.")
+SMS = sms.SIM  # zpětná kompatibilita: schránka simulátoru
+
+PATIENT_TEXT = ("SomnoFlow: přístroj jste {n} po sobě nepoužil(a) nebo méně než 4 hodiny. Máte-li potíže s maskou "
+                "nebo tlakem, ozvěte se prosím spánkové ambulanci{phone}.")
+DOCTOR_TITLE = "Pacient nepoužívá PAP {n}"
+DOCTOR_TEXT = ("{label}: přístroj nepoužívá {n} po sobě (od {start}). {sms} Doporučeno pacienta kontaktovat "
+               "a zjistit příčinu (maska, tlak, komfort).")
 
 
-@router.post("/notifications/dispatch")
-def dispatch() -> dict:
-    """Pošle SMS všem s varováním non_use; každému nejvýš jednou za den (idempotentní, lze pouštět cronem)."""
+def dispatch_once() -> dict:
+    """Projde pacienty, pošle dosud neposlané SMS a zprávy lékaři. Idempotentní."""
+    s = get_settings()
     data = datastore.snapshot()
     today = datastore.demo_today(data)
     when = datetime.combine(today, time(9, 0), tzinfo=UTC)
-    sent_today = {d["patient_id"] for d in store.list_deliveries(SMS, 500) if d["created_at"][:10] == _now_day()}
-    out, resources = [], []
+    out_sms, out_doc, skipped, failed, resources = [], [], [], [], []
     for pid, res in sorted(data.items()):
-        alert = next((a for a in PatientView(res, today).alerts() if a["code"] == "non_use"), None)
-        if not alert or pid in sent_today:
+        v = PatientView(res, today)
+        streak, start = non_use_streak(v.night_map(), today, v.issued)
+        todo = stages(streak, s.notify_patient_days, s.notify_doctor_days)
+        if not todo or start is None:
             continue
-        text = TEXT.format(n=len(alert["evidence"].get("nights", {})) or 3)
-        com = fhir_alerts.notification(pid, text, when, medium="sms", about=f"Flag/{alert['id']}")
-        resources.append(com)
-        store.add_delivery(SMS, pid, "text/plain", f"SMS → {alert['patient_display']}: {text}", "delivered")
-        out.append({"patient_id": pid, "patient_display": alert["patient_display"], "communication_id": com["id"],
-                    "text": text})
+        episode = start.isoformat()
+        sms_note = "SMS pacientovi zatím nebyla odeslána."
+        sms_done_before = store.notification_sent(pid, "patient_sms", episode)
+        if sms_done_before:
+            sms_note = "Pacientovi byla odeslána SMS."
+        elif "patient_sms" in todo:
+            phone = f" (tel. {s.ambulance_phone})" if s.ambulance_phone else ""
+            text = PATIENT_TEXT.format(n=nights_cs(streak), phone=phone)
+            r = sms.send_to_patient(pid, v.display, text, f"{pid}-{episode}")
+            if r.ok:
+                store.log_notification(pid, "patient_sms", episode, r.provider)
+                flag = f"Flag/{pid}-alert-non-use-{today.strftime('%Y%m%d')}"
+                com = fhir_alerts.notification(pid, text, when, medium="sms", about=flag)
+                resources.append(com)
+                out_sms.append({"patient_id": pid, "patient_display": v.display, "streak": streak,
+                                "episode": episode, "provider": r.provider, "communication_id": com["id"],
+                                "text": text})
+                sms_note = "Pacientovi byla odeslána SMS."
+            else:
+                if r.status == "no_contact":  # čeká na souhlas a telefon, zkusí se při další kontrole
+                    skipped.append({"patient_id": pid, "stage": "patient_sms", "reason": "no_contact"})
+                else:
+                    failed.append({"patient_id": pid, "stage": "patient_sms", "status": r.status, "detail": r.detail})
+                why = "chybí telefon se souhlasem" if r.status == "no_contact" else "chyba brány"
+                sms_note = f"SMS pacientovi se NEPODAŘILO odeslat ({why})."
+        if "doctor_msg" in todo and not store.notification_sent(pid, "doctor_msg", episode):
+            title = DOCTOR_TITLE.format(n=nights_cs(streak))
+            text = DOCTOR_TEXT.format(label=v.display, n=nights_cs(streak), start=episode, sms=sms_note)
+            mid = store.add_staff_message(pid, "non_use_escalation", "high", title, text)
+            store.log_notification(pid, "doctor_msg", episode, f"message {mid}")
+            doc_sms = sms.send_to_doctor(f"SomnoFlow: {title}. {v.display}.", f"{pid}-{episode}-doctor")
+            out_doc.append({"patient_id": pid, "patient_display": v.display, "streak": streak, "episode": episode,
+                            "message_id": mid, "doctor_sms": doc_sms.status if doc_sms else "not_configured"})
     stored = "none"
     if resources:
         client = FhirClient()
@@ -50,13 +89,78 @@ def dispatch() -> dict:
             stored = "outbox"
         finally:
             client.close()
-    return {"sent": len(out), "stored": stored, "skipped_already_today": sorted(sent_today), "notifications": out}
+    return {"sent": len(out_sms), "stored": stored, "notifications": out_sms, "doctor_messages": out_doc,
+            "failed": failed, "skipped": skipped, "checked_at": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
-def _now_day() -> str:
-    return datetime.now(UTC).date().isoformat()
+@router.post("/notifications/dispatch")
+def dispatch() -> dict:
+    return dispatch_once()
+
+
+@router.get("/notifications/config")
+def notification_config() -> dict:
+    """Nastavení bez tajných údajů (stránka Nastavení)."""
+    s = get_settings()
+    return {"provider": s.sms_provider, "patient_days": s.notify_patient_days, "doctor_days": s.notify_doctor_days,
+            "autorun": s.notify_autorun, "interval_min": s.notify_interval_min,
+            "webhook_configured": bool(s.sms_webhook_url), "doctor_sms_configured": bool(s.doctor_notify_phone),
+            "ambulance_phone_set": bool(s.ambulance_phone)}
 
 
 @router.get("/sim/sms-sim/inbox")
 def sms_inbox(limit: int = 50) -> list[dict]:
     return store.list_deliveries(SMS, limit)
+
+
+# --- kontakt a souhlas pacienta
+
+PHONE = re.compile(r"^\+\d{9,15}$")
+
+
+class ContactIn(BaseModel):
+    phone: str
+    consent: bool
+    consent_by: str | None = None  # kdo souhlas zaznamenal (sestra, lékař, pacient na tabletu)
+
+
+def _contact_view(patient_id: str) -> dict:
+    c = store.get_contact(patient_id)
+    return {"patient_id": patient_id, "has_contact": c is not None,
+            "phone_masked": sms.mask_phone(c["phone"]) if c else None, "consent_at": c["consent_at"] if c else None}
+
+
+@router.get("/patients/{patient_id}/contact")
+def get_contact(patient_id: str) -> dict:
+    return _contact_view(patient_id)
+
+
+@router.put("/patients/{patient_id}/contact")
+def put_contact(patient_id: str, body: ContactIn) -> dict:
+    if not body.consent:
+        raise HTTPException(422, "consent_required")  # bez souhlasu se telefon neukládá
+    phone = body.phone.replace(" ", "")
+    if not PHONE.match(phone):
+        raise HTTPException(422, "invalid_phone")
+    store.set_contact(patient_id, phone, body.consent_by)
+    return _contact_view(patient_id)
+
+
+@router.delete("/patients/{patient_id}/contact")
+def delete_contact(patient_id: str) -> dict:
+    store.delete_contact(patient_id)
+    return _contact_view(patient_id)
+
+
+# --- zprávy pro lékaře
+
+@router.get("/staff/messages")
+def staff_messages(unread: bool = False, limit: int = 50) -> list[dict]:
+    rows = store.list_staff_messages(unread, max(1, min(limit, 200)))
+    return [{**r, "read": r["read_at"] is not None} for r in rows]
+
+
+@router.post("/staff/messages/{message_id}/read")
+def staff_message_read(message_id: int) -> dict:
+    store.mark_staff_message_read(message_id)
+    return {"id": message_id, "read": True}
