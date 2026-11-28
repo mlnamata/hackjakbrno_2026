@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Sparkles, X } from "lucide-react";
 import { AiBadge, Card } from "@/components/ui";
-import { aiDraft, composeMono, finalize, monoTable, getReport, saveSections, send, type Report } from "@/lib/reports";
+import { aiDraft, composeMono, EXPORT_FORMATS, exportUrl, finalize, monoTable, getReport, saveSections, send, type Report } from "@/lib/reports";
 import { SimDot } from "@/components/sim-dot";
 
 /** Textové pole v náhledu zprávy, které roste s obsahem (jako odstavec v textovém editoru). */
@@ -32,6 +32,10 @@ export function ReportEditor({ reportId }: { reportId: string }) {
   const [busy, setBusy] = useState(false);
   const [confirmIncomplete, setConfirmIncomplete] = useState(false);
   const [doc, setDoc] = useState(false); // celoobrazovkový upravitelný náhled (finalizace)
+  const [me, setMe] = useState<string>("");
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((m) => { if (m?.label) setMe(m.label); }).catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     getReport(reportId).then((s) => { setState(s); setReport(s.report); });
@@ -72,7 +76,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
   const doFinalize = () => run(async () => {
     if (!report || !state) return "";
     await saveSections(report, state.sim);
-    await finalize(report, "MUDr. Nováková (demo)", state.sim, confirmIncomplete);
+    await finalize(report, me || "Lékař", state.sim, confirmIncomplete);
     setReport({ ...report, status: "final" });
     return "Zpráva finalizována, upravit ji už nelze.";
   });
@@ -88,7 +92,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
     if (!report || !state) return "";
     if (!final) {
       await saveSections(report, state.sim);
-      await finalize(report, "MUDr. Nováková (demo)", state.sim, confirmIncomplete);
+      await finalize(report, me || "Lékař", state.sim, confirmIncomplete);
       setReport({ ...report, status: "final" });
     }
     const d = await send(report, nis, state.sim);
@@ -165,6 +169,14 @@ export function ReportEditor({ reportId }: { reportId: string }) {
             <div className="flex flex-col gap-2.5">
               <button type="button" onClick={copy} disabled={busy} className="h-11 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50">Kopírovat do AMIS (text)</button>
               <button type="button" onClick={() => setDoc(true)} data-testid="report-open-doc" className="h-11 rounded-lg bg-primary text-sm font-semibold text-white hover:opacity-85">{final ? "Otevřít náhled zprávy" : "Potvrdit a finalizovat"}</button>
+              {!state.sim && (
+                <div className="flex flex-wrap items-center gap-1.5 text-sm" aria-label="Stáhnout zprávu">
+                  <span className="font-semibold text-muted">Stáhnout:</span>
+                  {EXPORT_FORMATS.map(([k, l]) => (
+                    <a key={k} href={exportUrl(report.id, k)} download className="inline-flex min-h-9 items-center rounded-md border border-line px-3 font-semibold text-primary hover:bg-surface">{l}</a>
+                  ))}
+                </div>
+              )}
               {blocking.length > 0 && !final && (
                 <label className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                   <input type="checkbox" checked={confirmIncomplete} onChange={(e) => setConfirmIncomplete(e.target.checked)} className="mt-0.5 size-5" />
@@ -240,7 +252,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
                 );
               })}
               <footer className="mt-8 border-t border-line pt-4 text-[0.9rem] text-muted">
-                {final ? "Podepsáno: MUDr. Nováková (demo)" : "Podpis: po kliknutí na Podepsat a odeslat"}
+                {final ? `Podepsáno: ${me || "lékař"}` : "Podpis: po kliknutí na Podepsat a odeslat"}
               </footer>
             </article>
           </div>

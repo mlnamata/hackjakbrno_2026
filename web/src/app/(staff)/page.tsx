@@ -17,6 +17,7 @@ import { TodayAppointments } from "@/components/today-appointments";
 import type { Alert, Overview, PatientRow } from "@/lib/types";
 import { nameOr, usePatientNames } from "@/lib/patient-names";
 import { SimDot } from "@/components/sim-dot";
+import { TimeSavedTile } from "@/components/time-saved";
 
 type Filter = "all" | "high" | "medium" | "low" | "new";
 const RANK = { high: 0, medium: 1, low: 2 } as const;
@@ -131,6 +132,7 @@ export default function Dashboard() {
               value={ov.ess_mean_change === null ? "–" : `${ov.ess_mean_change > 0 ? "+" : ""}${ov.ess_mean_change.toLocaleString("cs-CZ")}`}
               delta={ov.ess_mean_change !== null ? { text: ov.ess_mean_change < 0 ? "zlepšení" : "zhoršení", tone: ov.ess_mean_change < 0 ? "ok" : "warn" } : undefined}
               hint="průměr bodů, nižší je lepší" />
+            <TimeSavedTile />
           </section>
 
           <Card title="Adherence k PAP" description={`${adhTotal} pacientů na PAP, podíl nocí s užitím alespoň 4 hodiny za posledních 30 dní`}>

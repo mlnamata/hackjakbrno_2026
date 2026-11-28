@@ -8,7 +8,7 @@ import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
-import { ArrowLeftRight, CalendarDays, ChevronsUpDown, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[]; also?: string[] }; // also: další cesty téže kategorie
@@ -22,7 +22,9 @@ const NAV: Item[][] = [
     { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ["admin", "doctor", "nurse", "demo"] },
     // Pomůcky a ePoukazy jsou jedna kategorie, mezi stránkami přepínají záložky (components/aids-tabs.tsx)
     { href: "/pomucky", label: "Pomůcky a ePoukazy", icon: Package, roles: ["admin", "doctor", "nurse", "demo"], also: ["/epoukaz"] },
+    { href: "/objednavky", label: "Objednávky", icon: ClipboardList, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/import", label: "Import dat", icon: FileUp, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/vyzkum", label: "Výzkum a kohorty", icon: FlaskConical, roles: ["admin", "doctor", "demo"] },
     { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["admin", "doctor", "nurse", "demo"] },
   ],
 ];

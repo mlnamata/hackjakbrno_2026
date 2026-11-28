@@ -153,13 +153,13 @@ export async function readSession(cookie: string | undefined): Promise<Role | nu
 }
 
 // ---- oprávnění ----
-const NURSE_PAGES = [/^\/$/, /^\/pacienti(\/[^/]+(\/protokol|\/objednavka|\/epoukaz|\/dokument|\/slozka|\/vysetreni(\/[^/]+)?)?)?$/, /^\/dokument$/, /^\/import$/, /^\/kiosk(\/dotazniky)?$/, /^\/pomucky$/, /^\/kalendar$/, /^\/epoukaz$/, /^\/zpravy-pacientu$/];
+const NURSE_PAGES = [/^\/$/, /^\/pacienti(\/[^/]+(\/protokol|\/objednavka|\/epoukaz|\/dokument|\/slozka|\/vysetreni(\/[^/]+)?)?)?$/, /^\/dokument$/, /^\/import$/, /^\/kiosk(\/dotazniky)?$/, /^\/pomucky$/, /^\/kalendar$/, /^\/epoukaz$/, /^\/zpravy-pacientu$/, /^\/objednavky$/];
 // Sestra nesmí: potvrzovat import, uzavírat zprávy ani je odesílat, přepínat NIS, vyřizovat varování.
 const NURSE_API_DENIED = [
   /^\/api\/v1\/imports\/[^/]+\/confirm$/, /^\/api\/v1\/reports/, /^\/api\/v1\/connectors/, /^\/api\/v1\/sim\//,
   /^\/api\/v1\/alerts\/[^/]+\/ack$/, /^\/api\/v1\/analytics\/(cohort|benchmark)/, /^\/api\/v1\/search/, /^\/api\/v1\/telemetry/,
   /^\/api\/v1\/export/, /^\/api\/admin\//,
-  /^\/api\/v1\/staff\//, /^\/api\/v1\/notifications\//, /^\/api\/v1\/patient-app\/tokens$/,
+  /^\/api\/v1\/staff\//, /^\/api\/v1\/notifications\//, /^\/api\/v1\/email\/weekly\/dispatch$/, /^\/api\/v1\/patient-app\/tokens$/,
   /^\/api\/v1\/appointments\/bulk-cancel$/, // hromadné rušení jen lékař a správce (#72)
   /^\/api\/v1\/nis\//, // příjem termínů z NIS jen integrace / lékař a správce (#72)
   /^\/api\/v1\/patients\/[^/]+\/sick\/\d+\/extend$/, // prodloužení omluvy pro nemoc jen lékař (docs/28 §F4)
@@ -169,7 +169,7 @@ const NURSE_API_DENIED = [
 // ani zadávat telefony (osobní údaje) a nemění nastavení systému.
 const DEMO_PAGES_DENIED = [/^\/nastaveni(\/|$)/, /^\/status$/];
 const DEMO_API_DENIED: [RegExp, string | null][] = [
-  [/^\/api\/admin\//, null], [/^\/api\/v1\/notifications\/dispatch$/, null], [/^\/api\/v1\/patients\/[^/]+\/contact$/, "write"],
+  [/^\/api\/admin\//, null], [/^\/api\/v1\/notifications\/dispatch$/, null], [/^\/api\/v1\/email\/weekly\/dispatch$/, null], [/^\/api\/v1\/patients\/[^/]+\/contact$/, "write"],
   [/^\/api\/v1\/patient-app\/tokens$/, null], [/^\/api\/v1\/patients\/[^/]+\/app(\/rotate)?$/, null], [/^\/api\/v1\/patients\/[^/]+\/followup\/send$/, null],
 ];
 

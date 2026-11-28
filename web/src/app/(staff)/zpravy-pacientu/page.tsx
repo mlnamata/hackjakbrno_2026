@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Paperclip, SquarePen } from "lucide-react";
+import { Paperclip, Sparkles, SquarePen } from "lucide-react";
 import { AttachmentView, type Attachment } from "@/components/attachment";
 import { AttachmentOcr } from "@/components/attachment-ocr";
 import { PatientSearch, type Picked } from "@/components/patient-search";
@@ -53,6 +53,7 @@ function PatientMessagesPage() {
   const [picking, setPicking] = useState(false);
   const [compose, setCompose] = useState<Picked | null>(null); // nová konverzace od personálu
   const [topic, setTopic] = useState("zadost");
+  const [aiText, setAiText] = useState<string | null>(null); // text v poli pochází z AI návrhu (do odeslání)
 
   const load = useCallback(async () => {
     const q = new URLSearchParams({ status: patient ? "all" : filter, ...(patient ? { patient_id: patient } : {}) });
@@ -82,7 +83,7 @@ function PatientMessagesPage() {
   async function show(id: number) {
     setErr(null);
     setCompose(null);
-    try { setOpen(await api<Thread>(`/threads/${id}`)); setText(""); await load(); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
+    try { setOpen(await api<Thread>(`/threads/${id}`)); setText(""); setAiText(null); await load(); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
   }
   useEffect(() => { if (initialThread) void Promise.resolve().then(() => show(initialThread)); }, [initialThread]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Lékař nebo sestra pošle pacientovi soubor (PDF návod, zprávu, fotku); text odpovědi je popisek přílohy. */
@@ -111,10 +112,21 @@ function PatientMessagesPage() {
     } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
     setBusy(false);
   }
+  async function suggest() {
+    if (!open) return;
+    setBusy(true); setErr(null);
+    try {
+      const r = await postJson<{ text: string }>(`/threads/${open.id}/suggest`, {});
+      setText(r.text); setAiText(r.text);
+    } catch (e) {
+      setErr(e instanceof ApiError && e.status === 503 ? "AI návrh teď není k dispozici, napište odpověď ručně." : e instanceof ApiError ? e.message : String(e));
+    }
+    setBusy(false);
+  }
   async function act(path: string, body: unknown = {}) {
     if (!open) return;
     setBusy(true); setErr(null);
-    try { setOpen(await postJson<Thread>(`/threads/${open.id}/${path}`, body)); await load(); if (path === "messages") setText(""); }
+    try { setOpen(await postJson<Thread>(`/threads/${open.id}/${path}`, body)); await load(); if (path === "messages") { setText(""); setAiText(null); } }
     catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
     setBusy(false);
   }
@@ -203,12 +215,16 @@ function PatientMessagesPage() {
                   {QUICK.map((q) => <button key={q} type="button" onClick={() => setText(q)} className="rounded-md border border-line px-2 py-1 text-sm hover:bg-surface">{q}</button>)}
                 </div>
                 <label className="flex flex-col gap-1 text-sm font-semibold">Odpověď (podepíše se: {me})
+                  {aiText !== null && <span className="text-[0.85rem] font-semibold text-ai">Návrh AI — zkontrolujte před odesláním</span>}
                   <textarea value={text} onChange={(e) => setText(e.target.value)} rows={4} maxLength={2000} data-testid="staff-reply"
-                    className="rounded-md border border-line p-3 text-[15px] font-normal" />
+                    className={`rounded-md border p-3 text-[15px] font-normal ${aiText !== null ? "border-dashed border-ai bg-ai-soft" : "border-line"}`} />
                 </label>
                 <p className="text-xs text-muted">Bez diagnóz a výsledků do zprávy, pokud to není nutné. Při akutních potížích pacientovi zavolejte.</p>
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button disabled={busy || !text.trim()} onClick={() => void act("messages", { text: text.trim(), author_label: me })}>Odeslat odpověď</Button>
+                  <Button disabled={busy || !text.trim()} onClick={() => void act("messages", { text: text.trim(), author_label: me, ai_suggested: aiText !== null })}>Odeslat odpověď</Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => void suggest()}>
+                    <span className="inline-flex items-center gap-2" data-testid="staff-suggest"><Sparkles className="size-4" aria-hidden="true" />Navrhnout odpověď (AI)</span>
+                  </Button>
                   <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-white px-4 text-[0.95rem] font-semibold text-primary ring-1 ring-inset ring-line hover:bg-primary-soft">
                     <Paperclip aria-hidden="true" className="size-4" />Přiložit soubor
                     <input ref={fileRef} type="file" className="sr-only" data-testid="staff-attach" disabled={busy}

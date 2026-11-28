@@ -35,7 +35,11 @@ export function AttachmentOcr({ patientId, att, me }: { patientId: string; att: 
         title: `Přepis přílohy od pacienta: ${att.name}`.slice(0, 200), date: new Date().toISOString().slice(0, 10),
         text: text.trim(), signed_by: me, ai: true, source_file: att.id });
       setSaved(r.fhir_id);
-    } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
+    } catch (e) {
+      setErr(e instanceof ApiError && e.status === 403
+        ? "Přepis z OCR je návrh AI: do záznamu ho může potvrdit jen lékař." // AGENTS.md §3
+        : e instanceof ApiError ? e.message : String(e));
+    }
     setBusy(false);
   }
   async function toData() {

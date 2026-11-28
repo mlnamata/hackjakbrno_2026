@@ -49,9 +49,13 @@ export async function aiDraft(r: Report, keys: string[], sim: boolean): Promise<
 export async function finalize(r: Report, signedBy: string, sim: boolean, confirmIncomplete = false) {
   if (sim) return { status: "final" as const, composition_id: "simulace" };
   const res = await fetch(`/api/v1/reports/${r.id}/finalize`, { method: "POST", headers: json, body: JSON.stringify({ signed_by: signedBy, confirm_incomplete: confirmIncomplete }) });
+  if (res.status === 409) throw new Error("Zpráva už je uzavřená.");
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json() as Promise<{ status: "final"; composition_id: string }>;
 }
+
+export const EXPORT_FORMATS: [string, string][] = [["pdf", "PDF"], ["text", "Text"], ["fhir", "FHIR"], ["hl7", "HL7"]];
+export const exportUrl = (id: string, format: string) => `/api/v1/reports/${id}/export?format=${format}`;
 
 export async function send(r: Report, nis: "nis-a" | "nis-b", sim: boolean) {
   if (sim) return { status: "delivered", nis };
