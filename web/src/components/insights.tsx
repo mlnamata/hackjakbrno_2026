@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Empty, ErrorBox, Loading, SeverityBadge, AdherenceBadge } from "@/components/ui";
 import { ApiError, api, fmt, postJson } from "@/lib/api";
 import type { AdherenceCategory, Severity } from "@/lib/types";
+import { canDoctorCards, useRole } from "@/lib/role";
 
 function useApi<T>(path: string | null, refreshMs = 0) {
   const [data, setData] = useState<T | null>(null);
@@ -32,7 +33,8 @@ type TeleCandidate = { patient_id: string; patient_display: string; nights: numb
   summary: { pct_ge4h: number; category: AdherenceCategory; ahi_mean: number | null }; alerts: string[]; note: string };
 
 export function TelemetryCard({ limit = 5, compact = false }: { limit?: number; compact?: boolean }) {
-  const { data, hidden, reload } = useApi<TeleCandidate[]>("/telemetry/eligible");
+  const allowed = canDoctorCards(useRole()); // sestra telemetrii nevidí, API by vrátilo 403
+  const { data, hidden, reload } = useApi<TeleCandidate[]>(allowed ? "/telemetry/eligible" : null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (hidden || !data) return null;
@@ -71,8 +73,9 @@ type Similar = { engine: string; results: { patient_id: string; patient_display:
   ahi_diag: number | null; adherence_30d_pct: number | null; adherence_category: AdherenceCategory }[] };
 
 export function SimilarPatients({ patientId }: { patientId: string }) {
-  const { data, hidden } = useApi<Similar>(`/search/similar?patient_id=${encodeURIComponent(patientId)}&top=5`);
-  if (hidden) return null;
+  const allowed = canDoctorCards(useRole());
+  const { data, hidden } = useApi<Similar>(allowed ? `/search/similar?patient_id=${encodeURIComponent(patientId)}&top=5` : null);
+  if (hidden || !allowed) return null;
   return (
     <Card title="Podobní pacienti" actions={data && <EngineBadge engine={data.engine} />}>
       {!data ? <Loading /> : (

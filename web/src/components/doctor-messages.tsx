@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card } from "@/components/ui";
 import { api, czDate, postJson } from "@/lib/api";
+import { canDoctorCards, useRole } from "@/lib/role";
 
 export type StaffMessage = { id: number; created_at: string; patient_id: string | null; title: string; text: string; severity: string; read: boolean };
 
@@ -23,7 +24,7 @@ export function useUnreadMessages(enabled: boolean, everyMs = 30000) {
 }
 
 export function DoctorMessages() {
-  const { rows, setRows } = useUnreadMessages(true, 15000);
+  const { rows, setRows } = useUnreadMessages(canDoctorCards(useRole()), 15000);
   const [all, setAll] = useState(false);
 
   async function read(id: number) {
