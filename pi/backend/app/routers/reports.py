@@ -12,6 +12,7 @@ from fastapi.responses import PlainTextResponse, Response
 from pydantic import BaseModel
 
 from app import store
+from app.ai import draft as ai_draft
 from app.connectors import registry
 from app.connectors.base import ClinicalReport
 from app.connectors.nis_a_hl7v2 import build_oru_r01
@@ -85,6 +86,34 @@ def update(report_id: str, body: UpdateIn) -> dict:
         if s["key"] in old and s.get("text") is not None and s["text"] != old[s["key"]]["text"]:
             old[s["key"]]["text"] = s["text"]
             old[s["key"]]["edited"] = True
+    rep["text_mono"] = render.rebuild_text(rep, rep["display"])
+    store.save_report(rep)
+    return rep
+
+
+class AiDraftIn(BaseModel):
+    section_keys: list[str]
+
+
+@router.post("/reports/{report_id}/ai-draft")
+def ai_draft_sections(report_id: str, body: AiDraftIn) -> dict:
+    """AI návrh vybraných sekcí: text se přepíše návrhem, sekce dostane `ai: true` a čeká na potvrzení lékařem."""
+    rep = _get(report_id)
+    if rep["status"] == "final":
+        raise HTTPException(409, "report_final")
+    keys = {s["key"] for s in rep["sections"]}
+    unknown = [k for k in body.section_keys if k not in keys]
+    if not body.section_keys or unknown:
+        raise HTTPException(422, {"error": "unknown_section", "keys": unknown})
+    model = None
+    for s in rep["sections"]:
+        if s["key"] in body.section_keys:
+            try:
+                s["text"], model = ai_draft.draft_section(rep, s["key"])
+            except (httpx.HTTPError, KeyError, IndexError) as e:  # model nedostupný nebo nečekaná odpověď
+                raise HTTPException(502, {"error": "ai_unavailable", "detail": str(e)[:200]}) from e
+            s["ai"], s["edited"] = True, False
+    rep["provenance"]["ai_model"] = model
     rep["text_mono"] = render.rebuild_text(rep, rep["display"])
     store.save_report(rep)
     return rep

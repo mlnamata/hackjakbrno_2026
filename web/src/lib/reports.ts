@@ -34,6 +34,18 @@ export async function saveSections(r: Report, sim: boolean) {
   await fetch(`/api/v1/reports/${r.id}`, { method: "PUT", headers: json, body: JSON.stringify({ sections: r.sections }) });
 }
 
+/** AI návrh sekcí (docs/04 §5.6). Vzorová zpráva bez backendu: jen označí sekce jako návrh (mock). */
+export async function aiDraft(r: Report, keys: string[], sim: boolean): Promise<Report> {
+  if (sim) {
+    return { ...r, sections: r.sections.map((s) => (keys.includes(s.key) ? { ...s, ai: true, edited: false } : s)),
+      provenance: { ...r.provenance, ai_model: "mock (bez jazykového modelu, ukázka toku)" } };
+  }
+  await saveSections(r, false); // rozepsané úpravy lékaře nejdřív uložit, ať je AI nepřepíše starou verzí
+  const res = await fetch(`/api/v1/reports/${r.id}/ai-draft`, { method: "POST", headers: json, body: JSON.stringify({ section_keys: keys }) });
+  if (!res.ok) throw new Error(res.status === 502 ? "AI teď neodpovídá, text zůstal beze změny." : `HTTP ${res.status}`);
+  return res.json();
+}
+
 export async function finalize(r: Report, signedBy: string, sim: boolean, confirmIncomplete = false) {
   if (sim) return { status: "final" as const, composition_id: "simulace" };
   const res = await fetch(`/api/v1/reports/${r.id}/finalize`, { method: "POST", headers: json, body: JSON.stringify({ signed_by: signedBy, confirm_incomplete: confirmIncomplete }) });

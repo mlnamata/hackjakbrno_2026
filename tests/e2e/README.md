@@ -25,6 +25,7 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 | `06-kiosk-predani` | sestra předá zamčený tablet, tlačítko Zpět nevyvede, odemknutí heslem, použitý odkaz nejde znovu |
 | `08-prijem-pacienta-nis` | příjem pacienta podle RČ z NIS-A (HL7 QRY^A19) i NIS-B (FHIR search): existující, nový, neznámý, bez jména v UI |
 | `09-predkontrolni-dotaznik` | pacient vyplní dotazník před kontrolou, vybere komponenty, lékař ho vidí v přehledu |
+| `11-ai-navrh` | AI návrh sekce zprávy je odlišený, finalizace čeká na potvrzení lékařem, původ uvádí model |
 | `07-offline-fronta` | výpadek sítě při vyplňování → fronta v tabletu → odeslání po obnovení spojení |
 
 Lokálně bez Pi: backend s `DATA_SOURCE=bundles` (viz [web/README.md](../../web/README.md)), web s `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `DEMO_MODE=1`. Testy zapisují do dat (pacient S900, import a zprávy S001), jsou ale opakovatelné.

@@ -155,7 +155,7 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | GET | `/report-templates` | `[{id: "ambulantni-kontrola-pap"\|"pg"\|"psg-titrace"\|"zaverecna"\|"zadost-pap", title}]` | C2 |
 | POST | `/reports` | `{patient_id, template, encounter_date?}` → `Report` (draft) | C2 |
 | GET/PUT | `/reports/{id}` | `Report` / `{sections}` | C2 |
-| POST | `/reports/{id}/ai-draft` | `{section_keys[]}` → `Report` (sekce s `ai: true`) | C2 (P2) |
+| POST | `/reports/{id}/ai-draft` | `{section_keys[]}` → `Report` (sekce s `ai: true`, `provenance.ai_model`); 409 finální zpráva, 422 neznámá sekce, 502 AI nedostupná. `AI_PROVIDER=gemini` + klíč + `AI_MODEL` volá Gemini, jinak `mock` (text pravidel beze změny, jen ukázka toku). Prázdná sekce → „údaj chybí“ | ✅ `app/ai/draft.py` |
 | POST | `/reports/{id}/finalize` | `{signed_by, confirm_incomplete?}` → `{status: "final", composition_id}`; při blokujícím varování (`warnings[].blocking`, např. chybějící ORL u šablony `zadost-pap`) bez `confirm_incomplete` vrací 409 `incomplete_confirm_required` se seznamem chybějícího | C2 |
 | GET | `/reports/{id}/export?format=text\|pdf\|fhir\|hl7` | soubor | C2 |
 | POST | `/reports/{id}/send` | `{nis?: "nis-a"\|"nis-b"}` → `Delivery` | C2 |
