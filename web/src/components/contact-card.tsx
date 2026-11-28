@@ -47,7 +47,7 @@ export function ContactCard({ patientId }: { patientId: string }) {
         <div className="space-y-3">
           <p className="text-sm text-muted">Bez souhlasu a telefonu se SMS neposílá (lékař se o nepoužívání dozví i tak).</p>
           <label className="flex flex-col gap-1 text-sm font-medium">Telefon
-            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+420 777 123 456" className="min-h-11 rounded-xl border border-line px-3 text-base font-normal" />
+            <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+420 777 123 456" className="min-h-11 rounded-lg border border-line px-3 text-base font-normal" />
           </label>
           <label className="flex items-start gap-2 text-[0.95rem]">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5" />

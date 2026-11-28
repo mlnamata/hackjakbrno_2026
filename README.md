@@ -101,6 +101,7 @@ Raspberry Pi (celý backend + FHIR server): [RASPBERRY_PI.md](RASPBERRY_PI.md).
 | [docs/08_TYM_4_CLAUDE.md](docs/08_TYM_4_CLAUDE.md) | Rozdělení práce pro 4 Claude + Claude-Pi |
 | [docs/09_GIT_WORKFLOW.md](docs/09_GIT_WORKFLOW.md) | Vše na `main`, zálohy do `backup/*` |
 | [docs/10_RUCH.md](docs/10_RUCH.md) | R.U.Ch: koordinace agentů |
+| [docs/20_DEMO_POROTA.md](docs/20_DEMO_POROTA.md) | Demo režim pro porotu: vstup bez hesla, práva, průchod, příprava |
 | [docs/19_UPOZORNENI_SMS.md](docs/19_UPOZORNENI_SMS.md) | Upozornění na nepoužívání přístroje: SMS pacientovi po 3 nocích, zpráva lékaři po 5 |
 | [docs/11_SKILLS.md](docs/11_SKILLS.md) | Vybrané skills a kdy je použít |
 | [docs/12_PITCH_A_DEMO.md](docs/12_PITCH_A_DEMO.md) | Pitch, demo scénář, otázky poroty |

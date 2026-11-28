@@ -64,12 +64,12 @@ export default function Dashboard() {
 
       {ov ? (
         <section aria-label="Souhrn" className="flex flex-wrap gap-4">
-          <div className="flex min-w-0 flex-[2_1_520px] flex-wrap items-center gap-6 rounded-3xl border border-line bg-gradient-to-br from-primary-soft to-white p-6">
+          <div className="flex min-w-0 flex-[2_1_520px] flex-wrap items-center gap-6 rounded-lg border border-line bg-white p-6">
             <div className="flex-1 basis-60">
               <p className="text-muted">Dnes vyžaduje pozornost</p>
               <p className="my-1 text-6xl font-bold tabular-nums leading-none text-primary">{ov.open_alerts}</p>
               <p>varování u {alerts ? nPatients : "…"} pacientů{alerts && count("high") > 0 && <>, z toho <strong className="text-red-700">{count("high")} s vysokou závažností</strong></>}</p>
-              <a href="#worklist" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-primary px-5 font-medium text-white hover:bg-[#16304f]">Projít worklist</a>
+              <a href="#worklist" className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-primary px-5 font-medium text-white hover:opacity-85">Projít worklist</a>
             </div>
             <div className="flex-1 basis-60">
               <p className="mb-2 text-sm font-medium text-muted">Adherence k PAP ({adhTotal} pacientů)</p>
@@ -115,7 +115,7 @@ export default function Dashboard() {
         {!alerts ? <Loading /> : shown.length === 0 ? <p className="text-muted">Nic k řešení.</p> : (
           <ul className="grid grid-cols-[repeat(auto-fill,minmax(290px,1fr))] gap-4">
             {shown.map((a) => (
-              <li key={a.id} className={`flex flex-col gap-2 rounded-2xl border border-line border-t-4 bg-white p-4 ${TOP[a.severity]}`}>
+              <li key={a.id} className={`flex flex-col gap-2 rounded-lg border border-line border-t-4 bg-white p-4 ${TOP[a.severity]}`}>
                 <div className="flex items-center justify-between text-sm">
                   <span className={`font-semibold uppercase tracking-wide ${SEV_TXT[a.severity]}`}>{SEV_CS[a.severity]}</span>
                   <span className="text-muted">{czDate(a.created_at)}</span>
@@ -126,7 +126,7 @@ export default function Dashboard() {
                 </p>
                 <p className="rounded-lg bg-surface px-3 py-2 text-[0.95rem]">{a.text}</p>
                 <div className="mt-auto flex gap-2 pt-1">
-                  <Link href={`/pacienti/${a.patient_id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white font-medium text-primary ring-1 ring-primary/30 hover:bg-primary-soft">Otevřít</Link>
+                  <Link href={`/pacienti/${a.patient_id}`} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-white font-medium text-primary ring-1 ring-primary/30 hover:bg-primary-soft">Otevřít</Link>
                   <Button variant="ghost" onClick={() => ack(a.id)}>Vyřízeno</Button>
                 </div>
               </li>

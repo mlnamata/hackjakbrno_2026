@@ -65,15 +65,15 @@ export function ReportEditor({ reportId }: { reportId: string }) {
         <Link href={`/pacienti/${patientId}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline">← {patientId}</Link>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-[28px] font-bold tracking-tight">{report.title}</h1>
-          <span className={`rounded-full px-3 py-1 text-xs font-bold ${final ? "bg-[#E4F3EA] text-[#1B6B3A]" : "bg-[#FFF3DC] text-[#7A4700]"}`}>{final ? "FINÁLNÍ" : "KONCEPT"}</span>
+          <span className={`rounded-full px-3 py-1 text-xs font-bold ${final ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>{final ? "FINÁLNÍ" : "KONCEPT"}</span>
         </div>
         <p className="mt-1 text-sm text-muted">{patientId} · šablona {report.template}{state.sim && " · vzorová zpráva"}</p>
       </div>
 
       {report.warnings.map((w, i) => (
-        <p key={i} role="alert" className="rounded-xl border border-[#EBCB8B] bg-[#FFF3DC] px-4 py-3 text-[15px] text-[#6B3F00]">{w.text}</p>
+        <p key={i} role="alert" className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-[15px] text-amber-900">{w.text}</p>
       ))}
-      {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-xl px-4 py-3 text-[15px] font-medium ${msg.ok ? "bg-[#E4F3EA] text-[#1B6B3A]" : "bg-[#FDECEA] text-[#9B1C12]"}`}>{msg.text}</p>}
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-lg px-4 py-3 text-[15px] font-medium ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
 
       <div className="flex flex-wrap items-start gap-5">
         <div className="flex min-w-0 flex-[999_1_460px] flex-col gap-4">
@@ -87,7 +87,7 @@ export function ReportEditor({ reportId }: { reportId: string }) {
                     <span className="flex items-center gap-2">
                       <span className="rounded-full bg-ai-soft px-2.5 py-0.5 text-xs font-bold text-ai">{aiPending ? "AI návrh, čeká na potvrzení" : "AI návrh potvrzen lékařem"}</span>
                       {aiPending && !final && (
-                        <button type="button" onClick={() => setAccepted((a) => new Set(a).add(s.key))} className="h-9 rounded-lg bg-ai px-3 text-sm font-semibold text-white hover:bg-[#563aa3]">Potvrdit</button>
+                        <button type="button" onClick={() => setAccepted((a) => new Set(a).add(s.key))} className="h-9 rounded-lg bg-ai px-3 text-sm font-semibold text-white hover:opacity-85">Potvrdit</button>
                       )}
                     </span>
                   )}
@@ -111,16 +111,16 @@ export function ReportEditor({ reportId }: { reportId: string }) {
         <aside className="sticky top-4 flex min-w-0 flex-1 basis-72 flex-col gap-4">
           <Card title="Akce">
             <div className="flex flex-col gap-2.5">
-              <button type="button" onClick={copy} disabled={busy} className="h-11 rounded-xl border border-primary text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50">Kopírovat do AMIS (text)</button>
-              <button type="button" onClick={doFinalize} disabled={busy || final || pendingAi.length > 0} className="h-11 rounded-xl bg-primary text-sm font-semibold text-white hover:bg-[#16304f] disabled:opacity-40">Finalizovat a podepsat</button>
+              <button type="button" onClick={copy} disabled={busy} className="h-11 rounded-lg border border-primary text-sm font-semibold text-primary hover:bg-surface disabled:opacity-50">Kopírovat do AMIS (text)</button>
+              <button type="button" onClick={doFinalize} disabled={busy || final || pendingAi.length > 0} className="h-11 rounded-lg bg-primary text-sm font-semibold text-white hover:opacity-85 disabled:opacity-40">Finalizovat a podepsat</button>
               {pendingAi.length > 0 && !final && <p className="text-xs text-ai">Nejdřív potvrďte {pendingAi.length}× AI návrh, jinak nejde finalizovat.</p>}
               <div className="mt-2 flex gap-2">
                 <label className="sr-only" htmlFor="nis">Cílový NIS</label>
-                <select id="nis" value={nis} onChange={(e) => setNis(e.target.value as "nis-a" | "nis-b")} className="h-11 flex-1 rounded-xl border border-line bg-white px-2 text-sm">
+                <select id="nis" value={nis} onChange={(e) => setNis(e.target.value as "nis-a" | "nis-b")} className="h-11 flex-1 rounded-lg border border-line bg-white px-2 text-sm">
                   <option value="nis-a">NIS-A (HL7 v2)</option>
                   <option value="nis-b">NIS-B (FHIR)</option>
                 </select>
-                <button type="button" onClick={doSend} disabled={busy || !final} className="h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-[#16304f] disabled:opacity-40">Odeslat</button>
+                <button type="button" onClick={doSend} disabled={busy || !final} className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:opacity-85 disabled:opacity-40">Odeslat</button>
               </div>
               {!final && <p className="text-xs text-muted">Odeslat jde až finalizovanou zprávu.</p>}
             </div>

@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
-/* Klidný klinický styl (docs/04 §6.1): bílá plocha, tmavě modrá, velké písmo, oddělené barevné systémy. */
+/* Vzhled ve stylu Vercelu: bílá plocha, černá primární barva, tenké linky, Geist. Světlý je výchozí, tmavý přepíná
+   třída .dark na <html> (components/theme-toggle.tsx). Sémantické barvy (tíže, adherence, AI) zůstávají oddělené. */
 :root {
   color-scheme: light;
   --background: #ffffff;
-  --foreground: #0f1b2d;
-  --muted: #5b6b80;
-  --line: #e3e8ef;
-  --surface: #f6f8fb;
-  --primary: #1e3a5f;
-  --primary-soft: #e8eef6;
+  --foreground: #171717;
+  --muted: #666666;
+  --line: #ebebeb;
+  --surface: #fafafa;
+  --primary: #171717;
+  --primary-soft: #f2f2f2;
+  --accent: #0070f3;
   /* tíže OSA */
   --sev-mild: #3b82a0;
   --sev-moderate: #b7791f;
@@ -19,11 +21,50 @@
   --adh-risk: #b7791f;
   --adh-poor: #b42318;
   /* AI obsah */
-  --ai: #6d4bc4;
-  --ai-soft: #f3effc;
-  /* lokální systémová typografie – funguje 100% offline i v nemocniční síti bez Google Fonts */
-  --font-geist-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --font-geist-mono: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, monospace;
+  --ai: #7c3aed;
+  --ai-soft: #f5f0ff;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #000000;
+  --foreground: #ededed;
+  --muted: #a1a1a1;
+  --line: #2e2e2e;
+  --surface: #0a0a0a;
+  --primary: #ededed;
+  --primary-soft: #1a1a1a;
+  --accent: #52a8ff;
+  --ai: #c4a8ff;
+  --ai-soft: #1f1530;
+  /* paleta Tailwindu přepsaná pro tmavé plochy: bg-white = karta, text-white = text na světlém tlačítku */
+  --color-white: #0f0f0f;
+  --color-slate-100: #1a1a1a;
+  --color-slate-200: #2e2e2e;
+  --color-slate-500: #a1a1a1;
+  --color-slate-600: #a1a1a1;
+  --color-slate-700: #d4d4d4;
+  --color-slate-900: #ededed;
+  --color-red-50: #2a1012;
+  --color-red-200: #5c1f24;
+  --color-red-600: #e5484d;
+  --color-red-700: #ff6369;
+  --color-red-800: #ff9592;
+  --color-amber-50: #2b1d06;
+  --color-amber-200: #5c3d0a;
+  --color-amber-500: #f5a524;
+  --color-amber-800: #f5b95f;
+  --color-amber-900: #fbd38d;
+  --color-emerald-50: #07261a;
+  --color-emerald-200: #0f5132;
+  --color-emerald-600: #30a46c;
+  --color-emerald-700: #3dd68c;
+  --color-emerald-800: #6ee7a8;
+  --color-sky-50: #0a1f33;
+  --color-sky-200: #123e66;
+  --color-sky-500: #3b9eff;
+  --color-sky-800: #70b8ff;
+  --color-violet-200: #3b2a66;
 }
 
 @theme inline {
@@ -34,6 +75,7 @@
   --color-surface: var(--surface);
   --color-primary: var(--primary);
   --color-primary-soft: var(--primary-soft);
+  --color-accent: var(--accent);
   --color-ai: var(--ai);
   --color-ai-soft: var(--ai-soft);
   --font-sans: var(--font-geist-sans);
@@ -41,28 +83,27 @@
 }
 
 html {
-  font-size: 17px;
-}
-@media (min-width: 768px) {
-  html {
-    font-size: 18px;
-  }
+  font-size: 16px;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
-  -webkit-tap-highlight-color: transparent;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: -0.011em;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  letter-spacing: -0.03em;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 :focus-visible {
-  outline: 3px solid var(--primary);
-  outline-offset: 2px;
-}
-
-:focus-visible {
-  outline: 3px solid #0E7C86;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 

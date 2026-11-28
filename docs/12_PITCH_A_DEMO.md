@@ -22,6 +22,8 @@
 
 ## 2. Demo: příprava
 
+> Porota si může SomnoFlow vyzkoušet sama bez hesla: [20_DEMO_POROTA.md](20_DEMO_POROTA.md) (`DEMO_MODE=1`, stránka `/demo`).
+
 - [ ] Data nahraná (seed), S001 bez importu Nox (import naživo), S0xx s pěti nocemi nepoužívání.
 - [ ] Prohlížeč 1 (projektor): dashboard přihlášený, záložky v pořadí demo kroků, zoom 125 %.
 - [ ] iPad s dotazníkem v režimu **Řízený přístup** (Nastavení → Zpřístupnění → Řízený přístup), přidaný na plochu jako aplikace.

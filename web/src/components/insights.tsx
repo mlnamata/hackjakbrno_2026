@@ -40,7 +40,7 @@ export function TimeSavedTile() {
   const t = today.data;
   const parts = Object.entries(t.counts).filter(([, n]) => n > 0);
   return (
-    <div className="rounded-2xl border border-line bg-white p-4" aria-live="polite">
+    <div className="rounded-lg border border-line bg-white p-4" aria-live="polite">
       <p className="text-sm text-muted">Dnes ušetřeno administrativy</p>
       <p className="mt-1 text-3xl font-semibold tabular-nums text-emerald-700">{hm(t.minutes)}</p>
       <p className="mt-1 text-sm text-muted">
@@ -144,14 +144,14 @@ export function ReportSearch() {
       <form onSubmit={search} className="flex flex-wrap gap-2">
         <label className="sr-only" htmlFor="report-q">Hledaný text</label>
         <input id="report-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="např. únik kolem masky, modem nepřenáší data"
-          className="min-h-11 flex-1 rounded-xl border border-line px-3" />
+          className="min-h-11 flex-1 rounded-lg border border-line px-3" />
         <Button type="submit" disabled={busy}>{busy ? "Hledám…" : "Hledat"}</Button>
       </form>
       <ErrorBox error={error} />
       {res && (res.results.length === 0 ? <p className="mt-3 text-muted">Nic nenalezeno.</p> : (
         <ul className="mt-3 space-y-2">
           {res.results.map((h) => (
-            <li key={h.id} className="rounded-xl bg-surface p-3">
+            <li key={h.id} className="rounded-lg bg-surface p-3">
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <Link href={`/pacienti/${h.patient_id}`} className="font-medium text-primary hover:underline">{h.patient_display}</Link>
                 <span className="text-muted">{h.title} · {czDate(h.date)}</span>

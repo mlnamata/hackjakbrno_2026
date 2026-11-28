@@ -71,13 +71,13 @@ function Kiosk() {
         <h1 className="text-3xl font-semibold">Dotazník pro pacienta</h1>
         <p className="max-w-3xl text-muted">Vyberte pacienta. Buď mu předáte zamčený tablet, nebo ukážete QR kód pro jeho telefon. Odpovědi (ESS, výška, váha) se zapíšou přímo do záznamu a lékař je uvidí v přehledu.</p>
       </div>
-      {done && <p role="status" className="rounded-xl bg-emerald-50 p-3 font-medium text-emerald-800">Tablet je zpátky u personálu. Pacientova odpověď je v přehledu níže.</p>}
+      {done && <p role="status" className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-800">Tablet je zpátky u personálu. Pacientova odpověď je v přehledu níže.</p>}
       <ErrorBox error={err} />
 
       <Card title="Nový dotazník">
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm font-medium">Pacient
-            <select value={pid} onChange={(e) => { setPid(e.target.value); setSession(null); }} className="min-h-12 min-w-64 rounded-xl border border-line bg-white px-3 text-base font-normal">
+            <select value={pid} onChange={(e) => { setPid(e.target.value); setSession(null); }} className="min-h-12 min-w-64 rounded-lg border border-line bg-white px-3 text-base font-normal">
               {patients.map((p) => <option key={p.id} value={p.id}>{p.display}</option>)}
               {patients.length === 0 && <option value="">Načítám…</option>}
             </select>
@@ -96,7 +96,7 @@ function Kiosk() {
         <Card title={`QR kód: ${session.patient_display}`}>
           <div className="flex flex-wrap items-center gap-8">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt={`QR kód dotazníku pro ${session.patient_display}`} width={260} height={260} className={`rounded-2xl border border-line ${status !== "waiting" ? "opacity-30" : ""}`} />
+            <img src={qr} alt={`QR kód dotazníku pro ${session.patient_display}`} width={260} height={260} className={`rounded-lg border border-line ${status !== "waiting" ? "opacity-30" : ""}`} />
             <div className="flex min-w-60 flex-1 flex-col gap-3">
               <p className="break-all font-mono text-sm text-muted">{typeof window !== "undefined" ? window.location.origin : ""}{session.url}</p>
               {status === "waiting" && (
@@ -105,8 +105,8 @@ function Kiosk() {
                   {session.sim ? "Demo relace platí bez omezení." : "Čekám na odpovědi pacienta…"}{mmss && ` (platí ještě ${mmss})`}
                 </p>
               )}
-              {status === "filled" && <p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-lg font-semibold text-emerald-800">Pacient odeslal odpovědi, jsou v záznamu.</p>}
-              {status === "expired" && <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-lg font-semibold text-amber-900">Platnost QR kódu vypršela, vytvořte nový.</p>}
+              {status === "filled" && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-lg font-semibold text-emerald-800">Pacient odeslal odpovědi, jsou v záznamu.</p>}
+              {status === "expired" && <p role="status" className="rounded-lg bg-amber-50 px-4 py-3 text-lg font-semibold text-amber-900">Platnost QR kódu vypršela, vytvořte nový.</p>}
               <p className="text-sm text-muted">QR je jednorázový a po odeslání přestane platit.</p>
             </div>
           </div>

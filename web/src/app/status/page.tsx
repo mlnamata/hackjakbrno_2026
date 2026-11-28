@@ -31,7 +31,7 @@ export default function Home() {
         </p>
       </header>
 
-      <section className="rounded-xl border border-slate-200 p-4" aria-live="polite">
+      <section className="rounded-lg border border-slate-200 p-4" aria-live="polite">
         <h2 className="font-medium text-slate-900">Stav systému</h2>
         {!health && !error && <p className="mt-1 text-slate-600">Ověřuji backend…</p>}
         {error && <p className="mt-1 text-red-700">Backend nedostupný: {error}</p>}

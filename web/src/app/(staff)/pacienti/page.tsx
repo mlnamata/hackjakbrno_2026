@@ -34,14 +34,14 @@ export default function Patients() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Hledat (např. S001)"
           aria-label="Hledat pacienta"
-          className="min-h-11 flex-1 rounded-xl border border-line bg-white px-4"
+          className="min-h-11 flex-1 rounded-lg border border-line bg-white px-4"
         />
         {(["all", "alerts", "new"] as const).map((k) => (
           <button
             key={k}
             onClick={() => setOnly(k)}
             aria-pressed={only === k}
-            className={`min-h-11 rounded-xl px-4 ${only === k ? "bg-primary text-white" : "bg-white ring-1 ring-line"}`}
+            className={`min-h-11 rounded-lg px-4 ${only === k ? "bg-primary text-white" : "bg-white ring-1 ring-line"}`}
           >
             {{ all: "Všichni", alerts: "S varováním", new: "Nováčci (30 dní)" }[k]}
           </button>

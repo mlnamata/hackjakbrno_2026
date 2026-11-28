@@ -11,7 +11,7 @@ export function UsageBars({ nights, threshold = 4 }: { nights: Night[]; threshol
       <svg viewBox={`0 0 ${w} ${h + 18}`} className="h-40 w-full" role="img"
         aria-label={`Užívání přístroje po nocích: ${ge} z ${nights.length} nocí alespoň ${threshold} hodiny`}>
         <line x1="0" x2={w} y1={y(threshold)} y2={y(threshold)} stroke="#94a3b8" strokeDasharray="4 4" />
-        <text x={w - 4} y={y(threshold) - 4} textAnchor="end" fontSize="11" fill="#5b6b80">4 h</text>
+        <text x={w - 4} y={y(threshold) - 4} textAnchor="end" fontSize="11" fill="var(--muted)">4 h</text>
         {nights.map((n, i) => {
           const u = n.usage_h ?? 0;
           return (
@@ -21,8 +21,8 @@ export function UsageBars({ nights, threshold = 4 }: { nights: Night[]; threshol
             </rect>
           );
         })}
-        <text x="0" y={h + 14} fontSize="11" fill="#5b6b80">{nights[0].date}</text>
-        <text x={w} y={h + 14} fontSize="11" fill="#5b6b80" textAnchor="end">{nights[nights.length - 1].date}</text>
+        <text x="0" y={h + 14} fontSize="11" fill="var(--muted)">{nights[0].date}</text>
+        <text x={w} y={h + 14} fontSize="11" fill="var(--muted)" textAnchor="end">{nights[nights.length - 1].date}</text>
       </svg>
       <figcaption className="text-sm text-muted">
         Zelená ≥ 4 h · oranžová &lt; 4 h · červená nepoužito. {ge}/{nights.length} nocí ≥ 4 h.
@@ -31,7 +31,7 @@ export function UsageBars({ nights, threshold = 4 }: { nights: Night[]; threshol
   );
 }
 
-export function LineSeries({ points, unit, label, color = "#1e3a5f", refLine }: {
+export function LineSeries({ points, unit, label, color = "var(--foreground)", refLine }: {
   points: { date: string; value: number }[]; unit: string; label: string; color?: string; refLine?: number;
 }) {
   if (points.length === 0) return <p className="text-muted">{label}: údaj chybí.</p>;

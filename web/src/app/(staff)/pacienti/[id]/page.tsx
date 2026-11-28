@@ -79,7 +79,7 @@ function PatientPage() {
       {p.alerts.length > 0 && (
         <ul className="space-y-2">
           {p.alerts.map((a) => (
-            <li key={a.code} className={`rounded-xl border border-line border-l-4 p-3 ${alertClass(a.severity)}`}>
+            <li key={a.code} className={`rounded-lg border border-line border-l-4 p-3 ${alertClass(a.severity)}`}>
               <span className="font-semibold">{a.text}</span>
             </li>
           ))}

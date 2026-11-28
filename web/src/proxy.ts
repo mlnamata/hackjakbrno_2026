@@ -22,8 +22,8 @@ export async function proxy(request: NextRequest) {
     url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
-  if (!can(role, pathname)) {
-    if (isApi) return Response.json({ error: "forbidden", detail: "Tuto akci smí provést jen lékař." }, { status: 403 });
+  if (!can(role, pathname, request.method)) {
+    if (isApi) return Response.json({ error: "forbidden", detail: "Tuto akci tento účet provést nesmí." }, { status: 403 });
     const url = new URL("/", request.url);
     url.searchParams.set("zakazano", "1");
     return NextResponse.redirect(url);

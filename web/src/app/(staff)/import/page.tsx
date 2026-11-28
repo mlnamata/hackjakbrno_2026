@@ -7,9 +7,9 @@ import { Card } from "@/components/ui";
 import { KINDS, confirmImport, uploadImport, type ImportPreview } from "@/lib/imports";
 
 const WARN: Record<string, string> = {
-  high: "border-[#F2B8B2] bg-[#FDECEA] text-[#7F150D]",
-  medium: "border-[#EBCB8B] bg-[#FFF3DC] text-[#6B3F00]",
-  low: "border-[#BCD3EA] bg-[#E8F0F9] text-[#1F4468]",
+  high: "border-red-200 bg-red-50 text-red-800",
+  medium: "border-amber-200 bg-amber-50 text-amber-900",
+  low: "border-sky-200 bg-sky-50 text-sky-800",
 };
 const EXTRACTION: Record<string, string> = { parser: "Parser", ocr: "OCR", ai: "AI návrh" };
 
@@ -52,21 +52,21 @@ export default function ImportPage() {
         <p className="mt-1 max-w-3xl text-[15px] text-muted">Nahrajte export z diagnostického nebo PAP přístroje. Data se do záznamu zapíšou až po vašem potvrzení.</p>
       </header>
 
-      {done && <p role="status" className="rounded-xl bg-[#E4F3EA] px-4 py-3 text-[15px] font-medium text-[#1B6B3A]">{done}</p>}
-      {err && <p role="alert" className="rounded-xl bg-[#FDECEA] px-4 py-3 text-[15px] font-medium text-[#9B1C12]">{err}</p>}
+      {done && <p role="status" className="rounded-lg bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-800">{done}</p>}
+      {err && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-[15px] font-medium text-red-800">{err}</p>}
 
       <Card>
         <div className="flex flex-wrap items-end gap-4">
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             Typ zdroje
-            <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-11 rounded-xl border border-line bg-white px-3 text-[15px] font-normal">
+            <select value={kind} onChange={(e) => setKind(e.target.value)} className="h-11 rounded-lg border border-line bg-white px-3 text-[15px] font-normal">
               {KINDS.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}
             </select>
           </label>
           <div
             onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
             onDrop={(e) => { e.preventDefault(); setDrag(false); pick(e.dataTransfer.files[0]); }}
-            className={`flex min-h-24 flex-1 basis-72 items-center justify-center rounded-xl border-2 border-dashed px-4 text-center text-[15px] ${drag ? "border-primary bg-primary-soft" : "border-line bg-surface"}`}
+            className={`flex min-h-24 flex-1 basis-72 items-center justify-center rounded-lg border-2 border-dashed px-4 text-center text-[15px] ${drag ? "border-primary bg-primary-soft" : "border-line bg-surface"}`}
           >
             <input ref={input} type="file" className="sr-only" id="file" onChange={(e) => pick(e.target.files?.[0])} />
             <label htmlFor="file" className="cursor-pointer font-semibold text-primary">
@@ -89,14 +89,14 @@ export default function ImportPage() {
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-bold ${ai ? "bg-ai-soft text-ai" : "bg-primary-soft text-foreground"}`}>{EXTRACTION[p.source.extraction]}</span>
             </div>
-            {p.match.confidence < 1 && <p className="mt-3 rounded-lg bg-[#FFF3DC] px-3 py-2 text-sm text-[#6B3F00]">Přiřazení pacienta není jisté, ověřte ho před potvrzením.</p>}
+            {p.match.confidence < 1 && <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">Přiřazení pacienta není jisté, ověřte ho před potvrzením.</p>}
             {ai && <p className="mt-3 rounded-lg bg-ai-soft px-3 py-2 text-sm text-ai">Hodnoty navrhla AI. Zkontrolujte je proti zdroji, do záznamu půjdou až po potvrzení.</p>}
           </Card>
 
           {p.warnings.length > 0 && (
             <section aria-label="Varování" className="flex flex-col gap-3">
               {p.warnings.map((w) => (
-                <div key={w.code} role="alert" className={`rounded-xl border px-4 py-3 text-[15px] ${WARN[w.severity]}`}>
+                <div key={w.code} role="alert" className={`rounded-lg border px-4 py-3 text-[15px] ${WARN[w.severity]}`}>
                   <strong>{w.code === "tst_mismatch" ? "Nesoulad v datech" : w.code}</strong>: {w.text}
                 </div>
               ))}
@@ -136,8 +136,8 @@ export default function ImportPage() {
 
           <div className="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-line bg-surface/95 px-4 py-3 backdrop-blur">
             <span className="mr-auto text-sm text-muted">{Object.keys(edits).length > 0 ? `${Object.keys(edits).length} hodnot upraveno` : "Bez úprav"}</span>
-            <button type="button" onClick={() => { setState(null); setEdits({}); }} className="h-11 rounded-xl border border-primary px-5 text-sm font-semibold text-primary hover:bg-white">Zrušit</button>
-            <button type="button" disabled={busy !== null} onClick={confirm} className="h-11 rounded-xl bg-primary px-5 text-sm font-semibold text-white hover:bg-[#16304f] disabled:opacity-50">
+            <button type="button" onClick={() => { setState(null); setEdits({}); }} className="h-11 rounded-lg border border-primary px-5 text-sm font-semibold text-primary hover:bg-white">Zrušit</button>
+            <button type="button" disabled={busy !== null} onClick={confirm} className="h-11 rounded-lg bg-primary px-5 text-sm font-semibold text-white hover:opacity-85 disabled:opacity-50">
               {busy === "confirm" ? "Ukládám…" : "Potvrdit a zapsat do záznamu"}
             </button>
           </div>

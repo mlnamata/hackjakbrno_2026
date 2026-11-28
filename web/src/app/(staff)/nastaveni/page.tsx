@@ -7,7 +7,7 @@ import { Button, Card, ErrorBox } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { getDevice, setDevice } from "@/lib/device";
 
-type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean; backendProbe?: { ok: boolean; status?: number; ms?: number; fhir?: string | null; code?: string; detail?: string } };
+type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean; demoMode?: boolean; backendProbe?: { ok: boolean; status?: number; ms?: number; fhir?: string | null; code?: string; detail?: string } };
 type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean };
 type Dispatch = { sent: number; doctor_messages: unknown[]; failed: unknown[]; skipped: { reason: string }[] };
 type Health = { status: string; fhir: string; version?: string; nis_active?: string };
@@ -108,6 +108,7 @@ export default function SettingsPage() {
               {cfg.backendProbe && (
                 <li><Dot ok={cfg.backendProbe.ok} />{cfg.backendProbe.ok ? `Raspberry Pi odpovídá (${cfg.backendProbe.ms} ms${cfg.backendProbe.fhir ? `, FHIR ${cfg.backendProbe.fhir === "ok" ? "připojen" : "nedostupný"}` : ""})` : <>Raspberry Pi z Vercelu <strong>nedosažitelné</strong>: {cfg.backendProbe.detail}</>}</li>
               )}
+              <li><Dot ok={!cfg.demoMode} />Demo režim pro porotu: <strong>{cfg.demoMode ? "ZAPNUT (/demo pustí kohokoli bez hesla s omezenými právy)" : "vypnut"}</strong> <span className="text-sm text-muted">(DEMO_MODE=1)</span></li>
               {cfg.offlineDemo && <li className="text-amber-800">Zapnut offline demo režim (NEXT_PUBLIC_DEMO_OFFLINE).</li>}
             </ul>
           ) : <p className="text-muted">Načítám…</p>}
@@ -137,7 +138,7 @@ export default function SettingsPage() {
         <p className="mb-3 text-muted">Pojmenujte toto zařízení, např. „Ambulance 2“. Název se posílá s QR kódem a ukáže se v přehledu odeslaných dotazníků, takže víte, ze kterého tabletu odpovědi přišly.</p>
         <div className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1 text-sm font-medium">Název zařízení
-            <input value={device} maxLength={60} onChange={(e) => setDeviceState(e.target.value)} placeholder="např. Ambulance 2 – tablet" className="min-h-11 w-72 max-w-full rounded-xl border border-line px-3 text-base font-normal" />
+            <input value={device} maxLength={60} onChange={(e) => setDeviceState(e.target.value)} placeholder="např. Ambulance 2 – tablet" className="min-h-11 w-72 max-w-full rounded-lg border border-line px-3 text-base font-normal" />
           </label>
           <Button onClick={save}>Uložit</Button>
           {saved && <span role="status" className="text-emerald-700">Uloženo na tomto zařízení.</span>}

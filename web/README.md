@@ -49,3 +49,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - Lékař vidí stejnou zkoušku v **Nastavení → Přístupy** (řádek „Raspberry Pi“, zelená = odpovídá, FHIR připojen).
 - Postup oprav: [RASPBERRY_PI.md](../RASPBERRY_PI.md), tabulka „Vercel hlásí `backend_unreachable`“ (`tailscale funnel status`, shoda `BACKEND_URL` na Vercelu s adresou Funnelu, `BACKEND_TOKEN` = `API_TOKEN` v `pi/deploy/.env`).
 - Bez dosažitelného Pi web zobrazuje vzorová data a hlásí „offline data“; ukládání (dotazníky, import, zprávy) nefunguje, dotazník na tabletu se ukládá do paměti zařízení a odešle se po obnovení spojení.
+
+## Vzhled a tmavý režim
+
+Styl Vercelu: Geist (lokální soubory z balíčku `geist`, funguje offline), bílá plocha, černá primární barva, tenké linky. Světlý je výchozí, tmavý a „podle systému“ se přepíná v postranním panelu (`components/theme-toggle.tsx`, volba se pamatuje v prohlížeči). Barvy jsou tokeny v `src/app/globals.css`, tmavý režim přepisuje i paletu Tailwindu (`.dark`). Pacientský tablet (`/dotaznik`) a aplikace (`/aplikace`) zůstávají vždy světlé.

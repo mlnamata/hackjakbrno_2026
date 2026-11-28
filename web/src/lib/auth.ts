@@ -1,15 +1,21 @@
-// Přihlášení personálu: dvě role (lékař, sestra), každá se svým heslem z prostředí (Vercel env).
+// Přihlášení personálu: role lékař a sestra, každá se svým heslem z prostředí (Vercel env), a role „demo“ pro porotu.
 //   DOCTOR_PASSWORD  heslo lékaře (správce); DEMO_PASSWORD platí jako záloha pro lékaře
 //   NURSE_PASSWORD   heslo sestry; bez něj se sestra nemůže přihlásit
 //   SESSION_SECRET   volitelný klíč podpisu cookie (jinak se odvodí z hesel)
+//   DEMO_MODE=1      zapne vstup pro porotu bez hesla (/demo), role „demo“ viz can() a docs/20
 // Cookie je podepsaná (HMAC SHA-256) a obsahuje roli a čas vypršení. Bez jakéhokoli hesla je přihlášení vypnuté (lokální vývoj).
-export type Role = "doctor" | "nurse";
+export type Role = "doctor" | "nurse" | "demo";
 export const COOKIE = "sf_session";
 export const SESSION_TTL_S = 12 * 3600;
 
-export const ROLE_LABEL: Record<Role, string> = { doctor: "Lékař", nurse: "Sestra" };
+export const DEMO_SESSION_TTL_S = 6 * 3600;
+
+export const ROLE_LABEL: Record<Role, string> = { doctor: "Lékař", nurse: "Sestra", demo: "Porota (demo)" };
+
+export const demoEnabled = () => process.env.DEMO_MODE === "1";
 
 export function passwordFor(role: Role): string | undefined {
+  if (role === "demo") return undefined; // demo se nepřihlašuje heslem
   const p = role === "doctor" ? process.env.DOCTOR_PASSWORD || process.env.DEMO_PASSWORD : process.env.NURSE_PASSWORD;
   return p || undefined;
 }
@@ -34,7 +40,7 @@ export function safeEqual(a: string, b: string): boolean {
 }
 
 export async function issueSession(role: Role): Promise<string> {
-  const exp = Math.floor(Date.now() / 1000) + SESSION_TTL_S;
+  const exp = Math.floor(Date.now() / 1000) + (role === "demo" ? DEMO_SESSION_TTL_S : SESSION_TTL_S);
   return `${role}.${exp}.${await hmac(`${role}.${exp}`)}`;
 }
 
@@ -42,9 +48,10 @@ export async function readSession(cookie: string | undefined): Promise<Role | nu
   if (!authEnabled()) return "doctor"; // vypnuté přihlášení = plný přístup (jen lokální vývoj)
   if (!cookie) return null;
   const [role, exp, sig] = cookie.split(".");
-  if ((role !== "doctor" && role !== "nurse") || !exp || !sig) return null;
+  if ((role !== "doctor" && role !== "nurse" && role !== "demo") || !exp || !sig) return null;
   if (Number(exp) < Date.now() / 1000) return null;
   if (!safeEqual(sig, await hmac(`${role}.${exp}`))) return null;
+  if (role === "demo") return demoEnabled() ? role : null; // po vypnutí DEMO_MODE přestanou platit i vydané cookies
   return passwordFor(role) ? role : null; // role bez hesla (např. odebrané) neplatí
 }
 
@@ -58,8 +65,23 @@ const NURSE_API_DENIED = [
   /^\/api\/v1\/staff\//, /^\/api\/v1\/notifications\//, /^\/api\/v1\/patient-app\/tokens$/,
 ];
 
-export function can(role: Role, pathname: string): boolean {
+// Demo (porota) vidí a zkouší vše jako lékař na syntetických datech, ale nesmí do správy, spouštět rozesílání SMS
+// ani zadávat telefony (osobní údaje) a nemění nastavení systému.
+const DEMO_PAGES_DENIED = [/^\/nastaveni(\/|$)/, /^\/status$/];
+const DEMO_API_DENIED: [RegExp, string | null][] = [
+  [/^\/api\/admin\//, null], [/^\/api\/v1\/notifications\/dispatch$/, null], [/^\/api\/v1\/patients\/[^/]+\/contact$/, "write"],
+  [/^\/api\/v1\/patient-app\/tokens$/, null],
+];
+
+export function can(role: Role, pathname: string, method = "GET"): boolean {
   if (role === "doctor") return true;
+  if (role === "demo") {
+    if (pathname.startsWith("/api/")) {
+      const write = !["GET", "HEAD"].includes(method.toUpperCase());
+      return !DEMO_API_DENIED.some(([re, kind]) => re.test(pathname) && (kind === null || (kind === "write" && write)));
+    }
+    return !DEMO_PAGES_DENIED.some((re) => re.test(pathname));
+  }
   if (pathname.startsWith("/api/")) return !NURSE_API_DENIED.some((re) => re.test(pathname));
   return NURSE_PAGES.some((re) => re.test(pathname));
 }

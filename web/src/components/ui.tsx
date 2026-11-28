@@ -50,7 +50,7 @@ export function alertClass(sev: string) {
 
 export function Card({ title, children, actions, className = "" }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-line bg-white p-5 shadow-[0_1px_2px_rgba(15,27,45,0.04)] ${className}`}>
+    <section className={`rounded-lg border border-line bg-white p-5 ${className}`}>
       {(title || actions) && (
         <header className="mb-3 flex items-center justify-between gap-3">
           {title && <h2 className="text-lg font-semibold text-foreground">{title}</h2>}
@@ -63,9 +63,9 @@ export function Card({ title, children, actions, className = "" }: { title?: Rea
 }
 
 export function Kpi({ label, value, hint, tone = "default" }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "default" | "alert" | "good" }) {
-  const toneCls = tone === "alert" ? "text-red-700" : tone === "good" ? "text-emerald-700" : "text-primary";
+  const toneCls = tone === "alert" ? "text-red-700" : tone === "good" ? "text-emerald-700" : "text-foreground";
   return (
-    <div className="rounded-2xl border border-line bg-white p-4">
+    <div className="rounded-lg border border-line bg-white p-4">
       <p className="text-sm text-muted">{label}</p>
       <p className={`mt-1 text-3xl font-semibold tabular-nums ${toneCls}`}>{value}</p>
       {hint && <p className="mt-1 text-sm text-muted">{hint}</p>}
@@ -77,13 +77,13 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
   children: ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost"; disabled?: boolean; type?: "button" | "submit"; className?: string;
 }) {
   const v = {
-    primary: "bg-primary text-white hover:bg-[#16304f]",
-    secondary: "bg-white text-primary ring-1 ring-primary/30 hover:bg-primary-soft",
-    ghost: "text-primary hover:bg-primary-soft",
+    primary: "bg-primary text-white hover:opacity-85",
+    secondary: "bg-white text-foreground ring-1 ring-line hover:bg-primary-soft",
+    ghost: "text-foreground hover:bg-primary-soft",
   }[variant];
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 font-medium transition disabled:opacity-40 ${v} ${className}`}>
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.95rem] font-medium transition disabled:opacity-40 ${v} ${className}`}>
       {children}
     </button>
   );
@@ -91,9 +91,9 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
 
 export function ErrorBox({ error }: { error: string | null }) {
   if (!error) return null;
-  return <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-red-800">{error}</p>;
+  return <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-800">{error}</p>;
 }
 
 export function Loading({ what = "Načítám…" }: { what?: string }) {
-  return <p className="animate-pulse text-muted" aria-live="polite">{what}</p>;
+  return <p className="text-muted" aria-live="polite">{what}</p>;
 }

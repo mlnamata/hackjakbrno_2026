@@ -49,7 +49,7 @@ export default function IntegrationPage() {
         <p className="mt-1 max-w-3xl text-[15px] text-muted">
           Stejná zpráva, dva různé cíle. Řešení není svázané s konkrétním nemocničním systémem, všechno jde přes konektor.
         </p>
-        {sim && <p role="status" className="mt-3 inline-block rounded-lg bg-[#FFF3DC] px-3 py-1.5 text-sm font-medium text-[#7A4700]">Backend neodpovídá, běží simulace v prohlížeči.</p>}
+        {sim && <p role="status" className="mt-3 inline-block rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900">Backend neodpovídá, běží simulace v prohlížeči.</p>}
       </header>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -60,15 +60,15 @@ export default function IntegrationPage() {
                 <h2 className="text-[17px] font-bold">{c.name}</h2>
                 <p className="mt-1 text-sm text-muted">{c.description}</p>
               </div>
-              {c.active && <span className="rounded-full bg-[#E4F3EA] px-3 py-1 text-xs font-bold text-[#1B6B3A]">AKTIVNÍ</span>}
+              {c.active && <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">AKTIVNÍ</span>}
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
               <button type="button" disabled={c.active || busy !== null} onClick={() => choose(c.id)}
-                className="h-11 rounded-xl border border-primary px-4 text-sm font-semibold text-primary hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40">
+                className="h-11 rounded-lg border border-primary px-4 text-sm font-semibold text-primary hover:bg-surface disabled:cursor-not-allowed disabled:opacity-40">
                 Nastavit jako aktivní
               </button>
               <button type="button" disabled={busy !== null} onClick={() => send(c.id)}
-                className="h-11 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-[#16304f] disabled:opacity-50">
+                className="h-11 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:opacity-85 disabled:opacity-50">
                 {busy === `send-${c.id}` ? "Odesílám…" : "Odeslat zkušební zprávu"}
               </button>
             </div>
@@ -84,7 +84,7 @@ export default function IntegrationPage() {
             {inbox[n].length === 0 && <p className="text-sm text-muted">Zatím nic nedorazilo.</p>}
             <ul className="flex flex-col gap-3">
               {inbox[n].slice(0, 5).map((m) => (
-                <li key={m.id} className="rounded-xl border border-line bg-surface p-3">
+                <li key={m.id} className="rounded-lg border border-line bg-surface p-3">
                   <div className="mb-2 flex flex-wrap justify-between gap-2 text-xs text-muted">
                     <span className="font-semibold text-foreground">{m.patient_id} · {m.content_type}</span>
                     <time>{new Date(m.created_at).toLocaleTimeString("cs-CZ")}</time>

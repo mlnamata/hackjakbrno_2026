@@ -100,7 +100,7 @@ export default function ResearchPage() {
               note="U VoZP proxy: bez příslušenství i telemetrie ve 2. roce (393 z 1 315). U nás nedostatečná adherence. Číslo VoZP je ukazatel, ne přesná míra." />
             <dl className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-3 text-sm">
               {[[`${vozp.s_pristrojem_pct} %`, "diagnostikovaných má přístroj"], [`${vozp.dny_k_pristroji_median} dní`, "medián od diagnostiky k přístroji"], [`${vozp.telemetrie_mezi_pristrojovymi_pct} %`, "pacientů s přístrojem mělo telemetrii (25268)"]].map(([v, l]) => (
-                <div key={l} className="rounded-xl bg-surface p-3"><dd className="text-xl font-bold">{v}</dd><dt className="text-xs text-muted">{l} (VoZP)</dt></div>
+                <div key={l} className="rounded-lg bg-surface p-3"><dd className="text-xl font-bold">{v}</dd><dt className="text-xs text-muted">{l} (VoZP)</dt></div>
               ))}
             </dl>
           </div>
@@ -117,9 +117,9 @@ export default function ResearchPage() {
           {field("Věk od", ageMin, setAgeMin, "")}
           {field("Věk do", ageMax, setAgeMax, "")}
           <p className="ml-auto text-[15px] font-semibold" aria-live="polite">{cohort.length} z {all.length} pacientů</p>
-          <button type="button" onClick={exportCsv} disabled={cohort.length === 0} className="h-10 rounded-xl bg-primary px-4 text-sm font-semibold text-white hover:bg-[#16304f] disabled:opacity-40">Export CSV (pseudonymizovaný)</button>
+          <button type="button" onClick={exportCsv} disabled={cohort.length === 0} className="h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-white hover:opacity-85 disabled:opacity-40">Export CSV (pseudonymizovaný)</button>
         </div>
-        <div tabIndex={0} role="region" aria-label="Tabulka kohorty" className="mt-4 max-h-96 overflow-auto rounded-xl border border-line">
+        <div tabIndex={0} role="region" aria-label="Tabulka kohorty" className="mt-4 max-h-96 overflow-auto rounded-lg border border-line">
           <table className="w-full min-w-[560px] border-collapse text-sm">
             <thead className="sticky top-0 bg-surface text-left text-xs uppercase tracking-wider text-muted">
               <tr>{["Pacient", "Tíže", "AHI diag.", "ESS", "Adherence"].map((h) => <th key={h} className="px-3 py-2 font-semibold">{h}</th>)}</tr>

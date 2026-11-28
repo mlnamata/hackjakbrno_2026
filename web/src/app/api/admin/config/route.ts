@@ -1,6 +1,6 @@
 // Stav konfigurace pro stránku Nastavení. Jen lékař (kontroluje proxy.ts i tato cesta). Nikdy nevrací hodnoty tajných údajů.
 import { cookies } from "next/headers";
-import { COOKIE, authEnabled, passwordFor, readSession } from "@/lib/auth";
+import { COOKIE, authEnabled, demoEnabled, passwordFor, readSession } from "@/lib/auth";
 import { describeFetchError } from "@/lib/backend-errors";
 
 /** Zkouška, jestli Vercel dosáhne na Raspberry Pi (health je veřejný, token nepotřebuje). */
@@ -27,6 +27,7 @@ export async function GET() {
     sessionSecret: Boolean(process.env.SESSION_SECRET),
     backendUrl: Boolean(process.env.BACKEND_URL),
     backendToken: Boolean(process.env.BACKEND_TOKEN),
+    demoMode: demoEnabled(),
     offlineDemo: process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1",
     backendProbe: await probeBackend(),
   });
