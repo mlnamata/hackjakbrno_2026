@@ -21,7 +21,7 @@ const MATRIX: [string, boolean, boolean][] = [
   ["QR kód a předání tabletu pacientovi", true, true],
   ["Vyřídit varování", true, false],
   ["Zprávy: návrh, finalizace, odeslání do NIS", true, false],
-  ["Integrace NIS, výzkum a export", true, false],
+  ["Integrace NIS a export", true, false],
   ["Nastavení a správa", true, false],
 ];
 

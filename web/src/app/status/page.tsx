@@ -27,7 +27,7 @@ export default function Home() {
         <p className="text-sm font-medium text-slate-500">Hack jak Brno 2026, výzva 3</p>
         <h1 className="mt-2 text-4xl font-semibold text-slate-900">SomnoFlow</h1>
         <p className="mt-2 text-lg text-slate-600">
-          Jeden datový tok pro spánkovou medicínu: dotazník, diagnostika, PAP terapie, zpráva a výzkum.
+          Jeden datový tok pro spánkovou medicínu: dotazník, diagnostika, PAP terapie a zpráva.
         </p>
       </header>
 
