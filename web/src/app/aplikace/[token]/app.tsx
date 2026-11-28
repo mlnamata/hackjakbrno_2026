@@ -9,7 +9,7 @@ import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
 import { forgetAppToken, rememberAppToken } from "@/lib/patient-app";
 
-type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info"; title: string; text: string; read: boolean };
+type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info" | "aids"; title: string; text: string; read: boolean };
 type Summary = {
   patient_display: string;
   last_night: { date: string; usage_h: number | null; ok: boolean } | null;
