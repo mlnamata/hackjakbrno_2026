@@ -56,3 +56,18 @@ Soubory k nahrání jsou syntetické kopie `data/vzory/*` v `web/public/demo-sou
 | Po vstupu hlášení „offline data“ | Pi je nedostupné, viz [RASPBERRY_PI.md](../RASPBERRY_PI.md). Dotazník na telefonu se ukládá v zařízení a odešle se po obnovení spojení. |
 | Porotci přesměruje na úvodní stránku se `?zakazano=1` | otevřeli část, kterou demo nesmí (Nastavení) |
 | Dotazník „odkaz už byl použit“ | `/dotaznik` (bez tokenu) je demo token a nevyprší. Chyba znamená, že odkaz pochází z kiosku (jednorázový). |
+
+## 7. Záloha bez sítě a bez Raspberry Pi (offline demo)
+
+Když selže Wi-Fi nebo Pi, jde demo pustit z notebooku bez jakéhokoli serveru. Web zobrazuje vzorová data z kontraktu (`web/public/mock`, S001, S002, S011 plus seznam 62 pacientů) a simuluje odeslání do NIS i import:
+
+```bash
+cd web && npm ci && npm run build:offline && npx next start -p 3000
+```
+
+Ověřeno: všech 13 stránek (Přehled, Pacienti a detaily S001/S002/S011, Kiosk, Import, Integrace, Výzkum, editor zprávy, tablet, aplikace pacienta, `/demo`) se načte bez chyby a bez backendu. Omezení:
+
+- Nic se neukládá do FHIR. Dotazník na tabletu se zachová v paměti zařízení a po výsledku ukáže „odpovědi jsou uložené v tabletu“.
+- Zapisovací akce (vyřízení varování, zápis telemetrie) hlásí chybu. Import, zpráva a odeslání do NIS-A/NIS-B fungují jako simulace.
+- Detaily pacientů jsou jen pro S001, S002 a S011.
+- Při nastavených heslech (`DOCTOR_PASSWORD`) se po výpadku stále musí přihlásit. Na notebooku je prostě nenastavujte, přihlášení se vypne.
