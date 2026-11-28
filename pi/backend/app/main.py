@@ -17,6 +17,7 @@ from app.routers import (
     connectors,
     documents,
     epoukaz,
+    folder,
     followup,
     health,
     imports,
@@ -126,5 +127,6 @@ app.include_router(insurance.router, prefix="/api/v1", dependencies=protected)
 app.include_router(accounts.router, prefix="/api/v1", dependencies=protected)
 app.include_router(followup.router, prefix="/api/v1", dependencies=protected)
 app.include_router(documents.router, prefix="/api/v1", dependencies=protected)
+app.include_router(folder.router, prefix="/api/v1", dependencies=protected)
 app.include_router(modules.router, prefix="/api/v1", dependencies=protected)
 app.include_router(visit_confirm.router, prefix="/api/v1", dependencies=protected)

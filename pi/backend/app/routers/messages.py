@@ -14,13 +14,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 
 from app import store
 from app.config import get_settings
 from app.routers.kiosk import _app_view, _display
+from app.services import patient_files
 
 router = APIRouter(tags=["messages"])
 
@@ -50,10 +51,58 @@ def _thread_out(t: dict, viewer: str) -> dict:
             "last": t.get("last")}
 
 
-def _messages_out(t: dict, base: str) -> list[dict]:
-    return [{"id": m["id"], "author": m["author"], "author_label": m["author_label"], "text": m["text"],
-             "created_at": m["created_at"], "read_at": m["read_at"], "ai_suggested": bool(m["ai_suggested"]),
-             "image_url": f"{base}/images/{m['id']}" if m["image"] else None} for m in t["messages"]]
+FILE_PREFIX = "file:"  # příloha zprávy: pole `image` nese „file:{id DocumentReference}“ (soubor je ve FHIR, #92)
+
+
+def _attachment(t: dict, m: dict, files_base: str) -> dict | None:
+    ref = m.get("image") or ""
+    if not ref.startswith(FILE_PREFIX):
+        return None
+    row = patient_files.get_row(t["patient_id"], ref[len(FILE_PREFIX):])
+    if not row:
+        return {"id": ref[len(FILE_PREFIX):], "name": "příloha", "missing": True}
+    return {"id": row["id"], "name": row["name"], "content_type": row["content_type"], "size": row["size"],
+            "kind": row["kind"], "kind_label": row["kind_label"], "url": f"{files_base}/{row['id']}",
+            "fhir": f"DocumentReference/{row['id']}"}
+
+
+def _messages_out(t: dict, base: str, files_base: str | None = None) -> list[dict]:
+    files_base = files_base or f"{base}/files"
+    out = []
+    for m in t["messages"]:
+        att = _attachment(t, m, files_base)
+        out.append({"id": m["id"], "author": m["author"], "author_label": m["author_label"], "text": m["text"],
+                    "created_at": m["created_at"], "read_at": m["read_at"], "ai_suggested": bool(m["ai_suggested"]),
+                    "image_url": f"{base}/images/{m['id']}" if m["image"] and not att else
+                    (att["url"] if att and att.get("kind") == "image" else None),
+                    "attachment": att})
+    return out
+
+
+async def _attach(t: dict, file: UploadFile, author: str, author_name: str, caption: str | None) -> dict:
+    """Uloží přílohu do FHIR (Binary + DocumentReference navázaný na vlákno) a vrátí řádek souboru."""
+    data = await file.read(patient_files.MAX_BYTES + 1)
+    try:
+        row = patient_files.store_file(t["patient_id"], file.filename or "příloha", data,
+                                       "chat-patient" if author == "patient" else "chat-staff", author_name,
+                                       thread_id=t["id"])
+    except patient_files.FileRejected as e:
+        raise HTTPException(e.status, e.code) from e
+    text = (caption or "").strip()[:2000] or f"Příloha: {row['name']}"
+    store.add_message(t["id"], author, None if author == "patient" else author_name, text, FILE_PREFIX + row["id"])
+    return row
+
+
+def _file_response(t: dict, file_id: str) -> Response:
+    got = patient_files.get_bytes(t["patient_id"], file_id)
+    if not got or got[0].get("thread_id") != t["id"]:
+        raise HTTPException(404, "file_not_found")  # jen přílohy tohoto vlákna
+    row, data = got
+    from urllib.parse import quote
+
+    return Response(data, media_type=row["content_type"], headers={
+        "content-disposition": f"inline; filename*=UTF-8''{quote(row['name'])}",
+        "cache-control": "private, max-age=3600", "x-content-type-options": "nosniff"})
 
 
 async def _save_image(file: UploadFile) -> str:
@@ -124,6 +173,22 @@ def my_thread(token: str, thread_id: int) -> dict:
     return {**_thread_out(t, "patient"), "messages": _messages_out(t, base)}
 
 
+@router.post("/patient-app/{token}/threads/{thread_id}/attachment")
+async def my_attachment(token: str, thread_id: int, file: UploadFile = File(...),
+                        text: str | None = Form(None)) -> dict:
+    """Pacient přiloží soubor (fotka, PDF, sken, dokument). Uloží se do FHIR a ukáže se personálu ve složce."""
+    _, t = _my_thread(token, thread_id)
+    if t["status"] == "closed":
+        raise HTTPException(409, "thread_closed")
+    await _attach(t, file, "patient", "pacient", text)
+    return my_thread(token, thread_id)
+
+
+@router.get("/patient-app/{token}/threads/{thread_id}/files/{file_id}")
+def my_thread_file(token: str, thread_id: int, file_id: str) -> Response:
+    return _file_response(_my_thread(token, thread_id)[1], file_id)
+
+
 @router.post("/patient-app/{token}/threads/{thread_id}/messages")
 def my_reply(token: str, thread_id: int, body: MessageIn) -> dict:
     _, t = _my_thread(token, thread_id)
@@ -170,7 +235,7 @@ def staff_thread(thread_id: int) -> dict:
     store.mark_read(thread_id, "patient")
     t = store.get_thread(thread_id)
     return {**_thread_out(t, "staff"), "patient_id": t["patient_id"], "patient_display": _display(t["patient_id"]),
-            "messages": _messages_out(t, f"/api/v1/threads/{thread_id}")}
+            "messages": _messages_out(t, f"/api/v1/threads/{thread_id}", f"/api/v1/patients/{t['patient_id']}/files")}
 
 
 class StaffReplyIn(MessageIn):
@@ -184,6 +249,17 @@ def staff_reply(thread_id: int, body: StaffReplyIn) -> dict:
         raise HTTPException(404, "unknown_thread")
     store.add_message(thread_id, "staff", body.author_label or "Spánková ambulance", body.text.strip(),
                       ai_suggested=body.ai_suggested)
+    return staff_thread(thread_id)
+
+
+@router.post("/threads/{thread_id}/attachment")
+async def staff_attachment(thread_id: int, file: UploadFile = File(...), text: str | None = Form(None),
+                           author_label: str | None = Form(None)) -> dict:
+    """Lékař nebo sestra pošle pacientovi soubor (např. návod k masce v PDF, zprávu, fotku)."""
+    t = store.get_thread(thread_id)
+    if not t:
+        raise HTTPException(404, "unknown_thread")
+    await _attach(t, file, "staff", (author_label or "Spánková ambulance")[:60], text)
     return staff_thread(thread_id)
 
 
