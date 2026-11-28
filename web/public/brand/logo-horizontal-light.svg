@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 220" width="1000" height="220" fill="none">
+  <g transform="translate(10 10) scale(0.390625)">
+    <rect width="512" height="512" rx="104" fill="#1E4BB8"/>
+    <path d="M 68 286 L 116 286 L 144 220 L 172 286 L 216 140 L 260 378 L 298 286 L 444 286" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 344.0 153.0 Q 349.0 173.0 369.0 178.0 Q 349.0 183.0 344.0 203.0 Q 339.0 183.0 319.0 178.0 Q 339.0 173.0 344.0 153.0 Z" fill="#FFFFFF"/>
+      <path d="M 388.0 131.0 Q 391.5 144.5 405.0 148.0 Q 391.5 151.5 388.0 165.0 Q 384.5 151.5 371.0 148.0 Q 384.5 144.5 388.0 131.0 Z" fill="#FFFFFF"/>
+      <path d="M 388.0 192.0 Q 391.0 203.0 402.0 206.0 Q 391.0 209.0 388.0 220.0 Q 385.0 209.0 374.0 206.0 Q 385.0 203.0 388.0 192.0 Z" fill="#FFFFFF"/>
+  </g>
+  <text x="252" y="152" fill="#0E1A33" font-family="'Atkinson Hyperlegible', 'Inter', 'Helvetica Neue', Arial, sans-serif" font-size="118" font-weight="700" letter-spacing="-2">SomnoFlow</text>
+  <path d="M 906.0 34.0 Q 909.5 48.5 924.0 52.0 Q 909.5 55.5 906.0 70.0 Q 902.5 55.5 888.0 52.0 Q 902.5 48.5 906.0 34.0 Z" fill="#0E1A33"/>
+  <path d="M 936.0 20.0 Q 938.5 29.5 948.0 32.0 Q 938.5 34.5 936.0 44.0 Q 933.5 34.5 924.0 32.0 Q 933.5 29.5 936.0 20.0 Z" fill="#0E1A33"/>
+  <path d="M 936.0 64.0 Q 938.2 71.8 946.0 74.0 Q 938.2 76.2 936.0 84.0 Q 933.8 76.2 926.0 74.0 Q 933.8 71.8 936.0 64.0 Z" fill="#0E1A33"/>
+</svg>
