@@ -78,6 +78,12 @@ CREATE TABLE IF NOT EXISTS appointments (
   created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments(start);
+CREATE TABLE IF NOT EXISTS epoukaz (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  issued_at TEXT, number TEXT, state TEXT NOT NULL, approval TEXT, changed INTEGER NOT NULL DEFAULT 0,
+  order_id TEXT, created_by TEXT, payload TEXT NOT NULL, history TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS idx_epoukaz_patient ON epoukaz(patient_id);
 CREATE TABLE IF NOT EXISTS precheck_responses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   visit_date TEXT, payload TEXT NOT NULL
@@ -698,3 +704,64 @@ def update_account(username: str, **fields) -> bool:
 def delete_account(username: str) -> bool:
     with _lock, connect() as conn:
         return conn.execute("DELETE FROM staff_accounts WHERE username=?", (username,)).rowcount == 1
+
+
+# --- ePoukaz podle AMIS*HD (docs/25): jeden poukaz = jeden zdravotnický prostředek, dva stavy
+
+def _epk(r) -> dict:
+    return {**{k: r[k] for k in r.keys() if k not in ("payload", "history")}, "changed": bool(r["changed"]),
+            "doc": json.loads(r["payload"]), "history": json.loads(r["history"])}
+
+
+def add_epoukaz(patient_id: str, doc: dict, state: str = "rozpracovany", created_by: str | None = None,
+                order_id: str | None = None, approval: str | None = None, number: str | None = None,
+                issued_at: str | None = None, history: list | None = None) -> dict:
+    now = _now()
+    with _lock, connect() as conn:
+        cur = conn.execute(
+            "INSERT INTO epoukaz(patient_id,created_at,updated_at,issued_at,number,state,approval,order_id,created_by,"
+            "payload,history) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            (patient_id, now, now, issued_at, number, state, approval, order_id, created_by,
+             json.dumps(doc, ensure_ascii=False), json.dumps(history or [], ensure_ascii=False)))
+        r = conn.execute("SELECT * FROM epoukaz WHERE id=?", (cur.lastrowid,)).fetchone()
+        return _epk(r)
+
+
+def get_epoukaz(epk_id: int) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM epoukaz WHERE id=?", (epk_id,)).fetchone()
+        return _epk(r) if r else None
+
+
+def list_epoukaz(patient_id: str | None = None, date_from: str | None = None, date_to: str | None = None,
+                 only_changes: bool = False) -> list[dict]:
+    q, args = "SELECT * FROM epoukaz WHERE 1=1", []
+    if patient_id:
+        q += " AND patient_id=?"
+        args.append(patient_id)
+    if date_from:
+        q += " AND substr(created_at,1,10) >= ?"
+        args.append(date_from)
+    if date_to:
+        q += " AND substr(created_at,1,10) <= ?"
+        args.append(date_to)
+    if only_changes:
+        q += " AND changed=1"
+    with _lock, connect() as conn:
+        return [_epk(r) for r in conn.execute(q + " ORDER BY created_at DESC, id DESC", args).fetchall()]
+
+
+def save_epoukaz(epk_id: int, **fields) -> dict:
+    """Změna sloupců (state, approval, number, issued_at, changed, doc, history, order_id)."""
+    cols = {"doc": "payload", "history": "history"}
+    sets, args = ["updated_at=?"], [_now()]
+    for k, v in fields.items():
+        if k in ("doc", "history"):
+            v = json.dumps(v, ensure_ascii=False)
+        elif k == "changed":
+            v = 1 if v else 0
+        sets.append(f"{cols.get(k, k)}=?")
+        args.append(v)
+    with _lock, connect() as conn:
+        conn.execute(f"UPDATE epoukaz SET {', '.join(sets)} WHERE id=?", (*args, epk_id))
+        return _epk(conn.execute("SELECT * FROM epoukaz WHERE id=?", (epk_id,)).fetchone())

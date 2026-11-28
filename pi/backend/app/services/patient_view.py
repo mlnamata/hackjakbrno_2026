@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from app import store
 from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
 from app.domain.sleep import adherence, ahi_severity, component_entitlements, vzp_signal_code
+from app.services import order_history
 
 DIARY_LABEL = {"nemoc": "nemoc", "spatny_spanek": "špatný spánek", "maska": "potíže s maskou",
                "cesta": "na cestách, bez přístroje", "jine": "jiné"}
@@ -214,7 +215,8 @@ class PatientView:
                 anthro[key] = o["valueQuantity"]["value"]
                 anthro["date"] = o["effectiveDateTime"][:10]
         d["anthropometry"] = anthro or None
-        d["entitlements"] = component_entitlements(self.issued, {}, self.today) if self.issued else None
+        d["entitlements"] = (component_entitlements(self.issued, order_history.last_issued(self.id), self.today)
+                             if self.issued else None)
         s = self.pap_summary(30)
         d["vzp_code"] = s["vzp_code"] if s else None
         return d

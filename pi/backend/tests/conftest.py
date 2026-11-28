@@ -17,3 +17,16 @@ if not os.path.isdir(os.environ["BUNDLES_DIR"]) or not os.listdir(os.environ["BU
     import subprocess
     import sys
     subprocess.run([sys.executable, os.path.join(_ROOT, "scripts/generate_synthetic.py")], check=True)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _clean_orders():
+    """Objednávky a poukazy ovlivňují nároky na komponenty (docs/25 §8), proto je každý testovací modul začíná čistý."""
+    from app import store
+    with store.connect() as conn:
+        for table in ("orders", "epoukaz", "prescriptions"):
+            conn.execute(f"DELETE FROM {table}")
+    yield

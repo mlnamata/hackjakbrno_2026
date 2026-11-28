@@ -17,7 +17,7 @@ from app import store
 from app.connectors.erecept import get_connector
 from app.domain import orders as rules
 from app.fhir.client import FhirClient, FhirError
-from app.services import datastore
+from app.services import datastore, order_history
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["orders"])
@@ -40,7 +40,8 @@ def _context(v: PatientView) -> rules.OrderContext:
         entitlements=d.get("entitlements") or {},
         humidifier_used=(any(bool(h) for h in hum) if hum else None),
         adherence_pct=s["pct_ge4h"] if s else None, adherence_category=s["category"] if s else None,
-        recent_orders=tuple(store.list_orders(v.id, limit=20)))
+        recent_orders=tuple({"created_at": ev["date"], "items": [{"code": ev["code"], "qty": ev["qty"]}]}
+                            for ev in order_history.timeline(v.id, limit=60)))
 
 
 def _cz(iso: str | None) -> str:
@@ -144,22 +145,31 @@ def send_order(v: PatientView, items: list[dict], acknowledged: list[str], justi
     if missing:  # bez „Beru na vědomí“ u každé výstrahy se nic neodešle
         raise HTTPException(409, {"error": "unacknowledged_warnings", "warnings": missing})
 
+    # Podle AMIS*HD jeden ePoukaz = jeden zdravotnický prostředek: každá položka dostane vlastní poukaz (docs/25 §7).
+    from app.routers import epoukaz as epk  # pozdní import, modul poukazů sám čte z tohoto souboru
+
     now = datetime.now(UTC).isoformat(timespec="seconds")
     prefix = f"{v.id}-ord-{now[:10].replace('-', '')}-"
+    order_id = f"{prefix}{store.count_orders(prefix) + 1:02d}"
     lines = [{**i, "label": i.get("label") or rules.ITEMS[i["code"]]["label"]} for i in items]
     justification = (justification or "").strip() or _justification(v)
-    document = {"type": "ePoukaz", "created_at": now,
-                "patient": {"pseudonym": v.id, "identity": "doplní konektor z NIS při odeslání"},
-                "diagnosis": v.detail().get("dg"), "items": [{**i, "kod_szp": None} for i in lines],
-                "justification": justification, "prescriber": signed_by}
-    result = get_connector().send(document)
-    if result.status != "sent":
-        raise HTTPException(503, {"error": "erecept_" + result.status, "detail": result.detail})
-    order = {"id": f"{prefix}{store.count_orders(prefix) + 1:02d}", "patient_id": v.id, "patient_display": v.display,
-             "created_at": now, "created_by": signed_by, "items": lines, "justification": justification,
-             "warnings": warnings, "acknowledged": acknowledged, "provider": result.provider,
-             "external_id": result.external_id, "status": "sent", "detail": result.detail, "request_id": request_id}
-    order["stored"] = _fhir(order)
+    poukazy, provider, stored = [], "sim", "fhir"
+    for line in lines:
+        doc = epk.build_doc(v.id, line["code"], int(line.get("qty") or 1), line.get("size"), justification, signed_by)
+        doc["fhir_id"] = f"{order_id}-{line['code']}"
+        if poukazy:  # pacient dostane jednu SMS za celou objednávku, ne jednu na každou položku
+            doc["patient"]["notify"] = None
+        e = store.add_epoukaz(v.id, doc, created_by=signed_by, order_id=order_id,
+                              history=[epk._event(signed_by, "Poukaz vytvořen z objednávky pomůcek.")])
+        res = epk.issue(e, acknowledged, signed_by)
+        poukazy.append({"id": res["id"], "number": res["number"], "code": line["code"], "label": line["label"],
+                        "state": res["state"], "approval": res["approval"]})
+        provider, stored = res["provider"], ("outbox" if "outbox" in (stored, res["stored"]) else "fhir")
+    order = {"id": order_id, "patient_id": v.id, "patient_display": v.display, "created_at": now,
+             "created_by": signed_by, "items": lines, "justification": justification, "warnings": warnings,
+             "acknowledged": acknowledged, "provider": provider, "external_id": poukazy[0]["number"],
+             "status": "sent", "detail": "Simulace: nic neodešlo mimo systém." if provider == "sim" else "",
+             "request_id": request_id, "poukazy": poukazy, "stored": stored}
     store.add_order(order)
     if request_id:
         store.set_component_request_status(request_id, "ready")
