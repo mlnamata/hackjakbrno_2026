@@ -5,7 +5,7 @@ import { newPageAs } from "./helpers";
 // Výsledky ukazují jméno a RČ (aplikaci používá jen personál, v demu fiktivní osoby).
 test("Alt+P otevře vyhledání, najde pacienta podle RČ i příjmení a otevře detail", async ({ browser }) => {
   const page = await newPageAs(await browser.newContext(), "nurse");
-  await page.getByTestId("open-patient-search").click();
+  await page.keyboard.press("Alt+KeyP"); // tlačítko v sidebaru není, vyhledání je i na stránce Pacienti
   const dlg = page.getByTestId("patient-search");
   await expect(dlg).toBeVisible();
   await expect(page.getByTestId("ps-results").locator("tr")).not.toHaveCount(1, { timeout: 15_000 }); // pacienti z databáze hned po otevření

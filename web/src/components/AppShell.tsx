@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
-import { ArrowLeftRight, CalendarDays, ReceiptText, FilePenLine, FileUp, LayoutGrid, MessagesSquare, Package, Search, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ReceiptText, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
-// Dvě skupiny: každodenní práce na klinice a systém (docs/24 §3.3).
+// Sidebar: každodenní práce na klinice. Systémové stránky jsou v menu profilu dole (docs/24 §3.3).
 const NAV: Item[][] = [
   [
     { href: "/", label: "Přehled", icon: LayoutGrid, roles: ["admin", "doctor", "nurse", "demo"] },
@@ -24,12 +24,74 @@ const NAV: Item[][] = [
     { href: "/import", label: "Import dat", icon: FileUp, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["admin", "doctor", "nurse", "demo"] },
   ],
-  [
-    { href: "/integrace", label: "Integrace NIS", icon: ArrowLeftRight, roles: ["admin", "doctor", "demo"] },
-    { href: "/nastaveni", label: "Nastavení", icon: Settings, roles: ["admin", "doctor"] },
-    { href: "/uzivatele", label: "Uživatelé", icon: UserCog, roles: ["admin"] },
-  ],
 ];
+const SYSTEM: Item[] = [
+  { href: "/integrace", label: "Integrace NIS", icon: ArrowLeftRight, roles: ["admin", "doctor", "demo"] },
+  { href: "/nastaveni", label: "Nastavení", icon: Settings, roles: ["admin", "doctor"] },
+  { href: "/uzivatele", label: "Uživatelé", icon: UserCog, roles: ["admin"] },
+];
+const ROLE_CS: Record<Role, string> = { admin: "Správce", doctor: "Lékař", nurse: "Sestra", demo: "Porota (demo)" };
+
+/** Profil dole v sidebaru: po kliknutí menu nahoru (na mobilu dolů) se systémovými stránkami, vzhledem a odhlášením. */
+function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const outside = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const items = SYSTEM.filter((n) => me && n.roles.includes(me.role));
+  const sysActive = items.some((n) => path?.startsWith(n.href));
+  const initials = (me?.label ?? "?").replace(/^(MUDr|MVDr|Mgr|Bc)\.\s*/i, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  return (
+    <div ref={ref} className="relative shrink-0 px-4 py-3 lg:border-t lg:border-line lg:px-3 lg:pb-4">
+      {open && (
+        <div id="profile-menu" data-testid="profile-menu"
+          className="absolute right-4 top-full z-50 mt-1 w-64 rounded-lg border border-line bg-background p-2 shadow-lg lg:inset-x-3 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0 lg:w-auto">
+          {items.length > 0 && (
+            <nav aria-label="Systém">
+              <ul className="flex flex-col gap-0.5">
+                {items.map((n) => {
+                  const active = path?.startsWith(n.href) ?? false;
+                  return (
+                    <li key={n.href}>
+                      <Link href={n.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
+                        className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
+                        <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                        <span className="truncate">{n.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </nav>
+          )}
+          <div className={`px-1 py-2 ${items.length ? "mt-1 border-t border-line" : ""}`}><ThemeToggle /></div>
+          <form action="/api/auth/logout" method="post" className="border-t border-line pt-1">
+            <button type="submit" className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-[0.95rem] font-semibold text-primary hover:bg-primary-soft">
+              <LogOut aria-hidden="true" className="size-[18px] shrink-0" /> Odhlásit
+            </button>
+          </form>
+        </div>
+      )}
+      <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="profile-menu"
+        data-testid="profile-button" aria-label={`Profil a nastavení${me ? `: ${me.label}, ${ROLE_CS[me.role]}` : ""}`}
+        className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-md px-2 text-left hover:bg-surface ${open || sysActive ? "bg-surface" : ""}`}>
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-[0.85rem] font-bold text-primary">{initials}</span>
+        <span className="hidden min-w-0 flex-1 lg:block">
+          <span className="block truncate text-[0.95rem] font-semibold text-foreground">{me?.label ?? "Přihlašuji…"}</span>
+          {me && me.label !== ROLE_CS[me.role] && <span className="block truncate text-[0.82rem] text-muted">{ROLE_CS[me.role]}</span>}
+        </span>
+        <ChevronsUpDown aria-hidden="true" className="hidden size-4 shrink-0 text-muted lg:block" />
+      </button>
+    </div>
+  );
+}
 
 function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; role: Role | null; unread?: number; threads?: number }) {
   return (
@@ -43,7 +105,7 @@ function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; rol
                 <Link href={n.href} aria-current={active ? "page" : undefined}
                   className={`relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
                   <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
-                  <span>{n.label}</span>
+                  <span className="truncate">{n.label}</span>
                   {n.href === "/zpravy-pacientu" && threads > 0 && (
                     <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
                   )}
@@ -99,31 +161,21 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-canvas min-h-dvh lg:flex">
       <a href="#obsah" className="sr-only z-[60] rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Přeskočit na obsah</a>
-      <aside aria-label="Navigace aplikace" className="border-b border-line bg-background lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:border-b-0 lg:border-r">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:px-3 lg:py-5">
+      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:border-b-0 lg:border-r">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:py-5">
           <Link href="/" className="flex items-center gap-3 rounded-lg px-1 py-1">
             <Logo />
             <span className="text-[1.1rem] font-bold leading-tight text-foreground">SomnoFlow</span>
           </Link>
-          <button type="button" onClick={() => setSearchOpen(true)} data-testid="open-patient-search"
-            className="flex min-h-11 items-center gap-3 rounded-md border border-line bg-surface px-3 text-[0.95rem] text-muted hover:border-primary hover:text-foreground lg:w-full">
-            <Search aria-hidden="true" className="size-[18px] shrink-0" />
-            <span className="whitespace-nowrap">Vyhledat pacienta</span>
-            <kbd className="ml-auto hidden rounded border border-line bg-white px-1.5 text-[0.72rem] lg:inline">Alt+P</kbd>
-          </button>
           <div className="order-last basis-full lg:order-none lg:basis-auto">
             <Suspense fallback={<Nav path={null} role={null} />}>
               <ActiveNav role={me?.role ?? null} unread={unread} />
             </Suspense>
           </div>
-          <div className="ml-auto flex items-center gap-2 lg:ml-0 lg:mt-auto lg:flex-col lg:items-stretch lg:gap-3 lg:border-t lg:border-line lg:pt-4">
-            <form action="/api/auth/logout" method="post" className="flex items-center justify-between gap-2">
-              {me && <p className="px-1 text-[0.9rem] text-muted">Přihlášen <strong className="font-semibold text-foreground">{me.label}</strong></p>}
-              <button type="submit" className="min-h-11 rounded-lg px-3 text-[0.9rem] font-semibold text-primary hover:bg-primary-soft">Odhlásit</button>
-            </form>
-            <ThemeToggle />
-          </div>
         </div>
+        <Suspense fallback={<div className="min-h-[4.5rem] shrink-0 lg:border-t lg:border-line" />}>
+          <ProfileMenu me={me} />
+        </Suspense>
       </aside>
       <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-9">
         {me?.role === "demo" && (
