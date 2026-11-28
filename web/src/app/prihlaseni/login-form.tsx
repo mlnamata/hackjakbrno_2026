@@ -10,14 +10,23 @@ export function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [isTablet, setIsTablet] = useState(false); // toto zařízení se přihlásí do režimu tablet (/tablet) pod zadaným názvem
+  const [tabletName, setTabletName] = useState("");
 
   async function enter(kind: "staff" | "demo") {
+    const tname = tabletName.replace(/\s+/g, " ").trim();
+    if (isTablet && !tname) { setError("Zadejte název tabletu."); return; }
     setBusy(true); setError(null);
     try {
       const r = kind === "demo"
         ? await fetch("/api/auth/demo", { method: "POST" }) // demo: bez hesla, omezená práva, syntetická data
         : await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ role, password }) });
       if (r.ok) {
+        if (isTablet) { // tablet si název pamatuje, /tablet ho zaregistruje a začne čekat na pokyn personálu
+          try { localStorage.setItem("sf-tablet", JSON.stringify({ name: tname })); localStorage.setItem("sf-device", tname); } catch { /* bez úložiště */ }
+          router.push("/tablet");
+          return;
+        }
         const next = params.get("next");
         router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
         return;
@@ -39,6 +48,17 @@ export function LoginForm() {
               className={`min-h-12 rounded-lg border text-[15px] font-semibold ${role === v ? "border-primary bg-primary text-white" : "border-line bg-white text-primary hover:bg-primary-soft"}`}>{l}</button>
           ))}
         </fieldset>
+        <label className="mt-1 flex min-h-12 items-center gap-3 rounded-lg border border-line px-4 text-[15px] font-semibold">
+          <input type="checkbox" checked={isTablet} onChange={(e) => setIsTablet(e.target.checked)} data-testid="login-tablet" className="size-5" />
+          Toto zařízení je tablet
+        </label>
+        {isTablet && (
+          <>
+            <label htmlFor="tname" className="text-sm font-semibold">Název tabletu</label>
+            <input id="tname" value={tabletName} onChange={(e) => setTabletName(e.target.value)} maxLength={40} placeholder="např. Ambulance 2" data-testid="login-tablet-name"
+              className="h-12 rounded-lg border border-line px-4 text-[16px]" />
+          </>
+        )}
         <label htmlFor="pw" className="mt-1 text-sm font-semibold">Heslo</label>
         <input
           id="pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} autoFocus
@@ -46,7 +66,7 @@ export function LoginForm() {
           className="h-12 rounded-lg border border-line px-4 text-[16px]"
         />
         <button type="submit" disabled={busy} className="h-12 rounded-lg bg-primary text-[15px] font-semibold text-white hover:opacity-85 disabled:opacity-60">
-          {busy ? "Přihlašuji…" : "Přihlásit"}
+          {busy ? "Přihlašuji…" : isTablet ? "Přihlásit tablet" : "Přihlásit"}
         </button>
       </form>
       {error && <p id="pw-err" role="alert" className="text-sm font-medium text-red-800">{error}</p>}
