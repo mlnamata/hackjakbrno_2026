@@ -7,7 +7,7 @@ import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
-import { ArrowLeftRight, CalendarDays, ReceiptText, FilePenLine, FileUp, LayoutGrid, Package, Search, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ReceiptText, FilePenLine, FileUp, LayoutGrid, MessagesSquare, Package, Search, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[] };
@@ -17,6 +17,7 @@ const NAV: Item[][] = [
     { href: "/", label: "Přehled", icon: LayoutGrid, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/pacienti", label: "Pacienti", icon: Users, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/kiosk", label: "Dotazník pro pacienta", icon: Tablet, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/zpravy-pacientu", label: "Zprávy pacientů", icon: MessagesSquare, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ["admin", "doctor", "nurse", "demo"] },
     { href: "/epoukaz", label: "ePoukaz", icon: ReceiptText, roles: ["doctor", "nurse", "demo"] },
     { href: "/pomucky", label: "Pomůcky", icon: Package, roles: ["admin", "doctor", "nurse", "demo"] },
@@ -30,7 +31,7 @@ const NAV: Item[][] = [
   ],
 ];
 
-function Nav({ path, role, unread = 0 }: { path: string | null; role: Role | null; unread?: number }) {
+function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; role: Role | null; unread?: number; threads?: number }) {
   return (
     <nav aria-label="Hlavní navigace" className="flex flex-wrap gap-1 lg:flex-col lg:gap-4">
       {NAV.map((group, gi) => (
@@ -43,6 +44,9 @@ function Nav({ path, role, unread = 0 }: { path: string | null; role: Role | nul
                   className={`relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
                   <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
                   <span>{n.label}</span>
+                  {n.href === "/zpravy-pacientu" && threads > 0 && (
+                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
+                  )}
                   {n.href === "/" && unread > 0 && (
                     <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-bad px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
                   )}
@@ -57,7 +61,18 @@ function Nav({ path, role, unread = 0 }: { path: string | null; role: Role | nul
 }
 
 function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
-  return <Nav path={usePathname()} role={role} unread={unread} />;
+  const path = usePathname();
+  const [threads, setThreads] = useState(0);
+  useEffect(() => { // počet zpráv od pacientů čekajících na odpověď (při změně stránky a každou minutu)
+    if (!role) return;
+    let on = true;
+    const tick = () => fetch("/api/v1/threads/unread-count", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (on && d) setThreads(d.open ?? 0); }).catch(() => undefined);
+    void tick();
+    const t = setInterval(tick, 60_000);
+    return () => { on = false; clearInterval(t); };
+  }, [role, path]);
+  return <Nav path={path} role={role} unread={unread} threads={threads} />;
 }
 
 export function AppShell({ children }: { children: ReactNode }) {

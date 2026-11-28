@@ -351,6 +351,12 @@ def _notifications(v: PatientView) -> list[dict]:
                         "text": (f"Vaše pomůcky ({what}) si můžete vyzvednout ve spánkové ambulanci." if ok else
                                  f"Žádost o pomůcky ({what}) se nepodařilo vyřídit." +
                                  (f" Důvod: {rq['status_reason']}" if rq.get("status_reason") else "")), "read": False})
+    for t in store.list_threads(v.id):  # nepřečtená odpověď ambulance na zprávu pacienta (docs/28 §F2)
+        if t["unread_patient"] and t["last"]:
+            out.append({"id": f"{v.id}-notif-msg-{t['id']}-{t['updated_at']}", "created_at": t["updated_at"],
+                        "kind": "message", "title": "Odpověď ze spánkové ambulance",
+                        "text": "Na vaši zprávu přišla odpověď. Otevřete Zprávy.", "thread_id": t["id"],
+                        "read": False})
     nv = v.next_visit()
     if nv:
         days = (date.fromisoformat(nv) - v.today).days

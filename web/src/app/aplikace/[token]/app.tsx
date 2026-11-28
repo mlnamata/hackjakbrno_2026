@@ -9,7 +9,7 @@ import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
 import { forgetAppToken, rememberAppToken } from "@/lib/patient-app";
 
-type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info" | "aids"; title: string; text: string; read: boolean };
+type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info" | "aids" | "message"; title: string; text: string; read: boolean };
 type Summary = {
   patient_display: string;
   last_night: { date: string; usage_h: number | null; ok: boolean } | null;
@@ -169,6 +169,7 @@ export function PatientApp({ token }: { token: string }) {
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="h-12 rounded-xl bg-amber-900 px-5 text-base font-semibold text-white">Rozumím</button>
             {n.kind === "aids" && <Link href={`/aplikace/${token}/pomucky`} className="flex h-12 items-center rounded-xl border-2 border-slate-800 px-4 text-base font-semibold text-slate-900">Moje žádosti o pomůcky</Link>}
+            {n.kind === "message" && <Link href={`/aplikace/${token}/zpravy`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Otevřít zprávy</Link>}
             {n.kind === "non_use" && <Link href={`/aplikace/${token}/denik`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Zapsat důvod do deníku</Link>}
           </div>
         </section>
@@ -203,6 +204,9 @@ export function PatientApp({ token }: { token: string }) {
         </Link>
         <Link href={`/aplikace/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Pomůcky</span><span className="text-[15px] text-muted">požádat o masku, filtry</span>
+        </Link>
+        <Link href={`/aplikace/${token}/zpravy`} data-testid="app-messages" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+          <span className="text-lg font-bold text-primary">Zprávy</span><span className="text-[15px] text-muted">napsat lékaři a sestře</span>
         </Link>
         <Link href={`/aplikace/${token}/poznamky`} data-testid="app-notes" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Poznámky</span><span className="text-[15px] text-muted">jako notes, i pro lékaře</span>

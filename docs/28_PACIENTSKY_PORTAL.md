@@ -19,7 +19,7 @@
 | Deník (nemoc, maska, špatný spánek, cesta) | `/aplikace/[token]/denik`, `…/diary` | ✅ jen zápis; **nemoc zatím nemění výpočty**, jen se připíše k varování |
 | Upozornění v aplikaci (nepoužívání, kontrola, dotazník) | `GET …/notifications` | ✅ |
 | Dotazník před kontrolou a ESS z aplikace | `/aplikace/[token]/pred-kontrolou`, `…/ess-session` | ✅ |
-| **Zprávy lékaři / sestře** | | ❌ chybí (F2) |
+| **Zprávy lékaři / sestře** | `/aplikace/[token]/zpravy`, personál `/zpravy-pacientu` | ✅ F2 (bez AI návrhu odpovědi) |
 | **Poznámky („notes“)** | `/aplikace/[token]/poznamky`, `…/notes`, složka „Poznámky pacienta“ | ✅ (#78) |
 | **E-mailová upozornění** | | ❌ chybí (F3), existuje jen SMS (docs/19) |
 | **Omluvené noci při nemoci** (nepočítají se do adherence) | `/aplikace/[token]` „Jsem nemocný/á“, `…/sick`, docs/05 §4.3b | ✅ (#75); epizody = deník `nemoc` + tabulka `sick_extensions` |

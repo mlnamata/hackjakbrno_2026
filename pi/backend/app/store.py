@@ -60,6 +60,14 @@ CREATE TABLE IF NOT EXISTS patient_notes (
   note_date TEXT NOT NULL, text TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, for_visit INTEGER NOT NULL DEFAULT 0,
   deleted_at TEXT
 );
+CREATE TABLE IF NOT EXISTS message_threads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, topic TEXT NOT NULL, status TEXT NOT NULL,
+  assigned_to TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, thread_id INTEGER NOT NULL, author TEXT NOT NULL, author_label TEXT,
+  text TEXT NOT NULL, image TEXT, created_at TEXT NOT NULL, read_at TEXT, ai_suggested INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -881,3 +889,81 @@ def delete_note(patient_id: str, note_id: int) -> bool:
         cur = conn.execute("UPDATE patient_notes SET deleted_at=? WHERE id=? AND patient_id=? AND deleted_at IS NULL",
                            (_now(), note_id, patient_id))
         return cur.rowcount == 1
+
+
+# --- zprávy pacient ↔ personál (docs/28 §F2)
+
+def create_thread(patient_id: str, topic: str) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO message_threads(patient_id,topic,status,created_at,updated_at) "
+                           "VALUES(?,?,?,?,?)",
+                           (patient_id, topic, "open", _now(), _now()))
+        return int(cur.lastrowid or 0)
+
+
+def add_message(thread_id: int, author: str, author_label: str | None, text: str, image: str | None = None,
+                ai_suggested: bool = False) -> int:
+    status = "open" if author == "patient" else "answered"
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO messages(thread_id,author,author_label,text,image,created_at,ai_suggested) "
+                           "VALUES(?,?,?,?,?,?,?)",
+                           (thread_id, author, author_label, text, image, _now(), int(ai_suggested)))
+        conn.execute("UPDATE message_threads SET status=?, updated_at=? WHERE id=?", (status, _now(), thread_id))
+        return int(cur.lastrowid or 0)
+
+
+def get_thread(thread_id: int) -> dict | None:
+    with _lock, connect() as conn:
+        t = conn.execute("SELECT * FROM message_threads WHERE id=?", (thread_id,)).fetchone()
+        if not t:
+            return None
+        msgs = conn.execute("SELECT * FROM messages WHERE thread_id=? ORDER BY id", (thread_id,)).fetchall()
+    return {**dict(t), "messages": [dict(m) for m in msgs]}
+
+
+def list_threads(patient_id: str | None = None, statuses: tuple[str, ...] | None = None) -> list[dict]:
+    q, args = "SELECT * FROM message_threads WHERE 1=1", []
+    if patient_id:
+        q += " AND patient_id=?"
+        args.append(patient_id)
+    if statuses:
+        q += f" AND status IN ({','.join('?' * len(statuses))})"
+        args += list(statuses)
+    with _lock, connect() as conn:
+        rows = [dict(r) for r in conn.execute(q + " ORDER BY updated_at DESC", args).fetchall()]
+        for r in rows:
+            last = conn.execute("SELECT author, text, created_at FROM messages WHERE thread_id=? "
+                                "ORDER BY id DESC LIMIT 1",
+                                (r["id"],)).fetchone()
+            r["last"] = dict(last) if last else None
+            r["unread_staff"] = conn.execute("SELECT COUNT(*) FROM messages WHERE thread_id=? AND author='patient' "
+                                             "AND read_at IS NULL", (r["id"],)).fetchone()[0]
+            r["unread_patient"] = conn.execute("SELECT COUNT(*) FROM messages WHERE thread_id=? AND author='staff' "
+                                               "AND read_at IS NULL", (r["id"],)).fetchone()[0]
+    return rows
+
+
+def mark_read(thread_id: int, author: str) -> None:
+    """Označí jako přečtené zprávy druhé strany (`author` = čí zprávy se čtou)."""
+    with _lock, connect() as conn:
+        conn.execute("UPDATE messages SET read_at=? WHERE thread_id=? AND author=? AND read_at IS NULL",
+                     (_now(), thread_id, author))
+
+
+def set_thread(thread_id: int, status: str | None = None, assigned_to: str | None = None) -> bool:
+    with _lock, connect() as conn:
+        sets, args = ["updated_at=?"], [_now()]
+        if status:
+            sets.append("status=?")
+            args.append(status)
+        if assigned_to is not None:
+            sets.append("assigned_to=?")
+            args.append(assigned_to)
+        cur = conn.execute(f"UPDATE message_threads SET {', '.join(sets)} WHERE id=?", (*args, thread_id))
+        return cur.rowcount == 1
+
+
+def threads_created_since(patient_id: str, since_iso: str) -> int:
+    with _lock, connect() as conn:
+        return conn.execute("SELECT COUNT(*) FROM message_threads WHERE patient_id=? AND created_at>=?",
+                            (patient_id, since_iso)).fetchone()[0]
