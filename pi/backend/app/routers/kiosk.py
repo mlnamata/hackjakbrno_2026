@@ -226,3 +226,12 @@ def app_summary(token: str) -> dict:
 @router.get("/patient-app/{token}/notifications")
 def app_notifications(token: str) -> list[dict]:
     return _notifications(_app_view(token))
+
+
+@router.post("/patient-app/{token}/ess-session")
+def app_ess_session(token: str) -> dict:
+    """Dotazník ESS před kontrolou z pacientské aplikace: jednorázová relace pro pacienta, kterému patří token
+    aplikace (odpovědi se zapíšou k němu, ne k demo pacientovi)."""
+    v = _app_view(token)
+    s = create_session(SessionIn(patient_id=v.id, device="Aplikace pacienta"))
+    return {"token": s["token"], "url": s["url"], "expires_at": s["expires_at"]}

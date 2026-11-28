@@ -49,7 +49,7 @@ export function ContactCard({ patientId }: { patientId: string }) {
           <label className="flex flex-col gap-1 text-sm font-medium">Telefon
             <input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" placeholder="+420 777 123 456" className="min-h-11 rounded-lg border border-line px-3 text-base font-normal" />
           </label>
-          <label className="flex items-start gap-2 text-[0.95rem]">
+          <label className="flex min-h-11 items-start gap-2 py-1 text-[0.95rem]">
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-5" />
             Pacient souhlasí se zasíláním SMS upozornění ze spánkové ambulance.
           </label>

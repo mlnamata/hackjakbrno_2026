@@ -10,6 +10,7 @@ import { Button, Card, ErrorBox } from "@/components/ui";
 import { SubmissionsFeed } from "@/components/submissions";
 import { ApiError, api, postJson } from "@/lib/api";
 import { getDevice } from "@/lib/device";
+import { QUEUE_EVENT, flushQueue, pendingCount } from "@/lib/offline-queue";
 import type { PatientRow } from "@/lib/types";
 
 type Session = { token: string; url: string; expires_at: string | null; patient_display: string; sim: boolean };
@@ -39,6 +40,20 @@ function Kiosk() {
   const [err, setErr] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [queued, setQueued] = useState(0);
+  const [role, setRole] = useState<string | null>(null);
+
+  // odpovědi uložené v tabletu při výpadku spojení se dosílají i odtud (tablet se vrátil k sestře)
+  useEffect(() => {
+    const sync = () => setQueued(pendingCount());
+    const flush = () => { sync(); flushQueue().then(sync).catch(() => {}); };
+    flush();
+    const t = setInterval(flush, 15_000);
+    window.addEventListener("online", flush);
+    window.addEventListener(QUEUE_EVENT, sync);
+    fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((m) => setRole(m.role ?? null)).catch(() => {});
+    return () => { clearInterval(t); window.removeEventListener("online", flush); window.removeEventListener(QUEUE_EVENT, sync); };
+  }, []);
 
   useEffect(() => {
     api<PatientRow[]>("/patients").then((p) => { setPatients(p); setPid((cur) => cur || p[0]?.id || ""); }).catch(() => setPatients([]));
@@ -58,17 +73,22 @@ function Kiosk() {
     setBusy(false);
   }
 
-  const create = useCallback(async (mode: "tablet" | "qr" | "demo") => {
+  const create = useCallback(async (mode: "tablet" | "qr" | "demo" | "demo-tablet") => {
     setBusy(true); setErr(null); setStatus("waiting");
-    let s: Session | null = null;
-    if (mode !== "demo") {
+    let s: Session;
+    if (mode === "demo" || mode === "demo-tablet") {
+      s = { token: "demo", url: "/dotaznik/demo", expires_at: null, patient_display: "Demo relace pro porotu (pacient S900)", sim: true };
+    } else {
       try {
         const b = await postJson<{ token: string; url: string; expires_at: string; patient_display?: string }>("/kiosk/sessions", { patient_id: pid, questionnaire: "ess", device: getDevice() || undefined });
         s = { token: b.token, url: b.url, expires_at: b.expires_at ?? null, patient_display: b.patient_display ?? pid, sim: false };
-      } catch { /* demo token */ }
+      } catch (e) {
+        // bez relace by se odpovědi zapsaly k jinému (demo) pacientovi, proto raději chyba
+        setErr(`Relaci dotazníku se nepodařilo vytvořit (${e instanceof Error ? e.message : "backend neodpovídá"}). Zkontrolujte spojení s Pi, nebo pro ukázku použijte Demo.`);
+        setBusy(false); return;
+      }
     }
-    if (!s) s = { token: "demo", url: "/dotaznik/demo", expires_at: null, patient_display: mode === "demo" ? "Demo relace pro porotu" : `${pid} (simulace, backend neodpovídá)`, sim: true };
-    if (mode === "tablet") { setBusy(false); router.push(`${s.url}?predani=1`); return; }
+    if (mode === "tablet" || mode === "demo-tablet") { setBusy(false); setSession(null); router.push(`${s.url}?predani=1`); return; }
     setQr(await QRCode.toDataURL(`${window.location.origin}${s.url}`, { margin: 1, width: 560, color: { dark: "#1e3a5f", light: "#FFFFFF" } }));
     setSession(s); setBusy(false);
   }, [pid, router]);
@@ -98,6 +118,7 @@ function Kiosk() {
       </div>
       {done && <p role="status" className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-800">Tablet je zpátky u personálu. Pacientova odpověď je v přehledu níže.</p>}
       <ErrorBox error={err} />
+      {queued > 0 && <p role="status" data-testid="kiosk-queue" className="rounded-lg bg-amber-50 p-3 font-medium text-amber-900">V tomto tabletu čeká {queued === 1 ? "1 dotazník" : queued < 5 ? `${queued} dotazníky` : `${queued} dotazníků`} na odeslání (byl výpadek spojení). Odešlou se samy, jakmile bude spojení se serverem.</p>}
 
       <Card title="Pacient podle rodného čísla (z NIS)">
         <p className="mb-3 text-muted">Zadejte RČ a systém načte pacienta z aktivního nemocničního systému. Existujícího najde, nového založí. Jméno se v aplikaci nezobrazuje, jen iniciály a rok narození.</p>
@@ -138,11 +159,13 @@ function Kiosk() {
           </label>
           <Button disabled={busy || !pid} onClick={() => create("tablet")}>Předat tablet pacientovi</Button>
           <Button variant="secondary" disabled={busy || !pid} onClick={() => create("qr")}>QR kód pro telefon</Button>
+          <Button variant="ghost" disabled={busy} onClick={() => create("demo-tablet")}>Demo tablet</Button>
           <Button variant="ghost" disabled={busy} onClick={() => create("demo")}>Demo QR</Button>
         </div>
         <p className="mt-3 text-sm text-muted">
           Tablet se po předání zamkne na dotazníku, pacient se nedostane jinam. Sestra ho odemkne svým heslem.
-          {device ? <> Toto zařízení: <strong>{device}</strong>.</> : <> Zařízení nemá název, lékař ho může pojmenovat v <Link href="/nastaveni" className="text-primary underline">Nastavení</Link>.</>}
+          {device ? <> Toto zařízení: <strong>{device}</strong>.</> : role === "doctor" ? <> Zařízení nemá název, můžete ho pojmenovat v <Link href="/nastaveni" className="text-primary underline">Nastavení</Link>.</> : <> Zařízení nemá název, pojmenovat ho může lékař v Nastavení.</>}
+          {" "}Demo relace patří syntetickému pacientovi S900, nikomu skutečnému.
         </p>
       </Card>
 

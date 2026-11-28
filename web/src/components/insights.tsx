@@ -76,7 +76,7 @@ export function TelemetryCard({ limit = 5 }: { limit?: number }) {
         <ul className="divide-y divide-line">
           {data.slice(0, limit).map((c) => (
             <li key={c.patient_id} className="flex flex-wrap items-center gap-3 py-2">
-              <Link href={`/pacienti/${c.patient_id}`} className="min-w-40 font-medium text-primary hover:underline">{c.patient_display}</Link>
+              <Link href={`/pacienti/${c.patient_id}`} className="inline-flex min-h-11 min-w-40 items-center font-medium text-primary hover:underline">{c.patient_display}</Link>
               <AdherenceBadge c={c.summary.category} pct={c.summary.pct_ge4h} />
               <span className="text-sm text-muted">{c.nights} nocí s daty, rAHI {fmt(c.summary.ahi_mean)}</span>
               <Button variant="secondary" className="ml-auto" disabled={busy === c.patient_id} onClick={() => record(c.patient_id)}>
@@ -104,7 +104,7 @@ export function SimilarPatients({ patientId }: { patientId: string }) {
         <ul className="divide-y divide-line">
           {data.results.map((r) => (
             <li key={r.patient_id} className="flex flex-wrap items-center gap-2 py-2">
-              <Link href={`/pacienti/${r.patient_id}`} className="min-w-40 font-medium text-primary hover:underline">{r.patient_display}</Link>
+              <Link href={`/pacienti/${r.patient_id}`} className="inline-flex min-h-11 min-w-40 items-center font-medium text-primary hover:underline">{r.patient_display}</Link>
               <SeverityBadge s={r.severity} />
               <AdherenceBadge c={r.adherence_category} pct={r.adherence_30d_pct} />
               <span className="ml-auto text-sm tabular-nums text-muted">shoda {Math.round(r.score * 100)} %</span>
@@ -153,7 +153,7 @@ export function ReportSearch() {
           {res.results.map((h) => (
             <li key={h.id} className="rounded-lg bg-surface p-3">
               <div className="flex flex-wrap items-center gap-2 text-sm">
-                <Link href={`/pacienti/${h.patient_id}`} className="font-medium text-primary hover:underline">{h.patient_display}</Link>
+                <Link href={`/pacienti/${h.patient_id}`} className="inline-flex min-h-11 items-center font-medium text-primary hover:underline">{h.patient_display}</Link>
                 <span className="text-muted">{h.title} · {czDate(h.date)}</span>
                 <span className="ml-auto tabular-nums text-muted">shoda {Math.round(h.score * 100)} %</span>
               </div>

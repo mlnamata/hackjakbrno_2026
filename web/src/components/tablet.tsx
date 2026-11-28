@@ -1,56 +1,58 @@
 "use client";
 
 // Tablet ESS (issue #33): po jedné otázce, velké dotykové plochy (≥ 64 px), antropometrie, výsledek.
-// Token z QR kódu (kiosk) nebo „demo“. Bez sítě se odpovědi uloží na tabletu a odešlou, jakmile je spojení.
+// Token z QR kódu (kiosk) nebo „demo“. Bez sítě se odpovědi uloží na tabletu (lib/offline-queue.ts) a odešlou,
+// jakmile je spojení. Režim předání (?predani=1): tablet je zamčený na dotazníku, odemkne ho sestra heslem.
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ESS_ANSWERS, ESS_ITEMS, bmi, essInterpretation, essTotal, type EssAnswers } from "@/lib/ess";
+import { QUEUE_EVENT, enqueue, flushQueue, pendingCount, sendSubmit } from "@/lib/offline-queue";
+import { useForceLight } from "@/components/theme-toggle";
 
 type Phase = "loading" | "intro" | "ess" | "body" | "review" | "done" | "locked" | "error";
 type Payload = { answers: Partial<EssAnswers>; height_cm: number | null; weight_kg: number | null; neck_cm: number | null; weight_method: "reported" };
-type Result = { ess_total: number; label: string; bmi: number | null; queued?: boolean };
+type Result = { ess_total: number; label: string; bmi: number | null; queued?: boolean; unsaved?: boolean };
 
-const queueKey = (t: string) => `sf-queue-${t}`;
-const safe = {
-  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
-  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* bez úložiště */ } },
-  del: (k: string) => { try { localStorage.removeItem(k); } catch { /* bez úložiště */ } },
-};
+const OFFLINE_DEMO = process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1";
+const LOCK_AFTER_MS = 12_000; // výsledek po vyplnění zmizí (soukromí dalšího pacienta)
+const IDLE_RESET_MS = 5 * 60_000; // rozpracovaný dotazník bez dotyku se po 5 min vrátí na úvod (předání)
 
-async function post(token: string, payload: Payload): Promise<Result> {
-  const res = await fetch(`/api/v1/kiosk/sessions/${encodeURIComponent(token)}/submit`, {
-    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload),
-  });
-  const body = await res.json().catch(() => ({}));
-  if (res.status === 410) throw Object.assign(new Error("used"), { fatal: true });
-  if (!res.ok) throw new Error(String(res.status));
-  return { ess_total: body.ess_total, label: body.interpretation?.label ?? "", bmi: body.bmi ?? null };
-}
+const cz = (v: number) => v.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
+const num = (s: string) => (s.trim() ? Number(s.trim().replace(",", ".")) : null);
+const inRange = (v: number | null, lo: number, hi: number) => v === null || (Number.isFinite(v) && v >= lo && v <= hi);
 
 /** Odemknutí sestrou: znovu zadané heslo přihlášeného uživatele (viz /api/auth/verify). */
 function Unlock({ onClose, onOk }: { onClose: () => void; onOk: () => void }) {
   const [pw, setPw] = useState("");
-  const [err, setErr] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [noPassword, setNoPassword] = useState(false); // přihlášení vypnuté nebo porota: heslo není potřeba
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json()).then((m) => setNoPassword(m.role === "demo" || m.auth === "off")).catch(() => {});
+  }, []);
   async function go(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(false);
+    e.preventDefault(); setBusy(true); setErr(null);
     try {
       const r = await fetch("/api/auth/verify", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ password: pw }) });
       if (r.ok) { onOk(); return; }
-    } catch { /* chyba níže */ }
-    setErr(true); setBusy(false);
+      setErr(r.status === 401 || r.status === 403 ? "Heslo nesouhlasí." : "Ověření se nepodařilo, zkuste to znovu.");
+    } catch {
+      setErr("Tablet je bez spojení, heslo teď nejde ověřit.");
+    }
+    setBusy(false);
   }
   return (
-    <div role="dialog" aria-modal="true" aria-label="Odemknutí sestrou" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5">
-      <form onSubmit={go} className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl">
-        <h2 className="text-2xl font-bold">Pouze pro personál</h2>
-        <p className="mt-1 text-lg text-[#4B6468]">Zadejte své heslo a vrátíte se do aplikace.</p>
-        <input type="password" autoFocus autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Heslo"
-          className="mt-4 h-16 w-full rounded-2xl border-2 border-line px-5 text-2xl" />
-        {err && <p role="alert" className="mt-2 text-lg font-medium text-[#9B1C12]">Heslo nesouhlasí.</p>}
+    <div role="dialog" aria-modal="true" aria-labelledby="unlock-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5"
+      onKeyDown={(e) => e.key === "Escape" && onClose()}>
+      <form onSubmit={go} className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl" data-testid="tablet-unlock">
+        <h2 id="unlock-title" className="text-2xl font-bold">Pouze pro personál</h2>
+        <p className="mt-1 text-lg text-muted">{noPassword ? "Demo režim: heslo není potřeba, stačí Odemknout." : "Zadejte své heslo a vrátíte se do aplikace."}</p>
+        {!noPassword && <input type="password" autoFocus autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} aria-label="Heslo"
+          className="mt-4 h-16 w-full rounded-2xl border-2 border-line px-5 text-2xl" />}
+        {err && <p role="alert" className="mt-2 text-lg font-medium text-red-700">{err}</p>}
         <div className="mt-5 flex gap-3">
           <button type="button" onClick={onClose} className="min-h-14 flex-1 rounded-2xl border-2 border-primary text-lg font-semibold text-primary">Zpět</button>
-          <button type="submit" disabled={busy || !pw} className="min-h-14 flex-1 rounded-2xl bg-primary text-lg font-semibold text-white disabled:opacity-40">Odemknout</button>
+          <button type="submit" disabled={busy || (!pw && !noPassword)} className="min-h-14 flex-1 rounded-2xl bg-primary text-lg font-semibold text-white disabled:opacity-40">{busy ? "Ověřuji…" : "Odemknout"}</button>
         </div>
       </form>
     </div>
@@ -58,12 +60,14 @@ function Unlock({ onClose, onOk }: { onClose: () => void; onOk: () => void }) {
 }
 
 export function Tablet({ token }: { token: string }) {
+  useForceLight();
   const router = useRouter();
   const handover = useSearchParams().get("predani") === "1"; // sestra předala tablet pacientovi (zamčený režim)
   const [unlocking, setUnlocking] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
   const [who, setWho] = useState<string>("");
   const [step, setStep] = useState(0);
+  const [fromReview, setFromReview] = useState(false); // úprava jedné odpovědi z rekapitulace
   const [answers, setAnswers] = useState<Partial<EssAnswers>>({});
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
@@ -71,11 +75,16 @@ export function Tablet({ token }: { token: string }) {
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [online, setOnline] = useState(true);
+  const [queued, setQueued] = useState(0);
+  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const headingRef = useRef<HTMLHeadingElement | null>(null);
 
   // ověření tokenu; offline pokračujeme s lokálními otázkami
   useEffect(() => {
     let alive = true;
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (OFFLINE_DEMO) { Promise.resolve().then(() => alive && setPhase("intro")); return () => { alive = false; }; }
     fetch(`/api/v1/kiosk/sessions/${encodeURIComponent(token)}`, { cache: "no-store" })
       .then(async (r) => {
         if (!alive) return;
@@ -83,12 +92,29 @@ export function Tablet({ token }: { token: string }) {
           setError(r.status === 410 ? "Tento odkaz už byl použit nebo vypršel. Požádejte sestru o nový QR kód." : "Odkaz není platný. Požádejte sestru o nový QR kód.");
           setPhase("error"); return;
         }
-        if (r.ok) setWho((await r.json()).patient_display ?? "");
+        if (r.ok) setWho((await r.json().catch(() => ({}))).patient_display ?? "");
         setPhase("intro");
       })
       .catch(() => alive && setPhase("intro"));
     return () => { alive = false; };
   }, [token]);
+
+  // stav sítě a offline fronta: dosílá se při startu, po obnovení spojení a každých 30 s
+  useEffect(() => {
+    const sync = () => { setOnline(navigator.onLine); setQueued(pendingCount()); };
+    const flush = () => { sync(); flushQueue().then(sync).catch(() => {}); };
+    flush();
+    const t = setInterval(flush, 30_000);
+    window.addEventListener("online", flush);
+    window.addEventListener("offline", sync);
+    window.addEventListener(QUEUE_EVENT, sync);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener("online", flush);
+      window.removeEventListener("offline", sync);
+      window.removeEventListener(QUEUE_EVENT, sync);
+    };
+  }, []);
 
   // režim předání: tlačítko Zpět v prohlížeči pacienta nikam nevede
   useEffect(() => {
@@ -102,176 +128,248 @@ export function Tablet({ token }: { token: string }) {
 
   // po vyplnění se výsledek po chvíli skryje a tablet čeká na sestru (soukromí dalšího pacienta)
   useEffect(() => {
-    if (phase !== "done" || !handover) return;
-    const t = setTimeout(() => setPhase("locked"), 12000);
+    if (phase !== "done" || !handover || result?.unsaved) return;
+    const t = setTimeout(() => setPhase("locked"), LOCK_AFTER_MS);
     return () => clearTimeout(t);
-  }, [phase, handover]);
+  }, [phase, handover, result]);
 
-  // odeslání dříve uložených odpovědí po obnovení spojení
+  // pacient odešel od rozpracovaného dotazníku: po 5 min bez dotyku se odpovědi smažou a tablet se vrátí na úvod
   useEffect(() => {
-    const flush = async () => {
-      const raw = safe.get(queueKey(token));
-      if (!raw) return;
-      try { await post(token, JSON.parse(raw)); safe.del(queueKey(token)); } catch { /* zkusíme znovu */ }
+    if (!handover || !["ess", "body", "review"].includes(phase)) return;
+    let t: ReturnType<typeof setTimeout>;
+    const reset = () => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        setAnswers({}); setHeight(""); setWeight(""); setNeck(""); setStep(0); setFromReview(false); setPhase("intro");
+      }, IDLE_RESET_MS);
     };
-    window.addEventListener("online", flush);
-    return () => window.removeEventListener("online", flush);
-  }, [token]);
+    reset();
+    window.addEventListener("pointerdown", reset);
+    window.addEventListener("keydown", reset);
+    return () => { clearTimeout(t); window.removeEventListener("pointerdown", reset); window.removeEventListener("keydown", reset); };
+  }, [handover, phase]);
+
+  // čtečka obrazovky a klávesnice: po změně kroku fokus na nadpis
+  useEffect(() => { headingRef.current?.focus(); }, [phase, step]);
+  useEffect(() => () => { if (advance.current) clearTimeout(advance.current); }, []);
 
   const total = essTotal(answers);
-  const bmiValue = bmi(Number(height.replace(",", ".")), Number(weight.replace(",", ".")));
-  const num = (s: string) => (s.trim() ? Number(s.replace(",", ".")) : null);
-  const bodyOk = useMemo(() => {
-    const h = num(height), w = num(weight), n = num(neck);
-    return (h === null || (h >= 50 && h <= 250)) && (w === null || (w >= 20 && w <= 350)) && (n === null || (n >= 20 && n <= 80));
-  }, [height, weight, neck]);
+  const h = num(height), w = num(weight), n = num(neck);
+  const bodyOk = useMemo(() => inRange(h, 50, 250) && inRange(w, 20, 350) && inRange(n, 20, 80), [h, w, n]);
+  const bmiValue = h !== null && w !== null && bodyOk ? bmi(h, w) : null;
 
-  const pick = useCallback((id: keyof EssAnswers, v: 0 | 1 | 2 | 3) => {
+  const pick = useCallback((index: number, v: 0 | 1 | 2 | 3) => {
+    const id = ESS_ITEMS[index].linkId;
     setAnswers((a) => ({ ...a, [id]: v }));
-    setTimeout(() => setStep((s) => (s < ESS_ITEMS.length - 1 ? s + 1 : s)), 180);
-    if (step === ESS_ITEMS.length - 1) setTimeout(() => setPhase("body"), 260);
-  }, [step]);
+    if (advance.current) clearTimeout(advance.current);
+    // posun podle indexu otázky, ne podle aktuálního kroku: dvojí rychlé klepnutí nepřeskočí otázku
+    advance.current = setTimeout(() => {
+      if (fromReview) { setFromReview(false); setPhase("review"); return; }
+      if (index < ESS_ITEMS.length - 1) setStep(index + 1);
+      else setPhase("body");
+    }, 220);
+  }, [fromReview]);
 
   async function submit() {
-    if (total === null) return;
+    if (total === null || busy) return;
     setBusy(true);
-    const payload: Payload = { answers, height_cm: num(height), weight_kg: num(weight), neck_cm: num(neck), weight_method: "reported" };
-    try {
-      setResult(await post(token, payload));
-    } catch (e) {
-      if ((e as { fatal?: boolean }).fatal) { setError("Odkaz už byl použit. Požádejte sestru o nový QR kód."); setPhase("error"); setBusy(false); return; }
-      safe.set(queueKey(token), JSON.stringify(payload)); // offline fronta
-      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue, queued: true });
+    const payload: Payload = { answers, height_cm: h, weight_kg: w, neck_cm: n, weight_method: "reported" };
+    if (OFFLINE_DEMO) { // offline demo build bez backendu (docs/20): skóre spočítá tablet, nic se neukládá
+      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue });
+      setError(null); setPhase("done"); setBusy(false); return;
     }
-    setPhase("done"); setBusy(false);
+    const r = await sendSubmit(token, payload);
+    if (r.ok) {
+      const b = r.body as { ess_total?: number; interpretation?: { label?: string }; bmi?: number | null };
+      setResult({ ess_total: b.ess_total ?? total, label: b.interpretation?.label ?? essInterpretation(total).label, bmi: b.bmi ?? null });
+    } else if (r.status === 404 || r.status === 410) {
+      setError("Odkaz už byl použit nebo vypršel. Odpovědi se neuložily, požádejte sestru o nový QR kód."); setPhase("error"); setBusy(false); return;
+    } else if (r.status === 422) {
+      setError("Odpovědi nejdou uložit, zkontrolujte prosím zadané hodnoty."); setPhase("review"); setBusy(false); return;
+    } else {
+      const saved = enqueue(token, payload); // offline fronta
+      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue, queued: saved, unsaved: !saved });
+    }
+    setError(null); setPhase("done"); setBusy(false);
   }
 
-  const shell = "mx-auto flex min-h-screen max-w-3xl flex-col px-5 py-6 text-foreground";
-  const staffBar = handover && phase !== "loading" ? (
-    <div className="fixed right-3 top-3 z-40">
-      <button type="button" onClick={() => setUnlocking(true)} className="min-h-12 rounded-xl border border-line bg-white/90 px-4 text-base font-medium text-muted">Pro personál</button>
-    </div>
-  ) : null;
-  const unlockDialog = unlocking ? <Unlock onClose={() => setUnlocking(false)} onOk={() => router.push("/kiosk?hotovo=1")} /> : null;
+  const shell = "mx-auto flex min-h-dvh w-full max-w-3xl flex-col px-5 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-foreground";
+  const showStaff = handover && phase !== "loading";
+  const top = (
+    <>
+      {showStaff && (
+        <div className="fixed right-3 top-[max(0.75rem,env(safe-area-inset-top))] z-40">
+          <button type="button" onClick={() => setUnlocking(true)} data-testid="tablet-staff"
+            className="min-h-12 rounded-xl border border-line bg-white/90 px-4 text-base font-medium text-muted">Pro personál</button>
+        </div>
+      )}
+      {unlocking && <Unlock onClose={() => setUnlocking(false)} onOk={() => router.push("/kiosk?hotovo=1")} />}
+      {(!online || queued > 0) && phase !== "locked" && (
+        <p role="status" data-testid="tablet-offline" className={`mb-4 rounded-xl px-4 py-3 text-base ${showStaff ? "mr-36" : ""} ${online ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
+          {!online ? "Tablet je bez připojení. Můžete pokračovat, odpovědi se uloží v tabletu." : `Odesílám uložené odpovědi z tabletu (${queued})…`}
+        </p>
+      )}
+    </>
+  );
   const big = "min-h-16 rounded-2xl px-8 text-xl font-semibold disabled:opacity-40";
-  const primary = `${big} bg-primary text-white active:bg-[#16304f]`;
+  const primary = `${big} bg-primary text-white active:opacity-80`;
   const secondary = `${big} border-2 border-primary bg-white text-primary`;
+  // nadpis vlevo uhýbá tlačítku „Pro personál“; vycentrované obrazovky ho mají pod ním
+  const heading = (text: string, cls = "text-3xl font-bold", centered = false) =>
+    <h1 ref={headingRef} tabIndex={-1} className={`${cls} outline-none ${showStaff && !centered ? "pr-36" : ""}`}>{text}</h1>;
+
+  if (phase === "loading") return <main className={shell}><p className="m-auto text-xl text-muted">Načítám…</p></main>;
 
   if (phase === "locked") return (
-    <main className={shell}>
-      {staffBar}{unlockDialog}
+    <main className={shell} data-testid="tablet-locked">
+      {top}
       <div className="m-auto flex max-w-xl flex-col gap-4 text-center" role="status">
         <p className="text-6xl" aria-hidden="true">✓</p>
-        <h1 className="text-4xl font-bold">Děkujeme, máte hotovo</h1>
-        <p className="text-2xl text-[#2F4A4E]">Vraťte prosím tablet sestře.</p>
+        {heading("Děkujeme, máte hotovo", "text-4xl font-bold", true)}
+        <p className="text-2xl text-muted">Vraťte prosím tablet sestře.</p>
       </div>
     </main>
   );
-  if (phase === "loading") return <main className={shell}><p className="m-auto text-xl text-muted">Načítám…</p></main>;
-  if (phase === "error") return <main className={shell}><p role="alert" className="m-auto max-w-md text-center text-2xl font-semibold">{error}</p></main>;
+
+  if (phase === "error") return (
+    <main className={shell} data-testid="tablet-error">
+      {top}
+      <div className="m-auto flex max-w-md flex-col gap-4 text-center">
+        <p role="alert" className="text-2xl font-semibold">{error}</p>
+        {handover && <p className="text-lg text-muted">Vraťte prosím tablet sestře.</p>}
+      </div>
+    </main>
+  );
 
   if (phase === "intro") return (
-    <main className={shell}>
-      {staffBar}{unlockDialog}
+    <main className={shell} data-testid="tablet-intro">
+      {top}
       <div className="m-auto flex max-w-xl flex-col gap-6 text-center">
-        <p className="text-lg font-semibold uppercase tracking-wide text-primary">Spánkové centrum</p>
-        <h1 className="text-4xl font-bold leading-tight">Dotazník spavosti</h1>
-        <p className="text-xl leading-relaxed text-[#2F4A4E]">Dřímáte nebo usínáte v situacích, které budou následovat? Nejedná se o únavu. Otázky se týkají Vašeho běžného života v poslední době. Zabere to asi minutu.</p>
+        <p className="text-lg font-semibold uppercase tracking-wide text-muted">Spánkové centrum</p>
+        {heading("Dotazník spavosti", "text-4xl font-bold leading-tight", true)}
+        <p className="text-xl leading-relaxed text-foreground/80">Dřímáte nebo usínáte v situacích, které budou následovat? Nejedná se o únavu. Otázky se týkají Vašeho běžného života v poslední době. Zabere to asi minutu.</p>
         {who && <p className="text-lg text-muted">Pacient: {who}</p>}
-        <button type="button" className={primary} onClick={() => setPhase("ess")}>Začít</button>
+        <button type="button" className={primary} onClick={() => { setStep(0); setPhase("ess"); }}>Začít</button>
       </div>
     </main>
   );
 
   if (phase === "ess") {
     const item = ESS_ITEMS[step];
+    const answered = answers[item.linkId] !== undefined;
     return (
-      <main className={shell}>
-      {staffBar}{unlockDialog}
-        <div className="mb-6" aria-label={`Otázka ${step + 1} z ${ESS_ITEMS.length}`}>
-          <div className="flex justify-between text-lg font-semibold"><span>Otázka {step + 1} z {ESS_ITEMS.length}</span></div>
-          <div className="mt-2 h-3 overflow-hidden rounded-full bg-[#DCE7E8]"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((step + 1) / ESS_ITEMS.length) * 100}%` }} /></div>
+      <main className={shell} data-testid="tablet-ess">
+        {top}
+        <div className={`mb-6 ${showStaff ? "pr-36" : ""}`}>
+          <p className="text-lg font-semibold">Otázka {step + 1} z {ESS_ITEMS.length}</p>
+          <div role="progressbar" aria-label="Postup dotazníkem" aria-valuemin={1} aria-valuemax={ESS_ITEMS.length} aria-valuenow={step + 1}
+            className="mt-2 h-3 overflow-hidden rounded-full bg-primary-soft">
+            <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${((step + 1) / ESS_ITEMS.length) * 100}%` }} />
+          </div>
         </div>
         <fieldset className="flex flex-1 flex-col gap-5">
-          <legend className="mb-2 text-3xl font-bold leading-snug">{item.text}</legend>
+          <legend className="sr-only">{item.text}</legend>
+          {heading(item.text, "text-3xl font-bold leading-snug")}
           <p className="-mt-2 text-lg text-muted">Jak je pravděpodobné, že byste dřímal/a nebo usnul/a?</p>
           <div className="flex flex-col gap-3">
             {ESS_ANSWERS.map((a) => {
               const selected = answers[item.linkId] === a.value;
               return (
-                <button key={a.value} type="button" aria-pressed={selected} onClick={() => pick(item.linkId, a.value)}
-                  className={`flex min-h-20 items-center gap-5 rounded-2xl border-2 px-6 text-left text-xl ${selected ? "border-primary bg-primary text-white" : "border-line bg-white active:bg-primary-soft"}`}>
-                  <span className="text-3xl font-bold">{a.value}</span><span>{a.label}</span>
+                <button key={a.value} type="button" aria-pressed={selected} data-testid={`ess-answer-${a.value}`} onClick={() => pick(step, a.value)}
+                  className={`flex min-h-20 items-center gap-5 rounded-2xl border-2 px-6 py-3 text-left text-xl ${selected ? "border-primary bg-primary text-white" : "border-line bg-white active:bg-primary-soft"}`}>
+                  <span className="w-8 shrink-0 text-center text-3xl font-bold tabular-nums">{a.value}</span><span>{a.label}</span>
                 </button>
               );
             })}
           </div>
         </fieldset>
-        <div className="mt-6 flex justify-between">
-          <button type="button" className={secondary} disabled={step === 0} onClick={() => setStep((s) => s - 1)}>← Zpět</button>
-          {answers[item.linkId] !== undefined && step === ESS_ITEMS.length - 1 && <button type="button" className={primary} onClick={() => setPhase("body")}>Dál →</button>}
+        <div className="mt-6 flex justify-between gap-3">
+          {fromReview
+            ? <button type="button" className={secondary} onClick={() => { setFromReview(false); setPhase("review"); }}>← Zpět na kontrolu</button>
+            : <button type="button" className={secondary} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>← Zpět</button>}
+          {answered && !fromReview && (
+            <button type="button" className={primary} onClick={() => (step < ESS_ITEMS.length - 1 ? setStep(step + 1) : setPhase("body"))}>Dál →</button>
+          )}
         </div>
       </main>
     );
   }
 
   if (phase === "body") return (
-    <main className={shell}>
-      {staffBar}{unlockDialog}
-      <h1 className="text-3xl font-bold">Výška a váha</h1>
+    <main className={shell} data-testid="tablet-body">
+      {top}
+      {heading("Výška a váha")}
       <p className="mt-2 text-lg text-muted">Můžete přeskočit, sestra to změří. Hodnoty stačí přibližné.</p>
-      <div className="mt-6 flex flex-col gap-5">
-        {[["Výška (cm)", height, setHeight, "numeric", "h"], ["Váha (kg)", weight, setWeight, "decimal", "w"], ["Obvod krku (cm), volitelné", neck, setNeck, "decimal", "n"]].map(([label, val, set, mode, id]) => (
-          <label key={id as string} className="flex flex-col gap-2 text-xl font-semibold">
-            {label as string}
-            <input inputMode={mode as "numeric" | "decimal"} value={val as string} onChange={(e) => (set as (v: string) => void)(e.target.value)}
-              className="h-16 rounded-2xl border-2 border-line px-5 text-2xl font-normal" />
-          </label>
-        ))}
-        {!bodyOk && <p role="alert" className="text-lg font-medium text-[#9B1C12]">Zkontrolujte prosím zadané hodnoty.</p>}
-        {bmiValue !== null && bodyOk && <p className="text-xl">BMI: <strong>{bmiValue}</strong></p>}
-      </div>
-      <div className="mt-auto flex justify-between pt-8">
-        <button type="button" className={secondary} onClick={() => { setStep(ESS_ITEMS.length - 1); setPhase("ess"); }}>← Zpět</button>
-        <button type="button" className={primary} disabled={!bodyOk} onClick={() => setPhase("review")}>Dál →</button>
-      </div>
+      <form className="contents" onSubmit={(e) => { e.preventDefault(); if (bodyOk) setPhase("review"); }}>
+        <div className="mt-6 flex flex-col gap-5">
+          {([
+            ["Výška (cm)", height, setHeight, "numeric", "h", inRange(h, 50, 250), "50–250 cm"],
+            ["Váha (kg)", weight, setWeight, "decimal", "w", inRange(w, 20, 350), "20–350 kg"],
+            ["Obvod krku (cm), volitelné", neck, setNeck, "decimal", "n", inRange(n, 20, 80), "20–80 cm"],
+          ] as const).map(([label, val, set, mode, id, ok, hint]) => (
+            <label key={id} className="flex flex-col gap-2 text-xl font-semibold">
+              {label}
+              <input inputMode={mode} enterKeyHint={id === "n" ? "done" : "next"} autoComplete="off" value={val} data-testid={`tablet-${id}`}
+                onChange={(e) => set(e.target.value.replace(/[^\d.,]/g, "").slice(0, 6))} aria-invalid={!ok || undefined}
+                className={`h-16 rounded-2xl border-2 px-5 text-2xl font-normal ${ok ? "border-line" : "border-red-600"}`} />
+              {!ok && <span className="text-lg font-medium text-red-700">Zadejte hodnotu v rozmezí {hint}.</span>}
+            </label>
+          ))}
+          {bmiValue !== null && <p className="text-xl">BMI: <strong data-testid="tablet-bmi">{cz(bmiValue)}</strong></p>}
+        </div>
+        <div className="mt-auto flex justify-between gap-3 pt-8">
+          <button type="button" className={secondary} onClick={() => { setStep(ESS_ITEMS.length - 1); setPhase("ess"); }}>← Zpět</button>
+          <button type="submit" className={primary} disabled={!bodyOk}>{h === null && w === null && n === null ? "Přeskočit →" : "Dál →"}</button>
+        </div>
+      </form>
     </main>
   );
 
   if (phase === "review") return (
-    <main className={shell}>
-      {staffBar}{unlockDialog}
-      <h1 className="text-3xl font-bold">Zkontrolujte odpovědi</h1>
+    <main className={shell} data-testid="tablet-review">
+      {top}
+      {heading("Zkontrolujte odpovědi")}
+      {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-lg text-red-800">{error}</p>}
       <ul className="mt-5 flex flex-col divide-y divide-line rounded-2xl border border-line bg-white">
         {ESS_ITEMS.map((it, i) => (
           <li key={it.linkId}>
-            <button type="button" onClick={() => { setStep(i); setPhase("ess"); }} className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-lg">
-              <span>{i + 1}. {it.text}</span><span className="text-2xl font-bold">{answers[it.linkId] ?? "–"}</span>
+            <button type="button" onClick={() => { setStep(i); setFromReview(true); setPhase("ess"); }}
+              aria-label={`${i + 1}. ${it.text}: odpověď ${answers[it.linkId] ?? "chybí"}. Změnit.`}
+              className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-lg">
+              <span>{i + 1}. {it.text}</span><span className="text-2xl font-bold tabular-nums">{answers[it.linkId] ?? "–"}</span>
             </button>
           </li>
         ))}
+        <li>
+          <button type="button" onClick={() => setPhase("body")} className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-lg">
+            <span>Výška, váha, obvod krku</span>
+            <span className="text-lg font-semibold">{h === null && w === null && n === null ? "nevyplněno" : [h !== null ? `${cz(h)} cm` : null, w !== null ? `${cz(w)} kg` : null, n !== null ? `krk ${cz(n)} cm` : null].filter(Boolean).join(" · ")}</span>
+          </button>
+        </li>
       </ul>
       <p className="mt-4 text-lg text-muted">Dotkněte se řádku, pokud chcete odpověď změnit.</p>
-      <div className="mt-auto flex justify-between pt-8">
+      <div className="mt-auto flex justify-between gap-3 pt-8">
         <button type="button" className={secondary} onClick={() => setPhase("body")}>← Zpět</button>
-        <button type="button" className={primary} disabled={total === null || busy} onClick={submit}>{busy ? "Odesílám…" : "Odeslat"}</button>
+        <button type="button" className={primary} data-testid="tablet-submit" disabled={total === null || busy} onClick={submit}>{busy ? "Odesílám…" : "Odeslat"}</button>
       </div>
     </main>
   );
 
   return (
-    <main className={shell}>
-      {staffBar}{unlockDialog}
+    <main className={shell} data-testid="tablet-done">
+      {top}
       <div className="m-auto flex max-w-xl flex-col gap-5 text-center" role="status">
         <p className="text-6xl" aria-hidden="true">✓</p>
-        <h1 className="text-4xl font-bold">Děkujeme</h1>
+        {heading("Děkujeme", "text-4xl font-bold", true)}
         {result && <>
-          <p className="text-2xl">Skóre spavosti <strong>{result.ess_total}</strong> z 24</p>
-          {result.label && <p className="text-xl text-[#2F4A4E]">{result.label}</p>}
-          {result.bmi !== null && <p className="text-xl text-[#2F4A4E]">BMI {result.bmi}</p>}
+          <p className="text-2xl">Skóre spavosti <strong data-testid="tablet-score">{result.ess_total}</strong> z 24</p>
+          {result.label && <p className="text-xl text-foreground/80">{result.label}</p>}
+          {result.bmi !== null && <p className="text-xl text-foreground/80">BMI {cz(result.bmi)}</p>}
           <p className="text-lg text-muted">Výsledek s vámi probere lékař.</p>
-          {result.queued && <p className="rounded-xl bg-[#FFF3DC] px-4 py-3 text-lg text-[#6B3F00]">Spojení se serverem chybí. Odpovědi jsou uložené v tabletu a odešlou se po obnovení spojení.</p>}
+          {result.queued && <p className="rounded-xl bg-amber-50 px-4 py-3 text-lg text-amber-900">Spojení se serverem chybí. Odpovědi jsou uložené v tabletu a odešlou se po obnovení spojení.</p>}
+          {result.unsaved && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-lg text-red-800">Odpovědi se nepodařilo odeslat ani uložit. Ukažte prosím tuto obrazovku sestře.</p>}
         </>}
+        {handover && <button type="button" className={`${primary} mt-2`} onClick={() => setPhase("locked")}>Hotovo</button>}
       </div>
     </main>
   );

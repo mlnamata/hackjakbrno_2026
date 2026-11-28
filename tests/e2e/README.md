@@ -30,3 +30,16 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 Lokálně bez Pi: backend s `DATA_SOURCE=bundles` (viz [web/README.md](../../web/README.md)), web s `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `DEMO_MODE=1`. Testy zapisují do dat (pacient S900, import a zprávy S001), jsou ale opakovatelné.
 
 Výsledek každého běhu zapiš do R.U.Ch T1 nebo do issue #7.
+
+Spouštěj s `--trace off`. Výsledek každého běhu napiš do R.U.Ch T1.
+
+## Tablet a dotazník (`tablet.mjs`)
+
+Celý tok tabletu na iPadu (820×1180 i na šířku), QR na telefonu a dotazník z pacientské aplikace. Potřebuje jen knihovnu `playwright`.
+
+```bash
+node tests/e2e/tablet.mjs
+E2E_BASE_URL=https://somnoflow.vercel.app NURSE_PASSWORD=… node tests/e2e/tablet.mjs
+```
+
+Ověřuje: předání zamčeného tabletu sestrou, 8 otázek po jedné (dvojí klepnutí nepřeskočí otázku), validaci výšky/váhy a BMI s desetinnou čárkou, úpravu odpovědi z rekapitulace, skóre ESS, zamčení po dokončení a blokaci tlačítka Zpět, odemčení heslem (špatné heslo odmítne), zápis do přehledu, offline frontu (odeslání bez sítě a doslání po obnovení), jednorázový QR odkaz (kiosk pozná vyplnění, použitý a neplatný odkaz se neotevře) a to, že dotazník z pacientské aplikace patří pacientovi z aplikace.
