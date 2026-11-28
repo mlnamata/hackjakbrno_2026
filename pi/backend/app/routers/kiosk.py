@@ -431,8 +431,10 @@ def _notifications(v: PatientView) -> list[dict]:
     for t in store.list_threads(v.id):  # nepřečtená odpověď ambulance na zprávu pacienta (docs/28 §F2)
         if t["unread_patient"] and t["last"]:
             out.append({"id": f"{v.id}-notif-msg-{t['id']}-{t['updated_at']}", "created_at": t["updated_at"],
-                        "kind": "message", "title": "Odpověď ze spánkové ambulance",
-                        "text": "Na vaši zprávu přišla odpověď. Otevřete Zprávy.", "thread_id": t["id"],
+                        "kind": "message", "title": "Zpráva ze spánkové ambulance" if t["topic"] == "zadost"
+                        else "Odpověď ze spánkové ambulance",
+                        "text": "Ambulance vám poslala zprávu. Otevřete Zprávy." if t["topic"] == "zadost"
+                        else "Na vaši zprávu přišla odpověď. Otevřete Zprávy.", "thread_id": t["id"],
                         "read": False})
     nv = v.next_visit()
     if nv:

@@ -24,6 +24,8 @@ class DocumentIn(BaseModel):
     text: str = Field(min_length=1, max_length=100_000)
     signed_by: str = Field(default="lékař", max_length=80)
     ai: bool = False  # obsahuje AI návrh potvrzený lékařem → meta.security AIAST (AGENTS.md §3)
+    # přepis přílohy (OCR fotky od pacienta): odkaz na zdrojový DocumentReference souboru
+    source_file: str | None = Field(default=None, pattern=r"^[A-Za-z0-9.\-]{1,64}$")
 
 
 def resource(doc_id: str, pid: str, body: DocumentIn, now: str) -> dict:
@@ -35,6 +37,8 @@ def resource(doc_id: str, pid: str, body: DocumentIn, now: str) -> dict:
            "content": [{"attachment": {"contentType": "text/plain; charset=utf-8", "language": "cs",
                                        "title": title, "creation": body.date.isoformat(),
                                        "data": base64.b64encode(body.text.encode()).decode()}}]}
+    if body.source_file:
+        res["relatesTo"] = [{"code": "transforms", "target": {"reference": f"DocumentReference/{body.source_file}"}}]
     if body.ai:
         res["meta"]["security"] = [{"system": "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
                                     "code": "AIAST"}]

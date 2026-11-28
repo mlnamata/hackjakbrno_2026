@@ -312,6 +312,23 @@ def file_text(pid: str, file_id: str) -> PlainTextResponse:
     return PlainTextResponse(text)
 
 
+@router.post("/patients/{pid}/files/{file_id}/ocr")
+def file_ocr(pid: str, file_id: str) -> dict:
+    """Text přílohy pro kontrolu personálem (fotka nebo sken od pacienta). Text vytažený při nahrání se vrátí hned;
+    když chybí (OCR tehdy nebylo k dispozici), přečte se teď. Do záznamu jde až po potvrzení (POST /documents)."""
+    got = patient_files.get_bytes(pid, file_id)
+    if not got:
+        raise HTTPException(404, "file_not_found")
+    row, data = got
+    text, method = patient_files.get_text(pid, file_id) or "", row.get("text_method") or "none"
+    if not text.strip():
+        text, method = patient_files.extract_text(row["kind"], data)
+    from app.importers import ocr
+
+    return {"text": (text or "").strip(), "method": method, "ocr_available": ocr.available(),
+            "import_kind": row.get("import_kind") or patient_files.import_kind(row["kind"], row["name"], text or "")}
+
+
 @router.get("/patients/{pid}/files/{file_id}/fhir")
 def file_fhir(pid: str, file_id: str) -> JSONResponse:
     doc = patient_files.fhir_view(pid, file_id)

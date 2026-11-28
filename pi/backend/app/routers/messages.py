@@ -1,6 +1,7 @@
 """Zprávy pacienta lékaři a sestře (docs/28 §F2): vlákna podle tématu, text a jedna fotka, odpověď personálu.
 
 Pacient přes token aplikace (`/patient-app/{token}/threads…`), personál přes `/threads…`.
+Konverzaci může začít i lékař nebo sestra (`POST /threads`), např. když od pacienta potřebuje fotku nebo zprávu.
 Odpověď personálu se pacientovi ukáže jako upozornění v aplikaci (kiosk._notifications).
 Zprávy nejsou pro akutní stavy: pacientovi se vždy ukazuje „odpovídáme do 2 pracovních dnů, při zhoršení 155“.
 Vlákno je ve FHIR `Task`, zpráva `Communication` (store.py); při výpadku FHIR 503.
@@ -21,13 +22,14 @@ from pydantic import BaseModel, Field
 from app import store
 from app.config import get_settings
 from app.routers.kiosk import _app_view, _display
+from app.services import datastore, patient_files
 from app.services import email as mail
-from app.services import patient_files
 
 router = APIRouter(tags=["messages"])
 
 Topic = Literal["maska", "pristroj", "termin", "vysetreni", "jine"]
-TOPICS = {"maska": "Maska a pomůcky", "pristroj": "Přístroj a tlak", "termin": "Termín",
+StaffTopic = Literal["zadost", "maska", "pristroj", "termin", "vysetreni", "jine"]
+TOPICS = {"zadost": "Žádost ambulance", "maska": "Maska a pomůcky", "pristroj": "Přístroj a tlak", "termin": "Termín",
           "vysetreni": "Vyšetření a výsledky", "jine": "Jiné"}
 STATUS = {"open": "čeká na odpověď", "answered": "odpovězeno", "closed": "uzavřeno"}
 MAX_THREADS_PER_DAY = 10
@@ -44,9 +46,10 @@ def _images_dir() -> Path:
 
 
 def _thread_out(t: dict, viewer: str) -> dict:
+    staff_waits = viewer == "staff" and t["status"] == "answered"  # personál čeká na odpověď pacienta
+    label = "čeká na pacienta" if staff_waits else STATUS.get(t["status"], t["status"])
     return {"id": t["id"], "topic": t["topic"], "topic_label": TOPICS.get(t["topic"], t["topic"]),
-            "status": t["status"],
-            "status_label": STATUS.get(t["status"], t["status"]), "assigned_to": t.get("assigned_to"),
+            "status": t["status"], "status_label": label, "assigned_to": t.get("assigned_to"),
             "created_at": t["created_at"], "updated_at": t["updated_at"],
             "unread": t.get("unread_patient" if viewer == "patient" else "unread_staff", 0),
             "last": t.get("last")}
@@ -64,7 +67,8 @@ def _attachment(t: dict, m: dict, files_base: str) -> dict | None:
         return {"id": ref[len(FILE_PREFIX):], "name": "příloha", "missing": True}
     return {"id": row["id"], "name": row["name"], "content_type": row["content_type"], "size": row["size"],
             "kind": row["kind"], "kind_label": row["kind_label"], "url": f"{files_base}/{row['id']}",
-            "fhir": f"DocumentReference/{row['id']}"}
+            "fhir": f"DocumentReference/{row['id']}", "text_method": row.get("text_method"),
+            "text_chars": row.get("text_chars", 0), "import_kind": row.get("import_kind")}
 
 
 def _messages_out(t: dict, base: str, files_base: str | None = None) -> list[dict]:
@@ -237,6 +241,26 @@ def staff_thread(thread_id: int) -> dict:
     t = store.get_thread(thread_id)
     return {**_thread_out(t, "staff"), "patient_id": t["patient_id"], "patient_display": _display(t["patient_id"]),
             "messages": _messages_out(t, f"/api/v1/threads/{thread_id}", f"/api/v1/patients/{t['patient_id']}/files")}
+
+
+class StaffThreadIn(BaseModel):
+    patient_id: str = Field(pattern=r"^S\d{3,4}$")
+    topic: StaffTopic = "zadost"
+    text: str = Field(min_length=1, max_length=2000)
+    author_label: str | None = Field(default=None, max_length=60)
+
+
+@router.post("/threads", status_code=201)
+def staff_new_thread(body: StaffThreadIn) -> dict:
+    """Lékař nebo sestra začne konverzaci (žádost o fotku, zprávu, údaj). Pacient ji uvidí jako upozornění."""
+    if not body.text.strip():
+        raise HTTPException(422, "empty_text")
+    if body.patient_id not in datastore.snapshot():
+        raise HTTPException(404, "patient_not_found")
+    tid = store.create_thread(body.patient_id, body.topic)
+    store.add_message(tid, "staff", body.author_label or "Spánková ambulance", body.text.strip())
+    mail.notify(body.patient_id, "message")
+    return staff_thread(tid)
 
 
 class StaffReplyIn(MessageIn):

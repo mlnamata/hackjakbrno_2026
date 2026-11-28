@@ -2,11 +2,15 @@
 
 // Zprávy od pacientů (docs/28 §F2): lékař i sestra vidí vlákna z pacientské aplikace, odpoví, převezmou a uzavřou.
 // Odpověď se pacientovi ukáže v aplikaci jako upozornění. Text odpovědi píše vždy člověk.
+// Konverzaci může začít i personál (Nová zpráva pacientovi), např. žádost o fotku nebo zprávu. U fotek a skenů
+// od pacienta jde text přečíst (OCR), zkontrolovat a uložit do záznamu (components/attachment-ocr.tsx).
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Paperclip } from "lucide-react";
+import { Paperclip, SquarePen } from "lucide-react";
 import { AttachmentView, type Attachment } from "@/components/attachment";
+import { AttachmentOcr } from "@/components/attachment-ocr";
+import { PatientSearch, type Picked } from "@/components/patient-search";
 import { Button, Card, Empty, ErrorBox, PageHeader, Pill } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import { nameOr, usePatientNames } from "@/lib/patient-names";
@@ -18,6 +22,15 @@ type Thread = { id: number; patient_id: string; patient_display: string; topic_l
 const FILTERS: [string, string][] = [["active", "Aktivní"], ["open", "Čeká na odpověď"], ["closed", "Uzavřené"], ["all", "Vše"]];
 const when = (s: string) => new Date(s).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 const QUICK = ["Děkujeme za zprávu, ozveme se vám telefonicky.", "Přijďte prosím do ambulance, domluvíme výměnu masky.", "Objednejte se prosím na kontrolu."];
+// žádosti personálu na začátek konverzace (pacient odpoví textem nebo přiloží fotku či sken)
+const REQUESTS = [
+  "Pošlete nám prosím fotku štítku na přístroji (typ a výrobní číslo).",
+  "Pošlete nám prosím fotku nebo sken zprávy od jiného lékaře.",
+  "Vyfoťte prosím obrazovku přístroje s údaji o používání za poslední měsíc.",
+  "Pošlete nám prosím fotku masky, případně místa, kde vás tlačí.",
+];
+const TOPIC_OPTIONS: [string, string][] = [["zadost", "Žádost ambulance"], ["maska", "Maska a pomůcky"], ["pristroj", "Přístroj a tlak"],
+  ["termin", "Termín"], ["vysetreni", "Vyšetření a výsledky"], ["jine", "Jiné"]];
 
 export default function Page() {
   return <Suspense fallback={<p className="text-muted">Načítám…</p>}><PatientMessagesPage /></Suspense>;
@@ -37,6 +50,9 @@ function PatientMessagesPage() {
   const [me, setMe] = useState<string>("Spánková ambulance");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [compose, setCompose] = useState<Picked | null>(null); // nová konverzace od personálu
+  const [topic, setTopic] = useState("zadost");
 
   const load = useCallback(async () => {
     const q = new URLSearchParams({ status: patient ? "all" : filter, ...(patient ? { patient_id: patient } : {}) });
@@ -65,6 +81,7 @@ function PatientMessagesPage() {
 
   async function show(id: number) {
     setErr(null);
+    setCompose(null);
     try { setOpen(await api<Thread>(`/threads/${id}`)); setText(""); await load(); } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
   }
   useEffect(() => { if (initialThread) void Promise.resolve().then(() => show(initialThread)); }, [initialThread]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -82,6 +99,18 @@ function PatientMessagesPage() {
     if (fileRef.current) fileRef.current.value = "";
     setBusy(false);
   }
+  function startNew(p: Picked) {
+    setPicking(false); setCompose(p); setOpen(null); setText(""); setTopic("zadost"); setErr(null);
+  }
+  async function sendNew() {
+    if (!compose || !text.trim()) return;
+    setBusy(true); setErr(null);
+    try {
+      const t = await postJson<Thread>("/threads", { patient_id: compose.id, topic, text: text.trim(), author_label: me });
+      setCompose(null); setText(""); setOpen(t); await load();
+    } catch (e) { setErr(e instanceof ApiError ? e.message : String(e)); }
+    setBusy(false);
+  }
   async function act(path: string, body: unknown = {}) {
     if (!open) return;
     setBusy(true); setErr(null);
@@ -94,7 +123,12 @@ function PatientMessagesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader title={patient ? `Zprávy s pacientem ${nameOr(names, patient, patient)}` : "Zprávy od pacientů"}
         sub="Dotazy z pacientské aplikace s přílohami (fotky, PDF, dokumenty). Pacient vidí, že odpovídáme do 2 pracovních dnů."
-        back={patient ? <Link href={`/pacienti/${patient}`} className="mb-1 inline-flex min-h-10 items-center text-[0.92rem] font-semibold text-primary hover:underline">← Pacient</Link> : undefined} />
+        back={patient ? <Link href={`/pacienti/${patient}`} className="mb-1 inline-flex min-h-10 items-center text-[0.92rem] font-semibold text-primary hover:underline">← Pacient</Link> : undefined}
+        actions={<Button onClick={() => (patient ? startNew({ id: patient, display: nameOr(names, patient, patient) }) : setPicking(true))}>
+          <span className="inline-flex items-center gap-2" data-testid="new-thread"><SquarePen className="size-4" aria-hidden="true" />Nová zpráva pacientovi</span>
+        </Button>} />
+      <PatientSearch open={picking} onClose={() => setPicking(false)} title="Nová zpráva: vyberte pacienta"
+        actions={(p) => <Button size="sm" onClick={() => startNew(p)}>Napsat zprávu</Button>} />
       <ErrorBox error={err} />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <Card title="Konverzace" actions={patient ? <Link href="/zpravy-pacientu" className="text-sm font-semibold text-primary underline">Všichni pacienti</Link> :
@@ -121,7 +155,27 @@ function PatientMessagesPage() {
           )}
         </Card>
 
-        {open ? (
+        {compose ? (
+          <Card title={<>Nová zpráva · {nameOr(names, compose.id, compose.display)}</>}
+            actions={<Button variant="ghost" size="sm" onClick={() => setCompose(null)}>Zrušit</Button>}>
+            <div className="flex flex-col gap-3" data-testid="new-thread-form">
+              <label className="flex flex-col gap-1 text-sm font-semibold">Téma
+                <select value={topic} onChange={(e) => setTopic(e.target.value)} className="h-11 rounded-md border border-line bg-white px-3 text-[16px] font-normal">
+                  {TOPIC_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </label>
+              <div className="flex flex-wrap gap-1">
+                {REQUESTS.map((q) => <button key={q} type="button" onClick={() => setText(q)} className="rounded-md border border-line px-2 py-1 text-left text-sm hover:bg-surface">{q}</button>)}
+              </div>
+              <label className="flex flex-col gap-1 text-sm font-semibold">Zpráva (podepíše se: {me})
+                <textarea value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={2000} data-testid="new-thread-text"
+                  className="rounded-md border border-line p-3 text-[15px] font-normal" />
+              </label>
+              <p className="text-xs text-muted">Pacient zprávu uvidí v aplikaci a může odpovědět textem nebo přiložit fotku či sken. Bez diagnóz a výsledků, pokud to není nutné.</p>
+              <div><Button disabled={busy || !text.trim()} onClick={() => void sendNew()}><span data-testid="new-thread-send">Odeslat pacientovi</span></Button></div>
+            </div>
+          </Card>
+        ) : open ? (
           <Card title={<>{open.topic_label} · <Link href={`/pacienti/${open.patient_id}`} className="text-primary underline">{nameOr(names, open.patient_id, open.patient_display)}</Link></>}
             actions={<div className="flex gap-2">
               <Button variant="secondary" size="sm" disabled={busy} onClick={() => void act("assign", { assigned_to: me })}>Převzít</Button>
@@ -131,7 +185,11 @@ function PatientMessagesPage() {
               {(open.messages ?? []).map((m) => (
                 <li key={m.id} className={`max-w-[85%] rounded-lg p-3 ${m.author === "staff" ? "self-end bg-primary-soft" : "self-start border border-line"}`}>
                   <p className="text-xs font-semibold text-muted">{m.author === "patient" ? "Pacient" : m.author_label} · {when(m.created_at)}</p>
-                  {m.attachment ? <AttachmentView att={m.attachment} caption={m.text} alt={m.author === "patient" ? "Fotka od pacienta" : "Fotka od ambulance"} />
+                  {m.attachment ? <>
+                    <AttachmentView att={m.attachment} caption={m.text} alt={m.author === "patient" ? "Fotka od pacienta" : "Fotka od ambulance"} />
+                    {m.author === "patient" && !m.attachment.missing && ["image", "pdf"].includes(m.attachment.kind ?? "") &&
+                      <AttachmentOcr key={m.attachment.id} patientId={open.patient_id} att={m.attachment} me={me} />}
+                  </>
                     : m.image_url
                       // eslint-disable-next-line @next/next/no-img-element -- fotka z API za přihlášením
                       ? <a href={m.image_url} target="_blank" rel="noreferrer"><img src={m.image_url} alt="Fotka od pacienta" className="mt-1 max-h-64 rounded" /></a>
