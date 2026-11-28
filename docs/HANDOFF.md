@@ -13,10 +13,11 @@
 | 3 | #23, #31 | import Nox: `app/importers/nox.py` (JSON export, textový report, PDF s textem přes pdfplumber; sken → `needs_ocr`), `app/services/imports.py` (MPI párování RČ / jméno+datum / ruční, náhled v SQLite, confirm → DiagnosticReport + Observation na hodnotu i **každý řádek tabulky** + Provenance), `POST /imports`, `GET /imports/{id}`, `POST /imports/{id}/confirm` | 43 testů (S001 PG podle RČ, PSG varování TST, TXT, sken, neznámý pacient) |
 | 4 | #24, #25 | zprávy: `app/reports/render.py` (šablony `pg`, `psg-titrace`, `ambulantni-kontrola-pap`; stejná šablona, jiná data; kompletní tabulky z importu i souhrn hodnot; doporučení deterministicky; text pro AMIS), `routers/reports.py`: `GET /report-templates`, `POST /reports`, `GET/PUT /reports/{id}`, `POST …/finalize` (Composition + DocumentReference do FHIR, AIAST když je AI sekce), `GET …/export?format=text|fhir|hl7`, `POST …/send` (NIS-A/NIS-B), `GET /patients/{id}/reports`. Opraveno: řádky tabulek z importu mají `coding` | 47 testů |
 
-## Fronta (pořadí, které C0 plánuje)
+## Fronta C0: uzavřeno (28. 11.)
 
-4. #46 počítadlo času, #44 telemetrie 25268, #45 (hotovo v alerts + `new_on_pap`)
-5. web (C3): když C3 nezačal, kostra dashboardu nad `/api/v1/patients` a `/alerts`
+- Body 4 a 5 původní fronty mezitím dodali C1 (#46, #44, #47, #26, #29, #30) a C3 (celý web: přehled, pacienti, import, editor zprávy, integrace, kiosk, dotazník, pacientská aplikace, role).
+- C0 svou paralelní verzi webu (kolo 5) **zahodil**, aby nekolidovala s routami C3 (`zpravy/[reportId]`, `dotaznik/[token]`). C0 končí, další práci řídí lidé přes R.U.Ch.
+- Zbývá (pro tým): živé ověření Vercel → Pi (env `BACKEND_URL`, `BACKEND_TOKEN` na Vercelu), E2E smoke (C4), nácvik 3min pitche nad demo scénářem.
 
 ## Claude-1 (účet Plokar, lokálně s IRIS v Dockeru)
 
