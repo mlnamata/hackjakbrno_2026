@@ -2,7 +2,7 @@
 
 // Upozornění e-mailem (docs/28 §F3): adresa + souhlas → ověřovací e-mail; do ověření nic nechodí. Každý e-mail má odhlášení.
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Brand } from "@/components/logo";
 import { useForceLight } from "@/components/theme-toggle";
 
@@ -18,7 +18,12 @@ export function MySettings({ token }: { token: string }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  const apply = (c: Cfg) => { setCfg(c); setEmail(c.email ?? ""); setPrefs(c.prefs); setConsent(c.has_email && !c.unsubscribed); };
+  // pole, která pacient už začal vyplňovat, načtení ze serveru nepřepíše (pomalé připojení)
+  const touched = useRef(false);
+  const apply = (c: Cfg) => {
+    setCfg(c); setPrefs(c.prefs);
+    if (!touched.current) { setEmail(c.email ?? ""); setConsent(c.has_email && !c.unsubscribed); }
+  };
   const load = useCallback(async () => {
     try { const r = await fetch(base, { cache: "no-store" }); if (r.ok) apply(await r.json()); } catch { /* bez připojení */ }
   }, [base]);
@@ -65,11 +70,11 @@ export function MySettings({ token }: { token: string }) {
 
         <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
           <label className="flex flex-col gap-1 text-base font-bold">E-mail
-            <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} data-testid="email-input"
+            <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => { touched.current = true; setEmail(e.target.value); }} data-testid="email-input"
               className="h-12 rounded-xl border-2 border-line px-3 text-[17px] font-normal" />
           </label>
           <label className="flex items-start gap-3 text-base">
-            <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1 size-6" data-testid="email-consent" />
+            <input type="checkbox" checked={consent} onChange={(e) => { touched.current = true; setConsent(e.target.checked); }} className="mt-1 size-6" data-testid="email-consent" />
             Souhlasím se zasíláním upozornění ze spánkové ambulance na tento e-mail. Souhlas mohu kdykoli odvolat.
           </label>
           <fieldset className="flex flex-col gap-1">
