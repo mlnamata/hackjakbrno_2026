@@ -88,6 +88,15 @@ function PatientPage() {
           </div>
         </div>
 
+        <Card title="Vytvořit zprávu nebo protokol" description="Zpráva se předvyplní z dat pacienta, AI části potvrzujete vy.">
+          <div className="flex flex-wrap gap-2">
+            {TEMPLATES.map((t) => (
+              <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
+            ))}
+            <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>
+          </div>
+        </Card>
+
         <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard icon={Activity} label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />
           <KpiCard icon={Moon} label="Denní spavost (ESS)" value={p.ess_last ?? "–"}
@@ -119,15 +128,6 @@ function PatientPage() {
           </ul>
         </Card>
       )}
-
-      <Card title="Vytvořit zprávu nebo protokol" description="Zpráva se předvyplní z dat pacienta, AI části potvrzujete vy.">
-        <div className="flex flex-wrap gap-2">
-          {TEMPLATES.map((t) => (
-            <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
-          ))}
-          <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>
-        </div>
-      </Card>
 
       <div className="grid gap-5 lg:grid-cols-3">
         <Card title="Efektivita léčby" className="lg:col-span-2">
