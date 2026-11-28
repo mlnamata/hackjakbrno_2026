@@ -38,7 +38,11 @@ export function AidRequests() {
               </div>
               {r.note && <p className="mt-1 text-[0.92rem] text-muted">„{r.note}“</p>}
               <div className="mt-2 flex flex-wrap gap-2">
-                <Link href={`/pomucky?pacient=${r.patient_id}&zadost=${r.id}`} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-[0.95rem] font-semibold text-white hover:brightness-110">Předepsat</Link>
+                {r.status === "open" && (
+                  <Link href={`/pacienti/${r.patient_id}/objednavka?komponenty=${r.components.join(",")}&zadost=${r.id}`} data-testid={`aid-order-${r.id}`}
+                    className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-[0.95rem] font-semibold text-white hover:brightness-110">Vytvořit ePoukaz</Link>
+                )}
+                <Link href={`/pomucky?pacient=${r.patient_id}&zadost=${r.id}`} className="inline-flex min-h-11 items-center rounded-md px-4 text-[0.95rem] font-semibold text-primary ring-1 ring-inset ring-line hover:bg-primary-soft">Předepsat z katalogu</Link>
                 {r.status === "open" && <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "ready")}>Připraveno</Button>}
                 <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "done")}>Vyřízeno</Button>
                 <Button variant="ghost" disabled={busy === r.id} onClick={() => set(r.id, "rejected")}>Nelze vyřídit</Button>

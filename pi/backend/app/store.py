@@ -25,6 +25,9 @@ CREATE TABLE IF NOT EXISTS kiosk_tablets (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT NOT NULL,
   pending_token TEXT, pending_at TEXT
 );
+CREATE TABLE IF NOT EXISTS orders (
+  id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, created_by TEXT, payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS component_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
   components TEXT NOT NULL, note TEXT, status TEXT NOT NULL DEFAULT 'open'
@@ -582,3 +585,25 @@ def list_prescriptions(patient_id: str, limit: int = 20) -> list[dict]:
         rows = conn.execute("SELECT * FROM prescriptions WHERE patient_id=? ORDER BY id DESC LIMIT ?",
                             (patient_id, limit)).fetchall()
     return [{**dict(r), "items": json.loads(r["items"])} for r in rows]
+# --- objednávky pomůcek (ePoukaz, docs/25)
+
+def add_order(order: dict) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO orders(id,patient_id,created_at,created_by,payload) VALUES(?,?,?,?,?)",
+                     (order["id"], order["patient_id"], order["created_at"], order.get("created_by"),
+                      json.dumps(order, ensure_ascii=False)))
+
+
+def list_orders(patient_id: str | None = None, limit: int = 50) -> list[dict]:
+    q, args = "SELECT payload FROM orders", []
+    if patient_id:
+        q += " WHERE patient_id=?"
+        args.append(patient_id)
+    with _lock, connect() as conn:
+        rows = conn.execute(q + " ORDER BY created_at DESC LIMIT ?", (*args, limit)).fetchall()
+    return [json.loads(r["payload"]) for r in rows]
+
+
+def count_orders(prefix: str) -> int:
+    with _lock, connect() as conn:
+        return int(conn.execute("SELECT COUNT(*) FROM orders WHERE id LIKE ?", (prefix + "%",)).fetchone()[0])

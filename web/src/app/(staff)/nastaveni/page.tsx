@@ -10,7 +10,7 @@ import { getDevice, setDevice, setTabletMode } from "@/lib/device";
 import { QUEUE_EVENT, pendingCount } from "@/lib/offline-queue";
 
 type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean; demoMode?: boolean; backendProbe?: { ok: boolean; status?: number; ms?: number; fhir?: string | null; code?: string; detail?: string } };
-type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean };
+type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean; visit_reminder_days?: number[] };
 type Dispatch = { sent: number; doctor_messages: unknown[]; failed: unknown[]; skipped: { reason: string }[] };
 type Health = { status: string; fhir: string; version?: string; nis_active?: string };
 
@@ -135,6 +135,9 @@ export default function SettingsPage() {
             <ul className="space-y-1">
               <li><Dot ok />Po <strong>{notify.patient_days} nocích</strong> bez užití (méně než 4 h) dostane pacient SMS.</li>
               <li><Dot ok />Po <strong>{notify.doctor_days} nocích</strong> přijde zpráva lékaři (v Přehledu{notify.doctor_sms_configured ? " a jako SMS" : ""}).</li>
+              <li><Dot ok={!!notify.visit_reminder_days?.length} />Připomenutí kontroly SMS: {notify.visit_reminder_days?.length
+                ? <><strong>{notify.visit_reminder_days.join(" a ")} {notify.visit_reminder_days.length === 1 && notify.visit_reminder_days[0] === 1 ? "den" : "dny"}</strong> předem (VISIT_REMINDER_DAYS){notify.ambulance_phone_set ? ", s telefonem ambulance" : ", bez telefonu ambulance (AMBULANCE_PHONE)"}.</>
+                : "vypnuto (VISIT_REMINDER_DAYS)."}</li>
               <li><Dot ok={notify.autorun} />Automatická kontrola {notify.autorun ? `každých ${notify.interval_min} min` : "VYPNUTA"}.</li>
               <li><Dot ok={notify.provider === "webhook" && notify.webhook_configured} />SMS brána: <strong>{notify.provider === "webhook" ? (notify.webhook_configured ? "připojena" : "chybí SMS_WEBHOOK_URL") : "simulace (nic se skutečně neposílá)"}</strong></li>
             </ul>

@@ -63,6 +63,13 @@ class Settings(BaseSettings):
     # Přihlášení pacienta přes Identitu občana (NIA). Zatím jen simulace: ověření se nahrazuje zadaným RČ,
     # proto jen se syntetickými daty. V produkci místo simulace skutečné NIA (SAML/OIDC), docs/04 §5.2.
     nia_simulation: bool = True
+    # eRecept / ePoukaz (docs/25): sim = schránka simulátoru, sukl = skutečné napojení (certifikát, registrace)
+    erecept_provider: str = "sim"
+    erecept_sukl_url: str = ""
+    erecept_cert_path: str = ""
+    erecept_workplace_id: str = ""
+    # SMS připomenutí kontroly: kolik dní předem (čárkou oddělené), prázdné = vypnuto (docs/19)
+    visit_reminder_days: str = "3,1"
     public_base_url: str = ""         # např. https://somnoflow.reachout.cz, bez ní se SMS s odkazem neposílá
 
     # Aktivní NIS konektor: nis-a (AMIS-like, HL7 v2) | nis-b (FHIR-native). Přepíná se i za běhu přes API.

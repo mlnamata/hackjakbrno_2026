@@ -147,3 +147,26 @@ def test_notification_config_has_no_secrets():
 def test_app_shows_notification_for_s011():
     n = client.get("/api/v1/patient-app/demo-S011/notifications", headers=AUTH).json()
     assert any(x["kind"] == "non_use" for x in n)
+
+
+# --- SMS připomenutí blížící se kontroly
+
+def test_visit_reminder_days_and_text():
+    from app.routers.notifications import reminder_days, visit_reminder_text
+    assert reminder_days("3,1") == [3, 1] and reminder_days("") == [] and reminder_days(" 7, 1,x") == [7, 1]
+    t = visit_reminder_text("2026-11-30", 3, "+420 543 000 000")
+    assert "za 3 dny, 30. 11. 2026" in t and "+420 543 000 000" in t
+    tomorrow = visit_reminder_text("2026-11-28", 1, "")
+    assert "zítra" in tomorrow and "tel." not in tomorrow
+
+
+def test_dispatch_sends_visit_reminder_once():
+    # S012 má v syntetických datech kontrolu 30. 11. 2026, tj. 3 dny po CLOCK_TODAY
+    first = client.post("/api/v1/notifications/dispatch", headers=AUTH).json()
+    sent = [r for r in first["visit_reminders"] if r["patient_id"] == "S012"]
+    if sent:  # při opakovaném běhu testů v jednom procesu už mohla odejít dřív
+        assert sent[0]["days_before"] == 3 and sent[0]["status"] == "delivered"
+    assert store.notification_sent("S012", "visit_reminder_3", "2026-11-30")
+    again = client.post("/api/v1/notifications/dispatch", headers=AUTH).json()
+    assert not [r for r in again["visit_reminders"] if r["patient_id"] == "S012"]
+    assert client.get("/api/v1/notifications/config", headers=AUTH).json()["visit_reminder_days"] == [3, 1]

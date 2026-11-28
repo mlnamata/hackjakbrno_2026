@@ -78,6 +78,7 @@ def dispatch_once() -> dict:
             out_doc.append({"patient_id": pid, "patient_display": v.display, "streak": streak, "episode": episode,
                             "message_id": mid, "doctor_sms": doc_sms.status if doc_sms else "not_configured"})
     precheck_sms = _precheck_sms(data, today, s)
+    visit_sms = _visit_reminders(data, today, s)
     stored = "none"
     if resources:
         client = FhirClient()
@@ -91,7 +92,7 @@ def dispatch_once() -> dict:
         finally:
             client.close()
     return {"sent": len(out_sms), "stored": stored, "notifications": out_sms, "doctor_messages": out_doc,
-            "precheck_sms": precheck_sms,
+            "precheck_sms": precheck_sms, "visit_reminders": visit_sms,
             "failed": failed, "skipped": skipped, "checked_at": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
@@ -120,6 +121,42 @@ def _precheck_sms(data: dict, today, s) -> list[dict]:
     return out
 
 
+def reminder_days(cfg: str) -> list[int]:
+    """„3,1“ → [3, 1]; prázdné = připomínky vypnuté."""
+    return sorted({int(x) for x in cfg.replace(" ", "").split(",") if x.isdigit()}, reverse=True)
+
+
+def visit_reminder_text(visit: str, days: int, phone: str) -> str:
+    d = datetime.fromisoformat(visit).date()
+    when = "dnes" if days == 0 else "zítra" if days == 1 else f"za {days} dny" if days < 5 else f"za {days} dní"
+    contact = f" na tel. {phone}" if phone else ""
+    return (f"SomnoFlow: připomínáme kontrolu ve spánkové ambulanci {when}, {d.day}. {d.month}. {d.year}. "
+            f"Pokud nemůžete přijít, ozvěte se prosím{contact}.")
+
+
+def _visit_reminders(data: dict, today, s) -> list[dict]:
+    """SMS připomenutí blížící se kontroly VISIT_REMINDER_DAYS dní předem (výchozí 3 a 1), každá jednou za kontrolu.
+    Bez telefonu a souhlasu pacienta (režim webhook) se nepošle; obsah bez klinických údajů."""
+    days_list = reminder_days(s.visit_reminder_days)
+    out = []
+    for pid, res in sorted(data.items()):
+        v = PatientView(res, today)
+        nv = v.next_visit()
+        if not nv:
+            continue
+        days = (datetime.fromisoformat(nv).date() - today).days
+        stage = f"visit_reminder_{days}"
+        if days not in days_list or store.notification_sent(pid, stage, nv):
+            continue
+        text = visit_reminder_text(nv, days, s.ambulance_phone)
+        r = sms.send_to_patient(pid, v.display, text, f"{pid}-visit-{nv}-{days}")
+        if r.ok:
+            store.log_notification(pid, stage, nv, r.provider)
+        out.append({"patient_id": pid, "patient_display": v.display, "visit": nv, "days_before": days,
+                    "status": r.status, "provider": r.provider, "text": text})
+    return out
+
+
 @router.post("/notifications/dispatch")
 def dispatch() -> dict:
     return dispatch_once()
@@ -132,7 +169,7 @@ def notification_config() -> dict:
     return {"provider": s.sms_provider, "patient_days": s.notify_patient_days, "doctor_days": s.notify_doctor_days,
             "autorun": s.notify_autorun, "interval_min": s.notify_interval_min,
             "webhook_configured": bool(s.sms_webhook_url), "doctor_sms_configured": bool(s.doctor_notify_phone),
-            "ambulance_phone_set": bool(s.ambulance_phone)}
+            "ambulance_phone_set": bool(s.ambulance_phone), "visit_reminder_days": reminder_days(s.visit_reminder_days)}
 
 
 @router.get("/sim/sms-sim/inbox")

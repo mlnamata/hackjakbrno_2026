@@ -14,9 +14,11 @@ from app.routers import (
     connectors,
     health,
     imports,
+    insurance,
     kiosk,
     mdtcore,
     notifications,
+    orders,
     patient_portal,
     patients,
     precheck,
@@ -73,3 +75,5 @@ app.include_router(reports.router, prefix="/api/v1", dependencies=protected)
 app.include_router(search.router, prefix="/api/v1", dependencies=protected)
 app.include_router(analytics.router, prefix="/api/v1", dependencies=protected)
 app.include_router(telemetry.router, prefix="/api/v1", dependencies=protected)
+app.include_router(orders.router, prefix="/api/v1", dependencies=protected)
+app.include_router(insurance.router, prefix="/api/v1", dependencies=protected)

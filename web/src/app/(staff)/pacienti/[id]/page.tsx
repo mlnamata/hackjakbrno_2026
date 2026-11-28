@@ -11,6 +11,7 @@ import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
 import { PatientAppCard } from "@/components/patient-app-card";
 import { PatientDiary } from "@/components/patient-diary";
+import { InsuranceExport } from "@/components/insurance-export";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
 import { api, czDate, fmt, postJson } from "@/lib/api";
@@ -91,13 +92,15 @@ function PatientPage() {
           </div>
         </div>
 
-        <Card title="Vytvořit zprávu nebo protokol" description="Zpráva se předvyplní z dat pacienta, AI části potvrzujete vy.">
+        <Card title="Zprávy, žádosti a objednávky" description="Vše se předvyplní z dat pacienta, AI části potvrzujete vy.">
           <div className="flex flex-wrap gap-2">
             {TEMPLATES.map((t) => (
               <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
             ))}
             <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>
+            <Link href={`/pacienti/${id}/objednavka`} className={linkButton("secondary")} data-testid="order-new">Objednat pomůcky (ePoukaz)</Link>
           </div>
+          <InsuranceExport patientId={id} />
         </Card>
 
         <PatientAppCard patientId={id} display={p.display} />
