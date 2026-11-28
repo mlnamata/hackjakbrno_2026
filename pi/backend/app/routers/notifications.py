@@ -18,6 +18,7 @@ from app.config import get_settings
 from app.domain.escalation import nights_cs, non_use_streak, stages
 from app.fhir import alerts as fhir_alerts
 from app.fhir.client import FhirClient, FhirError
+from app.routers.followup import dispatch_followups  # průběžné dotazníky mezi kontrolami (docs/29)
 from app.services import datastore, sms
 from app.services.patient_view import PatientView
 
@@ -79,6 +80,7 @@ def dispatch_once() -> dict:
                             "message_id": mid, "doctor_sms": doc_sms.status if doc_sms else "not_configured"})
     precheck_sms = _precheck_sms(data, today, s)
     visit_sms = _visit_reminders(data, today, s)
+    followup_sms = dispatch_followups(data, today)
     stored = "none"
     if resources:
         client = FhirClient()
@@ -92,7 +94,7 @@ def dispatch_once() -> dict:
         finally:
             client.close()
     return {"sent": len(out_sms), "stored": stored, "notifications": out_sms, "doctor_messages": out_doc,
-            "precheck_sms": precheck_sms, "visit_reminders": visit_sms,
+            "precheck_sms": precheck_sms, "visit_reminders": visit_sms, "followup_sms": followup_sms,
             "failed": failed, "skipped": skipped, "checked_at": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
@@ -169,7 +171,8 @@ def notification_config() -> dict:
     return {"provider": s.sms_provider, "patient_days": s.notify_patient_days, "doctor_days": s.notify_doctor_days,
             "autorun": s.notify_autorun, "interval_min": s.notify_interval_min,
             "webhook_configured": bool(s.sms_webhook_url), "doctor_sms_configured": bool(s.doctor_notify_phone),
-            "ambulance_phone_set": bool(s.ambulance_phone), "visit_reminder_days": reminder_days(s.visit_reminder_days)}
+            "ambulance_phone_set": bool(s.ambulance_phone), "visit_reminder_days": reminder_days(s.visit_reminder_days),
+            "followup_interval_days": s.followup_interval_days}
 
 
 @router.get("/sim/sms-sim/inbox")

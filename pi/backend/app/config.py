@@ -61,6 +61,8 @@ class Settings(BaseSettings):
 
     # Předkontrolní dotazník (docs/22): upozornění pacientovi N dní před kontrolou, odkaz ve SMS začíná touto adresou
     precheck_notify_days: int = 2
+    # Průběžný dotazník mezi kontrolami (docs/29): SMS s odkazem každých N dní od začátku PAP, 0 = vypnuto
+    followup_interval_days: int = 90
     # Přihlášení pacienta přes Identitu občana (NIA). Zatím jen simulace: ověření se nahrazuje zadaným RČ,
     # proto jen se syntetickými daty. V produkci místo simulace skutečné NIA (SAML/OIDC), docs/04 §5.2.
     nia_simulation: bool = True

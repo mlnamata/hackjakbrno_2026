@@ -135,6 +135,23 @@ def ess_resources(pid: str, when: datetime, total: int, rng: random.Random) -> l
     return [qr, o]
 
 
+def followup_ess(pid: str, issued: date, after: datetime, value: int) -> list[dict]:
+    """Průběžné dotazníky z aplikace (docs/29): kolo každých 90 dní od výdeje, vyplní asi 70 % pacientů.
+    Hodnoty kolem posledního skóre (poslední vyplněné = přesně ono), ať se nezmění varování ESS mezi
+    posledními dvěma dotazníky. Vlastní RNG: neposune zbytek kohorty."""
+    r = random.Random(f"{pid}-followup")
+    out, k, picked = [], 1, []
+    while (due := issued + timedelta(days=90 * k)) < TODAY - timedelta(days=5):
+        when = datetime.combine(due + timedelta(days=r.randint(0, 6)), datetime.min.time()).replace(hour=19, minute=r.randint(0, 59))
+        if when > after and when.date() < TODAY - timedelta(days=4) and r.random() < 0.7:
+            picked.append(when)
+        k += 1
+    for i, when in enumerate(picked):
+        v = value if i == len(picked) - 1 else max(0, min(24, value + r.choice([-1, 0, 1])))
+        out += ess_resources(pid, when, v, r)
+    return out
+
+
 def anthropometry(pid: str, when: datetime, height: float, weight: float, neck: float | None) -> list[dict]:
     ts, at = when.strftime("%Y%m%d%H%M%S"), iso(when)
     out = [obs(f"{pid}-height-{ts}", pid, (LOINC, "8302-2", "Body height"), at, "vital-signs",
@@ -383,6 +400,7 @@ def synthetic_patient(idx: int, rng: random.Random) -> tuple[str, list[dict], di
     if when1.date() < TODAY:
         res += ess_resources(pid, when1, ess1, rng)
         res.append(encounter(pid, when1, "kontrola PAP"))
+    res += followup_ess(pid, issued, when1, ess1)
     if story == "declining":
         res += ess_resources(pid, datetime.combine(TODAY - timedelta(days=3), datetime.min.time()).replace(hour=8),
                              min(24, ess1 + 4), rng)

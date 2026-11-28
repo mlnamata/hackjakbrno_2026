@@ -314,6 +314,14 @@ def notification_sent(patient_id: str, stage: str, episode: str) -> bool:
                             (patient_id, stage, episode)).fetchone() is not None
 
 
+def notification_episodes(patient_id: str, stage: str) -> dict[str, str]:
+    """Epizoda → čas odeslání pro daný krok (např. kola průběžného dotazníku)."""
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT episode, created_at FROM notification_log WHERE patient_id=? AND stage=?",
+                            (patient_id, stage)).fetchall()
+    return {r["episode"]: r["created_at"] for r in rows}
+
+
 def log_notification(patient_id: str, stage: str, episode: str, detail: str | None = None) -> None:
     with _lock, connect() as conn:
         conn.execute("INSERT OR IGNORE INTO notification_log(patient_id,stage,episode,created_at,detail)"

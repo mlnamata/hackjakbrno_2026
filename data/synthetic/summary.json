@@ -1,11 +1,11 @@
 {
  "generated_for": "2026-11-27",
  "patients": 62,
- "resources": 6576,
+ "resources": 6800,
  "by_type": {
   "Patient": 62,
-  "QuestionnaireResponse": 118,
-  "Observation": 5760,
+  "QuestionnaireResponse": 230,
+  "Observation": 5872,
   "DiagnosticReport": 114,
   "Condition": 129,
   "Device": 54,

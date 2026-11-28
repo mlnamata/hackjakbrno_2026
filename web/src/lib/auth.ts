@@ -120,7 +120,7 @@ const NURSE_API_DENIED = [
 const DEMO_PAGES_DENIED = [/^\/nastaveni(\/|$)/, /^\/status$/];
 const DEMO_API_DENIED: [RegExp, string | null][] = [
   [/^\/api\/admin\//, null], [/^\/api\/v1\/notifications\/dispatch$/, null], [/^\/api\/v1\/patients\/[^/]+\/contact$/, "write"],
-  [/^\/api\/v1\/patient-app\/tokens$/, null], [/^\/api\/v1\/patients\/[^/]+\/app(\/rotate)?$/, null],
+  [/^\/api\/v1\/patient-app\/tokens$/, null], [/^\/api\/v1\/patients\/[^/]+\/app(\/rotate)?$/, null], [/^\/api\/v1\/patients\/[^/]+\/followup\/send$/, null],
 ];
 
 // Jen správce: správa uživatelů a profilů, konfigurace systému.

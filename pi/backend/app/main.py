@@ -15,6 +15,7 @@ from app.routers import (
     calendar,
     connectors,
     epoukaz,
+    followup,
     health,
     imports,
     insurance,
@@ -91,3 +92,4 @@ app.include_router(telemetry.router, prefix="/api/v1", dependencies=protected)
 app.include_router(orders.router, prefix="/api/v1", dependencies=protected)
 app.include_router(insurance.router, prefix="/api/v1", dependencies=protected)
 app.include_router(accounts.router, prefix="/api/v1", dependencies=protected)
+app.include_router(followup.router, prefix="/api/v1", dependencies=protected)

@@ -9,6 +9,7 @@ import { alertLabel } from "@/lib/labels";
 import { ChevronLeft, FilePenLine } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
+import { PatientFollowup } from "@/components/patient-followup";
 import { PatientAppCard } from "@/components/patient-app-card";
 import { PatientDiary } from "@/components/patient-diary";
 import { InsuranceExport } from "@/components/insurance-export";
@@ -171,6 +172,7 @@ function PatientPage() {
 
       {nights.length > 0 && <Card title="Užívání přístroje po nocích" description="posledních 90 nocí, čárkovaná linka = 4 hodiny"><UsageBars nights={nights} /></Card>}
 
+      <PatientFollowup patientId={id} />
       <PatientQuestionnaires patientId={id} />
       <PatientDiary patientId={id} />
 
