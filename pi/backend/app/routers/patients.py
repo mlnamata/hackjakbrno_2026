@@ -90,10 +90,10 @@ def _fold(text: str | None) -> str:
 
 @router.get("/patients/lookup")
 def lookup_patients(q: str = "", family: str = "", given: str = "", rc: str = "", birth_date: str = "",
-                    pid: str = "", limit: int = Query(50, ge=1, le=200)) -> list[dict]:
+                    pid: str = "", limit: int = Query(200, ge=1, le=500)) -> list[dict]:
     """Vyhledání pacienta v lokálním registru (MPI nad FHIR Patient). Hledá podle jména, RČ, data narození
     nebo pseudonymu, ale **vrací jen pseudonym a masku** (iniciály, rok narození, RČ bez koncovky), viz AGENTS.md §3.
-    `q` = rychlé hledání: číslice → RČ, „S…“ → pseudonym, jinak příjmení."""
+    `q` = rychlé hledání: číslice → RČ, „S…“ → pseudonym, jinak příjmení. Bez kritérií vrací všechny (do `limit`)."""
     q = q.strip()
     if q:
         digits = "".join(ch for ch in q if ch.isdigit())
@@ -103,8 +103,7 @@ def lookup_patients(q: str = "", family: str = "", given: str = "", rc: str = ""
             pid = pid or q
         else:
             family = family or q
-    if not any([family, given, rc, birth_date, pid]):
-        return []
+    # bez kritérií = všichni pacienti z databáze (pop-up je ukáže hned po otevření, hledání je pak zužuje)
     rc_n = "".join(ch for ch in rc if ch.isdigit())
     views, _ = _views()
     out = []

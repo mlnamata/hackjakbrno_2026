@@ -19,6 +19,21 @@ const INTAKE_ERR: Record<string, string> = {
   manual_review_needed: "Údaje se částečně shodují s více záznamy, rozhodne lékař.",
 };
 
+/** Lokální registr: hledání v MPI (`/patients/lookup`). Když ho backend ještě nemá (starší nasazení na Pi),
+ *  záložně seznam `/patients` filtrovaný podle ID a pseudonymu, ať pop-up pacienty vždy ukáže. */
+async function findLocal(c: Partial<Record<keyof typeof EMPTY | "q", string>>): Promise<Hit[]> {
+  const params = new URLSearchParams(Object.entries(c).filter((e): e is [string, string] => !!e[1]?.trim()));
+  try {
+    return await api<Hit[]>(`/patients/lookup?${params}`);
+  } catch (e) {
+    if (!(e instanceof ApiError) || ![404, 405, 422].includes(e.status)) throw e;
+  }
+  const rows = await api<{ id: string; display: string; dg: Hit["dg"]; on_pap: boolean }[]>("/patients");
+  const needle = (c.q || c.pid || "").trim().toLowerCase();
+  return rows.filter((r) => !needle || r.id.toLowerCase().includes(needle) || r.display.toLowerCase().includes(needle))
+    .map((r) => ({ id: r.id, display: r.display, initials: "–", birth_year: null, rc_masked: null, dg: r.dg, on_pap: r.on_pap }));
+}
+
 const field = "h-12 w-full rounded-md border border-line bg-surface px-3 text-[0.95rem] placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none";
 
 export type Picked = { id: string; display: string };
@@ -54,9 +69,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
   const search = useCallback(async () => {
     setBusy(true); setErr(null); setPage(0);
     if (tab === "local") {
-      const params = new URLSearchParams(Object.entries({ ...crit, q }).filter(([, v]) => v.trim()));
-      if (![...params.keys()].length) { setErr("Zadejte alespoň jedno kritérium."); setBusy(false); return; }
-      try { setHits(await api<Hit[]>(`/patients/lookup?${params}`)); } catch { setErr("Hledání se nepodařilo, zkontrolujte spojení."); }
+      setHits(await findLocal({ ...crit, q }).catch(() => { setErr("Pacienty se nepodařilo načíst, zkontrolujte spojení se serverem."); return []; }));
     } else {
       setNis(null);
       try { setNis(await postJson<Intake>("/patients", { rc: nisRc })); } catch (e) {
@@ -66,7 +79,15 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
     setBusy(false);
   }, [tab, crit, q, nisRc]);
 
-  function clear() { setCrit(EMPTY); setQ(""); setNisRc(""); setHits(null); setNis(null); setErr(null); quick.current?.focus(); }
+  function clear() { setCrit(EMPTY); setQ(""); setNisRc(""); setNis(null); setErr(null); quick.current?.focus(); void findLocal({}).then(setHits).catch(() => setHits([])); }
+
+  // po otevření hned ukázat pacienty z databáze; hledání seznam zužuje
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    findLocal({}).then((h) => { if (alive) setHits((cur) => cur ?? h); }).catch(() => { if (alive) setHits((cur) => cur ?? []); });
+    return () => { alive = false; };
+  }, [open]);
   function openPatient(id: string) { onClose(); router.push(`/pacienti/${id}`); }
 
   if (!open) return null;

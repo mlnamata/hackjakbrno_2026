@@ -8,6 +8,8 @@ test("Alt+P otevře vyhledání, najde pacienta podle RČ i příjmení a otevř
   await page.getByTestId("open-patient-search").click();
   const dlg = page.getByTestId("patient-search");
   await expect(dlg).toBeVisible();
+  await expect(page.getByTestId("ps-results").locator("tr")).not.toHaveCount(1, { timeout: 15_000 }); // pacienti z databáze hned po otevření
+  await expect(page.getByTestId("ps-results")).toContainText("S001");
 
   await dlg.getByLabel("Příjmení").fill("hruba");
   await dlg.getByRole("button", { name: "Hledat", exact: true }).click();

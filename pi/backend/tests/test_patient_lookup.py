@@ -30,7 +30,9 @@ def test_lookup_by_name_without_diacritics_and_quick_search():
 
 
 def test_lookup_empty_criteria_and_no_match():
-    assert get() == []
+    everyone = get()
+    assert len(everyone) >= 60 and all(h["id"].startswith("S") for h in everyone)  # bez kritérií všichni
+    assert "Hrubá" not in str(everyone)
     assert get(family="Neexistujici") == []
     assert client.get("/api/v1/patients/S001", headers=AUTH).status_code == 200  # /lookup nepřekryl detail
 
