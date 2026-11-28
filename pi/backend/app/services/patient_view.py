@@ -63,6 +63,19 @@ class PatientView:
         sex = SEX_CS.get(self.p.get("gender"), "neuvedeno")
         return f"{self.id} · {sex}" + (f" · {self.age} let" if self.age is not None else "")
 
+    @property
+    def name(self) -> str | None:
+        """Jméno a příjmení (v demu vymyšlené). Jen pro personál v aplikaci, do AI ani SMS nejde (tam `display`)."""
+        n = (self.p.get("name") or [{}])[0]
+        full = " ".join([*n.get("given", []), n.get("family", "")]).strip()
+        return full or None
+
+    @property
+    def rc(self) -> str | None:
+        """Rodné číslo ve tvaru 545301/4170 (v demu fiktivní, s neplatnou kontrolní číslicí)."""
+        rc = next((i["value"] for i in self.p.get("identifier", []) if i.get("system", "").endswith("/rcis")), None)
+        return f"{rc[:6]}/{rc[6:]}" if rc and len(rc) > 6 else rc
+
     def report_value(self, kind: str, metric: str) -> float | None:
         for rep in reversed(self.reports):
             if code_of(rep) == kind and f"{rep['id']}-{metric}" in self.obs_by_id:
@@ -165,7 +178,8 @@ class PatientView:
         ahi_diag = self.report_value("pg", "ahi")
         s = self.pap_summary(30)
         ess = [o["valueInteger"] for o in self.ess]
-        return {"id": self.id, "display": self.display, "sex": self.p.get("gender"), "age": self.age,
+        return {"id": self.id, "display": self.display, "name": self.name, "rc": self.rc,
+                "birth_date": self.p.get("birthDate"), "sex": self.p.get("gender"), "age": self.age,
                 "dg": {"code": "G47.3", "text": dg["code"].get("text")} if dg else None,
                 "severity": ahi_severity(ahi_diag), "ahi_diag": ahi_diag,
                 "ahi_residual": s["ahi_mean"] if s else self.report_value("psg", "ahi"),

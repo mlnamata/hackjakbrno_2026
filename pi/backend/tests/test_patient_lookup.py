@@ -12,13 +12,12 @@ def get(**params):
     return r.json()
 
 
-def test_lookup_returns_only_pseudonym_and_mask():
+def test_lookup_returns_name_and_rc():
     hits = get(rc="545301/4170")
     assert [h["id"] for h in hits] == ["S001"]
     h = hits[0]
-    assert h["display"].startswith("S001 · žena") and h["rc_masked"] == "545301/****" and h["birth_year"] == 1954
-    assert h["initials"] == "A. H."
-    assert "Hrubá" not in str(hits) and "4170" not in str(hits)  # jméno ani celé RČ nikdy ven
+    assert h["display"].startswith("S001 · žena") and h["rc"] == "545301/4170" and h["birth_year"] == 1954
+    assert h["name"] == "Alena Hrubá" and h["birth_date"] == "1954-03-01"  # personál vidí jméno i RČ
 
 
 def test_lookup_by_name_without_diacritics_and_quick_search():
@@ -32,7 +31,7 @@ def test_lookup_by_name_without_diacritics_and_quick_search():
 def test_lookup_empty_criteria_and_no_match():
     everyone = get()
     assert len(everyone) >= 60 and all(h["id"].startswith("S") for h in everyone)  # bez kritérií všichni
-    assert "Hrubá" not in str(everyone)
+    assert any(h["name"] == "Alena Hrubá" for h in everyone)
     assert get(family="Neexistujici") == []
     assert client.get("/api/v1/patients/S001", headers=AUTH).status_code == 200  # /lookup nepřekryl detail
 
@@ -76,4 +75,4 @@ def test_lookup_returns_more_data_without_identity():
               "alerts", "next_visit", "matched"):
         assert k in h
     assert h["matched"] == ["ID"]
-    assert "Hrubá" not in str(get(q="Hrubá")) and get(q="Hrubá")[0]["matched"] == ["příjmení"]
+    assert get(q="Hrubá")[0]["matched"] == ["příjmení"]

@@ -59,16 +59,16 @@ def intake_patient(body: IntakeIn) -> dict:
 
 @router.get("/nis/directory")
 def nis_directory_list() -> dict:
-    """Kmenový registr aktivního NIS (simulátor, fiktivní osoby): jen maska, u každého, zda už je v SomnoFlow."""
+    """Kmenový registr aktivního NIS (simulátor, fiktivní osoby) se jménem a RČ; u každého, zda už je v SomnoFlow."""
     known = imports.known_identities()
     rows = []
     for i, p in enumerate(nis_directory.DIRECTORY):
         m = mpi.match(mpi.Identity(rc=p["rc"], name=f"{p['family']} {p['given']}",
                                    birth_date=date.fromisoformat(p["birth_date"])), known)
         pid = m.patient_id or (store.get_intake(intake._rc_hash(p["rc"])) or {}).get("patient_id")
-        rows.append({"ref": i, "initials": f"{p['given'][:1]}. {p['family'][:1]}.",
+        rows.append({"ref": i, "name": f"{p['given']} {p['family']}", "birth_date": p["birth_date"],
                      "birth_year": int(p["birth_date"][:4]), "sex": p["sex"], "insurer": p["insurer"],
-                     "rc_masked": f"{p['rc'][:6]}/****", "patient_id": pid})
+                     "rc": f"{p['rc'][:6]}/{p['rc'][6:]}", "patient_id": pid})
     return {"source": registry.get_active_id(), "patients": rows}
 
 
@@ -137,7 +137,7 @@ def _pid_number(token: str) -> int | None:
 
 
 class _Searchable:
-    """Pole pacienta, ve kterých rychlé hledání hledá (bez diakritiky). Ven jde jen pseudonym a maska."""
+    """Pole pacienta, ve kterých rychlé hledání hledá (bez diakritiky)."""
 
     def __init__(self, v: PatientView):
         p = v.p
@@ -218,10 +218,8 @@ def lookup_patients(q: str = "", family: str = "", given: str = "", rc: str = ""
         row = v.row()
         top = min((a["severity"] for a in row["alerts"]), key=["high", "medium", "low"].index, default=None)
         out.append({"id": v.id, "display": v.display,
-                    "initials": f"{(s.v.p.get('name') or [{}])[0].get('given', [' '])[0][:1]}. "
-                                f"{((s.v.p.get('name') or [{}])[0].get('family') or ' ')[:1]}.",
+                    "name": v.name, "rc": v.rc, "birth_date": s.birth or None,
                     "birth_year": int(s.birth[:4]) if s.birth else None,
-                    "rc_masked": f"{s.rc[:6]}/****" if s.rc else None,
                     "sex": row["sex"], "age": row["age"],
                     "dg": row["dg"], "severity": row["severity"], "on_pap": row["on_pap"],
                     "device": s.device, "adherence_30d_pct": row["adherence_30d_pct"],

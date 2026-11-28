@@ -81,7 +81,8 @@ function PatientPage() {
           </Link>
           <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
             <div className="min-w-0">
-              <h1 className="text-[2rem] font-bold">{p.display}</h1>
+              <h1 className="text-[2rem] font-bold">{p.name ?? p.display}</h1>
+              {p.name && <p className="text-[0.95rem] text-muted" data-testid="patient-identity">{p.display}{p.rc ? ` · RČ ${p.rc}` : ""}{p.birth_date ? ` · nar. ${czDate(p.birth_date)}` : ""}</p>}
               <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
                 <SeverityBadge s={p.severity} />
                 <AdherenceBadge c={p.adherence_category} pct={p.adherence_30d_pct} />

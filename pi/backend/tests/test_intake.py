@@ -44,10 +44,9 @@ def test_existing_patient_found_via_mpi_in_both_nis():
         j = r.json()
         assert j["status"] == "existing" and j["patient_id"] == "S001" and j["source"] == nis
         assert j["display"].startswith("S001 · žena")
-        assert j["masked"] == {"initials": "A. H.", "birth_year": 1954, "sex": "female", "insurer": "111"}
-        assert "Hrubá" not in str(j) and "Alena" not in str(j)  # jméno ani celé RČ do UI nejde
-        assert "5453014170" not in str(j)
-        assert "H***" in j["exchange"] and "545301****" in j["exchange"]
+        assert j["masked"] == {"initials": "A. H.", "name": "Alena Hrubá", "rc": "545301/4170",
+                               "birth_date": "1954-03-01", "birth_year": 1954, "sex": "female", "insurer": "111"}
+        assert "Hrub" in j["exchange"] and "5453014170" in j["exchange"]
     store.set_setting("active_nis", "nis-a")
 
 

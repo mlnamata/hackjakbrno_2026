@@ -2,7 +2,7 @@
 
 Sestra zadá RČ → aktivní konektor NIS (NIS-A přes HL7 v2 QRY^A19, NIS-B přes FHIR search) vrátí demografii →
 MPI zjistí, jestli pacient už existuje → jinak se založí `Patient` s novým pseudonymem S###. Rodné číslo a jméno
-zůstávají jen v MPI (FHIR identifikátor a name), do UI jde maska (iniciály, rok narození, pojišťovna).
+se uloží do MPI (FHIR identifikátor a name) a personál je v aplikaci vidí (v demu fiktivní osoby).
 """
 
 from __future__ import annotations
@@ -44,15 +44,6 @@ def _display(pid: str, sex: str, birth: str, today: date) -> str:
     return f"{pid} · {'žena' if sex == 'female' else 'muž'} · {_age(birth, today)} let"
 
 
-def _mask_exchange(text: str, demo) -> str:
-    """Ukázka výměny s NIS pro UI bez osobních údajů: jméno jen první písmeno, RČ jen datumová část."""
-    out = text.replace(demo.rc, f"{demo.rc[:6]}****")
-    for word in {demo.family, demo.given, *demo.given.split()}:
-        if word:
-            out = out.replace(word, f"{word[0]}***")
-    return out
-
-
 def intake(rc_raw: str) -> dict:
     rc = mpi.normalize_rc(rc_raw)
     if not rc or mpi.rc_status(rc) == "invalid":
@@ -67,9 +58,10 @@ def intake(rc_raw: str) -> dict:
     known = imports.known_identities()
     who = mpi.Identity(rc=rc, name=f"{demo.family} {demo.given}", birth_date=date.fromisoformat(demo.birth_date))
     m = mpi.match(who, known)
-    masked = {"initials": f"{demo.given[:1]}. {demo.family[:1]}.", "birth_year": int(demo.birth_date[:4]),
+    masked = {"initials": f"{demo.given[:1]}. {demo.family[:1]}.", "name": f"{demo.given} {demo.family}",
+              "rc": f"{rc[:6]}/{rc[6:]}", "birth_date": demo.birth_date, "birth_year": int(demo.birth_date[:4]),
               "sex": demo.sex, "insurer": demo.insurer}
-    base = {"source": conn.id, "masked": masked, "exchange": _mask_exchange(demo.exchange, demo),
+    base = {"source": conn.id, "masked": masked, "exchange": demo.exchange,
             "conflicts": m.conflicts}
     if m.patient_id:
         return {"status": "existing", "patient_id": m.patient_id,

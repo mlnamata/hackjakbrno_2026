@@ -53,7 +53,7 @@ export default function Patients() {
 
   const shown = useMemo(() => {
     const f = (rows ?? []).filter((r) =>
-      r.display.toLowerCase().includes(q.trim().toLowerCase()) && (only === "all" || (only === "alerts" ? r.alerts.length > 0 : r.new_on_pap)));
+      `${r.display} ${r.name ?? ""} ${r.rc ?? ""}`.toLowerCase().includes(q.trim().toLowerCase()) && (only === "all" || (only === "alerts" ? r.alerts.length > 0 : r.new_on_pap)));
     const dir = sort.desc ? -1 : 1;
     return [...f].sort((a, b) => {
       const x = value(a, sort.k), y = value(b, sort.k);
@@ -107,8 +107,9 @@ export default function Patients() {
                       className="cursor-pointer hover:bg-primary-soft/60 [&>td:first-child]:pl-5 [&>td:last-child]:pr-5">
                       <td className="py-2.5">
                         <Link href={`/pacienti/${r.id}`} onClick={(e) => e.stopPropagation()} className="inline-flex min-h-10 items-center font-semibold text-foreground hover:text-primary">
-                          {r.display}
+                          {r.name ?? r.display}
                         </Link>
+                        {r.name && <span className="block text-[0.82rem] text-muted">{r.display}{r.rc ? ` · RČ ${r.rc}` : ""}</span>}
                         {r.new_on_pap && <span className="ml-2 rounded-full bg-primary-soft px-2 py-0.5 text-[0.8rem] font-semibold text-primary">nováček</span>}
                       </td>
                       <td><SeverityBadge s={r.severity} /></td>

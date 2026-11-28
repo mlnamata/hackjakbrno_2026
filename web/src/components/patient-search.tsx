@@ -2,7 +2,7 @@
 
 // Vyhledání pacienta (Alt+P): pop-up po vzoru nemocničního systému. Lokální registr hledá v MPI SomnoFlow podle
 // jména, RČ, data narození nebo pseudonymu; kmenový registr načte pacienta z aktivního NIS podle RČ.
-// Výsledky ukazují jen pseudonym a masku (iniciály, rok narození, RČ bez koncovky), nikdy jméno ani celé RČ.
+// Výsledky ukazují jméno, RČ a datum narození: aplikaci používá jen personál (v demu fiktivní osoby).
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, X } from "lucide-react";
@@ -11,14 +11,14 @@ import { ApiError, api, czDate, postJson } from "@/lib/api";
 import type { AdherenceCategory, PatientRow, Severity } from "@/lib/types";
 
 type Hit = {
-  id: string; display: string; initials: string; birth_year: number | null; rc_masked: string | null; dg: { code: string; text: string } | null; on_pap: boolean;
+  id: string; display: string; name?: string | null; rc?: string | null; birth_date?: string | null; birth_year: number | null; dg: { code: string; text: string } | null; on_pap: boolean;
   severity?: Severity; device?: string | null; adherence_30d_pct?: number | null; adherence_category?: AdherenceCategory; ess_last?: number | null;
   alerts?: number; alerts_top?: "high" | "medium" | "low" | null; next_visit?: string | null; matched?: string[];
 };
 type Intake = { status: "existing" | "created"; patient_id: string; display: string; source: string;
-  masked: { initials: string; birth_year: number; sex: string; insurer: string | null }; exchange?: string; conflicts?: string[] };
+  masked: { initials: string; name?: string; rc?: string; birth_date?: string; birth_year: number; sex: string; insurer: string | null }; exchange?: string; conflicts?: string[] };
 type Tab = "local" | "nis";
-type NisRow = { ref: number; initials: string; birth_year: number; sex: string; insurer: string | null; rc_masked: string; patient_id: string | null };
+type NisRow = { ref: number; name: string; birth_date: string; birth_year: number; sex: string; insurer: string | null; rc: string; patient_id: string | null };
 
 const EMPTY = { family: "", given: "", rc: "", birth_date: "", pid: "" };
 const INTAKE_ERR: Record<string, string> = {
@@ -43,8 +43,8 @@ async function findLocal(c: Partial<Record<keyof typeof EMPTY | "q", string>>): 
   return rows.filter((r) => tokens.every((t) => {
     const n = pidNum(t);
     if (n !== null) return Number(r.id.slice(1)) === n;
-    return fold(`${r.id} ${r.display} ${r.dg?.code ?? ""} ${r.dg?.text ?? ""}`).includes(t);
-  })).map((r) => ({ id: r.id, display: r.display, initials: "–", birth_year: null, rc_masked: null, dg: r.dg, on_pap: r.on_pap,
+    return fold(`${r.id} ${r.display} ${r.name ?? ""} ${r.rc ?? ""} ${r.dg?.code ?? ""} ${r.dg?.text ?? ""}`).includes(t);
+  })).map((r) => ({ id: r.id, display: r.display, name: r.name, rc: r.rc, birth_date: r.birth_date, birth_year: r.birth_date ? Number(r.birth_date.slice(0, 4)) : null, dg: r.dg, on_pap: r.on_pap,
     severity: r.severity, adherence_30d_pct: r.adherence_30d_pct, adherence_category: r.adherence_category, ess_last: r.ess_last,
     alerts: r.alerts.length, next_visit: r.next_visit }));
 }
@@ -206,7 +206,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
             <table className="w-full min-w-[860px] text-left text-[0.92rem]">
               <thead>
                 <tr className="border-b border-line text-[0.75rem] uppercase tracking-wide text-muted">
-                  <th className="py-2 pr-3 font-medium">Pacient</th><th className="py-2 pr-3 font-medium">Iniciály · rok nar.</th>
+                  <th className="py-2 pr-3 font-medium">Pacient</th><th className="py-2 pr-3 font-medium">Datum narození</th>
                   <th className="py-2 pr-3 font-medium">Rodné číslo</th><th className="py-2 pr-3 font-medium">Diagnóza · tíže</th>
                   <th className="py-2 pr-3 font-medium">PAP · adherence</th><th className="py-2 pr-3 font-medium">Kontrola</th><th className="py-2 text-right font-medium">Akce</th>
                 </tr>
@@ -215,12 +215,13 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                 {tab === "local" && shown.map((h) => (
                   <tr key={h.id} className={`border-b border-line ${actions ? "" : "cursor-pointer hover:bg-primary-soft"}`} onClick={actions ? undefined : () => openPatient(h.id)}>
                     <td className="py-2.5 pr-3">
-                      <span className="block font-semibold">{h.display}</span>
+                      <span className="block font-semibold">{h.name ?? h.display}</span>
+                      {h.name && <span className="block text-[0.82rem] text-muted">{h.display}</span>}
                       {(h.alerts ?? 0) > 0 && <span className={`text-[0.8rem] font-semibold ${h.alerts_top === "high" ? "text-bad" : "text-warn"}`}>{h.alerts} upozornění</span>}
                       {!!h.matched?.length && <span className="block text-[0.78rem] text-muted">nalezeno: {h.matched.join(", ")}</span>}
                     </td>
-                    <td className="py-2.5 pr-3 tabular-nums">{h.initials}{h.birth_year ? ` · ${h.birth_year}` : ""}</td>
-                    <td className="py-2.5 pr-3 font-mono tabular-nums">{h.rc_masked ?? "–"}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">{h.birth_date ? czDate(h.birth_date) : h.birth_year ?? "–"}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{h.rc ?? "–"}</td>
                     <td className="py-2.5 pr-3">
                       <span className="block">{h.dg ? h.dg.code : "–"}{h.ess_last != null && <span className="text-muted"> · ESS {h.ess_last}</span>}</span>
                       {h.severity !== undefined && <SeverityBadge s={h.severity} compact />}
@@ -238,9 +239,10 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                 ))}
                 {tab === "nis" && nis && (
                   <tr className={`border-b border-line ${actions ? "" : "cursor-pointer hover:bg-primary-soft"}`} onClick={actions ? undefined : () => openPatient(nis.patient_id)}>
-                    <td className="py-2.5 pr-3 font-semibold">{nis.display} <span className="font-normal text-muted">({nis.status === "created" ? "nově založen" : "už evidován"})</span></td>
-                    <td className="py-2.5 pr-3 tabular-nums">{nis.masked.initials} · {nis.masked.birth_year}</td>
-                    <td className="py-2.5 pr-3 text-muted">{nis.source === "nis-a" ? "NIS-A" : "NIS-B"}</td><td className="py-2.5 pr-3">{nis.masked.insurer ? `pojišťovna ${nis.masked.insurer}` : "–"}</td>
+                    <td className="py-2.5 pr-3"><span className="block font-semibold">{nis.masked.name ?? nis.display}</span>
+                      <span className="text-[0.82rem] text-muted">{nis.display} ({nis.status === "created" ? "nově založen" : "už evidován"}, {nis.source === "nis-a" ? "NIS-A" : "NIS-B"})</span></td>
+                    <td className="py-2.5 pr-3 tabular-nums">{nis.masked.birth_date ? czDate(nis.masked.birth_date) : nis.masked.birth_year}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{nis.masked.rc ?? "–"}</td><td className="py-2.5 pr-3">{nis.masked.insurer ? `pojišťovna ${nis.masked.insurer}` : "–"}</td>
                     <td className="py-2.5 pr-3 text-muted">–</td><td className="py-2.5 pr-3 text-muted">–</td>
                     <td className="py-2.5 text-right">{actions ? <span className="inline-flex flex-wrap justify-end gap-2">{actions({ id: nis.patient_id, display: nis.display })}</span>
                       : <button type="button" onClick={(e) => { e.stopPropagation(); openPatient(nis.patient_id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>}</td>
@@ -248,9 +250,10 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                 )}
                 {tab === "nis" && !nis && (dir ?? []).map((r) => (
                   <tr key={r.ref} data-testid={`nis-row-${r.ref}`} className="border-b border-line">
-                    <td className="py-2.5 pr-3 font-semibold">{r.patient_id ?? <span className="font-normal text-muted">není v SomnoFlow</span>}</td>
-                    <td className="py-2.5 pr-3 tabular-nums">{r.initials} · {r.birth_year}</td>
-                    <td className="py-2.5 pr-3 font-mono tabular-nums">{r.rc_masked}</td>
+                    <td className="py-2.5 pr-3"><span className="block font-semibold">{r.name}</span>
+                      <span className="text-[0.82rem] text-muted">{r.patient_id ?? "není v SomnoFlow"}</span></td>
+                    <td className="py-2.5 pr-3 tabular-nums">{czDate(r.birth_date)}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{r.rc}</td>
                     <td className="py-2.5 pr-3">{r.sex === "female" ? "žena" : "muž"}{r.insurer ? `, pojišťovna ${r.insurer}` : ""}</td>
                     <td className="py-2.5 pr-3 text-muted">–</td><td className="py-2.5 pr-3 text-muted">–</td>
                     <td className="py-2.5 text-right">

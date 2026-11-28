@@ -9,9 +9,9 @@ test("příjem pacienta podle RČ: existující, nový a neznámý, v NIS-A (HL7
   await nurse.keyboard.press("Alt+KeyP"); // pop-up Vyhledání pacienta → Kmenový registr
   const dlg = nurse.getByTestId("patient-search");
   await dlg.getByRole("tab", { name: "Kmenový registr" }).click();
-  // kmenový registr hned ukáže seznam pacientů NIS (jen maska, bez jmen a celého RČ)
-  await expect(nurse.getByTestId("nis-row-0")).toContainText("545301/****");
-  await expect(nurse.getByTestId("ps-results")).not.toContainText("Hrubá");
+  // kmenový registr hned ukáže seznam pacientů NIS se jménem a RČ (fiktivní osoby)
+  await expect(nurse.getByTestId("nis-row-0")).toContainText("545301/4170");
+  await expect(nurse.getByTestId("nis-row-0")).toContainText("Alena Hrubá");
   const rc = nurse.getByTestId("ps-nis-rc");
   const load = dlg.getByRole("button", { name: "Hledat", exact: true });
 
@@ -20,15 +20,14 @@ test("příjem pacienta podle RČ: existující, nový a neznámý, v NIS-A (HL7
     await rc.fill("545301/4170");
     await load.click();
     await expect(nurse.getByRole("status").filter({ hasText: "Pacient už je evidován" })).toContainText("S001");
-    await expect(nurse.getByTestId("ps-results")).toContainText("A. H."); // jen iniciály, ne jméno
-    await expect(nurse.getByText("Hrubá")).toHaveCount(0);
+    await expect(nurse.getByTestId("ps-results")).toContainText("Alena Hrubá");
     await nurse.getByText("Ukázat výměnu s NIS").click();
     await expect(nurse.getByLabel("Výměna s NIS")).toContainText(marker);
   }
 
   await rc.fill("7511201000");
   await load.click();
-  await expect(nurse.getByTestId("ps-results")).toContainText("T. V.");
+  await expect(nurse.getByTestId("ps-results")).toContainText("Tomáš Veselý");
 
   await rc.fill("6208011110");
   await load.click();

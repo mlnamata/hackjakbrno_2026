@@ -45,7 +45,7 @@ Detail: [docs/09_GIT_WORKFLOW.md](docs/09_GIT_WORKFLOW.md).
 ## 3. Pravidla obsahu (klinika a data)
 
 - **Žádná skutečná pacientská data v repu ani v LLM.** Jen anonymizované podklady v `data/zadani/` a syntetická data. Jméno, RČ, adresa nikdy (ani v testech, logech, screenshotech).
-- V UI a ve FHIR zobrazujeme pseudonym: `S001 · žena · 72 let`.
+- Aplikaci používají jen lékaři, sestry a správci, proto UI personálu **ukazuje jméno, RČ a datum narození** (rozhodnutí majitele 28. 11.). V demu jsou to vymyšlené osoby s RČ s neplatnou kontrolní číslicí (`scripts/check_pii.py`). Pseudonym `S001 · žena · 72 let` (`display`) zůstává pro AI/LLM, SMS, exporty mimo nemocnici a logy: jméno a RČ tam nikdy nejdou.
 - **Klinickou logiku počítá deterministický kód s testy**, ne LLM: skóre ESS, BMI, tíže OSA podle AHI, adherence k PAP, signální kódy VZP, nároky na komponenty. Prahy jsou v `docs/05_FHIR_MODEL.md` §4 se zdrojem.
 - **AI jen navrhuje:** extrakce ze skenů a návrh textu zprávy. AI výstup je v UI vizuálně odlišený, do záznamu jde až po potvrzení lékařem a zapíše se `Provenance` + `meta.security` `AIAST`. Když údaj chybí, napiš „údaj chybí“, nikdy nedomýšlej.
 - Nesoulad v datech (např. TST ≠ součet stadií) **ukaž lékaři, neopravuj ho potichu**.

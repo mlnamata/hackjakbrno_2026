@@ -15,6 +15,10 @@ export type Alert = AlertShort & {
 export type PatientRow = {
   id: string;
   display: string;
+  /** Jméno a příjmení, RČ a datum narození: personál je v aplikaci vidí (v demu fiktivní osoby). */
+  name?: string | null;
+  rc?: string | null;
+  birth_date?: string | null;
   sex: string;
   age: number | null;
   dg: { code: string; text: string } | null;
