@@ -58,6 +58,10 @@ class Settings(BaseSettings):
     ambulance_phone: str = ""         # uvede se v textu SMS pacientovi
     doctor_notify_phone: str = ""     # volitelně: zpráva lékaři i jako SMS (E.164)
 
+    # Předkontrolní dotazník (docs/22): upozornění pacientovi N dní před kontrolou, odkaz ve SMS začíná touto adresou
+    precheck_notify_days: int = 2
+    public_base_url: str = ""         # např. https://somnoflow.reachout.cz, bez ní se SMS s odkazem neposílá
+
     # Aktivní NIS konektor: nis-a (AMIS-like, HL7 v2) | nis-b (FHIR-native). Přepíná se i za běhu přes API.
     active_nis: str = "nis-a"
     nis_b_fhir_url: str = ""  # prázdné = simulátor uvnitř backendu

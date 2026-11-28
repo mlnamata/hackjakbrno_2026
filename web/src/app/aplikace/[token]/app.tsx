@@ -39,10 +39,13 @@ export function PatientApp({ token }: { token: string }) {
   const [data, setData] = useState<Summary | null>(null);
   const [state, setState] = useState<"loading" | "ok" | "cached" | "error">("loading");
   const [read, setRead] = useState<Set<string>>(new Set());
+  const [pre, setPre] = useState<{ due: boolean; already_submitted: boolean } | null>(null);
 
   useEffect(() => {
     let alive = true;
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/precheck`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null)).then((j) => alive && setPre(j)).catch(() => undefined);
     (async () => {
       try {
         const r = await fetch(`/api/v1/patient-app/${encodeURIComponent(token)}/summary`, { cache: "no-store" });
@@ -108,8 +111,14 @@ export function PatientApp({ token }: { token: string }) {
       <section className="rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">Další kontrola</h2>
         <p className="mt-1 text-[17px]">{data.next_visit ? fmtDate(data.next_visit) : "údaj chybí"}</p>
-        {token.startsWith("demo-") && (
-          <Link href="/dotaznik" className="mt-3 flex min-h-14 items-center justify-center rounded-xl bg-primary px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník spavosti před kontrolou</Link>
+        {pre?.due && !pre.already_submitted && (
+          <Link href={`/aplikace/${token}/pred-kontrolou`} className="mt-3 flex min-h-14 items-center justify-center rounded-lg bg-primary px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník před kontrolou (2 minuty)</Link>
+        )}
+        {pre?.already_submitted && (
+          <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-[17px] text-emerald-800">
+            Dotazník před kontrolou jste odeslal(a), děkujeme.{" "}
+            <Link href={`/aplikace/${token}/pred-kontrolou`} className="font-semibold underline">Změnit odpovědi</Link>
+          </p>
         )}
       </section>
 

@@ -8,8 +8,9 @@ deterministicky z pravidel (žádné LLM); AI návrh je samostatný krok s `ai: 
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 
+from app import store
 from app.domain.sleep import SEVERITY_CS, ahi_severity
 from app.services.patient_view import PatientView, code_of
 
@@ -270,6 +271,17 @@ def build(v: PatientView, template: str) -> dict:
                 f"rAHI {fmt(s['ahi_mean'])}/h. Únik P95 {fmt(s['leak_p95_l_min'])} l/min.",
             )
         )
+        pre = store.latest_precheck(v.id, (datetime.now(UTC) - timedelta(days=15)).isoformat(timespec="seconds"))
+        if pre:
+            pl = pre["payload"]
+            from app.routers.precheck import PROBLEMS  # popisky potíží z dotazníku před kontrolou
+            sections.append(_sec(
+                "predkontrola", "Subjektivně (dotazník pacienta před kontrolou)",
+                f"ESS {pl['ess_total']} b. ({pl['ess_label']}). "
+                + (f"Potíže s léčbou: {', '.join(PROBLEMS.get(p, p) for p in pl['problems'])}. " if pl["problems"]
+                   else "Potíže s léčbou neuvádí. ")
+                + (f"Poznámka pacienta: {pl['note']}" if pl.get("note") else "")))
+            sources.append(f"QuestionnaireResponse/{v.id}-precheck-{pre['id']}")
         ess = d.get("ess_last")
         anthro = d.get("anthropometry") or {}
         sections.append(
@@ -281,10 +293,15 @@ def build(v: PatientView, template: str) -> dict:
             )
         )
         due = [k for k, x in (d.get("entitlements") or {}).items() if x["entitled_now"]]
+        if pre:  # pacient si vybral jen komponenty, které skutečně potřebuje (jen z těch, na které má nárok)
+            due = [k for k in due if k in pre["payload"]["components"]]
         rec = ["Pacient poučen o nutnosti používání přístroje více než 4 h denně."]
         if due:
             names = ", ".join(COMPONENT_CS.get(x, x) for x in due)
-            rec.append(f"Vzniká nárok na náhradní komponenty: {names} (spoluúčast 10 %).")
+            rec.append(f"Vzniká nárok na náhradní komponenty: {names} (spoluúčast 10 %)."
+                       if not pre else f"Pacient si přeje a má nárok na komponenty: {names} (spoluúčast 10 %).")
+        elif pre:
+            rec.append("Pacient si nepřeje žádné náhradní komponenty.")
         if s["category"] != "good":
             rec.append("Nedostatečné užívání: probrat potíže s maskou a tlakem, zvážit edukaci a kontrolu za 1 měsíc.")
         if d.get("next_visit"):

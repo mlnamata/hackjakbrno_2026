@@ -41,6 +41,10 @@ CREATE TABLE IF NOT EXISTS reports (
 CREATE TABLE IF NOT EXISTS alert_acks (
   alert_id TEXT PRIMARY KEY, acked_at TEXT NOT NULL, note TEXT
 );
+CREATE TABLE IF NOT EXISTS precheck_responses (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
+  visit_date TEXT, payload TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS patient_attrs (
   patient_id TEXT NOT NULL, key TEXT NOT NULL, value TEXT NOT NULL, updated_at TEXT NOT NULL,
   PRIMARY KEY (patient_id, key)
@@ -161,13 +165,14 @@ def create_kiosk_session(token: str, patient_id: str, expires_at: str, device: s
 
 
 def add_kiosk_submission(token: str, patient_id: str, ess_total: int, label: str, bmi: float | None,
-                         stored: str) -> None:
+                         stored: str, device: str | None = None) -> None:
     """Záznam o odeslaném dotazníku pro přehled sestry a lékaře (klinická data jsou ve FHIR)."""
     with _lock, connect() as conn:
         row = conn.execute("SELECT device FROM kiosk_sessions WHERE token=?", (token,)).fetchone()
         conn.execute("INSERT INTO kiosk_submissions(token,patient_id,submitted_at,device,ess_total,label,bmi,stored)"
                      " VALUES(?,?,?,?,?,?,?,?)",
-                     (token, patient_id, _now(), row["device"] if row else None, ess_total, label, bmi, stored))
+                     (token, patient_id, _now(), device or (row["device"] if row else None), ess_total, label, bmi,
+                      stored))
 
 
 def list_kiosk_submissions(limit: int = 20) -> list[dict]:
@@ -328,3 +333,37 @@ def set_attr(patient_id: str, key: str, value: str | None) -> None:
                          " ON CONFLICT(patient_id,key) DO UPDATE SET value=excluded.value,"
                          " updated_at=excluded.updated_at",
                          (patient_id, key, value, _now()))
+
+
+# --- předkontrolní dotazník (odpovědi pacienta před ambulantní kontrolou)
+
+def add_precheck(patient_id: str, visit_date: str | None, payload: dict) -> int:
+    import json as _json
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO precheck_responses(patient_id,submitted_at,visit_date,payload) VALUES(?,?,?,?)",
+                           (patient_id, _now(), visit_date, _json.dumps(payload, ensure_ascii=False)))
+        return int(cur.lastrowid or 0)
+
+
+def latest_precheck(patient_id: str, since_iso: str | None = None) -> dict | None:
+    """Poslední odpovědi pacienta (volitelně jen novější než `since_iso`, ISO datum)."""
+    import json as _json
+    with _lock, connect() as conn:
+        q = "SELECT * FROM precheck_responses WHERE patient_id=?" + (" AND submitted_at>=?" if since_iso else "")
+        args = (patient_id, since_iso) if since_iso else (patient_id,)
+        r = conn.execute(q + " ORDER BY id DESC LIMIT 1", args).fetchone()
+        if not r:
+            return None
+        return {**dict(r), "payload": _json.loads(r["payload"])}
+
+
+def get_or_create_app_token(patient_id: str) -> str:
+    import secrets as _secrets
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT token FROM app_tokens WHERE patient_id=? ORDER BY created_at LIMIT 1",
+                         (patient_id,)).fetchone()
+        if r:
+            return r["token"]
+        token = _secrets.token_urlsafe(12)
+        conn.execute("INSERT INTO app_tokens(token,patient_id,created_at) VALUES(?,?,?)", (token, patient_id, _now()))
+        return token
