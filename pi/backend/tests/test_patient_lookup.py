@@ -57,3 +57,23 @@ def test_patient_app_link_stable_and_rotate():
     assert client.get(f"/api/v1/patient-app/{a['token']}/summary", headers=AUTH).status_code == 404  # starý neplatí
     assert client.get(f"/api/v1/patient-app/{b['token']}/summary", headers=AUTH).status_code == 200
     assert client.get("/api/v1/patients/S999/app", headers=AUTH).status_code == 404
+
+
+def test_quick_search_combines_words_dates_and_ids():
+    ids = lambda **p: [h["id"] for h in get(**p)]  # noqa: E731
+    assert ids(q="Alena Hrubá") == ["S001"] and ids(q="hruba alena") == ["S001"]
+    assert ids(q="kratochvil petr") == ["S002"]
+    assert ids(q="1") == ["S001"] and ids(q="s1") == ["S001"] and ids(q="001") == ["S001"] and ids(pid="1") == ["S001"]
+    assert ids(q="1. 3. 1954") == ["S001"] and ids(q="01.03.1954") == ["S001"] and ids(q="1954-03-01") == ["S001"]
+    assert "S001" in ids(q="1954") and ids(q="545301/4170") == ["S001"] and ids(q="545301 4170") == ["S001"]
+    assert "S001" in ids(q="žena G47.3") and "S002" not in ids(q="žena")
+    assert ids(q="Hrubá 1960") == []  # všechna slova musí sedět
+
+
+def test_lookup_returns_more_data_without_identity():
+    h = get(q="S001")[0]
+    for k in ("sex", "age", "severity", "device", "adherence_30d_pct", "adherence_category", "ess_last",
+              "alerts", "next_visit", "matched"):
+        assert k in h
+    assert h["matched"] == ["ID"]
+    assert "Hrubá" not in str(get(q="Hrubá")) and get(q="Hrubá")[0]["matched"] == ["příjmení"]

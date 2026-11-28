@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
 
 from fastapi import APIRouter, HTTPException, Query
@@ -88,48 +89,123 @@ def _fold(text: str | None) -> str:
     return "".join(ch for ch in unicodedata.normalize("NFKD", text or "") if not unicodedata.combining(ch)).casefold()
 
 
+_DATE_RE = re.compile(r"\b(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b")
+_SEX = {"zena": "female", "zeny": "female", "f": "female", "muz": "male", "muzi": "male", "m": "male"}
+_FIELD_CS = {"id": "ID", "family": "příjmení", "given": "jméno", "rc": "rodné číslo", "birth": "datum narození",
+             "year": "rok narození", "dg": "diagnóza", "sex": "pohlaví", "device": "přístroj"}
+
+
+def _parse_dates(q: str) -> tuple[list[str], str]:
+    """Data narození v dotazu (1. 3. 1954, 01.03.1954, 1954-03-01) → ISO; zbytek dotazu bez nich."""
+    found = []
+    for m in _DATE_RE.finditer(q):
+        d, mo, y = (m.group(1), m.group(2), m.group(3)) if m.group(3) else (m.group(6), m.group(5), m.group(4))
+        found.append(f"{y}-{int(mo):02d}-{int(d):02d}")
+    return found, _DATE_RE.sub(" ", q)
+
+
+def _pid_number(token: str) -> int | None:
+    """„S001“, „s1“, „001“, „1“ → 1 (číslo pacienta); jinak None."""
+    t = token[1:] if token[:1] in ("s", "S") else token
+    return int(t) if t.isdigit() and 0 < len(t) <= 3 else None
+
+
+class _Searchable:
+    """Pole pacienta, ve kterých rychlé hledání hledá (bez diakritiky). Ven jde jen pseudonym a maska."""
+
+    def __init__(self, v: PatientView):
+        p = v.p
+        name = (p.get("name") or [{}])[0]
+        self.v, self.family, self.given = v, _fold(name.get("family")), _fold(" ".join(name.get("given", [])))
+        self.rc = next((i["value"] for i in p.get("identifier", []) if i.get("system") == c.RCIS), "")
+        self.birth = p.get("birthDate") or ""
+        self.sex = p.get("gender")
+        self.num = int(v.id[1:]) if v.id[1:].isdigit() else None
+        conds = v.r.get("Condition", [])
+        self.dg_codes = [_fold(x["code"]["coding"][0].get("code")) for x in conds]
+        self.dg_text = " ".join(_fold(x["code"].get("text")) for x in conds)
+        dev = (v.r.get("Device") or [None])[0]
+        model = (dev.get("deviceName") or [{}])[0].get("name", "") if dev else ""
+        self.device = f"{dev.get('manufacturer') or ''} {model}".strip() if dev else None
+
+    def match(self, token: str) -> str | None:
+        """Pole, ve kterém token sedí (první shoda), nebo None."""
+        t = _fold(token).strip(".,;")
+        if not t:
+            return "id"
+        digits = "".join(ch for ch in t if ch.isdigit())
+        n = _pid_number(t)
+        if n is not None and n == self.num:
+            return "id"
+        if t[:1] == "s" and t[1:].isdigit() and self.v.id.casefold().startswith(t):
+            return "id"
+        if len(digits) == 4 and digits == t and self.birth[:4] == digits:
+            return "year"
+        if len(digits) >= 4 and set(t) <= set("0123456789/ ") and self.rc.startswith(digits):
+            return "rc"
+        if t.isdigit():
+            return None
+        if self.family.startswith(t):
+            return "family"
+        if any(g.startswith(t) for g in self.given.split()):
+            return "given"
+        if t in _SEX and self.sex == _SEX[t]:
+            return "sex"
+        if any(code.startswith(t) for code in self.dg_codes) or (len(t) >= 3 and t in self.dg_text):
+            return "dg"
+        if self.device and len(t) >= 3 and t in _fold(self.device):
+            return "device"
+        return None
+
+
 @router.get("/patients/lookup")
 def lookup_patients(q: str = "", family: str = "", given: str = "", rc: str = "", birth_date: str = "",
                     pid: str = "", limit: int = Query(200, ge=1, le=500)) -> list[dict]:
-    """Vyhledání pacienta v lokálním registru (MPI nad FHIR Patient). Hledá podle jména, RČ, data narození
-    nebo pseudonymu, ale **vrací jen pseudonym a masku** (iniciály, rok narození, RČ bez koncovky), viz AGENTS.md §3.
-    `q` = rychlé hledání: číslice → RČ, „S…“ → pseudonym, jinak příjmení. Bez kritérií vrací všechny (do `limit`)."""
-    q = q.strip()
-    if q:
-        digits = "".join(ch for ch in q if ch.isdigit())
-        if digits and len(digits) >= 4 and not q[:1].isalpha():
-            rc = rc or digits
-        elif len(q) <= 5 and q[:1].upper() == "S" and q[1:].isdigit():
-            pid = pid or q
-        else:
-            family = family or q
-    # bez kritérií = všichni pacienti z databáze (pop-up je ukáže hned po otevření, hledání je pak zužuje)
+    """Vyhledání pacienta v lokálním registru (MPI nad FHIR Patient). Hledá podle jména, RČ, data narození,
+    ID, diagnózy, pohlaví nebo přístroje, ale **vrací jen pseudonym a masku** (iniciály, rok narození, RČ bez
+    koncovky), viz AGENTS.md §3. `q` = rychlé hledání: více slov se kombinuje (např. „Hrubá Alena“,
+    „Novák 1956“, „žena G47.3“, „1. 3. 1954“). Bez kritérií vrací všechny (do `limit`)."""
+    dates, rest = _parse_dates(q.strip())
+    rest = re.sub(r"\b(\d{6})\s*/?\s*(\d{3,4})\b", r"\1\2", rest)  # RČ s lomítkem nebo mezerou = jeden token
+    tokens = rest.split()
     rc_n = "".join(ch for ch in rc if ch.isdigit())
+    pid_q = pid.strip()
     views, _ = _views()
     out = []
     for v in views:
-        p = v.p
-        name = (p.get("name") or [{}])[0]
-        fam, giv = name.get("family", ""), " ".join(name.get("given", []))
-        prc = next((i["value"] for i in p.get("identifier", []) if i.get("system") == c.RCIS), "")
-        if pid and not v.id.upper().startswith(pid.strip().upper()):
+        s = _Searchable(v)
+        if pid_q and not (_pid_number(pid_q) == s.num or v.id.casefold().startswith(pid_q.casefold())):
             continue
-        if family and not _fold(fam).startswith(_fold(family.strip())):
+        if family and not s.family.startswith(_fold(family.strip())):
             continue
-        if given and not _fold(giv).startswith(_fold(given.strip())):
+        if given and not any(g.startswith(_fold(given.strip())) for g in s.given.split()):
             continue
-        if rc_n and not prc.startswith(rc_n):
+        if rc_n and not s.rc.startswith(rc_n):
             continue
-        if birth_date and p.get("birthDate") != birth_date.strip():
+        if birth_date and s.birth != birth_date.strip():
             continue
+        if any(d != s.birth for d in dates):
+            continue
+        fields = [s.match(t) for t in tokens]
+        if None in fields:
+            continue
+        row = v.row()
+        top = min((a["severity"] for a in row["alerts"]), key=["high", "medium", "low"].index, default=None)
         out.append({"id": v.id, "display": v.display,
-                    "initials": f"{(giv or ' ')[0]}. {(fam or ' ')[0]}.".strip(),
-                    "birth_year": int(p["birthDate"][:4]) if p.get("birthDate") else None,
-                    "rc_masked": f"{prc[:6]}/****" if prc else None,
-                    "dg": v.row().get("dg"), "on_pap": bool(v.issued)})
-        if len(out) >= limit:
-            break
-    return out
+                    "initials": f"{(s.v.p.get('name') or [{}])[0].get('given', [' '])[0][:1]}. "
+                                f"{((s.v.p.get('name') or [{}])[0].get('family') or ' ')[:1]}.",
+                    "birth_year": int(s.birth[:4]) if s.birth else None,
+                    "rc_masked": f"{s.rc[:6]}/****" if s.rc else None,
+                    "sex": row["sex"], "age": row["age"],
+                    "dg": row["dg"], "severity": row["severity"], "on_pap": row["on_pap"],
+                    "device": s.device, "adherence_30d_pct": row["adherence_30d_pct"],
+                    "adherence_category": row["adherence_category"], "ess_last": row["ess_last"],
+                    "alerts": len(row["alerts"]), "alerts_top": top, "next_visit": row["next_visit"],
+                    "matched": sorted({_FIELD_CS[f] for f in fields if f != "id" or tokens}
+                                      | ({"datum narození"} if dates else set())),
+                    "_rank": 0 if "id" in fields or "rc" in fields else 1})
+    out.sort(key=lambda h: h.pop("_rank"))  # přesná shoda ID nebo RČ nahoře, jinak pořadí podle ID
+    return out[:limit]
 
 
 @router.get("/patients/{pid}")

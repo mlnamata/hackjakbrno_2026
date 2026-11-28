@@ -6,9 +6,15 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, X } from "lucide-react";
-import { ApiError, api, postJson } from "@/lib/api";
+import { AdherenceBadge, SeverityBadge } from "@/components/ui";
+import { ApiError, api, czDate, postJson } from "@/lib/api";
+import type { AdherenceCategory, PatientRow, Severity } from "@/lib/types";
 
-type Hit = { id: string; display: string; initials: string; birth_year: number | null; rc_masked: string | null; dg: { code: string; text: string } | null; on_pap: boolean };
+type Hit = {
+  id: string; display: string; initials: string; birth_year: number | null; rc_masked: string | null; dg: { code: string; text: string } | null; on_pap: boolean;
+  severity?: Severity; device?: string | null; adherence_30d_pct?: number | null; adherence_category?: AdherenceCategory; ess_last?: number | null;
+  alerts?: number; alerts_top?: "high" | "medium" | "low" | null; next_visit?: string | null; matched?: string[];
+};
 type Intake = { status: "existing" | "created"; patient_id: string; display: string; source: string;
   masked: { initials: string; birth_year: number; sex: string; insurer: string | null }; exchange?: string; conflicts?: string[] };
 type Tab = "local" | "nis";
@@ -28,10 +34,18 @@ async function findLocal(c: Partial<Record<keyof typeof EMPTY | "q", string>>): 
   } catch (e) {
     if (!(e instanceof ApiError) || ![404, 405, 422].includes(e.status)) throw e;
   }
-  const rows = await api<{ id: string; display: string; dg: Hit["dg"]; on_pap: boolean }[]>("/patients");
-  const needle = (c.q || c.pid || "").trim().toLowerCase();
-  return rows.filter((r) => !needle || r.id.toLowerCase().includes(needle) || r.display.toLowerCase().includes(needle))
-    .map((r) => ({ id: r.id, display: r.display, initials: "–", birth_year: null, rc_masked: null, dg: r.dg, on_pap: r.on_pap }));
+  // záloha: všechna slova dotazu musí sedět na ID, pseudonym nebo diagnózu (bez diakritiky)
+  const rows = await api<PatientRow[]>("/patients");
+  const fold = (t: string) => t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const tokens = fold(`${c.q ?? ""} ${c.pid ?? ""}`).split(/\s+/).filter(Boolean);
+  const pidNum = (t: string) => (/^s?\d{1,3}$/.test(t) ? Number(t.replace("s", "")) : null);
+  return rows.filter((r) => tokens.every((t) => {
+    const n = pidNum(t);
+    if (n !== null) return Number(r.id.slice(1)) === n;
+    return fold(`${r.id} ${r.display} ${r.dg?.code ?? ""} ${r.dg?.text ?? ""}`).includes(t);
+  })).map((r) => ({ id: r.id, display: r.display, initials: "–", birth_year: null, rc_masked: null, dg: r.dg, on_pap: r.on_pap,
+    severity: r.severity, adherence_30d_pct: r.adherence_30d_pct, adherence_category: r.adherence_category, ess_last: r.ess_last,
+    alerts: r.alerts.length, next_visit: r.next_visit }));
 }
 
 const field = "h-12 w-full rounded-md border border-line bg-surface px-3 text-[0.95rem] placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none";
@@ -57,6 +71,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
   const [per, setPer] = useState(10);
   const [page, setPage] = useState(0);
   const quick = useRef<HTMLInputElement | null>(null);
+  const reqId = useRef(0);
 
   useEffect(() => {
     if (!open) return;
@@ -69,7 +84,11 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
   const search = useCallback(async () => {
     setBusy(true); setErr(null); setPage(0);
     if (tab === "local") {
-      setHits(await findLocal({ ...crit, q }).catch(() => { setErr("Pacienty se nepodařilo načíst, zkontrolujte spojení se serverem."); return []; }));
+      const my = ++reqId.current; // při rychlém psaní platí jen poslední dotaz, starší odpovědi se zahodí
+      const found = await findLocal({ ...crit, q }).catch(() => null);
+      if (my !== reqId.current) return;
+      if (found === null) setErr("Pacienty se nepodařilo načíst, zkontrolujte spojení se serverem.");
+      setHits(found ?? []);
     } else {
       setNis(null);
       try { setNis(await postJson<Intake>("/patients", { rc: nisRc })); } catch (e) {
@@ -78,6 +97,15 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
     }
     setBusy(false);
   }, [tab, crit, q, nisRc]);
+
+  // lokální registr hledá už při psaní (s krátkou prodlevou), Enter nebo tlačítko hledají hned
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (!open || tab !== "local") return;
+    if (firstRun.current) { firstRun.current = false; return; }
+    const t = setTimeout(() => { void search(); }, 300);
+    return () => clearTimeout(t);
+  }, [open, tab, crit, q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function clear() { setCrit(EMPTY); setQ(""); setNisRc(""); setNis(null); setErr(null); quick.current?.focus(); void findLocal({}).then(setHits).catch(() => setHits([])); }
 
@@ -123,7 +151,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                 <input aria-label="Jméno" placeholder="Jméno" value={crit.given} onChange={set("given")} className={field} autoComplete="off" />
                 <input aria-label="Rodné číslo" placeholder="Rodné číslo" value={crit.rc} onChange={set("rc")} inputMode="numeric" className={field} autoComplete="off" />
                 <input aria-label="Datum narození" type="date" value={crit.birth_date} onChange={set("birth_date")} className={field} />
-                <input aria-label="ID pacienta" placeholder="ID pacienta (např. S001)" value={crit.pid} onChange={set("pid")} className={field} autoComplete="off" />
+                <input aria-label="ID pacienta" placeholder="ID pacienta (např. S001 nebo 1)" value={crit.pid} onChange={set("pid")} className={field} autoComplete="off" />
               </div>
               <div className="mt-4 flex">
                 <label className="relative flex-1">
@@ -135,7 +163,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                   <Search className="size-5" aria-hidden="true" />Hledat
                 </button>
               </div>
-              <p className="mt-1 text-[0.8rem] text-muted">Hledejte: příjmení, rodné číslo nebo ID pacienta.</p>
+              <p className="mt-1 text-[0.8rem] text-muted">Hledá se už při psaní. Můžete kombinovat více slov: jméno a příjmení („Alena Hrubá“), ID („S001“ i „1“), rodné číslo, datum nebo rok narození („1. 3. 1954“, „1954“), diagnózu („G47.3“), pohlaví („žena“) nebo přístroj („ResMed“).</p>
             </>
           ) : (
             <>
@@ -159,18 +187,35 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
           {err && <p role="alert" className="mt-2 text-[0.92rem] font-medium text-bad">{err}</p>}
 
           <div className="mt-2 overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[0.92rem]">
+            <table className="w-full min-w-[860px] text-left text-[0.92rem]">
               <thead>
                 <tr className="border-b border-line text-[0.75rem] uppercase tracking-wide text-muted">
-                  <th className="py-2 pr-3 font-medium">Pacient</th><th className="py-2 pr-3 font-medium">Iniciály</th><th className="py-2 pr-3 font-medium">Rok nar.</th>
-                  <th className="py-2 pr-3 font-medium">Rodné číslo</th><th className="py-2 pr-3 font-medium">Diagnóza</th><th className="py-2 text-right font-medium">Akce</th>
+                  <th className="py-2 pr-3 font-medium">Pacient</th><th className="py-2 pr-3 font-medium">Iniciály · rok nar.</th>
+                  <th className="py-2 pr-3 font-medium">Rodné číslo</th><th className="py-2 pr-3 font-medium">Diagnóza · tíže</th>
+                  <th className="py-2 pr-3 font-medium">PAP · adherence</th><th className="py-2 pr-3 font-medium">Kontrola</th><th className="py-2 text-right font-medium">Akce</th>
                 </tr>
               </thead>
               <tbody data-testid="ps-results">
                 {tab === "local" && shown.map((h) => (
                   <tr key={h.id} className={`border-b border-line ${actions ? "" : "cursor-pointer hover:bg-primary-soft"}`} onClick={actions ? undefined : () => openPatient(h.id)}>
-                    <td className="py-2.5 pr-3 font-semibold">{h.display}</td><td className="py-2.5 pr-3">{h.initials}</td><td className="py-2.5 pr-3 tabular-nums">{h.birth_year ?? "–"}</td>
-                    <td className="py-2.5 pr-3 font-mono tabular-nums">{h.rc_masked ?? "–"}</td><td className="py-2.5 pr-3">{h.dg ? `${h.dg.code} ${h.dg.text}` : "–"}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="block font-semibold">{h.display}</span>
+                      {(h.alerts ?? 0) > 0 && <span className={`text-[0.8rem] font-semibold ${h.alerts_top === "high" ? "text-bad" : "text-warn"}`}>{h.alerts} upozornění</span>}
+                      {!!h.matched?.length && <span className="block text-[0.78rem] text-muted">nalezeno: {h.matched.join(", ")}</span>}
+                    </td>
+                    <td className="py-2.5 pr-3 tabular-nums">{h.initials}{h.birth_year ? ` · ${h.birth_year}` : ""}</td>
+                    <td className="py-2.5 pr-3 font-mono tabular-nums">{h.rc_masked ?? "–"}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className="block">{h.dg ? h.dg.code : "–"}{h.ess_last != null && <span className="text-muted"> · ESS {h.ess_last}</span>}</span>
+                      {h.severity !== undefined && <SeverityBadge s={h.severity} compact />}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      {h.on_pap ? <>
+                        <span className="block text-[0.85rem]">{h.device ?? "PAP"}</span>
+                        {h.adherence_category !== undefined && <AdherenceBadge c={h.adherence_category} pct={h.adherence_30d_pct} />}
+                      </> : <span className="text-muted">bez přístroje</span>}
+                    </td>
+                    <td className="py-2.5 pr-3 tabular-nums">{h.next_visit ? czDate(h.next_visit) : "–"}</td>
                     <td className="py-2.5 text-right">{actions ? <span className="inline-flex flex-wrap justify-end gap-2">{actions({ id: h.id, display: h.display })}</span>
                       : <button type="button" onClick={(e) => { e.stopPropagation(); openPatient(h.id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>}</td>
                   </tr>
@@ -178,14 +223,15 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                 {tab === "nis" && nis && (
                   <tr className={`border-b border-line ${actions ? "" : "cursor-pointer hover:bg-primary-soft"}`} onClick={actions ? undefined : () => openPatient(nis.patient_id)}>
                     <td className="py-2.5 pr-3 font-semibold">{nis.display} <span className="font-normal text-muted">({nis.status === "created" ? "nově založen" : "už evidován"})</span></td>
-                    <td className="py-2.5 pr-3">{nis.masked.initials}</td><td className="py-2.5 pr-3 tabular-nums">{nis.masked.birth_year}</td>
+                    <td className="py-2.5 pr-3 tabular-nums">{nis.masked.initials} · {nis.masked.birth_year}</td>
                     <td className="py-2.5 pr-3 text-muted">{nis.source === "nis-a" ? "NIS-A" : "NIS-B"}</td><td className="py-2.5 pr-3">{nis.masked.insurer ? `pojišťovna ${nis.masked.insurer}` : "–"}</td>
+                    <td className="py-2.5 pr-3 text-muted">–</td><td className="py-2.5 pr-3 text-muted">–</td>
                     <td className="py-2.5 text-right">{actions ? <span className="inline-flex flex-wrap justify-end gap-2">{actions({ id: nis.patient_id, display: nis.display })}</span>
                       : <button type="button" onClick={(e) => { e.stopPropagation(); openPatient(nis.patient_id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>}</td>
                   </tr>
                 )}
                 {((tab === "local" && total === 0) || (tab === "nis" && !nis)) && (
-                  <tr><td colSpan={6} className="py-6 text-center text-muted">{busy ? "Hledám…" : "Nejsou dostupná žádná data"}</td></tr>
+                  <tr><td colSpan={7} className="py-6 text-center text-muted">{busy ? "Hledám…" : "Nejsou dostupná žádná data"}</td></tr>
                 )}
               </tbody>
             </table>
