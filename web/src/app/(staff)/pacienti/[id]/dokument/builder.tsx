@@ -1,0 +1,264 @@
+"use client";
+
+// Tvorba dokumentu: lékař poskládá zprávu z bloků vytvořených z dat pacienta (ESS, diagnostika, PAP, tabulky
+// z vyšetření…), bloky upraví, seřadí a celé to zkopíruje do NIS. Žádné přepisování čísel ručně.
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, FilePlus2, Plus, Printer, RotateCcw, Trash2 } from "lucide-react";
+import { Button, Card, ErrorBox, Loading, PageHeader } from "@/components/ui";
+import { api } from "@/lib/api";
+import {
+  PRESETS, availableBlocks, composeDocument, czDate, freeBlock, fromPreset, newUid,
+  type DocBlock, type DocSources,
+} from "@/lib/document-blocks";
+import { MOCK_REPORT_ID, getReport } from "@/lib/reports";
+import type { Night, PapSummary, PatientDetail, Report, Series, TimelineEvent } from "@/lib/types";
+
+type Saved = { title: string; date: string; blocks: DocBlock[] };
+const storageKey = (id: string) => `sf-doc-${id}`;
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+/** Tabulky z posledních zpráv pacienta (import Nox → zpráva). Offline: vzorová zpráva S001. */
+async function loadTables(id: string): Promise<DocSources["tables"]> {
+  const out: DocSources["tables"] = [];
+  try {
+    const list = await api<{ id: string; title: string }[]>(`/patients/${id}/reports`);
+    for (const r of list.slice(-3).reverse()) {
+      const full = await api<Report>(`/reports/${r.id}`).catch(() => null);
+      full?.tables.forEach((t) => out.push({ reportTitle: full.title, table: t }));
+    }
+  } catch { /* backend bez seznamu zpráv */ }
+  if (!out.length && id === "S001") {
+    const { report } = await getReport(MOCK_REPORT_ID);
+    report?.tables.forEach((t) => out.push({ reportTitle: report.title, table: t }));
+  }
+  return out;
+}
+
+export function DocumentBuilder({ patientId }: { patientId: string }) {
+  const [sources, setSources] = useState<DocSources | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [title, setTitle] = useState("Lékařská zpráva");
+  const [date, setDate] = useState(todayIso);
+  const [blocks, setBlocks] = useState<DocBlock[]>([]);
+  const [restored, setRestored] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const patient = await api<PatientDetail>(`/patients/${patientId}`);
+        const [obs, summary, nights, timeline, tables] = await Promise.all([
+          api<Series>(`/patients/${patientId}/observations?code=ess-total,ahi,bmi`).catch(() => null),
+          api<PapSummary>(`/patients/${patientId}/pap/summary?days=30`).catch(() => null),
+          api<Night[]>(`/patients/${patientId}/pap/nightly?days=30`).catch(() => [] as Night[]),
+          api<TimelineEvent[]>(`/patients/${patientId}/timeline`).catch(() => [] as TimelineEvent[]),
+          loadTables(patientId),
+        ]);
+        if (!alive) return;
+        setSources({ patient, obs, summary, nights, timeline, tables });
+        // Rozpracovaný dokument přežije obnovení stránky (jen v tomto prohlížeči, data jsou pseudonymizovaná).
+        try {
+          const raw = localStorage.getItem(storageKey(patientId));
+          if (raw) {
+            const saved = JSON.parse(raw) as Saved;
+            setTitle(saved.title); setDate(saved.date); setBlocks(saved.blocks);
+          }
+        } catch { /* poškozený koncept ignorovat */ }
+        setRestored(true);
+      } catch (e) {
+        if (alive) setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => { alive = false; };
+  }, [patientId]);
+
+  useEffect(() => {
+    if (!restored) return;
+    if (blocks.length) localStorage.setItem(storageKey(patientId), JSON.stringify({ title, date, blocks } satisfies Saved));
+    else localStorage.removeItem(storageKey(patientId));
+  }, [restored, patientId, title, date, blocks]);
+
+  const available = useMemo(() => (sources ? availableBlocks(sources) : []), [sources]);
+  const groups = useMemo(() => {
+    const m = new Map<string, DocBlock[]>();
+    for (const b of available) m.set(b.group, [...(m.get(b.group) ?? []), b]);
+    return [...m.entries()];
+  }, [available]);
+  const text = useMemo(() => composeDocument(title, date, blocks), [title, date, blocks]);
+  const usedKinds = useMemo(() => new Set(blocks.map((b) => b.kind)), [blocks]);
+
+  const insert = (b: DocBlock) => { setBlocks((bs) => [...bs, { ...b, uid: newUid(), edited: false }]); setMsg(null); };
+  const update = (uid: string, patch: Partial<DocBlock>) => setBlocks((bs) => bs.map((b) => (b.uid === uid ? { ...b, ...patch } : b)));
+  const remove = (uid: string) => setBlocks((bs) => bs.filter((b) => b.uid !== uid));
+  const move = (uid: string, dir: -1 | 1) => setBlocks((bs) => {
+    const i = bs.findIndex((b) => b.uid === uid);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= bs.length) return bs;
+    const n = [...bs]; [n[i], n[j]] = [n[j], n[i]]; return n;
+  });
+  const refresh = (b: DocBlock) => {
+    const fresh = available.find((a) => a.kind === b.kind);
+    if (fresh) update(b.uid, { text: fresh.text, edited: false });
+  };
+  const startPreset = (id: string) => {
+    const p = PRESETS.find((x) => x.id === id);
+    setBlocks(fromPreset(id, available));
+    if (p && p.id !== "prazdny") setTitle(p.label === "Kontrola PAP" ? "Zpráva o ambulantní kontrole PAP" : p.label);
+    setMsg(null);
+  };
+  const reset = () => {
+    if (!window.confirm("Smazat rozpracovaný dokument a začít znovu?")) return;
+    setBlocks([]); setTitle("Lékařská zpráva"); setDate(todayIso()); setMsg(null);
+  };
+
+  const copy = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setMsg({ ok: true, text: "Zkopírováno. Vložte do NIS v neproporcionálním písmu." });
+    } catch {
+      setMsg({ ok: false, text: "Prohlížeč nepovolil kopírování. Označte text v náhledu a zkopírujte ho ručně." });
+    }
+  }, [text]);
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: `${patientId}-${date}-dokument.txt` });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+  const print = () => {
+    const w = window.open("", "_blank", "noopener=no,width=820,height=900");
+    if (!w) { setMsg({ ok: false, text: "Prohlížeč zablokoval okno pro tisk." }); return; }
+    const pre = w.document.createElement("pre");
+    pre.textContent = text;
+    pre.style.cssText = "font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; margin: 24px;";
+    w.document.title = title;
+    w.document.body.appendChild(pre);
+    w.focus(); w.print();
+  };
+
+  if (error && !sources) return <ErrorBox error={error} />;
+  if (!sources) return <Loading what="Načítám data pacienta…" />;
+  const p = sources.patient;
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        back={<Link href={`/pacienti/${patientId}`} className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline"><ChevronLeft aria-hidden="true" className="size-4" />{p.display}</Link>}
+        title="Tvorba dokumentu"
+        sub="Vyberte údaje z dat pacienta, doplňte vlastní text a hotový dokument zkopírujte do NIS. Čísla se nepřepisují ručně."
+      />
+      {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-lg px-4 py-3 text-[15px] font-medium ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}
+
+      <div className="flex flex-wrap items-start gap-5">
+        {/* Nabídka bloků z dat */}
+        <aside aria-label="Údaje pacienta k vložení" className="flex min-w-0 flex-1 basis-72 flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+          <Card title="Údaje k vložení" description="Kliknutím vložíte blok na konec dokumentu.">
+            <div className="flex flex-col gap-5">
+              {groups.map(([group, items]) => (
+                <div key={group}>
+                  <h3 className="mb-2 text-[0.85rem] font-semibold uppercase tracking-wide text-muted">{group}</h3>
+                  <ul className="flex flex-col gap-2">
+                    {items.map((b) => (
+                      <li key={b.uid}>
+                        <button type="button" onClick={() => insert(b)}
+                          className="group flex w-full items-start gap-3 rounded-lg border border-line bg-white p-3 text-left transition hover:border-primary hover:bg-primary-soft">
+                          <Plus aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-primary" />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center justify-between gap-2 font-semibold">
+                              {b.title}
+                              {usedKinds.has(b.kind) && <span className="rounded-full bg-ok-soft px-2 py-0.5 text-[0.75rem] font-semibold text-ok">vloženo</span>}
+                            </span>
+                            <span className="mt-1 line-clamp-2 whitespace-pre-line font-mono text-[0.75rem] leading-snug text-muted">{b.text}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+              <Button variant="secondary" onClick={() => insert(freeBlock())}><FilePlus2 aria-hidden="true" className="size-4" />Vlastní text</Button>
+            </div>
+          </Card>
+        </aside>
+
+        {/* Skládaný dokument */}
+        <section aria-label="Dokument" className="flex min-w-0 flex-[999_1_520px] flex-col gap-4">
+          <div role="toolbar" aria-label="Akce s dokumentem" className="sticky top-2 z-10 flex flex-wrap items-center gap-2 rounded-[var(--radius-card)] border border-line/70 bg-white/95 p-3 shadow-[var(--shadow-card)] backdrop-blur">
+            <Button onClick={copy} disabled={!blocks.length}><ClipboardCopy aria-hidden="true" className="size-4" />Kopírovat do NIS</Button>
+            <Button variant="secondary" onClick={print} disabled={!blocks.length}><Printer aria-hidden="true" className="size-4" />Tisk</Button>
+            <Button variant="secondary" onClick={download} disabled={!blocks.length}><Download aria-hidden="true" className="size-4" />Stáhnout text</Button>
+            {blocks.length > 0 && <Button variant="ghost" onClick={reset}><RotateCcw aria-hidden="true" className="size-4" />Začít znovu</Button>}
+            <span className="ml-auto text-[0.85rem] text-muted">{blocks.length ? `${blocks.length} bloků · koncept uložen v tomto prohlížeči` : "Dokument je prázdný"}</span>
+          </div>
+          <Card>
+            <div className="grid gap-3 sm:grid-cols-[1fr_auto]">
+              <label className="flex flex-col gap-1 text-[0.9rem] font-semibold">Název dokumentu
+                <input value={title} onChange={(e) => setTitle(e.target.value)} className="h-11 rounded-lg border border-line bg-white px-3 text-[1rem] font-normal" />
+              </label>
+              <label className="flex flex-col gap-1 text-[0.9rem] font-semibold">Datum
+                <input type="date" value={date} onChange={(e) => setDate(e.target.value || todayIso())} className="h-11 rounded-lg border border-line bg-white px-3 text-[1rem] font-normal" />
+              </label>
+            </div>
+          </Card>
+
+          {blocks.length === 0 ? (
+            <Card title="Čím začít?" description="Předvolba vloží obvyklé bloky. Potom je můžete upravit, přesunout nebo smazat.">
+              <div className="flex flex-wrap gap-2">
+                {PRESETS.map((pr) => <Button key={pr.id} variant={pr.id === (p.on_pap ? "kontrola" : "diagnostika") ? "primary" : "secondary"} onClick={() => startPreset(pr.id)}>{pr.label}</Button>)}
+              </div>
+            </Card>
+          ) : (
+            <ol className="flex flex-col gap-3">
+              {blocks.map((b, i) => {
+                const fromData = b.kind !== "volny";
+                return (
+                  <li key={b.uid}>
+                    <Card className={fromData ? "" : "!border-dashed"}>
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <label className="sr-only" htmlFor={`t-${b.uid}`}>Nadpis bloku</label>
+                        <input id={`t-${b.uid}`} value={b.title} onChange={(e) => update(b.uid, { title: e.target.value })}
+                          className="h-10 min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 text-[1.05rem] font-bold hover:border-line focus:border-line" />
+                        <span className="flex items-center gap-0.5">
+                          <IconBtn label="Posunout nahoru" onClick={() => move(b.uid, -1)} disabled={i === 0}><ArrowUp className="size-4" /></IconBtn>
+                          <IconBtn label="Posunout dolů" onClick={() => move(b.uid, 1)} disabled={i === blocks.length - 1}><ArrowDown className="size-4" /></IconBtn>
+                          {fromData && b.edited && <IconBtn label="Vrátit text z dat" onClick={() => refresh(b)}><RotateCcw className="size-4" /></IconBtn>}
+                          <IconBtn label="Odebrat blok" onClick={() => remove(b.uid)} danger><Trash2 className="size-4" /></IconBtn>
+                        </span>
+                      </div>
+                      <label className="sr-only" htmlFor={`x-${b.uid}`}>Text bloku {b.title}</label>
+                      <textarea id={`x-${b.uid}`} value={b.text} placeholder="Napište text…"
+                        onChange={(e) => update(b.uid, { text: e.target.value, edited: fromData ? true : b.edited })}
+                        rows={Math.max(3, b.text.split("\n").length + 1)}
+                        className={`w-full resize-y rounded-lg border border-line bg-white p-3 leading-relaxed ${b.mono ? "font-mono text-[0.8rem]" : "text-[15px]"}`} />
+                      <p className="mt-1.5 text-[0.8rem] text-muted">
+                        {fromData ? <>Z dat: {b.source}{b.edited && <strong className="ml-2 font-semibold text-warn">upraveno lékařem</strong>}</> : "Vlastní text lékaře"}
+                      </p>
+                    </Card>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {blocks.length > 0 && (
+            <details className="rounded-[var(--radius-card)] border border-line/70 bg-white p-5 shadow-[var(--shadow-card)]">
+              <summary className="cursor-pointer text-[1.05rem] font-semibold">Náhled textu pro NIS ({czDate(date)})</summary>
+              <pre tabIndex={0} aria-label="Náhled textu dokumentu" className="mt-3 max-h-[32rem] overflow-auto whitespace-pre font-mono text-[12px] leading-relaxed">{text}</pre>
+            </details>
+          )}
+        </section>
+
+      </div>
+    </div>
+  );
+}
+
+function IconBtn({ label, onClick, disabled, danger, children }: { label: string; onClick: () => void; disabled?: boolean; danger?: boolean; children: React.ReactNode }) {
+  return (
+    <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled}
+      className={`inline-flex size-10 items-center justify-center rounded-lg transition disabled:opacity-30 ${danger ? "text-bad hover:bg-bad-soft" : "text-muted hover:bg-surface hover:text-foreground"}`}>
+      {children}
+    </button>
+  );
+}

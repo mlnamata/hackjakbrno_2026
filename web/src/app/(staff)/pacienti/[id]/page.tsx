@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, KpiCard, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
 import { alertLabel } from "@/lib/labels";
-import { Activity, CalendarDays, ChevronLeft, Clock, Moon } from "lucide-react";
+import { Activity, CalendarDays, ChevronLeft, Clock, FilePenLine, Moon } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
@@ -120,8 +120,9 @@ function PatientPage() {
         </Card>
       )}
 
-      <Card title="Vytvořit zprávu nebo protokol" description="Zpráva se předvyplní z dat pacienta, AI části potvrzujete vy.">
+      <Card title="Vytvořit zprávu nebo protokol" description="Zpráva se předvyplní z dat pacienta, AI části potvrzujete vy. V Tvorbě dokumentu si zprávu poskládáte sami z hotových údajů.">
         <div className="flex flex-wrap gap-2">
+          <Link href={`/pacienti/${id}/dokument`} className={linkButton("primary")}><FilePenLine aria-hidden="true" className="size-4" />Tvorba dokumentu</Link>
           {TEMPLATES.map((t) => (
             <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
           ))}
