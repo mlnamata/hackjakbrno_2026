@@ -1,4 +1,4 @@
-// E2E test tabletu a dotazníku (iPad, QR na telefonu). Bez závislostí kromě `playwright`.
+// E2E test tabletu a dotazníku (iPad, QR na telefonu, pacientská aplikace). Bez závislostí kromě `playwright`.
 //   node tests/e2e/tablet.mjs                         lokálně (web na :3000 s BACKEND_URL na běžící backend)
 //   E2E_BASE_URL=https://….vercel.app NURSE_PASSWORD=… node tests/e2e/tablet.mjs
 // Heslo sestry: NURSE_PASSWORD (výchozí „sestra“ pro lokální .env.local). Bez přihlášení (auth vypnutá) to projde taky.
@@ -188,6 +188,20 @@ console.log(`Tablet E2E proti ${BASE}`);
   });
   await ctx.close();
   await phoneCtx.close();
+}
+
+// 4) Pacientská aplikace: dotazník před kontrolou patří pacientovi z aplikace, ne demo pacientovi
+{
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await ctx.newPage();
+  await step("aplikace pacienta nabízí dotazník před kontrolou", async () => {
+    // předkontrolní dotazník (#52), u tokenů mimo okno kontroly tlačítko ESS (relace patří pacientovi z aplikace)
+    await page.goto(`${BASE}/aplikace/demo-S011`);
+    await page.getByText("Další kontrola").waitFor();
+    const offer = page.getByTestId("app-ess").or(page.getByRole("link", { name: /dotazník před kontrolou|Změnit odpovědi/ }));
+    await offer.first().waitFor({ timeout: 10_000 });
+  });
+  await ctx.close();
 }
 
 await browser.close();
