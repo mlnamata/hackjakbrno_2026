@@ -1,0 +1,88 @@
+# ruff: noqa: E501
+"""Kalendář objednávání: pravidla, kolize, volné sloty, zápis do FHIR a návaznost na příští kontrolu."""
+
+from datetime import date, datetime
+
+from fastapi.testclient import TestClient
+
+from app.domain import calendar as cal
+from app.main import app
+
+client = TestClient(app)
+AUTH = {"Authorization": "Bearer test-token"}
+TODAY = date(2026, 11, 27)  # CLOCK_TODAY v testech
+
+
+def test_rules():
+    d = cal.parse
+    assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-12-01T09:00"), d("2026-12-01T09:30"), TODAY) is None
+    assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-12-05T09:00"), d("2026-12-05T09:30"), TODAY) == "weekend"
+    assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-12-01T15:45"), d("2026-12-01T16:15"), TODAY) == "outside_hours"
+    assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-11-26T09:00"), d("2026-11-26T09:30"), TODAY) == "in_the_past"
+    assert cal.validate("kontrola-pap", "Ambulance 1", d("2026-12-01T09:10"), d("2026-12-01T09:40"), TODAY) == "bad_step"
+    assert cal.validate("kontrola-pap", "Postel 1", d("2026-12-01T09:00"), d("2026-12-01T09:30"), TODAY) == "resource_not_for_kind"
+    assert cal.validate("psg", "Postel 3", d("2026-12-05T21:00"), d("2026-12-06T07:00"), TODAY) is None  # noc i o víkendu
+    assert cal.validate("psg", "Postel 3", d("2026-12-05T10:00"), d("2026-12-05T20:00"), TODAY) == "outside_lab_hours"
+
+
+def test_free_slots_exclude_booked():
+    busy = [{"id": "x", "patient_id": "S1", "start": "2026-12-01T09:00", "end": "2026-12-01T09:30", "status": "booked",
+             "resource": "Ambulance 1"}]
+    s = cal.free_slots(busy, "kontrola-pap", "Ambulance 1", date(2026, 12, 1), 30, TODAY)
+    assert "09:00" not in "".join(t[11:] for t in s if t.startswith("2026-12-01T09:00")) and "2026-12-01T08:45" not in s
+    assert "2026-12-01T09:30" in s and "2026-12-01T07:00" in s and "2026-12-01T15:30" in s and "2026-12-01T15:45" not in s
+    assert cal.free_slots([], "kontrola-pap", "Ambulance 1", date(2026, 12, 5), 30, TODAY) == []  # sobota
+
+
+def _book(pid="S001", start="2026-12-08T10:00", **kw):
+    return client.post("/api/v1/appointments", headers=AUTH, json={"patient_id": pid, "start": start, **kw})
+
+
+def test_create_conflict_move_cancel_and_next_visit():
+    r = _book("S001", "2026-12-08T10:00", kind="kontrola-pap", resource="Ambulance 2")
+    assert r.status_code == 200, r.text
+    j = r.json()
+    assert j["id"].startswith("S001-appt-20261208") and j["end"] == "2026-12-08T10:30" and j["stored"] in ("fhir", "outbox")
+    assert j["display"].startswith("S001")
+
+    busy = _book("S002", "2026-12-08T10:15", resource="Ambulance 2")  # překryv na stejném zdroji
+    assert busy.status_code == 409 and busy.json()["detail"]["conflicts"][0]["reason"] == "resource_busy"
+    same = _book("S001", "2026-12-08T10:15", resource="Ambulance 1")  # stejný pacient jinde ve stejnou dobu
+    assert same.status_code == 409 and same.json()["detail"]["conflicts"][0]["reason"] == "patient_busy"
+    assert _book("S001", "2026-12-06T10:00").status_code == 422  # neděle
+    assert _book("S999", "2026-12-08T11:00").status_code == 404
+
+    rows = client.get("/api/v1/appointments?from=2026-12-08T00:00&to=2026-12-09T00:00", headers=AUTH).json()
+    assert any(a["id"] == j["id"] for a in rows)
+    assert client.get("/api/v1/appointments?from=2026-12-08T00:00&to=2026-12-09T00:00&patient_id=S002", headers=AUTH).json() == []
+
+    mv = client.put(f"/api/v1/appointments/{j['id']}", headers=AUTH, json={"start": "2026-12-09T08:00"})
+    assert mv.status_code == 200 and mv.json()["start"] == "2026-12-09T08:00"
+    assert _book("S002", "2026-12-09T08:15", resource="Ambulance 2").status_code == 409  # nový čas drží zdroj
+
+    assert client.delete(f"/api/v1/appointments/{j['id']}", headers=AUTH).json()["status"] == "cancelled"
+    after = client.get("/api/v1/appointments?from=2026-12-09T00:00&to=2026-12-10T00:00", headers=AUTH).json()
+    assert all(a["id"] != j["id"] for a in after)  # zrušené se nezobrazí
+    assert client.put(f"/api/v1/appointments/{j['id']}", headers=AUTH, json={"start": "2026-12-10T08:00"}).status_code == 409
+
+
+def test_seed_appointment_can_be_moved():
+    seed = [a for a in client.get("/api/v1/appointments?from=2026-11-27T00:00&to=2028-12-31T00:00", headers=AUTH).json()
+            if a["source"] == "fhir"]
+    assert seed, "seed má mít FHIR termíny"
+    a = seed[0]
+    start = datetime.strptime(a["start"], "%Y-%m-%dT%H:%M")
+    assert a["display"] and a["kind"] in cal.KINDS and start.year >= 2026
+    r = client.delete(f"/api/v1/appointments/{a['id']}", headers=AUTH)
+    assert r.status_code == 200 and r.json()["status"] == "cancelled"
+    ids = [x["id"] for x in client.get("/api/v1/appointments?from=2026-11-27T00:00&to=2028-12-31T00:00", headers=AUTH).json()]
+    assert a["id"] not in ids
+
+
+def test_slots_endpoint_and_meta():
+    s = client.get("/api/v1/appointments/slots?day=2026-12-14&kind=kontrola-pap", headers=AUTH).json()
+    assert set(s["resources"]) == {"Ambulance 1", "Ambulance 2"} and s["resources"]["Ambulance 1"]
+    lab = client.get("/api/v1/appointments/slots?day=2026-12-14&kind=psg", headers=AUTH).json()
+    assert set(lab["resources"]) == set(cal.BEDS)
+    m = client.get("/api/v1/appointments/meta", headers=AUTH).json()
+    assert {k["code"] for k in m["kinds"]} == set(cal.KINDS) and m["today"] == "2026-11-27"

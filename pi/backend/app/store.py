@@ -68,6 +68,12 @@ CREATE TABLE IF NOT EXISTS psg_protocols (
   id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, measured_on TEXT NOT NULL, created_at TEXT NOT NULL,
   payload TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS appointments (
+  id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, start TEXT NOT NULL, end TEXT NOT NULL, minutes INTEGER NOT NULL,
+  kind TEXT NOT NULL, resource TEXT NOT NULL, note TEXT, status TEXT NOT NULL DEFAULT 'booked',
+  created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_appointments_start ON appointments(start);
 CREATE TABLE IF NOT EXISTS precheck_responses (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   visit_date TEXT, payload TEXT NOT NULL
@@ -607,3 +613,47 @@ def list_orders(patient_id: str | None = None, limit: int = 50) -> list[dict]:
 def count_orders(prefix: str) -> int:
     with _lock, connect() as conn:
         return int(conn.execute("SELECT COUNT(*) FROM orders WHERE id LIKE ?", (prefix + "%",)).fetchone()[0])
+
+
+# --- kalendář objednávání (termíny pacientů)
+
+def list_appointments(date_from: str | None = None, date_to: str | None = None,
+                      patient_id: str | None = None) -> list[dict]:
+    q, args = "SELECT * FROM appointments WHERE 1=1", []
+    if date_from:
+        q += " AND end >= ?"
+        args.append(date_from)
+    if date_to:
+        q += " AND start < ?"
+        args.append(date_to)
+    if patient_id:
+        q += " AND patient_id=?"
+        args.append(patient_id)
+    with _lock, connect() as conn:
+        return [dict(r) for r in conn.execute(q + " ORDER BY start, id", args).fetchall()]
+
+
+def get_appointment(appt_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM appointments WHERE id=?", (appt_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def new_appointment_id(patient_id: str, start: str) -> str:
+    base = f"{patient_id}-appt-{start[:10].replace('-', '')}"
+    with _lock, connect() as conn:
+        n = conn.execute("SELECT COUNT(*) AS n FROM appointments WHERE id LIKE ?", (base + "%",)).fetchone()["n"]
+    return base if n == 0 else f"{base}-{n + 1:02d}"
+
+
+def save_appointment(a: dict) -> None:
+    now = _now()
+    with _lock, connect() as conn:
+        conn.execute(
+            "INSERT INTO appointments(id,patient_id,start,end,minutes,kind,resource,note,status,created_by,"
+            "created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET"
+            " start=excluded.start, end=excluded.end,"
+            " minutes=excluded.minutes, kind=excluded.kind, resource=excluded.resource, note=excluded.note,"
+            " status=excluded.status, updated_at=excluded.updated_at",
+            (a["id"], a["patient_id"], a["start"], a["end"], a["minutes"], a["kind"], a["resource"], a.get("note"),
+             a.get("status", "booked"), a.get("created_by"), now, now))

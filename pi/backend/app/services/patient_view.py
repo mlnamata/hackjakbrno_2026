@@ -106,7 +106,8 @@ class PatientView:
         return vzp_signal_code(bool(attends), good)
 
     def next_visit(self) -> str | None:
-        future = sorted(a["start"] for a in self.r.get("Appointment", []) if a["start"][:10] >= self.today.isoformat())
+        future = sorted(a["start"] for a in self.r.get("Appointment", [])
+                        if a.get("status") != "cancelled" and a["start"][:10] >= self.today.isoformat())
         return future[0][:10] if future else None
 
     def nightly(self, days: int = 90) -> list[dict]:

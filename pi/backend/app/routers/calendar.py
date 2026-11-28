@@ -1,0 +1,187 @@
+"""Kalendář objednávání pacientů. Termíny z FHIR `Appointment` (seed, import z NIS) se zobrazují vedle lokálních;
+úprava nebo zrušení FHIR termínu vytvoří lokální záznam se stejným ID, který ho nahradí. Každá změna se zapisuje
+zpět do FHIR (při výpadku do outboxu), takže `next_visit`, `visit_due` i předkontrolní dotazník zůstanou v souladu."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from typing import Literal
+
+import httpx
+from fastapi import APIRouter, HTTPException, Query
+from pydantic import BaseModel, Field
+
+from app import store
+from app.domain import calendar as cal
+from app.fhir.appointment import build
+from app.fhir.client import FhirClient, FhirError
+from app.services import datastore
+from app.services.patient_view import PatientView
+
+router = APIRouter(tags=["calendar"])
+KindCode = Literal["kontrola-pap", "prvni-vysetreni", "predani-pg", "komponenty", "psg", "titrace", "jine"]
+
+
+class AppointmentIn(BaseModel):
+    patient_id: str
+    start: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
+    kind: KindCode = "kontrola-pap"
+    minutes: int | None = Field(default=None, ge=5, le=720)
+    resource: str | None = None
+    note: str | None = Field(default=None, max_length=300)
+
+
+class AppointmentPatch(BaseModel):
+    start: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$")
+    kind: KindCode | None = None
+    minutes: int | None = Field(default=None, ge=5, le=720)
+    resource: str | None = None
+    note: str | None = Field(default=None, max_length=300)
+
+
+def _today() -> date:
+    return datastore.demo_today(datastore.snapshot())
+
+
+def _display(pid: str) -> str:
+    data = datastore.snapshot()
+    return PatientView(data[pid], _today()).display if pid in data else pid
+
+
+def _guess_kind(text: str) -> str:
+    t = (text or "").lower()
+    return "prvni-vysetreni" if "prvn" in t else "kontrola-pap"
+
+
+def _seed_appointments() -> list[dict]:
+    """FHIR termíny jako pohled kalendáře (bez zdroje: nezabírají ambulanci, jen pacienta)."""
+    out = []
+    for pid, res in datastore.snapshot().items():
+        for a in res.get("Appointment", []):
+            if not a.get("start"):
+                continue
+            start = a["start"][:16]
+            end = (a.get("end") or a["start"])[:16]
+            if end <= start:
+                end = cal.fmt(cal.parse(start) + timedelta(minutes=20))
+            minutes = int((cal.parse(end) - cal.parse(start)).total_seconds() // 60)
+            coding = ((a.get("serviceType") or [{}])[0].get("coding") or [{}])[0]
+            kind = coding.get("code") or _guess_kind(a.get("description", ""))
+            out.append({"id": a["id"], "patient_id": pid, "start": start, "end": end, "minutes": minutes,
+                        "kind": kind if kind in cal.KINDS else "kontrola-pap", "resource": None,
+                        "note": a.get("description"),
+                        "status": "cancelled" if a.get("status") == "cancelled" else "booked",
+                        "source": "fhir"})
+    return out
+
+
+def _all() -> list[dict]:
+    local = store.list_appointments()
+    ids = {a["id"] for a in local}
+    return [{**a, "source": "local"} for a in local] + [a for a in _seed_appointments() if a["id"] not in ids]
+
+
+def _out(a: dict) -> dict:
+    return {**a, "display": _display(a["patient_id"]), "kind_label": cal.KINDS.get(a["kind"], (a["kind"],))[0]}
+
+
+def _mirror(a: dict) -> str:
+    client, stored = FhirClient(), "fhir"
+    try:
+        client.transaction([build(a)])
+        datastore.invalidate()
+    except (FhirError, httpx.HTTPError) as e:  # FHIR nedostupný → outbox
+        store.add_outbox("fhir-transaction", [build(a)], error=str(e)[:500])
+        stored = "outbox"
+    finally:
+        client.close()
+    return stored
+
+
+def _check(a: dict, ignore_id: str | None = None) -> None:
+    start, end = cal.parse(a["start"]), cal.parse(a["end"])
+    err = cal.validate(a["kind"], a["resource"], start, end, _today())
+    if err:
+        raise HTTPException(422, err)
+    hits = cal.conflicts(_all(), a["patient_id"], a["resource"], start, end, ignore_id)
+    if hits:
+        raise HTTPException(409, {"error": "conflict", "conflicts": [_out(h) for h in hits[:5]]})
+
+
+@router.get("/appointments/meta")
+def meta() -> dict:
+    kinds = [{"code": k, "label": v[0], "minutes": v[1], "resources": cal.resources_for(k)}
+             for k, v in cal.KINDS.items()]
+    return {"kinds": kinds,
+            "ambulances": cal.AMBULANCES, "beds": cal.BEDS, "step_min": cal.STEP_MIN,
+            "hours": {"from": "07:00", "to": "16:00", "days": "po až pá"}, "today": _today().isoformat()}
+
+
+@router.get("/appointments")
+def list_(date_from: str = Query(alias="from"), date_to: str = Query(alias="to"),
+          patient_id: str | None = None, include_cancelled: bool = False) -> list[dict]:
+    rows = [a for a in _all() if a["end"] >= date_from and a["start"] < date_to
+            and (not patient_id or a["patient_id"] == patient_id) and (include_cancelled or a["status"] != "cancelled")]
+    return [_out(a) for a in sorted(rows, key=lambda a: (a["start"], a["id"]))]
+
+
+@router.get("/appointments/slots")
+def slots(day: str, kind: KindCode = "kontrola-pap", resource: str | None = None, minutes: int | None = None) -> dict:
+    try:
+        d = date.fromisoformat(day)
+    except ValueError:
+        raise HTTPException(422, "bad_date") from None
+    mins = minutes or cal.KINDS[kind][1]
+    allr = _all()
+    return {"day": day, "minutes": mins,
+            "resources": {r: cal.free_slots(allr, kind, r, d, mins, _today())
+                          for r in ([resource] if resource else cal.resources_for(kind))}}
+
+
+@router.post("/appointments")
+def create(body: AppointmentIn) -> dict:
+    if body.patient_id not in datastore.snapshot():
+        raise HTTPException(404, "patient_not_found")
+    label, default_min, _ = cal.KINDS[body.kind]
+    minutes = body.minutes or default_min
+    start = cal.parse(body.start)
+    a = {"id": store.new_appointment_id(body.patient_id, body.start), "patient_id": body.patient_id,
+         "start": body.start,
+         "end": cal.fmt(start + timedelta(minutes=minutes)), "minutes": minutes, "kind": body.kind,
+         "resource": body.resource or cal.resources_for(body.kind)[0], "note": body.note or label, "status": "booked"}
+    _check(a)
+    store.save_appointment(a)
+    return {**_out({**a, "source": "local"}), "stored": _mirror(a)}
+
+
+def _find(appt_id: str) -> dict:
+    a = next((x for x in _all() if x["id"] == appt_id), None)
+    if not a:
+        raise HTTPException(404, "appointment_not_found")
+    return a
+
+
+@router.put("/appointments/{appt_id}")
+def update(appt_id: str, body: AppointmentPatch) -> dict:
+    cur = _find(appt_id)
+    if cur["status"] == "cancelled":
+        raise HTTPException(409, "appointment_cancelled")
+    kind = body.kind or cur["kind"]
+    minutes = body.minutes or (cur["minutes"] if kind == cur["kind"] else cal.KINDS[kind][1])
+    allowed = cal.resources_for(kind)
+    resource = body.resource or (cur["resource"] if cur["resource"] in allowed else allowed[0])
+    start = body.start or cur["start"]
+    a = {**cur, "start": start, "end": cal.fmt(cal.parse(start) + timedelta(minutes=minutes)), "minutes": minutes,
+         "kind": kind, "resource": resource, "status": "booked",
+         "note": body.note if body.note is not None else cur["note"]}
+    _check(a, ignore_id=appt_id)
+    store.save_appointment(a)
+    return {**_out({**a, "source": "local"}), "stored": _mirror(a)}
+
+
+@router.delete("/appointments/{appt_id}")
+def cancel(appt_id: str) -> dict:
+    cur = _find(appt_id)
+    a = {**cur, "resource": cur["resource"] or cal.AMBULANCES[0], "status": "cancelled"}
+    store.save_appointment(a)
+    return {**_out({**a, "source": "local"}), "stored": _mirror(a)}
