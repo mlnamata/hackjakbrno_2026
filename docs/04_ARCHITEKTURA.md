@@ -83,6 +83,11 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?}` → `{ess_total, interpretation:{code,label}, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
 | GET | `/patient-app/{token}/summary` | → `{patient_display, last_night:{date, usage_h, ok}, adherence_7d, adherence_30d, next_visit, notifications[]}` | C2 |
 | GET | `/patient-app/{token}/notifications` | → `[{id, created_at, kind: "non_use"\|"visit"\|"questionnaire", title, text, read}]` | C2 |
+| POST | `/kiosk/tablets/register` | `{name, id?}` → `{id, name}`: tablet vstoupí do režimu tablet (`/tablet`), `id` je tajné a drží si ho tablet | ✅ |
+| POST | `/kiosk/tablets/{id}/poll` | → `{session: {token, url} \| null}`: hlášení každé 3 s, relaci vydá jednou; 404 = tablet se zaregistruje znovu | ✅ |
+| GET | `/kiosk/tablets` | → `[{id, name, online, waiting, last_seen}]` (personál; online = hlášení do 20 s) | ✅ |
+| POST | `/kiosk/tablets/{id}/open` | `{patient_id: "Sxxx"\|"demo"}` → `{tablet, token, patient_display}`; 404 `unknown_tablet`, 409 `tablet_offline` | ✅ |
+| DELETE | `/kiosk/tablets/{id}` | → `{deleted: true}` (odebrání nedostupného tabletu) | ✅ |
 | POST | `/patient-app/{token}/ess-session` | → `{token, url, expires_at}`: jednorázová relace ESS pro pacienta z tokenu aplikace (dotazník před kontrolou), `device` = „Aplikace pacienta“ | C2 |
 
 ### 5.3 Pacienti
@@ -155,7 +160,7 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | GET | `/report-templates` | `[{id: "ambulantni-kontrola-pap"\|"pg"\|"psg-titrace"\|"zaverecna"\|"zadost-pap", title}]` | C2 |
 | POST | `/reports` | `{patient_id, template, encounter_date?}` → `Report` (draft) | C2 |
 | GET/PUT | `/reports/{id}` | `Report` / `{sections}` | C2 |
-| POST | `/reports/{id}/ai-draft` | `{section_keys[]}` → `Report` (sekce s `ai: true`) | C2 (P2) |
+| POST | `/reports/{id}/ai-draft` | `{section_keys[]}` → `Report` (sekce s `ai: true`, `provenance.ai_model`); 409 finální zpráva, 422 neznámá sekce, 502 AI nedostupná. `AI_PROVIDER=gemini` + klíč + `AI_MODEL` volá Gemini, jinak `mock` (text pravidel beze změny, jen ukázka toku). Prázdná sekce → „údaj chybí“ | ✅ `app/ai/draft.py` |
 | POST | `/reports/{id}/finalize` | `{signed_by, confirm_incomplete?}` → `{status: "final", composition_id}`; při blokujícím varování (`warnings[].blocking`, např. chybějící ORL u šablony `zadost-pap`) bez `confirm_incomplete` vrací 409 `incomplete_confirm_required` se seznamem chybějícího | C2 |
 | GET | `/reports/{id}/export?format=text\|pdf\|fhir\|hl7` | soubor | C2 |
 | POST | `/reports/{id}/send` | `{nis?: "nis-a"\|"nis-b"}` → `Delivery` | C2 |

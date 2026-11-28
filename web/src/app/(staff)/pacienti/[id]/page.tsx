@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
-import { AdherenceBadge, Button, Card, ErrorBox, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
+import { AdherenceBadge, Button, Card, ErrorBox, KpiCard, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
 import { alertLabel } from "@/lib/labels";
-import { ChevronLeft } from "lucide-react";
+import { Activity, CalendarDays, ChevronLeft, Clock, Moon } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
@@ -67,13 +67,7 @@ function PatientPage() {
   const papAhi = (obs?.ahi ?? []).filter((x) => x.source === "PAP");
   const last30 = nights.slice(-30);
   const essPts = obs?.["ess-total"] ?? [];
-  const key = (label: string, v: React.ReactNode, hint?: React.ReactNode) => (
-    <div className="min-w-[8.5rem]">
-      <p className="text-[0.88rem] text-muted">{label}</p>
-      <p className="text-[1.6rem] font-bold leading-tight tabular-nums">{v}</p>
-      {hint && <p className="text-[0.85rem] text-muted">{hint}</p>}
-    </div>
-  );
+
   return (
     <div className="space-y-6">
       <header className="space-y-5">
@@ -94,20 +88,23 @@ function PatientPage() {
           </div>
         </div>
 
-        <section aria-label="Klíčové hodnoty" className="flex flex-wrap items-end gap-x-10 gap-y-5 rounded-[var(--radius-card)] border border-line bg-white p-5 md:p-6">
-          {last30.length > 0 && (
-            <div className="min-w-0">
-              <p className="mb-2 text-[0.88rem] text-muted">Posledních {last30.length} nocí s přístrojem</p>
-              <NightStrip nights={last30} />
-            </div>
-          )}
-          <div className="flex flex-wrap gap-x-8 gap-y-4">
-            {key("AHI", <>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>, "diagnostika → léčba, /h")}
-            {key("ESS", p.ess_last ?? "–", p.ess_delta ? `${p.ess_delta > 0 ? "+" : ""}${p.ess_delta} od minula` : "body z 24")}
-            {summary && key("Užití průměrně", `${fmt(summary.avg_usage_h_all)} h`, "za noc, 30 dní")}
-            {key("Kontrola", czDate(p.next_visit))}
-          </div>
+        <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard icon={Activity} label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />
+          <KpiCard icon={Moon} label="Denní spavost (ESS)" value={p.ess_last ?? "–"}
+            delta={p.ess_delta ? { text: `${p.ess_delta > 0 ? "+" : ""}${p.ess_delta}`, tone: p.ess_delta > 0 ? "warn" : "ok" } : undefined} hint="bodů z 24, od minulého dotazníku" />
+          <KpiCard icon={Clock} label="Užití průměrně" value={summary ? `${fmt(summary.avg_usage_h_all)} h` : "–"} hint="za noc, posledních 30 dní" />
+          <KpiCard icon={CalendarDays} label="Příští kontrola" value={czDate(p.next_visit)} hint={p.device ? `${p.device.manufacturer} ${p.device.model}` : "bez PAP přístroje"} />
         </section>
+        {last30.length > 0 && (
+          <Card title="Posledních 30 nocí s přístrojem" description="jedno políčko je jedna noc">
+            <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
+              <NightStrip nights={last30} />
+              {p.adherence_30d_pct !== null && (
+                <p className="text-[0.95rem] text-muted"><span className="block text-[2rem] font-bold leading-tight text-foreground">{fmt(p.adherence_30d_pct)} %</span>nocí alespoň 4 hodiny</p>
+              )}
+            </div>
+          </Card>
+        )}
       </header>
       <ErrorBox error={error} />
 

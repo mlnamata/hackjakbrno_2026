@@ -117,3 +117,27 @@ def test_zadost_pap_complete_when_orl_present_and_not_blocking():
     assert render.has_orl(v) and all(c["present"] for c in render.completeness(v))
     assert not render.build(v, "zadost-pap")["warnings"]
     assert render.has_orl(PatientView(data["S002"], datastore.demo_today(data))) is False
+
+
+def test_ai_draft_marks_section_and_requires_confirmation_flow():
+    r = create("S001", "pg").json()
+    rid = r["id"]
+    d = client.post(f"/api/v1/reports/{rid}/ai-draft", headers=AUTH, json={"section_keys": ["doporuceni"]})
+    assert d.status_code == 200
+    body = d.json()
+    sec = next(s for s in body["sections"] if s["key"] == "doporuceni")
+    assert sec["ai"] is True and sec["edited"] is False and sec["text"]
+    assert body["provenance"]["ai_model"].startswith("mock")  # bez klíče: mock, nic se nevymýšlí
+    assert all(not s["ai"] for s in body["sections"] if s["key"] != "doporuceni")
+    bad = client.post(f"/api/v1/reports/{rid}/ai-draft", headers=AUTH, json={"section_keys": ["neni"]})
+    assert bad.status_code == 422
+    assert client.post(f"/api/v1/reports/{rid}/ai-draft", headers=AUTH, json={"section_keys": []}).status_code == 422
+    client.post(f"/api/v1/reports/{rid}/finalize", headers=AUTH, json={"signed_by": "test"})
+    final = client.post(f"/api/v1/reports/{rid}/ai-draft", headers=AUTH, json={"section_keys": ["doporuceni"]})
+    assert final.status_code == 409
+
+
+def test_ai_draft_empty_section_says_missing():
+    from app.ai.draft import draft_section
+    rep = {"sections": [{"key": "x", "title": "X", "text": "  "}], "text_mono": ""}
+    assert draft_section(rep, "x")[0] == "údaj chybí"

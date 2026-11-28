@@ -23,7 +23,7 @@ const num = (s: string) => (s.trim() ? Number(s.trim().replace(",", ".")) : null
 const inRange = (v: number | null, lo: number, hi: number) => v === null || (Number.isFinite(v) && v >= lo && v <= hi);
 
 /** Odemknutí sestrou: znovu zadané heslo přihlášeného uživatele (viz /api/auth/verify). */
-function Unlock({ onClose, onOk }: { onClose: () => void; onOk: () => void }) {
+export function Unlock({ onClose, onOk }: { onClose: () => void; onOk: () => void }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -63,7 +63,9 @@ function Unlock({ onClose, onOk }: { onClose: () => void; onOk: () => void }) {
 export function Tablet({ token }: { token: string }) {
   useForceLight();
   const router = useRouter();
-  const handover = useSearchParams().get("predani") === "1"; // sestra předala tablet pacientovi (zamčený režim)
+  const params = useSearchParams();
+  const handover = params.get("predani") === "1"; // sestra předala tablet pacientovi (zamčený režim)
+  const tabletMode = params.get("tablet") === "1"; // tablet v režimu tablet (/tablet): po dotazníku se sám vrátí do čekání
   const [unlocking, setUnlocking] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
   const [who, setWho] = useState<string>("");
@@ -133,6 +135,19 @@ export function Tablet({ token }: { token: string }) {
     const t = setTimeout(() => setPhase("locked"), LOCK_AFTER_MS);
     return () => clearTimeout(t);
   }, [phase, handover, result]);
+
+  // režim tablet: po „Děkujeme“, po chybě relace nebo když si pacient dotazník nevzal, se tablet vrátí do čekání na personál
+  useEffect(() => {
+    if (!tabletMode) return;
+    const wait = phase === "error" ? 6_000 : phase === "locked" ? 1_500 : phase === "intro" ? 3 * 60_000 : null;
+    if (wait === null) return;
+    let t: ReturnType<typeof setTimeout>;
+    const arm = () => { clearTimeout(t); t = setTimeout(() => router.replace("/tablet"), wait); };
+    arm();
+    if (phase !== "intro") return () => clearTimeout(t);
+    window.addEventListener("pointerdown", arm);
+    return () => { clearTimeout(t); window.removeEventListener("pointerdown", arm); };
+  }, [tabletMode, phase, router]);
 
   // pacient odešel od rozpracovaného dotazníku: po 5 min bez dotyku se odpovědi smažou a tablet se vrátí na úvod
   useEffect(() => {
@@ -204,7 +219,7 @@ export function Tablet({ token }: { token: string }) {
             className="min-h-12 rounded-xl border border-line bg-white/90 px-4 text-base font-medium text-muted">Pro personál</button>
         </div>
       )}
-      {unlocking && <Unlock onClose={() => setUnlocking(false)} onOk={() => router.push("/kiosk?hotovo=1")} />}
+      {unlocking && <Unlock onClose={() => setUnlocking(false)} onOk={() => router.push(tabletMode ? "/tablet?konec=1" : "/kiosk?hotovo=1")} />}
       {(!online || queued > 0) && phase !== "locked" && (
         <p aria-live="polite" data-testid="tablet-offline" className={`mb-4 rounded-xl px-4 py-3 text-base ${showStaff ? "mr-36" : ""} ${online ? "bg-sky-50 text-sky-800" : "bg-amber-50 text-amber-900"}`}>
           {!online ? "Tablet je bez připojení. Můžete pokračovat, odpovědi se uloží v tabletu." : `Odesílám uložené odpovědi z tabletu (${queued})…`}
