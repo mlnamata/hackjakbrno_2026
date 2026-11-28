@@ -10,6 +10,7 @@ from datetime import date, timedelta
 from app import store
 from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
 from app.domain.sleep import adherence, ahi_severity, component_entitlements, excused_nights, vzp_signal_code
+from app.fhir import codes as fhir_codes
 from app.services import order_history
 
 DIARY_LABEL = {"nemoc": "nemoc", "spatny_spanek": "špatný spánek", "maska": "potíže s maskou",
@@ -21,6 +22,13 @@ SEX_CS = {"female": "žena", "male": "muž"}
 ANTHRO = {"8302-2": "height_cm", "29463-7": "weight_kg", "39156-5": "bmi", "neck-circ": "neck_cm",
           "waist-circ": "waist_cm", "hip-circ": "hip_cm", "waist-hip-ratio": "waist_hip_ratio",
           "waist-height-ratio": "waist_height_ratio", "8867-4": "heart_rate"}
+
+
+def is_ess_response(qr: dict) -> bool:
+    """QuestionnaireResponse z dotazníku ESS. Noční protokol PSG a předkontrolní dotazník jsou také
+    QuestionnaireResponse, mezi dotazníky ESS ale nepatří (jinak „ESS None b.“ a prázdný sloupec)."""
+    q = qr.get("questionnaire") or ""
+    return not q or q.split("|")[0] == fhir_codes.Q_ESS  # starší záznamy bez odkazu na dotazník jsou ESS
 
 
 def code_of(r: dict) -> str:
@@ -245,9 +253,11 @@ class PatientView:
 
     def timeline(self) -> list[dict]:
         ev = []
-        for qr in self.r.get("QuestionnaireResponse", []):
-            total = next((i["answer"][0]["valueInteger"] for i in qr["item"] if i["linkId"] == "ess-total"), None)
-            ev.append((qr["authored"], "questionnaire", "Dotazník ESS", f"ESS {total} b.",
+        for qr in filter(is_ess_response, self.r.get("QuestionnaireResponse", [])):
+            total = next((i["answer"][0].get("valueInteger") for i in qr.get("item", [])
+                          if i.get("linkId") == "ess-total" and i.get("answer")), None)
+            ev.append((qr["authored"], "questionnaire", "Dotazník ESS",
+                       f"ESS {total} b." if total is not None else "neúplný dotazník, skóre chybí",
                        f"QuestionnaireResponse/{qr['id']}"))
         for rep in self.reports:
             kind = code_of(rep)

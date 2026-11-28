@@ -87,3 +87,11 @@ def test_demo_app_tokens_can_be_disabled():
         assert client.get("/api/v1/patient-app/demo-S011/summary", headers=AUTH).status_code == 404
     finally:
         s.demo_app_tokens = True
+
+
+def test_psg_protocol_is_not_an_ess_questionnaire():
+    from app.services.patient_view import is_ess_response
+    assert is_ess_response({"questionnaire": "https://somnoflow.example.org/fhir/Questionnaire/ess-cz|1.0"})
+    assert not is_ess_response({"questionnaire": "https://somnoflow.example.org/fhir/Questionnaire/psg-protokol"})
+    assert is_ess_response({"item": [{"linkId": "ess-total", "answer": [{"valueInteger": 5}]}]})
+    assert is_ess_response({})  # starší záznam bez odkazu na dotazník

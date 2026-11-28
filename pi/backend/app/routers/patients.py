@@ -17,7 +17,7 @@ from app.routers.analytics import time_saved_endpoint
 from app.routers.kiosk import QUESTIONNAIRE
 from app.routers.precheck import COMPONENTS, PROBLEMS
 from app.services import datastore, imports, intake
-from app.services.patient_view import ANTHRO, PatientView, code_of
+from app.services.patient_view import ANTHRO, PatientView, code_of, is_ess_response
 
 router = APIRouter(tags=["patients"])
 
@@ -251,7 +251,7 @@ def patient_questionnaires(pid: str) -> list[dict]:
         if key and "valueQuantity" in o:
             obs_at.setdefault(o["effectiveDateTime"][:16], {})[key] = o["valueQuantity"]["value"]
     out = []
-    for qr in v.r.get("QuestionnaireResponse", []):
+    for qr in filter(is_ess_response, v.r.get("QuestionnaireResponse", [])):
         answers = {i["linkId"]: i["answer"][0].get("valueInteger") for i in qr.get("item", []) if i.get("answer")}
         items = {k: a for k, a in answers.items() if k in ESS_TEXT and k != "ess-total" and a is not None}
         try:

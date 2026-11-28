@@ -10,6 +10,11 @@ from datetime import date, timedelta
 
 from app.domain.sleep import ahi_severity, component_entitlements
 
+
+def cz_date(d: date) -> str:
+    """Datum v textu pro člověka: 3. 12. 2026 (v evidence zůstává ISO)."""
+    return f"{d.day}. {d.month}. {d.year}"
+
 MIN_HOURS = 4.0
 NON_USE_NIGHTS = 3
 NON_USE_NIGHTS_NEW = 2       # prvních 30 dní terapie (AASM 2019: telemonitoring v úvodním období)
@@ -87,7 +92,7 @@ def evaluate(i: AlertInput) -> list[Alert]:
         if (i.today - i.device_issued).days > MISSING_DATA_DAYS and (
                 last_data is None or (i.today - last_data).days > MISSING_DATA_DAYS):
             out.append(Alert("missing_data", "medium",
-                             f"Bez dat z cloudu od {last_data.isoformat() if last_data else 'výdeje přístroje'}",
+                             f"Bez dat z cloudu od {cz_date(last_data) if last_data else 'výdeje přístroje'}",
                              {"last_data": last_data.isoformat() if last_data else None}))
         ent = component_entitlements(i.device_issued, i.last_issued_components, i.today)
         due = [k for k, v in ent.items() if v["entitled_now"]]
@@ -97,7 +102,7 @@ def evaluate(i: AlertInput) -> list[Alert]:
         a, b = i.ess_values[-2], i.ess_values[-1]
         out.append(Alert("ess_worse", "medium", f"ESS {a} → {b} (+{b - a} b.)", {"previous": a, "last": b}))
     if i.next_visit and 0 <= (i.next_visit - i.today).days <= VISIT_SOON_DAYS:
-        out.append(Alert("visit_due", "low", f"Kontrola {i.next_visit.isoformat()}",
+        out.append(Alert("visit_due", "low", f"Kontrola {cz_date(i.next_visit)}",
                          {"appointment": i.next_visit.isoformat()}))
     risk = driving_risk(i, out)
     if risk:

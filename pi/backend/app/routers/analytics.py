@@ -17,7 +17,7 @@ from app.domain import time_saved
 from app.fhir import records
 from app.modules.registry import is_sleep_patient
 from app.services import datastore
-from app.services.patient_view import PatientView
+from app.services.patient_view import PatientView, is_ess_response
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 VOZP = Path(__file__).resolve().parents[1] / "seed/vozp_agregaty.json"
@@ -104,7 +104,7 @@ def saved_events(since: date | None = None) -> list[str]:
     potvrzené importy (SQLite stav aplikace) a finalizované zprávy (FHIR)."""
     out = []
     for res in datastore.snapshot().values():
-        for qr in res.get("QuestionnaireResponse", []):
+        for qr in filter(is_ess_response, res.get("QuestionnaireResponse", [])):
             synthetic = any(t.get("code") == "synthetic" for t in qr.get("meta", {}).get("tag", []))
             if not synthetic and (since is None or qr.get("authored", "")[:10] >= since.isoformat()):
                 out.append("questionnaire")

@@ -47,7 +47,7 @@ function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
   }, [open]);
   const items = SYSTEM.filter((n) => me && n.roles.includes(me.role));
   const sysActive = items.some((n) => path?.startsWith(n.href));
-  const initials = (me?.label ?? "?").replace(/^(MUDr|MVDr|Mgr|Bc)\.\s*/i, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+  const initials = (me?.label ?? "?").replace(/^(MUDr|MVDr|Mgr|Bc)\.\s*/i, "").replace(/\([^)]*\)/g, "").split(/\s+/).map((w) => w.match(/\p{L}/u)?.[0] ?? "").join("").slice(0, 2).toUpperCase() || "?";
   return (
     <div ref={ref} className="relative shrink-0 px-4 py-3 lg:border-t lg:border-line lg:px-3 lg:pb-4">
       {open && (
