@@ -17,6 +17,7 @@ from app import store
 from app.config import get_settings
 from app.domain import alerts as rules
 from app.domain import mpi
+from app.domain.sleep import SICK_MAX_BACKDATE_DAYS, SICK_MAX_NIGHTS_PER_EPISODE
 from app.fhir import codes as c
 from app.routers.kiosk import _app_view, _display
 from app.routers.precheck import COMPONENTS
@@ -136,8 +137,11 @@ def add_to_diary(token: str, body: DiaryIn) -> dict:
     v = _app_view(token)
     if body.date_to and body.date_to < body.date_from:
         raise HTTPException(422, "date_to_before_from")
-    if body.date_from > max(v.today, date.today()) + timedelta(days=1):  # „den dema“ může být dřív než dnešek
+    now = max(v.today, date.today())  # „den dema“ může být dřív než dnešek
+    if body.date_from > now + timedelta(days=1):
         raise HTTPException(422, "future_date")
+    if body.kind == "nemoc" and body.date_from < min(v.today, date.today()) - timedelta(days=SICK_MAX_BACKDATE_DAYS):
+        raise HTTPException(422, "too_far_back")  # nemoc jde zapsat nejvýš 7 dní zpětně (docs/28 §F4)
     rid = store.add_diary(v.id, body.kind, body.date_from.isoformat(),
                           body.date_to.isoformat() if body.date_to else None, (body.note or "").strip() or None)
     return _diary_out(next(d for d in store.list_diary(v.id) if d["id"] == rid))
@@ -148,6 +152,41 @@ def delete_from_diary(token: str, entry_id: int) -> dict:
     if not store.delete_diary(_app_view(token).id, entry_id):
         raise HTTPException(404, "unknown_entry")
     return {"deleted": True}
+
+
+@router.get("/patient-app/{token}/sick")
+def my_sickness(token: str) -> dict:
+    """Stav omluvy pro nemoc: kolik nocí se nepočítá do plnění plánu a do kdy (docs/28 §F4)."""
+    v = _app_view(token)
+    excused, long_eps = v.sick()
+    open_ep = next((e for e in reversed(store.sick_episodes(v.id)) if not e["date_to"]), None)
+    return {"excused_nights": len(excused), "excused_dates": sorted(d.isoformat() for d in excused),
+            "open_episode": _diary_out(open_ep) if open_ep else None, "long_sickness": bool(long_eps),
+            "max_nights": SICK_MAX_NIGHTS_PER_EPISODE}
+
+
+@router.post("/patient-app/{token}/diary/{entry_id}/close")
+def recovered(token: str, entry_id: int) -> dict:
+    """„Už jsem zdravý/á“: uzavře otevřenou epizodu nemoci ke včerejší noci."""
+    v = _app_view(token)
+    until = (max(v.today, date.today()) - timedelta(days=1)).isoformat()
+    if not store.close_diary(v.id, entry_id, until):
+        raise HTTPException(404, "unknown_or_closed")
+    return {"closed": True, "date_to": until}
+
+
+class ExtendIn(BaseModel):
+    until: date
+    note: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/patients/{pid}/sick/{entry_id}/extend")
+def extend_sickness(pid: str, entry_id: int, body: ExtendIn) -> dict:
+    """Lékař prodlouží omluvu nad 14 nocí (dlouhodobá nemoc), se záznamem proč."""
+    if not any(e["id"] == entry_id for e in store.sick_episodes(pid)):
+        raise HTTPException(404, "unknown_episode")
+    store.extend_sick(entry_id, body.until.isoformat(), "doctor", (body.note or "").strip() or None)
+    return {"extended_until": body.until.isoformat()}
 
 
 @router.get("/patients/{pid}/diary")

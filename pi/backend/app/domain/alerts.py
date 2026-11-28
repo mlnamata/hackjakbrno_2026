@@ -44,6 +44,8 @@ class AlertInput:
     last_issued_components: dict[str, date] = field(default_factory=dict)
     ahi_diag: float | None = None  # AHI z diagnostiky (tíže OSA)
     driving: str | None = None  # none | b | professional (řízení vozidla)
+    excused: set[date] = field(default_factory=set)  # noci omluvené pro nemoc (docs/28 §F4)
+    long_sickness: list[dict] = field(default_factory=list)  # epizody nemoci > 14 nocí bez prodloužení
 
 
 @dataclass
@@ -66,7 +68,7 @@ def evaluate(i: AlertInput) -> list[Alert]:
         days = [i.today - timedelta(days=k) for k in range(n, 0, -1)]
         if all(d >= i.device_issued for d in days):  # varovat až po n nocích terapie
             usage = [i.nights[d].usage_h if d in i.nights else None for d in days]
-            if all((u or 0) < MIN_HOURS for u in usage):
+            if all((u or 0) < MIN_HOURS for u in usage) and not any(d in i.excused for d in days):
                 out.append(Alert("non_use", "high",
                                  f"{n} noci po sobě < 4 h" + (" (prvních 30 dní terapie)" if new else ""),
                                  {"nights": {d.isoformat(): u for d, u in zip(days, usage, strict=True)}}))
@@ -100,6 +102,10 @@ def evaluate(i: AlertInput) -> list[Alert]:
     risk = driving_risk(i, out)
     if risk:
         out.append(risk)
+    for ep in i.long_sickness:  # úkol pro lékaře: nemoc delší než 14 nocí, další noci se už počítají
+        out.append(Alert("long_sickness", "medium",
+                         f"Dlouhodobá nemoc: pacient hlásí nemoc od {ep['date_from']} ({ep['nights']} nocí), "
+                         "omluva platí jen 14 nocí, posoudit prodloužení", {"sick_episode": ep}))
     return sorted(out, key=lambda a: SEVERITY_ORDER[a.severity])
 
 

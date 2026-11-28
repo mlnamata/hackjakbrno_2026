@@ -52,6 +52,9 @@ CREATE TABLE IF NOT EXISTS prescriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, items TEXT NOT NULL,
   note TEXT, request_id INTEGER
 );
+CREATE TABLE IF NOT EXISTS sick_extensions (
+  diary_id INTEGER PRIMARY KEY, until TEXT NOT NULL, by_role TEXT, note TEXT, created_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -815,3 +818,27 @@ def count_documents(prefix: str) -> int:
     with _lock, connect() as conn:
         q = "SELECT COUNT(*) AS n FROM patient_documents WHERE id LIKE ?"
         return conn.execute(q, (prefix + "%",)).fetchone()["n"]
+
+
+# --- nemoc (docs/28 §F4): epizody jsou zápisy deníku druhu „nemoc“, lékař může omluvu prodloužit
+
+def sick_episodes(patient_id: str) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT d.*, e.until AS extended_until, e.note AS extension_note FROM patient_diary d "
+                            "LEFT JOIN sick_extensions e ON e.diary_id = d.id "
+                            "WHERE d.patient_id=? AND d.kind='nemoc' ORDER BY d.date_from", (patient_id,)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def close_diary(patient_id: str, entry_id: int, date_to: str) -> bool:
+    with _lock, connect() as conn:
+        cur = conn.execute("UPDATE patient_diary SET date_to=? WHERE id=? AND patient_id=? AND date_to IS NULL",
+                           (date_to, entry_id, patient_id))
+        return cur.rowcount == 1
+
+
+def extend_sick(entry_id: int, until: str, by_role: str | None, note: str | None) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO sick_extensions(diary_id,until,by_role,note,created_at) VALUES(?,?,?,?,?) "
+                     "ON CONFLICT(diary_id) DO UPDATE SET until=excluded.until, by_role=excluded.by_role, "
+                     "note=excluded.note, created_at=excluded.created_at", (entry_id, until, by_role, note, _now()))

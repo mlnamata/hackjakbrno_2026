@@ -14,15 +14,17 @@ from app.domain.alerts import MIN_HOURS, Night
 MAX_LOOKBACK_DAYS = 90
 
 
-def non_use_streak(nights: dict[date, Night], today: date, device_issued: date | None) -> tuple[int, date | None]:
-    """→ (počet nocí v sérii, den první noci série). Bez přístroje nebo bez série (0, None)."""
+def non_use_streak(nights: dict[date, Night], today: date, device_issued: date | None,
+                   excused: set[date] | None = None) -> tuple[int, date | None]:
+    """→ (počet nocí v sérii, den první noci série). Bez přístroje nebo bez série (0, None).
+    Omluvená noc (nemoc, docs/28 §F4) sérii přeruší stejně jako noc s užitím ≥ 4 h."""
     if device_issued is None:
         return 0, None
     n, start = 0, None
     d = today - timedelta(days=1)
     while d >= device_issued and n < MAX_LOOKBACK_DAYS:
         night = nights.get(d)
-        if night is not None and (night.usage_h or 0) >= MIN_HOURS:
+        if (night is not None and (night.usage_h or 0) >= MIN_HOURS) or (excused and d in excused):
             break
         n += 1
         start = d

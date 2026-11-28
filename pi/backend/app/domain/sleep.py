@@ -6,7 +6,7 @@ Nic z toho nepočítá LLM. Každá funkce má test v tests/test_domain.py.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, timedelta
 
 HPA_TO_CMH2O = 1.01972  # 1 hPa = 1,01972 cm H2O
 
@@ -40,7 +40,7 @@ class Adherence:
     pct_ge4h: float
     avg_usage_h_all: float
     avg_usage_h_used: float
-    category: str  # good | risk | poor
+    category: str  # good | risk | poor | insufficient (po omluvených nocích < 7 nocí v okně)
     compliant: bool
 
 
@@ -49,9 +49,55 @@ MIN_HOURS = 4.0
 GOOD_PCT = 70.0
 RISK_PCT = 50.0
 
+# Omluvené noci při nemoci (docs/28 §F4, rozhodnutí majitele 28. 11.; NÁVRH, ověřit se zadavatelkou docs/21):
+SICK_MAX_NIGHTS_PER_EPISODE = 14  # krátká nemoc se do plnění plánu nepočítá
+SICK_MAX_NIGHTS_PER_YEAR = 30  # strop omluvených nocí za 365 dní (nad něj jen lékař)
+SICK_MAX_BACKDATE_DAYS = 7  # nemoc jde zapsat nejvýš 7 dní zpětně
+MIN_NIGHTS_AFTER_EXCUSE = 7  # méně nocí v okně po vyřazení = „málo dat“, ne „nedostatečná“
 
-def adherence(usage_hours: list[float | None]) -> Adherence:
-    """usage_hours: hodiny užití za každou noc v okně (None/0 = nepoužito)."""
+
+def excused_nights(episodes: list[dict], usage: dict[date, float | None],
+                   today: date) -> tuple[set[date], list[dict]]:
+    """Které noci jsou omluvené pro nemoc a které epizody překročily 14 nocí (úkol pro lékaře).
+
+    `episodes`: `[{id, date_from: date, date_to: date | None, extended_until: date | None}]`. Noc s užitím ≥ 4 h
+    se nikdy neomlouvá (počítá se normálně). Omluva se vztahuje jen na noci před dneškem. Strop za 365 dní se
+    počítá chronologicky od nejstarší epizody."""
+    excused: set[date] = set()
+    long_eps: list[dict] = []
+    year_ago = today - timedelta(days=365)
+    for ep in sorted(episodes, key=lambda e: e["date_from"]):
+        start = ep["date_from"]
+        end = min(ep["date_to"] or today - timedelta(days=1), today - timedelta(days=1))
+        limit = start + timedelta(days=SICK_MAX_NIGHTS_PER_EPISODE - 1)
+        if ep.get("extended_until"):
+            limit = max(limit, ep["extended_until"])
+        nights = (end - start).days + 1
+        if nights > SICK_MAX_NIGHTS_PER_EPISODE and not ep.get("extended_until"):
+            long_eps.append({"id": ep.get("id"), "date_from": start.isoformat(), "nights": nights})
+        d = start
+        while d <= end:
+            used_ok = (usage.get(d) or 0) >= MIN_HOURS
+            in_year = bool(ep.get("extended_until")) or \
+                len([x for x in excused if x > year_ago]) < SICK_MAX_NIGHTS_PER_YEAR
+            if not used_ok and d <= limit and in_year:
+                excused.add(d)
+            d += timedelta(days=1)
+    return excused, long_eps
+
+
+def adherence(usage_hours: list[float | None], excused: list[bool] | None = None) -> Adherence:
+    """usage_hours: hodiny užití za každou noc v okně (None/0 = nepoužito). `excused`: noci omluvené pro nemoc
+    (docs/28 §F4) z okna vypadnou úplně (ani v čitateli, ani ve jmenovateli)."""
+    if excused is not None:
+        usage_hours = [h for h, x in zip(usage_hours, excused, strict=True) if not x]
+        if len(usage_hours) < MIN_NIGHTS_AFTER_EXCUSE:
+            total = len(usage_hours)
+            used = [h for h in usage_hours if h]
+            return Adherence(total, len(used), len([h for h in used if h >= MIN_HOURS]),
+                             round(100 * len([h for h in used if h >= MIN_HOURS]) / total, 1) if total else 0.0,
+                             round(sum(used) / total, 2) if total else 0.0,
+                             round(sum(used) / len(used), 2) if used else 0.0, "insufficient", True)
     total = len(usage_hours)
     if total == 0:
         raise ValueError("Prázdné okno")

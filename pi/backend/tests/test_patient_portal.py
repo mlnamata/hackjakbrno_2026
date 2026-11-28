@@ -63,14 +63,14 @@ def test_diary_and_alert_context():
     tok = client.get(f"/api/v1/patients/{pid}/app", headers=AUTH).json()["token"]
     start = (today - __import__("datetime").timedelta(days=3)).isoformat()
     e = client.post(f"/api/v1/patient-app/{tok}/diary", headers=AUTH,
-                    json={"kind": "nemoc", "date_from": start, "note": "chřipka"}).json()
-    assert e["label"] == "nemoc" and e["note"] == "chřipka"
+                    json={"kind": "maska", "date_from": start, "note": "tlačí"}).json()
+    assert e["label"] == "potíže s maskou" and e["note"] == "tlačí"
     assert client.get(f"/api/v1/patients/{pid}/diary", headers=AUTH).json()[0]["id"] == e["id"]
     alert = next(a for a in client.get("/api/v1/alerts", headers=AUTH).json()
                  if a["patient_id"] == pid and a["code"] == "non_use")
-    assert "pacient v deníku: nemoc" in alert["text"]
+    assert "pacient v deníku: potíže s maskou" in alert["text"]  # maska varování jen doplní (nemoc ho potlačí)
     assert client.post(f"/api/v1/patient-app/{tok}/diary", headers=AUTH,
-                       json={"kind": "nemoc", "date_from": start, "date_to": "2000-01-01"}).status_code == 422
+                       json={"kind": "maska", "date_from": start, "date_to": "2000-01-01"}).status_code == 422
     assert client.delete(f"/api/v1/patient-app/{tok}/diary/{e['id']}", headers=AUTH).json() == {"deleted": True}
     assert client.get(f"/api/v1/patient-app/{tok}/diary", headers=AUTH).json() == []
 

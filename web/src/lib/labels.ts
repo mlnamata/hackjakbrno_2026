@@ -2,6 +2,7 @@
 export const ALERT_LABEL: Record<string, string> = {
   non_use: "Nepoužívá přístroj",
   low_adherence: "Nízká adherence",
+  long_sickness: "Dlouhodobá nemoc",
   residual_ahi: "Vysoké reziduální AHI",
   high_leak: "Vysoký únik",
   ess_worse: "Zhoršení ESS",
