@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS component_requests (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
   components TEXT NOT NULL, note TEXT, status TEXT NOT NULL DEFAULT 'open'
 );
+CREATE TABLE IF NOT EXISTS patient_diary (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, kind TEXT NOT NULL,
+  date_from TEXT NOT NULL, date_to TEXT, note TEXT
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -498,4 +502,26 @@ def list_component_requests(patient_id: str | None = None, status: str | None = 
 def set_component_request_status(req_id: int, status: str) -> bool:
     with _lock, connect() as conn:
         cur = conn.execute("UPDATE component_requests SET status=?, updated_at=? WHERE id=?", (status, _now(), req_id))
+        return cur.rowcount == 1
+
+
+# --- deník pacienta (mobilní aplikace): nemoc, špatný spánek, potíže s maskou…
+
+def add_diary(patient_id: str, kind: str, date_from: str, date_to: str | None, note: str | None) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO patient_diary(patient_id,created_at,kind,date_from,date_to,note) "
+                           "VALUES(?,?,?,?,?,?)", (patient_id, _now(), kind, date_from, date_to, note))
+        return int(cur.lastrowid or 0)
+
+
+def list_diary(patient_id: str, limit: int = 50) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM patient_diary WHERE patient_id=? ORDER BY date_from DESC, id DESC LIMIT ?",
+                            (patient_id, limit)).fetchall()
+    return [dict(r) for r in rows]
+
+
+def delete_diary(patient_id: str, entry_id: int) -> bool:
+    with _lock, connect() as conn:
+        cur = conn.execute("DELETE FROM patient_diary WHERE id=? AND patient_id=?", (entry_id, patient_id))
         return cur.rowcount == 1

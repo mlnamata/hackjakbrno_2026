@@ -10,6 +10,7 @@ import { ChevronLeft } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
 import { PatientAppCard } from "@/components/patient-app-card";
+import { PatientDiary } from "@/components/patient-diary";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
 import { api, czDate, fmt, postJson } from "@/lib/api";
@@ -164,6 +165,7 @@ function PatientPage() {
       {nights.length > 0 && <Card title="Užívání přístroje po nocích" description="posledních 90 nocí, čárkovaná linka = 4 hodiny"><UsageBars nights={nights} /></Card>}
 
       <PatientQuestionnaires patientId={id} />
+      <PatientDiary patientId={id} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Časová osa">

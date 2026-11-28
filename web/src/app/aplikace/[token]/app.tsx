@@ -137,7 +137,10 @@ export function PatientApp({ token }: { token: string }) {
         <section key={n.id} role="alert" className="rounded-2xl border-2 border-amber-200 bg-warn-soft p-4">
           <h2 className="text-lg font-bold text-amber-900">{n.title}</h2>
           <p className="mt-1 text-[17px] leading-relaxed text-amber-900">{n.text}</p>
-          <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="mt-3 h-12 rounded-xl bg-amber-900 px-5 text-base font-semibold text-white">Rozumím</button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="h-12 rounded-xl bg-amber-900 px-5 text-base font-semibold text-white">Rozumím</button>
+            {n.kind === "non_use" && <Link href={`/aplikace/${token}/denik`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Zapsat důvod do deníku</Link>}
+          </div>
         </section>
       ))}
 
@@ -164,12 +167,15 @@ export function PatientApp({ token }: { token: string }) {
         </div>
       </section>
 
-      <nav aria-label="Další možnosti" className="grid grid-cols-2 gap-3">
+      <nav aria-label="Další možnosti" className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-3">
         <Link href={`/aplikace/${token}/hodnoty`} data-testid="app-values" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Moje hodnoty</span><span className="text-[15px] text-muted">noci, AHI, únik, spavost</span>
         </Link>
         <Link href={`/aplikace/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Pomůcky</span><span className="text-[15px] text-muted">požádat o masku, filtry</span>
+        </Link>
+        <Link href={`/aplikace/${token}/denik`} data-testid="app-diary" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+          <span className="text-lg font-bold text-primary">Můj deník</span><span className="text-[15px] text-muted">nemoc, potíže s maskou</span>
         </Link>
       </nav>
 

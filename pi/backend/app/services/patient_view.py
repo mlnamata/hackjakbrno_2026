@@ -11,6 +11,11 @@ from app import store
 from app.domain.alerts import AlertInput, Night, evaluate, is_new_on_pap
 from app.domain.sleep import adherence, ahi_severity, component_entitlements, vzp_signal_code
 
+DIARY_LABEL = {"nemoc": "nemoc", "spatny_spanek": "špatný spánek", "maska": "potíže s maskou",
+               "cesta": "na cestách, bez přístroje", "jine": "jiné"}
+DIARY_EXPLAINS = {"nemoc", "maska", "cesta"}  # důvody, které vysvětlují nenošení přístroje
+USAGE_ALERTS = {"non_use", "low_adherence"}
+
 SEX_CS = {"female": "žena", "male": "muž"}
 ANTHRO = {"8302-2": "height_cm", "29463-7": "weight_kg", "39156-5": "bmi", "neck-circ": "neck_cm"}
 
@@ -133,10 +138,25 @@ class PatientView:
             driving=store.get_attr(self.id, "driving"),
             next_visit=date.fromisoformat(nv) if nv else None))
         day = self.today.strftime("%Y%m%d")
+        note = self.diary_context()
         return [{"id": f"{self.id}-alert-{a.code.replace('_', '-')}-{day}", "patient_id": self.id,
-                 "patient_display": self.display, "code": a.code, "severity": a.severity, "text": a.text,
-                 "evidence": a.evidence, "created_at": f"{self.today.isoformat()}T07:00:00Z", "status": "open"}
+                 "patient_display": self.display, "code": a.code, "severity": a.severity,
+                 "text": a.text + (f" · {note}" if note and a.code in USAGE_ALERTS else ""),
+                 "evidence": {**a.evidence, **({"patient_diary": note} if note and a.code in USAGE_ALERTS else {})},
+                 "created_at": f"{self.today.isoformat()}T07:00:00Z", "status": "open"}
                 for a in found]
+
+    def diary_context(self, days: int = 7) -> str | None:
+        """Co pacient sám zapsal do deníku za poslední dny (nemoc apod.). Jen souvislost pro lékaře u varování
+        na nenošení; závažnost varování se nemění (klinické pravidlo, AGENTS.md §3)."""
+        since = (self.today - timedelta(days=days)).isoformat()
+        hits = [d for d in store.list_diary(self.id, 20)
+                if (d["date_to"] or self.today.isoformat()) >= since and d["kind"] in DIARY_EXPLAINS]
+        if not hits:
+            return None
+        d = hits[0]
+        until = f" do {d['date_to']}" if d["date_to"] else ""
+        return f"pacient v deníku: {DIARY_LABEL[d['kind']]} od {d['date_from']}{until}"
 
     # --- tvary API
     def row(self) -> dict:

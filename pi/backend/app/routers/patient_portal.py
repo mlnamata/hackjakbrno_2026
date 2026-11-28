@@ -7,6 +7,7 @@ přes `/component-requests` (jen přihlášený personál). Nárok na komponenty
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -20,7 +21,7 @@ from app.fhir import codes as c
 from app.routers.kiosk import _app_view, _display
 from app.routers.precheck import COMPONENTS
 from app.services import datastore
-from app.services.patient_view import PatientView
+from app.services.patient_view import DIARY_LABEL, PatientView
 
 router = APIRouter(tags=["patient-portal"])
 
@@ -108,6 +109,50 @@ def request_components(token: str, body: RequestIn) -> dict:
         raise HTTPException(422, f"invalid_choice: {', '.join(bad)}")
     rid = store.add_component_request(pid, sorted(set(body.components)), (body.note or "").strip() or None)
     return _req_out(next(r for r in store.list_component_requests(pid, limit=1) if r["id"] == rid))
+
+
+# --- deník pacienta: stavy, které si pacient zapisuje sám (nemoc, špatný spánek, potíže s maskou…)
+
+class DiaryIn(BaseModel):
+    kind: Literal["nemoc", "spatny_spanek", "maska", "cesta", "jine"]
+    date_from: date
+    date_to: date | None = None
+    note: str | None = Field(default=None, max_length=300)
+
+
+def _diary_out(d: dict) -> dict:
+    return {"id": d["id"], "kind": d["kind"], "label": DIARY_LABEL.get(d["kind"], d["kind"]),
+            "date_from": d["date_from"], "date_to": d["date_to"], "note": d["note"], "created_at": d["created_at"]}
+
+
+@router.get("/patient-app/{token}/diary")
+def my_diary(token: str) -> list[dict]:
+    return [_diary_out(d) for d in store.list_diary(_app_view(token).id)]
+
+
+@router.post("/patient-app/{token}/diary")
+def add_to_diary(token: str, body: DiaryIn) -> dict:
+    v = _app_view(token)
+    if body.date_to and body.date_to < body.date_from:
+        raise HTTPException(422, "date_to_before_from")
+    if body.date_from > max(v.today, date.today()) + timedelta(days=1):  # „den dema“ může být dřív než dnešek
+        raise HTTPException(422, "future_date")
+    rid = store.add_diary(v.id, body.kind, body.date_from.isoformat(),
+                          body.date_to.isoformat() if body.date_to else None, (body.note or "").strip() or None)
+    return _diary_out(next(d for d in store.list_diary(v.id) if d["id"] == rid))
+
+
+@router.delete("/patient-app/{token}/diary/{entry_id}")
+def delete_from_diary(token: str, entry_id: int) -> dict:
+    if not store.delete_diary(_app_view(token).id, entry_id):
+        raise HTTPException(404, "unknown_entry")
+    return {"deleted": True}
+
+
+@router.get("/patients/{pid}/diary")
+def patient_diary(pid: str) -> list[dict]:
+    """Deník pacienta pro lékaře a sestru (složka pacienta)."""
+    return [_diary_out(d) for d in store.list_diary(pid)]
 
 
 # --- personál

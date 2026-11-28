@@ -94,6 +94,7 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | GET | `/component-requests?status=active\|open\|ready\|done\|rejected` | → `[{id, patient_id, patient_display, components, labels, note, status, entitled:{code: bool}}]` (personál, výchozí `active` = open + ready) | ✅ |
 | POST | `/component-requests/{id}/status` | `{status: "open"\|"ready"\|"done"\|"rejected"}` → `{id, status, status_label}` | ✅ |
 | POST | `/patient-app/nia/login` | `{means: "eobcanka"\|"mobilni-klic"\|"bankid", rc}` → `{token, url, means, patient_display}`: **simulace** přihlášení přes Identitu občana (NIA), pacient podle RČ v MPI; 404 `not_a_patient`; `NIA_SIMULATION=0` vypne (503). V produkci skutečná NIA (SAML/OIDC) | ✅ simulace |
+| GET/POST | `/patient-app/{token}/diary` | `{kind: "nemoc"\|"maska"\|"spatny_spanek"\|"cesta"\|"jine", date_from, date_to?, note?}` → zápis deníku pacienta; DELETE `…/diary/{id}`. Lékař: `GET /patients/{id}/diary`. Nemoc / maska / cesta se u varování `non_use` a `low_adherence` připíše do textu jako souvislost, závažnost se nemění | ✅ |
 | POST | `/patient-app/{token}/ess-session` | → `{token, url, expires_at}`: jednorázová relace ESS pro pacienta z tokenu aplikace (dotazník před kontrolou), `device` = „Aplikace pacienta“ | C2 |
 
 ### 5.3 Pacienti

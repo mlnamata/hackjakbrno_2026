@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE, authEnabled, can, readSession } from "@/lib/auth";
 
-const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/kiosk\/tablets\/(register|[^/]+\/poll)$/, /^\/api\/v1\/patient-app\/nia\/login$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|precheck|ess-session|values|components|component-requests)$/];
+const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/kiosk\/tablets\/(register|[^/]+\/poll)$/, /^\/api\/v1\/patient-app\/nia\/login$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|precheck|ess-session|values|components|component-requests|diary)$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/diary\/\d+$/];
 
 export async function proxy(request: NextRequest) {
   if (!authEnabled()) return NextResponse.next();
