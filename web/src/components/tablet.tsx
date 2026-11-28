@@ -46,7 +46,7 @@ export function Unlock({ onClose, onOk }: { onClose: () => void; onOk: () => voi
     setBusy(false);
   }
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="unlock-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-5"
+    <div role="dialog" aria-modal="true" aria-labelledby="unlock-title" className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/50 p-5"
       onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <form onSubmit={go} className="w-full max-w-md rounded-3xl bg-white p-7 shadow-xl" data-testid="tablet-unlock">
         <h2 id="unlock-title" className="text-2xl font-bold">Pouze pro personál</h2>
@@ -291,7 +291,7 @@ export function Tablet({ token }: { token: string }) {
           <p className="text-lg font-semibold">Otázka {step + 1} z {ESS_ITEMS.length}</p>
           <div role="progressbar" aria-label="Postup dotazníkem" aria-valuemin={1} aria-valuemax={ESS_ITEMS.length} aria-valuenow={step + 1}
             className="mt-2 h-3 overflow-hidden rounded-full bg-primary-soft">
-            <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${((step + 1) / ESS_ITEMS.length) * 100}%` }} />
+            <div className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((step + 1) / ESS_ITEMS.length) * 100}%` }} />
           </div>
         </div>
         <fieldset className="flex flex-1 flex-col gap-5">

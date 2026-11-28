@@ -23,10 +23,9 @@ async function loadTables(id: string): Promise<DocSources["tables"]> {
   const out: DocSources["tables"] = [];
   try {
     const list = await api<{ id: string; title: string }[]>(`/patients/${id}/reports`);
-    for (const r of list.slice(-3).reverse()) {
-      const full = await api<Report>(`/reports/${r.id}`).catch(() => null);
-      full?.tables.forEach((t) => out.push({ reportTitle: full.title, table: t }));
-    }
+    // tři poslední zprávy najednou, ne jedna po druhé (bez zbytečného čekání)
+    const fulls = await Promise.all(list.slice(-3).reverse().map((r) => api<Report>(`/reports/${r.id}`).catch(() => null)));
+    for (const full of fulls) full?.tables.forEach((t) => out.push({ reportTitle: full.title, table: t }));
   } catch { /* backend bez seznamu zpráv */ }
   if (!out.length && id === "S001") {
     const { report } = await getReport(MOCK_REPORT_ID);
@@ -295,7 +294,7 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
       </div>
 
       {preview && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreview(false); }}>
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/40 p-3 sm:p-8" onMouseDown={(e) => { if (e.target === e.currentTarget) setPreview(false); }}>
           <div role="dialog" aria-modal="true" aria-labelledby="doc-preview-title" data-testid="doc-preview" className="w-full max-w-4xl rounded-lg bg-white">
             <div className="flex items-start justify-between gap-3 border-b border-line px-5 py-4">
               <div>
