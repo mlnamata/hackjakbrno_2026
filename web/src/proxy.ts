@@ -1,11 +1,11 @@
 // Ochrana personálních stránek a API: podepsaná cookie s rolí (lékař / sestra), oprávnění dle lib/auth.ts.
-// Veřejné zůstává: přihlášení, tablet /dotaznik (token v URL), pacientská aplikace, kiosk sessions/{token}[/submit], health.
+// Veřejné zůstává: přihlášení, tablet /dotaznik (token v URL), pacientská aplikace (vč. relace ESS před kontrolou), kiosk sessions/{token}[/submit], health.
 // Bez hesel v prostředí se nic nechrání (lokální vývoj).
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE, authEnabled, can, readSession } from "@/lib/auth";
 
-const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications)$/];
+const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|ess-session)$/];
 
 export async function proxy(request: NextRequest) {
   if (!authEnabled()) return NextResponse.next();

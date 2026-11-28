@@ -9,3 +9,14 @@ Minimální sada (issue „E2E smoke“):
 4. Worklist obsahuje varování `non_use`
 
 Spouštěj s `--trace off`. Výsledek každého běhu napiš do R.U.Ch T1.
+
+## Tablet a dotazník (`tablet.mjs`)
+
+Celý tok tabletu na iPadu (820×1180 i na šířku), QR na telefonu a dotazník z pacientské aplikace. Potřebuje jen knihovnu `playwright`.
+
+```bash
+node tests/e2e/tablet.mjs
+E2E_BASE_URL=https://somnoflow.vercel.app NURSE_PASSWORD=… node tests/e2e/tablet.mjs
+```
+
+Ověřuje: předání zamčeného tabletu sestrou, 8 otázek po jedné (dvojí klepnutí nepřeskočí otázku), validaci výšky/váhy a BMI s desetinnou čárkou, úpravu odpovědi z rekapitulace, skóre ESS, zamčení po dokončení a blokaci tlačítka Zpět, odemčení heslem (špatné heslo odmítne), zápis do přehledu, offline frontu (odeslání bez sítě a doslání po obnovení), jednorázový QR odkaz (kiosk pozná vyplnění, použitý a neplatný odkaz se neotevře) a to, že dotazník z pacientské aplikace patří pacientovi z aplikace.

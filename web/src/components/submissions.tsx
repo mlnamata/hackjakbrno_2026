@@ -28,7 +28,7 @@ export function SubmissionsFeed({ title = "Nové dotazníky", limit = 8 }: { tit
               <span className="w-14 text-muted tabular-nums">{time(r.submitted_at)}</span>
               <Link href={`/pacienti/${r.patient_id}`} className="inline-flex min-h-11 min-w-[11rem] flex-1 items-center whitespace-nowrap font-medium text-primary underline-offset-2 hover:underline">{r.patient_display}</Link>
               <span><strong className="tabular-nums">ESS {r.ess_total}</strong> <span className="text-muted">· {r.label}</span></span>
-              {r.bmi !== null && <span className="text-muted">BMI {r.bmi}</span>}
+              {r.bmi !== null && <span className="text-muted">BMI {r.bmi.toLocaleString("cs-CZ")}</span>}
               {r.device && <span className="rounded-full bg-primary-soft px-2.5 py-0.5 text-sm text-primary">{r.device}</span>}
               {r.stored === "outbox" && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-sm text-amber-900" title="FHIR server byl nedostupný, záznam se dosílá">čeká na zápis</span>}
             </li>

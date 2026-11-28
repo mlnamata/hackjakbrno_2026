@@ -48,8 +48,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
   }, []);
   return (
-    <div className="min-h-screen bg-background md:flex">
-      <aside className="border-b border-line bg-background md:sticky md:top-0 md:flex md:h-screen md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
+    <div className="min-h-dvh bg-background md:flex">
+      <aside className="border-b border-line bg-background md:sticky md:top-0 md:flex md:h-dvh md:overflow-y-auto md:w-60 md:shrink-0 md:flex-col md:border-b-0 md:border-r">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 md:flex-1 md:flex-col md:items-stretch md:gap-6 md:px-4 md:py-6">
           <Link href="/" className="flex flex-col px-1">
             <span className="flex items-center gap-2 text-lg font-semibold tracking-tight text-foreground">
