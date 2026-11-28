@@ -19,5 +19,13 @@ Druhy a výchozí délky: kontrola PAP 30 min, první vyšetření 45, nasazení
 ## Data a FHIR
 Termíny jsou ve stavové SQLite (`appointments`) a **každá změna se zapisuje do FHIR `Appointment`** (`{pid}-appt-{yyyymmdd}[-NN]`, `status` booked/cancelled, `serviceType` z kódu druhu, `minutesDuration`; při výpadku FHIR do outboxu). Díky tomu kalendář sám krmí `next_visit` (zrušené se nepočítají), varování `visit_due` a předkontrolní dotazník 2 dny před kontrolou (docs/22). Termíny ze seedu nebo z NIS (FHIR `Appointment`) kalendář zobrazuje také; jejich přesun či zrušení vytvoří lokální záznam se stejným ID, který je nahradí.
 
+## SMS pacientovi (zapojení do docs/19)
+Využívá stejnou službu jako upozornění na nepoužívání PAP: poskytovatel `sim` (schránka simulátoru) nebo `webhook`, v režimu `webhook` jen s telefonem a souhlasem pacienta (`patient_contacts`), doručenka do `notification_log` proti duplicitám.
+- **Při objednání** odejde potvrzení („máte objednaný termín … 15. 12. 2026 v 09:00“), **při přesunu** informace o změně, **při zrušení** oznámení o zrušení. Každá SMS se pro daný termín a čas pošle nejvýš jednou. Změna jen poznámky SMS nevyvolá.
+- V dialogu je zaškrtávátko *Poslat pacientovi SMS* (výchozí zapnuto) a stav telefonu pacienta. Po uložení stránka napíše, zda SMS odešla, nebo že pacient nemá telefon se souhlasem.
+- **Připomínky** 3 a 1 den před termínem už posílá `dispatch` (`VISIT_REMINDER_DAYS`, docs/19), protože kalendář zapisuje termín do FHIR `Appointment` a z něj se čte `next_visit`. Zrušený termín se do připomínek nepočítá.
+- Text SMS nenese klinické údaje (jen kdy a kde, kontakt na ambulanci z `AMBULANCE_PHONE`). Vypnout lze celé odesílání přes `SMS_PROVIDER` a u konkrétního termínu zaškrtávátkem.
+- API: `POST /appointments` a `PUT /appointments/{id}` berou `notify` (výchozí `true`), `DELETE /appointments/{id}?notify=false`; odpověď nese `sms.status` (`delivered`, `no_contact`, `not_requested`, `already_sent`, `not_needed`).
+
 ## Co zbývá
-Napojení na kalendář v AMIS (obousměrně) přes konektor NIS, hromadné rušení a SMS připomenutí dnem před termínem (využít `notification_log` z docs/19). Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
+Napojení na kalendář v AMIS (obousměrně) přes konektor NIS, hromadné rušení. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.

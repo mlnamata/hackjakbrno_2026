@@ -11,10 +11,18 @@ import { PatientSearch, type Picked } from "@/components/patient-search";
 import { Button, Card, ErrorBox, PageHeader, linkButton } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 
+type Sms = { status: string; provider?: string };
 type Appt = {
   id: string; patient_id: string; display: string; start: string; end: string; minutes: number; kind: string; kind_label: string;
-  resource: string | null; note: string | null; status: string; source: string;
+  resource: string | null; note: string | null; status: string; source: string; sms?: Sms;
 };
+type Contact = { has_contact: boolean; phone_masked: string | null };
+
+const SMS_CS: Record<string, string> = {
+  delivered: "SMS pacientovi odeslána.", no_contact: "SMS neodešla: pacient nemá uložený telefon se souhlasem.",
+  not_requested: "SMS se neposílala.", already_sent: "SMS o tomto termínu už byla odeslána.", not_needed: "",
+};
+const smsNote = (s?: Sms) => (s ? SMS_CS[s.status] ?? "SMS se nepodařilo odeslat, zkontrolujte telefon pacienta." : "");
 type Meta = { kinds: { code: string; label: string; minutes: number; resources: string[] }[]; today: string };
 
 const DAYS = ["Po", "Út", "St", "Čt", "Pá"];
@@ -85,6 +93,8 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
   const [minutes, setMinutes] = useState(edit?.minutes ?? kindInfo.minutes);
   const [note, setNote] = useState(edit?.note ?? "");
   const [free, setFree] = useState<string[] | null>(null);
+  const [notify, setNotify] = useState(true);
+  const [contact, setContact] = useState<Contact | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const lab = LAB.has(kind);
@@ -101,6 +111,13 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
     return () => { live = false; };
   }, [date, kind, resource, minutes, edit]);
 
+  useEffect(() => {
+    if (!patient) return;
+    let live = true;
+    api<Contact>(`/patients/${patient.id}/contact`).then((c) => live && setContact(c)).catch(() => live && setContact(null));
+    return () => { live = false; };
+  }, [patient]);
+
   function chooseKind(code: string) {
     const k = meta.kinds.find((x) => x.code === code)!;
     setKind(code); setResource(k.resources.includes(resource) ? resource : k.resources[0]); setMinutes(k.minutes); setTime("");
@@ -111,8 +128,8 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
     const start = `${date}T${time}`;
     try {
       const a = edit
-        ? await postJson<Appt>(`/appointments/${edit.id}`, { start, kind, minutes, resource, note }, "PUT")
-        : await postJson<Appt>("/appointments", { patient_id: patient!.id, start, kind, minutes, resource, note: note || undefined });
+        ? await postJson<Appt>(`/appointments/${edit.id}`, { start, kind, minutes, resource, note, notify }, "PUT")
+        : await postJson<Appt>("/appointments", { patient_id: patient!.id, start, kind, minutes, resource, note: note || undefined, notify });
       onSaved(a);
     } catch (e) { setError(explain(e)); }
     setBusy(false);
@@ -166,6 +183,17 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
         <label className="block text-sm font-semibold">Poznámka
           <input value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="např. přinést výsledek ORL" className={`${field} mt-1 font-normal`} />
         </label>
+        <label className="flex items-start gap-3 rounded-md border border-line bg-surface p-3">
+          <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="mt-1 size-5" />
+          <span>
+            <span className="font-semibold">Poslat pacientovi SMS {edit ? "o změně" : "s potvrzením termínu"}</span>
+            <span className="block text-sm text-muted">
+              {contact === null ? "Stav telefonu se nepodařilo zjistit."
+                : contact.has_contact ? `Telefon se souhlasem je uložen (${contact.phone_masked}). Den před termínem odejde ještě připomínka.`
+                : "Pacient nemá uložený telefon se souhlasem, SMS se pravděpodobně neodešle. Telefon doplníte v detailu pacienta."}
+            </span>
+          </span>
+        </label>
         <ErrorBox error={error} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>Zavřít</Button>
@@ -178,11 +206,12 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
   );
 }
 
-function DetailDialog({ a, onClose, onEdit, onCancelled }: { a: Appt; onClose: () => void; onEdit: () => void; onCancelled: () => void }) {
+function DetailDialog({ a, onClose, onEdit, onCancelled }: { a: Appt; onClose: () => void; onEdit: () => void; onCancelled: (r: Appt) => void }) {
   const [confirm, setConfirm] = useState(false);
+  const [notify, setNotify] = useState(true);
   const [error, setError] = useState<string | null>(null);
   async function cancel() {
-    try { await api(`/appointments/${a.id}`, { method: "DELETE" }); onCancelled(); } catch (e) { setError(explain(e)); }
+    try { onCancelled(await api<Appt>(`/appointments/${a.id}?notify=${notify}`, { method: "DELETE" })); } catch (e) { setError(explain(e)); }
   }
   return (
     <Modal title="Termín" onClose={onClose}>
@@ -197,6 +226,7 @@ function DetailDialog({ a, onClose, onEdit, onCancelled }: { a: Appt; onClose: (
       {confirm ? (
         <div className="mt-5 rounded-md border border-red-200 bg-bad-soft p-3">
           <p className="font-semibold">Opravdu zrušit termín?</p>
+          <label className="mt-2 flex min-h-11 items-center gap-3"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="size-5" />Poslat pacientovi SMS o zrušení</label>
           <div className="mt-2 flex gap-2"><Button variant="danger" onClick={cancel}>Ano, zrušit</Button><Button variant="ghost" onClick={() => setConfirm(false)}>Ne</Button></div>
         </div>
       ) : (
@@ -239,6 +269,7 @@ export function Calendar() {
   const [focus, setFocus] = useState<Picked | null>(null);
   const [theirs, setTheirs] = useState<Appt[]>([]);
   const [resFilter, setResFilter] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     api<Meta>("/appointments/meta").then((m) => {
@@ -284,6 +315,12 @@ export function Calendar() {
           <Button onClick={() => setBook({ date: anchor })}><CalendarPlus className="size-4" aria-hidden="true" />Nová objednávka</Button>
         </>} />
       <ErrorBox error={error} />
+      {notice && (
+        <p role="status" className="flex items-center justify-between gap-3 rounded-md border border-line bg-primary-soft p-3">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="min-h-11 px-2 text-sm font-semibold text-primary underline">Skrýt</button>
+        </p>
+      )}
 
       {focus && (
         <Card title={`Termíny pacienta ${focus.display}`} actions={<Button variant="ghost" size="sm" onClick={() => setFocus(null)}>Zavřít</Button>}>
@@ -375,9 +412,9 @@ export function Calendar() {
       </Card>
 
       {book && <BookDialog meta={meta} edit={book.edit} initial={book} onClose={() => setBook(null)}
-        onSaved={(a) => { setBook(null); setDetail(null); setAnchor(a.start.slice(0, 10)); load(); }} />}
+        onSaved={(a) => { setNotice(`${book.edit ? "Termín změněn" : "Pacient objednán"}: ${a.display}, ${czShort(a.start)} ${a.start.slice(11)}. ${smsNote(a.sms)}`.trim()); setBook(null); setDetail(null); setAnchor(a.start.slice(0, 10)); load(); }} />}
       {detail && !book && <DetailDialog a={detail} onClose={() => setDetail(null)}
-        onEdit={() => setBook({ edit: detail, date: detail.start.slice(0, 10) })} onCancelled={() => { setDetail(null); load(); }} />}
+        onEdit={() => setBook({ edit: detail, date: detail.start.slice(0, 10) })} onCancelled={(r) => { setNotice(`Termín zrušen: ${r.display}, ${czShort(r.start)} ${r.start.slice(11)}. ${smsNote(r.sms)}`.trim()); setDetail(null); load(); }} />}
       <PatientSearch open={find} onClose={() => setFind(false)} title="Najít pacienta v kalendáři"
         actions={(p) => <><Button size="sm" variant="secondary" onClick={() => { setFocus(p); setFind(false); }}>Termíny</Button><Button size="sm" onClick={() => { setFind(false); setBook({ date: anchor, patient: p }); }}>Objednat</Button></>} />
     </div>

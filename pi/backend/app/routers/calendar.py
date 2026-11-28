@@ -12,10 +12,11 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
 from app import store
+from app.config import get_settings
 from app.domain import calendar as cal
 from app.fhir.appointment import build
 from app.fhir.client import FhirClient, FhirError
-from app.services import datastore
+from app.services import datastore, sms
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["calendar"])
@@ -29,6 +30,7 @@ class AppointmentIn(BaseModel):
     minutes: int | None = Field(default=None, ge=5, le=720)
     resource: str | None = None
     note: str | None = Field(default=None, max_length=300)
+    notify: bool = True  # poslat pacientovi SMS s potvrzením
 
 
 class AppointmentPatch(BaseModel):
@@ -37,6 +39,7 @@ class AppointmentPatch(BaseModel):
     minutes: int | None = Field(default=None, ge=5, le=720)
     resource: str | None = None
     note: str | None = Field(default=None, max_length=300)
+    notify: bool = True  # poslat pacientovi SMS o změně
 
 
 def _today() -> date:
@@ -98,6 +101,38 @@ def _mirror(a: dict) -> str:
     return stored
 
 
+def _when_cs(a: dict) -> str:
+    d = cal.parse(a["start"])
+    return f"{d.day}. {d.month}. {d.year} v {d:%H:%M}"
+
+
+def sms_text(event: str, a: dict) -> str:
+    """Text SMS o termínu. Bez klinických údajů (jen kdy a kde), s kontaktem na ambulanci, je-li nastaven."""
+    s = get_settings()
+    contact = f" na tel. {s.ambulance_phone}" if s.ambulance_phone else ""
+    what = ("noční vyšetření ve spánkové laboratoři, nástup" if a["kind"] in ("psg", "titrace")
+            else "návštěva spánkové ambulance")
+    when = _when_cs(a)
+    if event == "cancelled":
+        return f"SomnoFlow: váš termín {when} byl zrušen. Pro nový termín se ozvěte prosím{contact}."
+    head = "váš termín byl změněn" if event == "moved" else "máte objednaný termín"
+    return (f"SomnoFlow: {head}: {what} {when}. Pokud nemůžete přijít, ozvěte se prosím{contact}.")
+
+
+def _notify(event: str, a: dict, wanted: bool) -> dict:
+    """SMS pacientovi (souhlas a telefon řeší sms.send_to_patient), každá změna termínu nejvýš jednou."""
+    if not wanted:
+        return {"status": "not_requested"}
+    episode = f"{a['id']}@{a['start']}"
+    stage = f"appt_{event}"
+    if store.notification_sent(a["patient_id"], stage, episode):
+        return {"status": "already_sent"}
+    r = sms.send_to_patient(a["patient_id"], _display(a["patient_id"]), sms_text(event, a), f"{a['id']}-{event}")
+    if r.ok:
+        store.log_notification(a["patient_id"], stage, episode, r.provider)
+    return {"status": r.status, "provider": r.provider}
+
+
 def _check(a: dict, ignore_id: str | None = None) -> None:
     start, end = cal.parse(a["start"]), cal.parse(a["end"])
     err = cal.validate(a["kind"], a["resource"], start, end, _today())
@@ -151,7 +186,7 @@ def create(body: AppointmentIn) -> dict:
          "resource": body.resource or cal.resources_for(body.kind)[0], "note": body.note or label, "status": "booked"}
     _check(a)
     store.save_appointment(a)
-    return {**_out({**a, "source": "local"}), "stored": _mirror(a)}
+    return {**_out({**a, "source": "local"}), "stored": _mirror(a), "sms": _notify("created", a, body.notify)}
 
 
 def _find(appt_id: str) -> dict:
@@ -176,12 +211,15 @@ def update(appt_id: str, body: AppointmentPatch) -> dict:
          "note": body.note if body.note is not None else cur["note"]}
     _check(a, ignore_id=appt_id)
     store.save_appointment(a)
-    return {**_out({**a, "source": "local"}), "stored": _mirror(a)}
+    moved = a["start"] != cur["start"] or a["resource"] != cur["resource"]
+    return {**_out({**a, "source": "local"}), "stored": _mirror(a),
+            "sms": _notify("moved", a, body.notify) if moved else {"status": "not_needed"}}
 
 
 @router.delete("/appointments/{appt_id}")
-def cancel(appt_id: str) -> dict:
+def cancel(appt_id: str, notify: bool = True) -> dict:
     cur = _find(appt_id)
     a = {**cur, "resource": cur["resource"] or cal.AMBULANCES[0], "status": "cancelled"}
     store.save_appointment(a)
-    return {**_out({**a, "source": "local"}), "stored": _mirror(a)}
+    sent = _notify("cancelled", cur, notify) if cur["status"] != "cancelled" else {"status": "not_needed"}
+    return {**_out({**a, "source": "local"}), "stored": _mirror(a), "sms": sent}

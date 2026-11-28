@@ -129,7 +129,7 @@ Tyto otázky mění nejvíc. Jsou v tabulkách níže označené ⭐.
 1. Jaká je ordinační doba ambulance (dnes 7:00 až 16:00 po až pá) a jsou dvě ambulance, nebo víc?
 2. Jak dlouho trvá kontrola PAP, první vyšetření, nasazení polygrafu a výdej komponent? Používáme 30, 45, 30 a 20 minut.
 3. Jak se objednává noc v laboratoři (nástup 19:00 až 23:00, lůžka 1 až 5)? Smí být víc nocí za sebou?
-4. Má se pacient při objednání upozornit SMS hned a den předem? Jak se mají řešit pacienti bez telefonu?
+4. SMS při objednání, změně a zrušení a připomínky 3 a 1 den předem jsou zapnuté. Je to vhodné, nebo si ambulance přeje jiné časy? Jak řešit pacienty bez telefonu (volání, dopis)?
 5. Kdo smí termíny rušit a přesouvat (jen lékař, i sestra)? Má se zrušení zdůvodňovat?
 6. Má se kalendář synchronizovat s AMIS, nebo ho nahradí a AMIS ho jen čte?
 

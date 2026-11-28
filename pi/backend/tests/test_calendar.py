@@ -86,3 +86,35 @@ def test_slots_endpoint_and_meta():
     assert set(lab["resources"]) == set(cal.BEDS)
     m = client.get("/api/v1/appointments/meta", headers=AUTH).json()
     assert {k["code"] for k in m["kinds"]} == set(cal.KINDS) and m["today"] == "2026-11-27"
+
+
+def test_sms_on_create_move_cancel(monkeypatch):
+    from app.services import sms as sms_mod
+    sent = []
+    real = sms_mod.send_to_patient
+
+    def spy(pid, label, text, ref):
+        sent.append((pid, text))
+        return real(pid, label, text, ref)
+
+    monkeypatch.setattr(sms_mod, "send_to_patient", spy)
+    r = _book("S010", "2026-12-15T09:00", resource="Ambulance 1").json()
+    assert r["sms"]["status"] == "delivered" and sent[-1][0] == "S010"
+    assert "máte objednaný termín" in sent[-1][1] and "15. 12. 2026 v 09:00" in sent[-1][1]
+    assert "diagnóz" not in sent[-1][1].lower() and "AHI" not in sent[-1][1]  # bez klinických údajů
+
+    mv = client.put(f"/api/v1/appointments/{r['id']}", headers=AUTH, json={"start": "2026-12-16T09:30"}).json()
+    assert mv["sms"]["status"] == "delivered" and "změněn" in sent[-1][1] and "16. 12. 2026 v 09:30" in sent[-1][1]
+    note_only = client.put(f"/api/v1/appointments/{r['id']}", headers=AUTH, json={"note": "ORL"}).json()
+    assert note_only["sms"]["status"] == "not_needed"  # beze změny času SMS nejde
+
+    n = len(sent)
+    quiet = client.delete(f"/api/v1/appointments/{r['id']}?notify=false", headers=AUTH).json()
+    assert quiet["sms"]["status"] == "not_requested" and len(sent) == n
+
+    r2 = _book("S011", "2026-12-17T09:00", notify=False).json()
+    assert r2["sms"]["status"] == "not_requested"
+    c = client.delete(f"/api/v1/appointments/{r2['id']}", headers=AUTH).json()
+    assert c["sms"]["status"] == "delivered" and "zrušen" in sent[-1][1]
+    again = client.delete(f"/api/v1/appointments/{r2['id']}", headers=AUTH).json()
+    assert again["sms"]["status"] == "not_needed"
