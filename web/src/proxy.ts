@@ -1,29 +1,36 @@
-// Ochrana personálních stránek a API demo heslem (cookie). Veřejné zůstává: přihlášení, tablet (/dotaznik, token v URL),
-// pacientská aplikace, kiosk a health API. Bez DEMO_PASSWORD se nic nechrání (lokální vývoj).
+// Ochrana personálních stránek a API: podepsaná cookie s rolí (lékař / sestra), oprávnění dle lib/auth.ts.
+// Veřejné zůstává: přihlášení, tablet /dotaznik (token v URL), pacientská aplikace, kiosk sessions/{token}[/submit], health.
+// Bez hesel v prostředí se nic nechrání (lokální vývoj).
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { COOKIE, safeEqual, sessionToken } from "@/lib/auth";
+import { COOKIE, authEnabled, can, readSession } from "@/lib/auth";
 
 const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications)$/];
 
 export async function proxy(request: NextRequest) {
-  const password = process.env.DEMO_PASSWORD;
-  if (!password) return NextResponse.next();
+  if (!authEnabled()) return NextResponse.next();
 
   const { pathname } = request.nextUrl;
   if (PUBLIC_API.some((re) => re.test(pathname))) return NextResponse.next();
 
-  const cookie = request.cookies.get(COOKIE)?.value ?? "";
-  if (safeEqual(cookie, await sessionToken(password))) return NextResponse.next();
+  const role = await readSession(request.cookies.get(COOKIE)?.value);
+  const isApi = pathname.startsWith("/api/");
 
-  if (pathname.startsWith("/api/")) {
-    return Response.json({ error: "unauthorized", detail: "Přihlaste se heslem demo." }, { status: 401 });
+  if (!role) {
+    if (isApi) return Response.json({ error: "unauthorized", detail: "Přihlaste se." }, { status: 401 });
+    const url = new URL("/prihlaseni", request.url);
+    url.searchParams.set("next", pathname);
+    return NextResponse.redirect(url);
   }
-  const url = new URL("/prihlaseni", request.url);
-  url.searchParams.set("next", pathname);
-  return NextResponse.redirect(url);
+  if (!can(role, pathname)) {
+    if (isApi) return Response.json({ error: "forbidden", detail: "Tuto akci smí provést jen lékař." }, { status: 403 });
+    const url = new URL("/", request.url);
+    url.searchParams.set("zakazano", "1");
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/integrace/:path*", "/vyzkum/:path*", "/kiosk/:path*", "/status", "/api/:path*"],
+  matcher: ["/", "/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/integrace/:path*", "/vyzkum/:path*", "/kiosk/:path*", "/zpravy/:path*", "/nastaveni/:path*", "/status", "/api/:path*"],
 };

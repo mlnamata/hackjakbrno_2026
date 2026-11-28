@@ -1,18 +1,21 @@
-import { COOKIE, safeEqual, sessionToken } from "@/lib/auth";
+import { COOKIE, SESSION_TTL_S, authEnabled, issueSession, passwordFor, safeEqual, type Role } from "@/lib/auth";
 
 export async function POST(request: Request) {
-  const password = process.env.DEMO_PASSWORD;
-  if (!password) return Response.json({ ok: true, auth: "disabled" });
+  if (!authEnabled()) return Response.json({ ok: true, role: "doctor", auth: "disabled" });
 
-  const body = (await request.json().catch(() => ({}))) as { password?: string };
-  const given = await sessionToken(body.password ?? "");
-  const expected = await sessionToken(password);
-  if (!safeEqual(given, expected)) {
-    await new Promise((r) => setTimeout(r, 600)); // zpomalení hádání hesla
+  const body = (await request.json().catch(() => ({}))) as { role?: string; password?: string };
+  const role: Role = body.role === "nurse" ? "nurse" : "doctor";
+  const expected = passwordFor(role);
+  // porovnání v konstantním čase; chybné přihlášení se zpomalí
+  if (!expected || !safeEqual(body.password ?? "", expected)) {
+    await new Promise((r) => setTimeout(r, 700));
     return Response.json({ ok: false, error: "bad_password" }, { status: 401 });
   }
-  const res = Response.json({ ok: true });
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.headers.append("set-cookie", `${COOKIE}=${expected}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200${secure}`);
-  return res;
+  return new Response(JSON.stringify({ ok: true, role }), {
+    headers: {
+      "content-type": "application/json",
+      "set-cookie": `${COOKIE}=${await issueSession(role)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_TTL_S}${secure}`,
+    },
+  });
 }
