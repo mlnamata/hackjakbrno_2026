@@ -10,6 +10,7 @@ test("sestra objedná pomůcky: výstrahy blokují odeslání, dokud je nepotvrd
   await expect(nurse.getByLabel("Odůvodnění")).toHaveValue(/G47\.3/); // dlouhou žádost nevyplňuje ručně
 
   await nurse.getByTestId("order-item-maska").check(); // maska bez velikosti + nízká adherence S011 = výstrahy
+  await nurse.getByTestId("order-mask-size").selectOption(""); // velikost se jinak předvyplní z minulé objednávky (docs/25 §8)
   const list = nurse.getByTestId("order-warnings");
   await expect(list).toContainText("není uvedena velikost", { timeout: 10_000 });
   const send = nurse.getByRole("button", { name: "Odeslat ePoukaz" });
