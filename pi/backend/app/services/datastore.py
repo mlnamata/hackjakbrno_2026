@@ -7,6 +7,7 @@ Pro ~60 pacientů a ~7 tis. resources: paralelní $everything po pacientech a kr
 from __future__ import annotations
 
 import json
+import logging
 import threading
 import time
 from collections import defaultdict
@@ -14,8 +15,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
 from pathlib import Path
 
+import httpx
+from fastapi import HTTPException
+
 from app.config import get_settings
-from app.fhir.client import FhirClient
+from app.fhir.client import FhirClient, FhirError
+
+log = logging.getLogger("somnoflow.datastore")
 
 TYPES = ["Patient", "Observation", "DiagnosticReport", "Condition", "Device", "DeviceUseStatement",
          "QuestionnaireResponse", "Encounter", "Appointment", "MedicationStatement", "Communication",
@@ -84,7 +90,15 @@ def snapshot(force: bool = False) -> Grouped:
     with _lock:
         if not force and _cache["data"] is not None and time.time() - _cache["at"] < s.snapshot_ttl_s:
             return _cache["data"]
-    resources = load_bundles(s.bundles_dir) if s.data_source == "bundles" else load_fhir()
+    try:
+        resources = load_bundles(s.bundles_dir) if s.data_source == "bundles" else load_fhir()
+    except (FhirError, httpx.HTTPError) as e:
+        # Výpadek IRIS: poslední známý snímek je lepší než prázdná obrazovka. Bez něj 503 (ne 500).
+        with _lock:
+            if _cache["data"] is not None:
+                log.warning("FHIR nedostupný, vracím snímek starý %.0f s: %s", time.time() - _cache["at"], e)
+                return _cache["data"]
+        raise HTTPException(503, "Úložiště pacientských dat (FHIR, IRIS) je nedostupné.") from e
     data = group(resources)
     with _lock:
         _cache.update(at=time.time(), data=data)
@@ -93,7 +107,7 @@ def snapshot(force: bool = False) -> Grouped:
 
 def invalidate() -> None:
     with _lock:
-        _cache.update(at=0.0, data=None)
+        _cache["at"] = 0.0  # data zůstanou jako záloha při výpadku FHIR (snapshot)
 
 
 def demo_today(data: Grouped) -> date:

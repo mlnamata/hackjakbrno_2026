@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import require_token
 from app.config import get_settings
+from app.fhir import migrate_legacy
 from app.routers import (
     accounts,
     analytics,
@@ -45,6 +46,18 @@ log = logging.getLogger("somnoflow.notify")
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI):
     """Na pozadí pravidelně kontroluje nepoužívání PAP a posílá upozornění (SMS pacientovi, zpráva lékaři)."""
+    async def migrate() -> None:
+        """Pacientské záznamy ze starého SQLite do FHIR (#82). IRIS startuje déle než backend: zkouší každou minutu."""
+        while True:
+            try:
+                moved = await asyncio.to_thread(migrate_legacy.migrate)
+                if moved:
+                    log.info("migrace do FHIR: %s", moved)
+                return
+            except Exception:  # noqa: BLE001 - výpadek IRIS startu nebrání
+                log.warning("migrace starých záznamů do FHIR zatím neprošla, zkusím za minutu", exc_info=True)
+                await asyncio.sleep(60)
+    migration = asyncio.create_task(migrate())
     if settings.calendar_demo_seed:
         try:
             n = await asyncio.to_thread(demo_calendar.seed)
@@ -69,6 +82,7 @@ async def lifespan(_: FastAPI):
                 await asyncio.sleep(max(60, settings.notify_interval_min * 60))
         task = asyncio.create_task(loop())
     yield
+    migration.cancel()
     if task:
         task.cancel()
 

@@ -1,4 +1,8 @@
-"""SQLite pro stav aplikace (ne klinická data): kiosk tokeny, outbox FHIR zápisů, doručenky NIS, nastavení."""
+"""SQLite pro stav aplikace (ne klinická data): kiosk tokeny, outbox FHIR zápisů, doručenky NIS, nastavení.
+
+Pacientské záznamy (poznámky, deník, předpisy, žádosti, atributy, kontakty, potvrzení, zprávy) žijí ve FHIR (IRIS)
+přes app/fhir/records.py (#82). Tabulky „legacy“ ve _SCHEMA slouží jen k jednorázové migraci
+(app/fhir/migrate_legacy.py), nový kód do nich nepíše."""
 
 from __future__ import annotations
 
@@ -12,10 +16,14 @@ from pathlib import Path
 from typing import Any
 
 from app.config import get_settings
+from app.fhir import records
 
 _lock = threading.Lock()
+_CREATED_EXT = "https://somnoflow.cz/fhir/StructureDefinition/created-at"
 _initialized_paths: set[str] = set()
 _SCHEMA = """
+-- legacy: jen pro migraci do FHIR (#82): visit_confirmations, component_requests, patient_diary, prescriptions,
+-- sick_extensions, patient_notes, reports, patient_attrs, patient_contacts
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS kiosk_sessions (
   token TEXT PRIMARY KEY, patient_id TEXT NOT NULL, created_at TEXT NOT NULL,
@@ -191,6 +199,17 @@ def set_setting(key: str, value: str) -> None:
                      (key, value))
 
 
+def next_seq(kind: str, at_least: int = 0) -> int:
+    """Číselné id záznamu (poznámka, deník…) pro FHIR id „{kind}-{n}“. Stav aplikace, proto v SQLite."""
+    key = f"seq:{kind}"
+    with _lock, connect() as conn:
+        row = conn.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+        n = max(int(row["value"]) if row else 0, at_least) + 1
+        conn.execute("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                     (key, str(n)))
+        return n
+
+
 def add_outbox(kind: str, payload: Any, error: str | None = None) -> int:
     with _lock, connect() as conn:
         cur = conn.execute("INSERT INTO outbox(created_at,kind,payload,error) VALUES(?,?,?,?)",
@@ -298,51 +317,67 @@ def get_import(import_id: str) -> dict | None:
         return json.loads(r["payload"]) if r else None
 
 
+def _report_resource(report: dict, created_at: str) -> dict:
+    res = {"resourceType": "Basic", "id": records.fid("rep", report["id"]),
+           "code": {"coding": [{"system": records.TAG_SYSTEM, "code": "report"}],
+                    "text": records.bmp(report.get("title") or "Zpráva")},
+           "subject": {"reference": f"Patient/{report['patient_id']}"}, "created": created_at[:10],
+           "extension": [{"url": _CREATED_EXT, "valueDateTime": created_at}]}
+    return records.tag(res, "report", report)
+
+
+def _created_at(res: dict | None) -> str:
+    for e in (res or {}).get("extension", []):
+        if e.get("url") == _CREATED_EXT:
+            return e["valueDateTime"]
+    return ""
+
+
 def save_report(report: dict) -> None:
-    with _lock, connect() as conn:
-        conn.execute("INSERT INTO reports(id,patient_id,created_at,payload) VALUES(?,?,?,?) "
-                     "ON CONFLICT(id) DO UPDATE SET payload=excluded.payload",
-                     (report["id"], report["patient_id"], _now(), json.dumps(report, ensure_ascii=False)))
+    """Zpráva ve FHIR (Basic). created_at se při přepisu zachová (jako dřív v SQLite)."""
+    old = records.get("Basic", records.fid("rep", report["id"]))
+    records.save(_report_resource(report, _created_at(old) or _now()))
 
 
 def get_report(report_id: str) -> dict | None:
-    with _lock, connect() as conn:
-        r = conn.execute("SELECT payload FROM reports WHERE id=?", (report_id,)).fetchone()
-        return json.loads(r["payload"]) if r else None
+    return records.get_row("Basic", records.fid("rep", report_id))
 
 
 def count_reports(prefix: str) -> int:
-    with _lock, connect() as conn:
-        return int(conn.execute("SELECT COUNT(*) FROM reports WHERE id LIKE ?", (prefix + "%",)).fetchone()[0])
+    pid = prefix.partition("-rep-")[0] if "-rep-" in prefix else None
+    return sum(1 for r in records.rows("Basic", "report", pid) if str(r["id"]).startswith(prefix))
 
 
 def list_reports(patient_id: str) -> list[dict]:
-    with _lock, connect() as conn:
-        rows = conn.execute("SELECT payload FROM reports WHERE patient_id=? ORDER BY created_at DESC", (patient_id,))
-        return [json.loads(r["payload"]) for r in rows.fetchall()]
+    found = sorted(records.find("Basic", "report", patient_id), key=_created_at, reverse=True)
+    return [r for r in (records.row_of(res) for res in found) if r is not None]
 
 
 # --- kontakty pacientů (souhlas se SMS) a upozornění
 
+def _contact_resource(row: dict) -> dict:
+    res = {"resourceType": "Basic", "id": records.fid("contact", row["patient_id"]),
+           "code": {"coding": [{"system": records.TAG_SYSTEM, "code": "contact"}], "text": "Kontakt pacienta"},
+           "subject": {"reference": f"Patient/{row['patient_id']}"}, "created": row["consent_at"][:10]}
+    return records.tag(res, "contact", row)
+
+
 def set_contact(patient_id: str, phone: str, consent_by: str | None = None) -> None:
-    with _lock, connect() as conn:
-        now = _now()
-        conn.execute("INSERT INTO patient_contacts(patient_id,phone,consent_at,consent_by,updated_at) VALUES(?,?,?,?,?)"
-                     " ON CONFLICT(patient_id) DO UPDATE SET phone=excluded.phone, consent_at=excluded.consent_at,"
-                     " consent_by=excluded.consent_by, updated_at=excluded.updated_at",
-                     (patient_id, phone, now, consent_by, now))
+    now = _now()
+    records.save(_contact_resource({"patient_id": patient_id, "phone": phone, "consent_at": now,
+                                    "consent_by": consent_by, "updated_at": now}), outbox_ok=True)
 
 
 def get_contact(patient_id: str) -> dict | None:
-    with _lock, connect() as conn:
-        r = conn.execute("SELECT * FROM patient_contacts WHERE patient_id=?", (patient_id,)).fetchone()
-        return dict(r) if r else None
+    return records.get_row("Basic", records.fid("contact", patient_id))
 
 
 def delete_contact(patient_id: str) -> bool:
     """Odvolání souhlasu: telefon se maže, další SMS se neposílají."""
-    with _lock, connect() as conn:
-        return conn.execute("DELETE FROM patient_contacts WHERE patient_id=?", (patient_id,)).rowcount > 0
+    if get_contact(patient_id) is None:
+        return False
+    records.delete("Basic", records.fid("contact", patient_id))
+    return True
 
 
 def notification_sent(patient_id: str, stage: str, episode: str) -> bool:
@@ -406,21 +441,25 @@ def intake_patient_ids() -> list[str]:
 
 # --- doplňující atributy pacienta (např. řízení vozidla), mimo klinická data ve FHIR
 
+def _attr_resource(row: dict) -> dict:
+    res = {"resourceType": "Basic", "id": records.fid("attr", row["patient_id"], row["key"]),
+           "code": {"coding": [{"system": records.TAG_SYSTEM, "code": "patient-attr"}],
+                    "text": records.bmp(row["key"])},
+           "subject": {"reference": f"Patient/{row['patient_id']}"}}
+    return records.tag(res, "patient-attr", row)
+
+
 def get_attr(patient_id: str, key: str) -> str | None:
-    with _lock, connect() as conn:
-        r = conn.execute("SELECT value FROM patient_attrs WHERE patient_id=? AND key=?", (patient_id, key)).fetchone()
-        return r["value"] if r else None
+    r = records.get_row("Basic", records.fid("attr", patient_id, key))
+    return r["value"] if r else None
 
 
 def set_attr(patient_id: str, key: str, value: str | None) -> None:
-    with _lock, connect() as conn:
-        if value is None:
-            conn.execute("DELETE FROM patient_attrs WHERE patient_id=? AND key=?", (patient_id, key))
-        else:
-            conn.execute("INSERT INTO patient_attrs(patient_id,key,value,updated_at) VALUES(?,?,?,?)"
-                         " ON CONFLICT(patient_id,key) DO UPDATE SET value=excluded.value,"
-                         " updated_at=excluded.updated_at",
-                         (patient_id, key, value, _now()))
+    if value is None:
+        records.delete("Basic", records.fid("attr", patient_id, key))
+    else:
+        records.save(_attr_resource({"patient_id": patient_id, "key": key, "value": value, "updated_at": _now()}),
+                     outbox_ok=True)
 
 
 # --- předkontrolní dotazník (odpovědi pacienta před ambulantní kontrolou)
@@ -577,26 +616,34 @@ def delete_tablet(tablet_id: str) -> None:
 
 # --- žádosti pacientů o pomůcky a komponenty (mobilní aplikace → sestra)
 
+_REQ_STATUS = {"open": "active", "ready": "active", "done": "completed", "rejected": "revoked"}
+
+
+def _req_resource(row: dict) -> dict:
+    ref = {"reference": f"Patient/{row['patient_id']}"}
+    res = {"resourceType": "DeviceRequest", "id": f"creq-{row['id']}",
+           "status": _REQ_STATUS.get(row["status"], "active"), "intent": "proposal",
+           "subject": ref, "authoredOn": row["created_at"],  # requester: Patient R4 nepovoluje (IRIS 400)
+           "codeCodeableConcept": {"text": records.bmp(", ".join(row["components"]))}}
+    if row.get("note"):
+        res["note"] = [{"text": records.bmp(row["note"])}]
+    return records.tag(res, "component-request", row)
+
+
 def add_component_request(patient_id: str, components: list[str], note: str | None,
                           details: dict | None = None) -> int:
-    with _lock, connect() as conn:
-        cur = conn.execute("INSERT INTO component_requests(patient_id,created_at,updated_at,components,note,details) "
-                           "VALUES(?,?,?,?,?,?)", (patient_id, _now(), _now(), json.dumps(components), note,
-                                                   json.dumps(details or {}, ensure_ascii=False)))
-        return int(cur.lastrowid or 0)
+    n = next_seq("component-request")
+    now = _now()
+    records.save(_req_resource({"id": n, "patient_id": patient_id, "created_at": now, "updated_at": now,
+                                "components": components, "note": note, "status": "open", "status_reason": None,
+                                "details": details or {}}))
+    return n
 
 
 def list_component_requests(patient_id: str | None = None, status: str | None = None, limit: int = 100) -> list[dict]:
-    q, args = "SELECT * FROM component_requests WHERE 1=1", []
-    if patient_id:
-        q += " AND patient_id=?"
-        args.append(patient_id)
-    if status:
-        q += " AND status=?"
-        args.append(status)
-    with _lock, connect() as conn:
-        rows = conn.execute(q + " ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
-    return [_req_row(r) for r in rows]
+    rows = [r for r in records.rows("DeviceRequest", "component-request", patient_id)
+            if not status or r["status"] == status]
+    return sorted(rows, key=lambda r: r["id"], reverse=True)[:limit]
 
 
 def _req_row(r) -> dict:
@@ -605,38 +652,48 @@ def _req_row(r) -> dict:
 
 
 def set_component_request_status(req_id: int, status: str, reason: str | None = None) -> bool:
-    with _lock, connect() as conn:
-        cur = conn.execute("UPDATE component_requests SET status=?, updated_at=?, status_reason=? WHERE id=?",
-                           (status, _now(), reason, req_id))
-        return cur.rowcount == 1
+    row = get_component_request(req_id)
+    if row is None:
+        return False
+    records.save(_req_resource({**row, "status": status, "updated_at": _now(), "status_reason": reason}))
+    return True
 
 
 def get_component_request(req_id: int) -> dict | None:
-    with _lock, connect() as conn:
-        r = conn.execute("SELECT * FROM component_requests WHERE id=?", (req_id,)).fetchone()
-    return _req_row(r) if r else None
+    return records.get_row("DeviceRequest", f"creq-{req_id}")
 
 
 # --- deník pacienta (mobilní aplikace): nemoc, špatný spánek, potíže s maskou…
 
+def _diary_resource(row: dict) -> dict:
+    res = {"resourceType": "Basic", "id": f"diary-{row['id']}",
+           "code": {"coding": [{"system": records.TAG_SYSTEM, "code": "diary"}], "text": records.bmp(row["kind"])},
+           "subject": {"reference": f"Patient/{row['patient_id']}"}, "created": row["date_from"][:10]}
+    return records.tag(res, "diary", row)
+
+
+def _diary_row(patient_id: str, entry_id: int) -> dict | None:
+    r = records.get_row("Basic", f"diary-{entry_id}")
+    return r if r and r["patient_id"] == patient_id else None
+
+
 def add_diary(patient_id: str, kind: str, date_from: str, date_to: str | None, note: str | None) -> int:
-    with _lock, connect() as conn:
-        cur = conn.execute("INSERT INTO patient_diary(patient_id,created_at,kind,date_from,date_to,note) "
-                           "VALUES(?,?,?,?,?,?)", (patient_id, _now(), kind, date_from, date_to, note))
-        return int(cur.lastrowid or 0)
+    n = next_seq("diary")
+    records.save(_diary_resource({"id": n, "patient_id": patient_id, "created_at": _now(), "kind": kind,
+                                  "date_from": date_from, "date_to": date_to, "note": note}))
+    return n
 
 
 def list_diary(patient_id: str, limit: int = 50) -> list[dict]:
-    with _lock, connect() as conn:
-        rows = conn.execute("SELECT * FROM patient_diary WHERE patient_id=? ORDER BY date_from DESC, id DESC LIMIT ?",
-                            (patient_id, limit)).fetchall()
-    return [dict(r) for r in rows]
+    rows = sorted(records.rows("Basic", "diary", patient_id), key=lambda r: (r["date_from"], r["id"]), reverse=True)
+    return [{k: v for k, v in r.items() if k != "sick_extension"} for r in rows[:limit]]
 
 
 def delete_diary(patient_id: str, entry_id: int) -> bool:
-    with _lock, connect() as conn:
-        cur = conn.execute("DELETE FROM patient_diary WHERE id=? AND patient_id=?", (entry_id, patient_id))
-        return cur.rowcount == 1
+    if _diary_row(patient_id, entry_id) is None:
+        return False
+    records.delete("Basic", f"diary-{entry_id}")
+    return True
 
 
 # --- katalog pomůcek a předpisy (sestra předepisuje pomůcky, obrázky nahrává personál)
@@ -674,18 +731,29 @@ def set_product_image(product_id: str, image: str | None) -> None:
         conn.execute("UPDATE products SET image=?, updated_at=? WHERE id=?", (image, _now(), product_id))
 
 
+def _rx_resource(row: dict) -> dict:
+    res = {"resourceType": "DeviceRequest", "id": f"rx-{row['id']}", "status": "active", "intent": "order",
+           "subject": {"reference": f"Patient/{row['patient_id']}"}, "authoredOn": row["created_at"],
+           "codeCodeableConcept": {"text": records.bmp("Předpis zdravotnických prostředků")}}
+    if row.get("note"):
+        res["note"] = [{"text": records.bmp(row["note"])}]
+    if row.get("request_id"):
+        res["basedOn"] = [{"reference": f"DeviceRequest/creq-{row['request_id']}"}]
+    return records.tag(res, "prescription", row)
+
+
 def add_prescription(patient_id: str, items: list[dict], note: str | None, request_id: int | None) -> int:
-    with _lock, connect() as conn:
-        cur = conn.execute("INSERT INTO prescriptions(patient_id,created_at,items,note,request_id) VALUES(?,?,?,?,?)",
-                           (patient_id, _now(), json.dumps(items, ensure_ascii=False), note, request_id))
-        return int(cur.lastrowid or 0)
+    n = next_seq("prescription")
+    records.save(_rx_resource({"id": n, "patient_id": patient_id, "created_at": _now(), "items": items,
+                               "note": note, "request_id": request_id}))
+    return n
 
 
 def list_prescriptions(patient_id: str, limit: int = 20) -> list[dict]:
-    with _lock, connect() as conn:
-        rows = conn.execute("SELECT * FROM prescriptions WHERE patient_id=? ORDER BY id DESC LIMIT ?",
-                            (patient_id, limit)).fetchall()
-    return [{**dict(r), "items": json.loads(r["items"])} for r in rows]
+    rows = records.rows("DeviceRequest", "prescription", patient_id)
+    return sorted(rows, key=lambda r: r["id"], reverse=True)[:limit]
+
+
 # --- objednávky pomůcek (ePoukaz, docs/25)
 
 def add_order(order: dict) -> None:
@@ -885,25 +953,29 @@ def count_documents(prefix: str) -> int:
 # --- nemoc (docs/28 §F4): epizody jsou zápisy deníku druhu „nemoc“, lékař může omluvu prodloužit
 
 def sick_episodes(patient_id: str) -> list[dict]:
-    with _lock, connect() as conn:
-        rows = conn.execute("SELECT d.*, e.until AS extended_until, e.note AS extension_note FROM patient_diary d "
-                            "LEFT JOIN sick_extensions e ON e.diary_id = d.id "
-                            "WHERE d.patient_id=? AND d.kind='nemoc' ORDER BY d.date_from", (patient_id,)).fetchall()
-    return [dict(r) for r in rows]
+    out = []
+    for r in sorted(records.rows("Basic", "diary", patient_id), key=lambda r: (r["date_from"], r["id"])):
+        if r["kind"] != "nemoc":
+            continue
+        ext = r.get("sick_extension") or {}
+        out.append({**{k: v for k, v in r.items() if k != "sick_extension"},
+                    "extended_until": ext.get("until"), "extension_note": ext.get("note")})
+    return out
 
 
 def close_diary(patient_id: str, entry_id: int, date_to: str) -> bool:
-    with _lock, connect() as conn:
-        cur = conn.execute("UPDATE patient_diary SET date_to=? WHERE id=? AND patient_id=? AND date_to IS NULL",
-                           (date_to, entry_id, patient_id))
-        return cur.rowcount == 1
+    row = _diary_row(patient_id, entry_id)
+    if row is None or row["date_to"] is not None:
+        return False
+    records.save(_diary_resource({**row, "date_to": date_to}))
+    return True
 
 
 def extend_sick(entry_id: int, until: str, by_role: str | None, note: str | None) -> None:
-    with _lock, connect() as conn:
-        conn.execute("INSERT INTO sick_extensions(diary_id,until,by_role,note,created_at) VALUES(?,?,?,?,?) "
-                     "ON CONFLICT(diary_id) DO UPDATE SET until=excluded.until, by_role=excluded.by_role, "
-                     "note=excluded.note, created_at=excluded.created_at", (entry_id, until, by_role, note, _now()))
+    row = records.get_row("Basic", f"diary-{entry_id}")
+    if row is not None:
+        records.save(_diary_resource({**row, "sick_extension": {"until": until, "by_role": by_role, "note": note,
+                                                                 "created_at": _now()}}))
 
 
 # --- poznámky pacienta (docs/28 §F1): soukromé, nebo sdílené s lékařem; mazání jen měkké
@@ -912,32 +984,43 @@ def _note(r) -> dict:
     return {**dict(r), "shared": bool(r["shared"]), "for_visit": bool(r["for_visit"])}
 
 
+def _note_resource(row: dict) -> dict:
+    ref = {"reference": f"Patient/{row['patient_id']}"}
+    res = {"resourceType": "Basic", "id": f"note-{row['id']}",
+           "code": {"coding": [{"system": records.TAG_SYSTEM, "code": "patient-note"}], "text": "Poznámka pacienta"},
+           "subject": ref, "author": ref, "created": row["note_date"][:10]}
+    return records.tag(res, "patient-note", row)
+
+
 def list_notes(patient_id: str, shared_only: bool = False) -> list[dict]:
-    q = "SELECT * FROM patient_notes WHERE patient_id=? AND deleted_at IS NULL"
-    q += " AND shared=1" if shared_only else ""
-    with _lock, connect() as conn:
-        return [_note(r) for r in conn.execute(q + " ORDER BY note_date DESC, id DESC", (patient_id,)).fetchall()]
+    rows = [r for r in records.rows("Basic", "patient-note", patient_id)
+            if not r["deleted_at"] and (r["shared"] or not shared_only)]
+    return sorted(rows, key=lambda r: (r["note_date"], r["id"]), reverse=True)
 
 
 def save_note(patient_id: str, note_id: int | None, note_date: str, text: str, shared: bool,
               for_visit: bool) -> int | None:
-    with _lock, connect() as conn:
-        if note_id is None:
-            cur = conn.execute("INSERT INTO patient_notes(patient_id,created_at,updated_at,note_date,text,shared,"
-                               "for_visit) VALUES(?,?,?,?,?,?,?)",
-                               (patient_id, _now(), _now(), note_date, text, int(shared), int(for_visit)))
-            return int(cur.lastrowid or 0)
-        cur = conn.execute("UPDATE patient_notes SET note_date=?, text=?, shared=?, for_visit=?, updated_at=? "
-                           "WHERE id=? AND patient_id=? AND deleted_at IS NULL",
-                           (note_date, text, int(shared), int(for_visit), _now(), note_id, patient_id))
-        return note_id if cur.rowcount == 1 else None
+    now = _now()
+    if note_id is None:
+        n = next_seq("patient-note")
+        records.save(_note_resource({"id": n, "patient_id": patient_id, "created_at": now, "updated_at": now,
+                                     "note_date": note_date, "text": text, "shared": shared, "for_visit": for_visit,
+                                     "deleted_at": None}))
+        return n
+    row = records.get_row("Basic", f"note-{note_id}")
+    if row is None or row["patient_id"] != patient_id or row["deleted_at"]:
+        return None
+    records.save(_note_resource({**row, "note_date": note_date, "text": text, "shared": shared,
+                                 "for_visit": for_visit, "updated_at": now}))
+    return note_id
 
 
 def delete_note(patient_id: str, note_id: int) -> bool:
-    with _lock, connect() as conn:
-        cur = conn.execute("UPDATE patient_notes SET deleted_at=? WHERE id=? AND patient_id=? AND deleted_at IS NULL",
-                           (_now(), note_id, patient_id))
-        return cur.rowcount == 1
+    row = records.get_row("Basic", f"note-{note_id}")
+    if row is None or row["patient_id"] != patient_id or row["deleted_at"]:
+        return False
+    records.save(_note_resource({**row, "deleted_at": _now()}))
+    return True
 
 
 # --- zprávy pacient ↔ personál (docs/28 §F2)
@@ -1020,39 +1103,43 @@ def threads_created_since(patient_id: str, since_iso: str) -> int:
 
 # --- potvrzení účasti SMS (odpověď „OK“), docs/26 §7
 
+def _confirmation_resource(row: dict) -> dict:
+    res = {"resourceType": "Basic", "id": records.fid("vc", row["appt_id"]),
+           "code": {"coding": [{"system": records.TAG_SYSTEM, "code": "visit-confirmation"}],
+                    "text": "Potvrzení účasti"},
+           "subject": {"reference": f"Patient/{row['patient_id']}"}, "created": row["sent_at"][:10]}
+    return records.tag(res, "visit-confirmation", row)
+
+
 def add_confirmation(appt_id: str, patient_id: str, start: str) -> None:
-    with _lock, connect() as conn:
-        conn.execute("INSERT INTO visit_confirmations(appt_id,patient_id,start,sent_at) VALUES(?,?,?,?)"
-                     " ON CONFLICT(appt_id) DO UPDATE SET start=excluded.start, sent_at=excluded.sent_at,"
-                     " status='pending', reply_text=NULL, replied_at=NULL", (appt_id, patient_id, start, _now()))
+    records.save(_confirmation_resource({"appt_id": appt_id, "patient_id": patient_id, "start": start,
+                                         "sent_at": _now(), "status": "pending", "reply_text": None,
+                                         "replied_at": None}))
 
 
 def get_confirmation(appt_id: str) -> dict | None:
-    with _lock, connect() as conn:
-        r = conn.execute("SELECT * FROM visit_confirmations WHERE appt_id=?", (appt_id,)).fetchone()
-        return dict(r) if r else None
+    return records.get_row("Basic", records.fid("vc", appt_id))
 
 
 def open_confirmation(patient_id: str, now_iso: str) -> dict | None:
     """Nejbližší budoucí termín pacienta, který čeká na potvrzení (nebo má nejasnou odpověď)."""
-    with _lock, connect() as conn:
-        r = conn.execute("SELECT * FROM visit_confirmations WHERE patient_id=? AND status IN ('pending','unclear')"
-                         " AND start >= ? ORDER BY start LIMIT 1", (patient_id, now_iso[:16])).fetchone()
-        return dict(r) if r else None
+    rows = [r for r in records.rows("Basic", "visit-confirmation", patient_id)
+            if r["status"] in ("pending", "unclear") and r["start"] >= now_iso[:16]]
+    return min(rows, key=lambda r: r["start"], default=None)
 
 
 def set_confirmation(appt_id: str, status: str, reply: str) -> None:
-    with _lock, connect() as conn:
-        conn.execute("UPDATE visit_confirmations SET status=?, reply_text=?, replied_at=? WHERE appt_id=?",
-                     (status, reply[:300], _now(), appt_id))
+    row = get_confirmation(appt_id)
+    if row is not None:
+        records.save(_confirmation_resource({**row, "status": status, "reply_text": reply[:300],
+                                             "replied_at": _now()}))
 
 
 def patient_by_phone(phone: str) -> str | None:
     digits = "".join(ch for ch in phone if ch.isdigit())[-9:]
     if len(digits) < 9:
         return None
-    with _lock, connect() as conn:
-        for r in conn.execute("SELECT patient_id, phone FROM patient_contacts").fetchall():
-            if "".join(ch for ch in r["phone"] if ch.isdigit())[-9:] == digits:
-                return r["patient_id"]
+    for r in records.rows("Basic", "contact"):
+        if "".join(ch for ch in r["phone"] if ch.isdigit())[-9:] == digits:
+            return r["patient_id"]
     return None

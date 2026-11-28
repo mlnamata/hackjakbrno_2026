@@ -58,6 +58,9 @@ class FhirClient:
     def put(self, resource: dict) -> dict:
         return self._check(self._client.put(f"{resource['resourceType']}/{resource['id']}", json=resource))
 
+    def delete(self, rtype: str, rid: str) -> None:
+        self._check(self._client.delete(f"{rtype}/{rid}"))
+
     def _rewrite_next_url(self, nxt: str) -> str:
         """Přepíše origin v linku 'next' na nakonfigurovaný FHIR server (když IRIS/HAPI v Dockeru vrátí localhost)."""
         parsed = httpx.URL(nxt)
