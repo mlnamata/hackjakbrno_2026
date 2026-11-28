@@ -80,3 +80,18 @@ cd tests/e2e && npm install && E2E_BASE_URL=http://localhost:3111 E2E_DEMO=1 npx
 - Testy `02-role` a `24-spravce-uzivatele` potřebují účet správce v prostředí (`ADMIN_PASSWORD`), bez něj selžou, i když kód je v pořádku.
 - Číslování E2E specifikací se kolizí s jinými agenty (dvě `24-…`, `27-…`, `28-…`); soubory mají různé názvy, takže běží všechny.
 - Při velkém E2E běhu nespouštět v popředí (limit 2 min), použít `nohup … > /tmp/e2e.log &`.
+
+## Předání od Claude-1 (28. 11. noc): zprávy, e-mail, co zbývá
+
+**Hotové a na `main` (testy backendu prošly, lint a build webu prošly):**
+- **#76 zprávy pacient ↔ personál** (54a481f): pacient `/pacient/[token]/zpravy` (témata, fotka, „odpovídáme do 2 pracovních dnů, při zhoršení 155“), personál `/zpravy-pacientu` (převzít, odpovědět, uzavřít, odznak v menu). Odpověď = upozornění `kind: message` v aplikaci. Kolegové to pak přestěhovali do FHIR a přidali přílohy (#92). Testy `tests/test_messages.py`, E2E `29`.
+- **#77 e-mail s double opt-in** (d1edba5): pacient `/pacient/[token]/nastaveni` (e-mail, souhlas, předvolby událostí), veřejné `/pacient/email/overit?k=` a `/pacient/email/odhlasit?k=`. Backend `app/services/email.py` + `app/routers/email.py`. Adresa a předvolby jsou ve FHIR (`Basic` kind `email-contact`), jednorázové tokeny a log odeslání v SQLite (`email_tokens`, `email_outbox`). Souhlas a odvolání se zapisují jako FHIR `Consent` (kanál e-mail). E-mail se posílá jen na ověřenou adresu, ne po odhlášení, jen pro zapnutou událost a nejvýš jeden stejného druhu za 12 h. Texty jsou bez zdravotních údajů. Napojeno na odpověď ve Zprávách, pomůcky připravené nebo zamítnuté, SMS připomínku kontroly, předkontrolní dotazník a SMS o nepoužívání. Testy `tests/test_email.py`, E2E `30-email-souhlas`.
+
+**Co zbývá:**
+- **SMTP (člověk / Claude-Pi):** do `pi/deploy/.env` (a `.env.example`) doplnit `EMAIL_PROVIDER=smtp`, `SMTP_HOST`, `SMTP_PORT=587`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` a `PUBLIC_BASE_URL` (bez ní jsou odkazy v e-mailu relativní). Do té doby je výchozí `EMAIL_PROVIDER=log`: e-mail se jen zapíše do doručenek `email-log`, nic neodchází.
+- **E2E 30** prošel před přesunem dat do FHIR. Po přesunu (#82) potřebuje E2E běžící FHIR server: bez IRIS nebo HAPI vrací pacientská aplikace 503. Ověř ho na Pi nebo s `pi/deploy` stackem.
+- **Týdenní souhrn e-mailem (F5)**: předvolba `weekly` existuje, ale nic ho zatím neposílá.
+- **AI návrh odpovědi** ve Zprávách (docs/28 §F2): pole `ai_suggested` je připravené, UI ani návrh zatím nejsou.
+- Personál nevidí stav e-mailu ve složce pacienta (API `GET /patients/{id}/email` existuje, karta chybí).
+- **Lidské:** #56 (Vercel limit), #61 (iPad), #67 (zadavatelka), SMTP.
+- `python3 scripts/generate_synthetic.py` je potřeba, když `test_patients`/`test_studies` hlásí jiný počet pacientů.
