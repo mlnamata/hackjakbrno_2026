@@ -58,6 +58,7 @@
 | Otázka | Odpověď |
 |---|---|
 | Jak se napojíte na skutečný AMIS? | Přes konektor NIS-A (HL7 v2 je standard, který AMIS i integrační engine FN umí). Konektor je jedna třída, ukázali jsme výměnu za FHIR NIS. |
+| Je ePoukaz napojený na SÚKL? | Zatím ne, a to říkáme otevřeně. Máme hotový model, formulář, stavy a oběh poukazu podle manuálu AMIS*HD a ověřili jsme ho na simulátoru. Skutečné napojení na SÚKL/CÚeP vyžaduje certifikát pracoviště, to připravujeme (docs/25 §9). |
 | A na AirView/prismaCLOUD? | Dnes import exportu, který lékař stahuje stejně. V produkci partnerské API výrobců. Konektor má stejné rozhraní. |
 | GDPR? | Běží on-prem (Pi = server v nemocnici), UI jen pseudonymy, RČ jen v MPI, audit Provenance, žádná data do cloudu. AI vypnutelná, v demu jen syntetická data. |
 | Je to zdravotnický prostředek? | Výpočty (ESS, adherence) a varování jsou podpora administrativy a sledování. Bez diagnostických závěrů. Pro produkci posouzení dle MDR, pravidla jsou deterministická a testovaná. |

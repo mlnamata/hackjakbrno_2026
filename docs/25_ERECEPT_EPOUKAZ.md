@@ -91,3 +91,18 @@ Nová objednávka vychází z toho, co se pacientovi už objednalo (`app/service
 - Kontrola „stejná položka byla objednána v posledních 60 dnech“ čte poukazy.
 - Do historie se nepočítají rozpracované, zrušené, zamítnuté a nedokončené poukazy (pomůcka pacientovi nebyla dána).
 - API: `GET /patients/{id}/order-history`, `GET /patients/{id}/order-draft` (nese `history` a `last` u položek).
+
+## 9. Co je hotové a co zatím jen slibujeme
+
+Pravidlo pro prezentaci, pitch i text v aplikaci: **hotové říkáme jako hotové, ostatní jen jako „připravujeme“**. Nic z pravého sloupce netvrdíme jako funkční.
+
+| Hotové a ověřené (běží na simulátoru stejného rozhraní) | Zatím jen slibujeme (připravujeme) |
+|---|---|
+| Datový model, pole, povinná pole a stavový automat ePoukazu podle manuálu AMIS*HD | Skutečné odeslání do centrálního úložiště SÚKL/CÚeP (potřebuje certifikát pracoviště a registraci předepisujícího) |
+| Editor, browser, Přehled, Načíst změny, akce lékaře | Načítání skutečných změn od výdejen a pojišťoven (služba SeznamPoukazuZmena) |
+| Objednávání podle historie, kontrola výstrah („Beru na vědomí“) | Číselník zdravotnických prostředků ze SÚKL (kódy, úhrady, ceny, limity) |
+| SMS pacientovi při vystavení, schválení a zamítnutí (stejná brána jako docs/19) | E-mailové notifikace; reálná SMS brána v nemocnici |
+| Kalendář objednávání, SMS o termínu | Obousměrná synchronizace kalendáře s AMIS (#72) |
+| Panel Souborové přílohy (místo pro ně) | Nahrávání příloh do CÚeP |
+
+V aplikaci se u těchto částí píše „připravujeme“ (např. e-mail v ePoukazu). Do pitche a na slidy patří jen levý sloupec.
