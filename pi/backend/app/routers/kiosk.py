@@ -133,6 +133,25 @@ class SubmitIn(BaseModel):
     driving: Literal["none", "b", "professional"] | None = None
 
 
+def sms_consent_resource(patient_id: str, now) -> dict:
+    """Souhlas pacienta se SMS upozorněními na tabletu (docs/19). Telefonní číslo se do FHIR neukládá, jen souhlas."""
+    stamp = now.strftime("%Y%m%d%H%M%S")
+    return {"resourceType": "Consent", "id": f"{patient_id}-consent-sms-{stamp}", "status": "active",
+            "scope": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/consentscope",
+                                  "code": "patient-privacy"}]},
+            "category": [{"coding": [{"system": "http://loinc.org", "code": "59284-0", "display": "Consent Document"}],
+                          "text": "Souhlas se zasíláním SMS upozornění"}],
+            "patient": {"reference": f"Patient/{patient_id}"}, "dateTime": now.isoformat(timespec="seconds"),
+            "performer": [{"reference": f"Patient/{patient_id}"}],
+            "policyRule": {"text": "SMS upozornění ze spánkové ambulance (docs/19), odvolatelný souhlas"},
+            "provision": {"type": "permit", "purpose": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+                                                         "code": "PATRQT", "display": "patient requested"}]},
+            "extension": [{"url": "https://somnoflow.example.org/fhir/StructureDefinition/consent-channel",
+                           "valueString": "sms"},
+                          {"url": "https://somnoflow.example.org/fhir/StructureDefinition/consent-given-on",
+                           "valueString": "tablet pacienta"}]}
+
+
 @router.post("/kiosk/sessions/{token}/submit")
 def submit(token: str, body: SubmitIn) -> dict:
     try:
@@ -157,6 +176,8 @@ def submit(token: str, body: SubmitIn) -> dict:
                                 c.coding(c.LOINC_ALIAS["neck-circ"])], "text": "Obvod krku"},
             "subject": {"reference": f"Patient/{patient_id}"}, "effectiveDateTime": now.isoformat(timespec="seconds"),
             "valueQuantity": {"value": body.neck_cm, "unit": "cm", "system": c.UCUM, "code": "cm"}})
+    if phone and body.sms_consent:  # souhlas pacienta se zapisuje jako FHIR Consent (telefon do FHIR nejde)
+        resources.append(sms_consent_resource(patient_id, now))
     bundle = ([DEMO_PATIENT] if patient_id == DEMO_PATIENT["id"] else []) + resources
     client = FhirClient()
     stored = "fhir"

@@ -91,6 +91,11 @@ def test_missing_data_asked_and_filled_from_tablet():
                      json={"answers": ANS, "phone": "777 123 456", "sms_consent": True, "driving": "professional"})
     assert ok.status_code == 200
     assert st.get_contact("S002")["phone"] == "+420777123456" and st.get_attr("S002", "driving") == "professional"
+    # souhlas pacienta se zapíše i jako FHIR Consent (bez FHIR serveru do outboxu), telefon v něm není
+    sent = [r for row in st.pending_outbox(200) for r in (row["payload"] if isinstance(row["payload"], list) else [])
+            if r.get("resourceType") == "Consent" and r["patient"]["reference"] == "Patient/S002"]
+    assert sent and sent[-1]["status"] == "active" and sent[-1]["provision"]["type"] == "permit"
+    assert "777" not in str(sent[-1])
     r2 = client.post("/api/v1/kiosk/sessions", headers=AUTH, json={"patient_id": "S002"}).json()
     miss2 = client.get(f"/api/v1/kiosk/sessions/{r2['token']}", headers=AUTH).json()["missing"]
     assert "phone" not in miss2 and "driving" not in miss2

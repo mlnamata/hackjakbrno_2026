@@ -2,6 +2,7 @@
 
 // Moje hodnoty (#64): co přístroj naměřil, srozumitelně pro laika. Cíle bere z pravidel varování (backend `targets`).
 // Bez sítě se ukážou poslední uložená data.
+import { LeakAdvisor } from "@/components/leak-advisor";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Brand } from "@/components/logo";
@@ -102,6 +103,8 @@ export function MyValues({ token }: { token: string }) {
           <Tile title="Denní spavost (ESS)" value={essLast ? String(essLast.value) : "údaj chybí"} unit="z 24" ok={essLast ? essLast.value <= t.ess_normal_max : null}
             hint={`Z dotazníku spavosti${essLast ? ` (${new Date(essLast.date).toLocaleDateString("cs-CZ")})` : ""}. Do ${t.ess_normal_max} bodů je běžné.`} />
         </div>
+
+        <LeakAdvisor token={token} leak={s?.leak_p95_l_min} max={t.leak_p95_max} />
 
         {v.ess.length > 1 && (
           <section className="rounded-2xl border border-line bg-white p-4">

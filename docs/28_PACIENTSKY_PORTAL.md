@@ -186,3 +186,9 @@ Priorita: **P1** = požadavek majitele, stavět hned · **P2** = navržené vyle
 ## 6. Mimo rozsah
 
 Chat v reálném čase, videohovor, platby, diagnostika nebo doporučení léčby ze strany systému, push notifikace přes App Store / Google Play (PWA push až po F3 jako samostatný krok).
+
+## Doplněno 28. 11. (#66): pomocníci pro starší pacienty
+- **Předčítání otázek** na tabletu (tlačítko „Přečíst nahlas“, hlas zařízení, čeština, pomaleji); komponenta `ReadAloud` jde použít i jinde. Funguje jen tam, kde prohlížeč řeč umí, jinak tlačítko není vidět.
+- **Poradce při úniku z masky** v „Moje hodnoty“: při úniku nad cílem (`targets.leak_p95_max`) jednoduché tipy (nasazení, utažení pásků, čištění polštářku, opotřebení) a tlačítko „Požádat o konzultaci masky“, které založí žádost o pomůcky pro sestru. Tipy jsou obecné, bez léčebných rad.
+- **Souhlas na tabletu** se zapisuje i jako FHIR `Consent` (docs/19).
+Testy: `test_kiosk.py`, E2E `29-pacient-pomocnici`.
