@@ -4,12 +4,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ClipboardCheck, FilePenLine, FolderOpen, LayoutGrid, MessagesSquare, Moon, Package, ReceiptText, type LucideIcon } from "lucide-react";
+import { Activity, ClipboardCheck, FilePenLine, FolderOpen, LayoutGrid, MessagesSquare, Moon, Package, ReceiptText, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/api";
 
 type Item = { href: (id: string) => string; label: string; icon: LucideIcon; match: (path: string, id: string) => boolean; nurse: boolean };
 const ITEMS: Item[] = [
   { href: (id) => `/pacienti/${id}`, label: "Přehled", icon: LayoutGrid, match: (p, id) => p === `/pacienti/${id}`, nurse: true },
+  { href: (id) => `/pacienti/${id}/vysetreni`, label: "Vyšetření", icon: Activity, match: (p) => p.includes("/vysetreni"), nurse: true },
   { href: (id) => `/pacienti/${id}/slozka`, label: "Složka", icon: FolderOpen, match: (p) => p.endsWith("/slozka"), nurse: true },
   { href: (id) => `/zpravy-pacientu?patient=${id}`, label: "Zprávy s pacientem", icon: MessagesSquare, match: () => false, nurse: true },
   { href: (id) => `/pacienti/${id}/dokument`, label: "Tvorba dokumentu", icon: FilePenLine, match: (p) => p.endsWith("/dokument"), nurse: true },

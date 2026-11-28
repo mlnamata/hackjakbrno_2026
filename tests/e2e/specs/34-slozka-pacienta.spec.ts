@@ -25,7 +25,7 @@ test("složka pacienta: menu, nahrání do FHIR, text, převod exportu na data",
   await doctor.keyboard.press("Escape");
   await row.getByRole("button", { name: /Převést na data/ }).click();
   await doctor.waitForURL(/\/import\?id=/);
-  await expect(doctor.getByText("nox_S001_pg_report.txt")).toBeVisible({ timeout: 20_000 });
+  await expect(doctor.getByText("nox_S001_pg_report.txt").first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("chat: pacient pošle soubor, lékař odpoví s PDF, obojí je ve složce", async ({ browser }) => {

@@ -133,7 +133,7 @@ def _clinical(pid: str) -> list[dict]:
                 rep.get("effectiveDateTime"),
                 rep.get("conclusion"),
                 f"DiagnosticReport/{rep['id']}",
-                href=f"/pacienti/{pid}",
+                href=f"/pacienti/{pid}/vysetreni/{rep['id']}",  # výsledkový list ve formě FN Brno (#93)
             )
         )
     for qr in v.r.get("QuestionnaireResponse", []):

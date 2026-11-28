@@ -214,8 +214,15 @@ button, a, select, summary {
 
 /* Tisk (kontrolní list před návštěvou, #65): bez navigace a ovládacích prvků, černá na bílé */
 @media print {
-  aside[aria-label="Navigace aplikace"], .no-print, a[href="#obsah"] { display: none !important; }
+  aside[aria-label="Navigace aplikace"], nav[aria-label="Menu pacienta"], main > p[role="note"], .no-print, a[href="#obsah"] { display: none !important; }
+  .sheet-a4, .sheet-a4-landscape { width: auto !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; }
+  .sheet-a4-landscape { zoom: 0.82; } /* celý list PSG na jednu stranu A4 na šířku */
   main { padding: 0 !important; }
+  .app-canvas, main, html, body { min-height: 0 !important; height: auto !important; }
   body, .app-canvas { background: #fff !important; color: #000 !important; }
   @page { margin: 14mm; }
 }
+
+/* Výsledkový list vyšetření (#93): na obrazovce velikost papíru A4, aby rozložení odpovídalo formuláři FN Brno */
+.sheet-a4 { width: 210mm; max-width: 100%; min-height: 297mm; }
+.sheet-a4-landscape { width: 297mm; min-width: 297mm; min-height: 210mm; }

@@ -27,6 +27,8 @@ class NoxParsed:
     conclusion: str | None = None
     warnings: list[dict] = field(default_factory=list)
     extraction: str = "parser"
+    # celý strukturovaný export (bez identity) pro výsledkový list ve formě FN Brno (#93); jen z JSON exportu
+    sheet: dict | None = None
 
 
 def table(key: str, title: str, columns: list[str], rows: list[list]) -> dict:
@@ -41,6 +43,7 @@ def _ident(p: dict) -> dict:
 def parse_json(d: dict) -> NoxParsed:
     st = "psg" if str(d.get("study_type", "")).upper() == "PSG" else "pg"
     out = NoxParsed(st, d.get("recording_date"), _ident(d.get("patient", {})), conclusion=d.get("conclusion"))
+    out.sheet = {k: v for k, v in d.items() if k not in ("patient", "_simulovano")}
     if st == "pg":
         ev = d.get("respiratory_events", {})
         out.tables.append(
