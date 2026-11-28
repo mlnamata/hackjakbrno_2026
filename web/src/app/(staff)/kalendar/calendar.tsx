@@ -11,11 +11,13 @@ import { PatientSearch, type Picked } from "@/components/patient-search";
 import { Button, Card, ErrorBox, PageHeader, linkButton } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import { SimDot } from "@/components/sim-dot";
+import { CalendarTodos } from "@/components/calendar-todos";
 
 type Sms = { status: string; provider?: string };
 type Appt = {
   id: string; patient_id: string; display: string; start: string; end: string; minutes: number; kind: string; kind_label: string;
   resource: string | null; note: string | null; status: string; source: string; sms?: Sms;
+  nis?: string; // stav odeslání změny do NIS přes konektor (#72)
   confirmation?: "pending" | "confirmed" | "unclear" | null; // potvrzení účasti SMS odpovědí „OK“ (docs/26 §7)
 };
 const CONFIRM: Record<string, { text: string; short: string; cls: string }> = {
@@ -29,6 +31,7 @@ const SMS_CS: Record<string, string> = {
   delivered: "SMS pacientovi odeslána.", no_contact: "SMS neodešla: pacient nemá uložený telefon se souhlasem.",
   not_requested: "SMS se neposílala.", already_sent: "SMS o tomto termínu už byla odeslána.", not_needed: "",
 };
+const nisNote = (n?: string) => (n === "delivered" ? "Předáno do NIS." : n === "failed" ? "Do NIS se nepodařilo předat, zkuste to znovu." : "");
 const smsNote = (s?: Sms) => (s ? SMS_CS[s.status] ?? "SMS se nepodařilo odeslat, zkontrolujte telefon pacienta." : "");
 type Meta = { kinds: { code: string; label: string; minutes: number; resources: string[] }[]; today: string };
 
@@ -437,6 +440,8 @@ export function Calendar() {
         </p>
       )}
 
+      <CalendarTodos today={meta.today} />
+
       {focus && (
         <Card title={`Termíny pacienta ${focus.display}`} actions={<Button variant="ghost" size="sm" onClick={() => setFocus(null)}>Zavřít</Button>}>
           {theirs.length === 0 ? <p className="text-muted">Pacient nemá žádný budoucí termín.</p> : (
@@ -529,9 +534,9 @@ export function Calendar() {
 
       {bulk && <BulkCancelDialog today={meta.today} onClose={() => setBulk(false)} onDone={(m) => { setNotice(m); setBulk(false); load(); }} />}
       {book && <BookDialog meta={meta} edit={book.edit} initial={book} onClose={() => setBook(null)}
-        onSaved={(a) => { setNotice(`${book.edit ? "Termín změněn" : "Pacient objednán"}: ${a.display}, ${czShort(a.start)} ${a.start.slice(11)}. ${smsNote(a.sms)}`.trim()); setBook(null); setDetail(null); setAnchor(a.start.slice(0, 10)); load(); }} />}
+        onSaved={(a) => { setNotice(`${book.edit ? "Termín změněn" : "Pacient objednán"}: ${a.display}, ${czShort(a.start)} ${a.start.slice(11)}. ${smsNote(a.sms)} ${nisNote(a.nis)}`.trim()); setBook(null); setDetail(null); setAnchor(a.start.slice(0, 10)); load(); }} />}
       {detail && !book && <DetailDialog a={detail} onClose={() => setDetail(null)}
-        onEdit={() => setBook({ edit: detail, date: detail.start.slice(0, 10) })} onCancelled={(r) => { setNotice(`Termín zrušen: ${r.display}, ${czShort(r.start)} ${r.start.slice(11)}. ${smsNote(r.sms)}`.trim()); setDetail(null); load(); }} />}
+        onEdit={() => setBook({ edit: detail, date: detail.start.slice(0, 10) })} onCancelled={(r) => { setNotice(`Termín zrušen: ${r.display}, ${czShort(r.start)} ${r.start.slice(11)}. ${smsNote(r.sms)} ${nisNote(r.nis)}`.trim()); setDetail(null); load(); }} />}
       <PatientSearch open={find} onClose={() => setFind(false)} title="Najít pacienta v kalendáři"
         actions={(p) => <><Button size="sm" variant="secondary" onClick={() => { setFocus(p); setFind(false); }}>Termíny</Button><Button size="sm" onClick={() => { setFind(false); setBook({ date: anchor, patient: p }); }}>Objednat</Button></>} />
     </div>

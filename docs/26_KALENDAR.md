@@ -28,13 +28,37 @@ Využívá stejnou službu jako upozornění na nepoužívání PAP: poskytovate
 - API: `POST /appointments` a `PUT /appointments/{id}` berou `notify` (výchozí `true`), `DELETE /appointments/{id}?notify=false`; odpověď nese `sms.status` (`delivered`, `no_contact`, `not_requested`, `already_sent`, `not_needed`).
 
 ## Co zbývá
-Zatím jen plánujeme (nepotvrzujeme jako hotové): napojení kalendáře na AMIS (obousměrně) přes konektor NIS. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
+Odpovědi zadavatelky na pravidla (docs/21 §K) a podle nich konstanty v `app/domain/calendar.py`. Skutečné spojení s AMIS (MLLP / integrační engine) nastaví nemocnice, kalendář už mluví přes konektor. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
 
 ## Hromadné rušení a termíny v aplikaci pacienta (#72)
 - **Hromadně zrušit** (kalendář, jen lékař a správce; sestře proxy vrátí 403): rozsah dní, volitelně jedna ambulance, interní důvod. Nejdřív náhled, kolik termínů a pacientů to zasáhne. `POST /appointments/bulk-cancel` `{date_from, date_to?, resource?, reason, notify}`. Termíny zůstanou se stavem `cancelled` a důvodem v poznámce, uloží se jednou FHIR transakcí (při výpadku outbox).
 - Každý pacient dostane **jednu SMS za všechny** své zrušené termíny, text „z provozních důvodů“, interní důvod nikdy. Opakované volání SMS nezdvojí.
 - **Připomínka kontroly** (docs/19) nově obsahuje hodinu termínu z kalendáře.
 - **Aplikace pacienta**: karta „Moje termíny“, `GET /patient-app/{token}/appointments` (budoucí termíny včetně zrušených, bez poznámek personálu).
+
+## Synchronizace s NIS (AMIS) přes konektor (#72)
+Kalendář nezná konkrétní NIS. Posílá a přijímá neutrální termín (`NisAppointment` v `app/connectors/base.py`,
+pacient podle RČ) přes aktivní konektor, takže výměna AMIS za jiný NIS znamená jen jiný konektor (AGENTS.md §3).
+
+| Směr | NIS-A (AMIS, HL7 v2.5.1) | NIS-B (FHIR R4) |
+|---|---|---|
+| SomnoFlow → NIS | `SIU^S12` nový, `S13` přesun, `S14` změna, `S15` zrušení (SCH, PID s RČ, AIL místo) | `Appointment`, podmíněný PUT podle `identifier` SomnoFlow |
+| NIS → SomnoFlow | `POST /api/v1/nis/appointments?nis=nis-a`, tělo zpráva SIU (S12–S15, S17, SCH-25 `Cancelled`) | totéž s `?nis=nis-b`, tělo `Appointment` |
+
+- **Odchozí:** objednání, přesun, zrušení i hromadné rušení pošlou zprávu do aktivního NIS. Odpověď API nese `nis`
+  (`delivered` / `failed`). Výpadek NIS objednání nezastaví. V demu zprávy končí ve schránkách na stránce Integrace.
+- **Příchozí:** termín se páruje podle ID SomnoFlow (SCH-1 / `identifier`), jinak podle ID v NIS (`{pid}-nis-{id}`).
+  Nový, přesun i zrušení se promítnou do kalendáře a FHIR. Zpět do NIS se **neposílají** (žádná smyčka).
+  NIS je u svých termínů zdroj pravdy: kolize nebo čas mimo pravidla se uloží a vrátí ve `warnings`, aby je lékař
+  vyřešil. Nic se potichu neopravuje. Neznámé RČ vrátí 404 `patient_unknown` (nejdřív načíst pacienta z NIS).
+- **Ukázka:** karta „Termín z NIS do kalendáře“ na stránce Integrace vloží ukázkovou zprávu
+  (`GET /sim/nis/appointment-example`) a přijme ji. Sestra příjem z NIS volat nesmí (proxy 403).
+
+## Úkoly ambulance (TODO list v kalendáři)
+Karta „Úkoly ambulance“ nad kalendářem: společný seznam pro lékaře a sestry, volitelně s termínem (prošlé červeně,
+dnešní modře), odškrtnutí, smazání, posledních 20 hotových. API `GET/POST /todos`, `PATCH/DELETE /todos/{id}`.
+Stav aplikace (pracovní úkoly), ne pacientská data, proto SQLite (tabulka `staff_todos`).
+Test: `pi/backend/tests/test_calendar_nis.py`.
 
 ## 6. Demo data: kalendář jako v ostrém provozu
 Aby demo nevypadalo prázdně, **kalendář se při startu backendu sám naplní** (`app/seed/demo_calendar.py`, vypnutí `CALENDAR_DEMO_SEED=0`), ale jen když v něm nejsou žádné lokální termíny. Vychází z „dneška“ aplikace a zaplní tento a příští týden:
