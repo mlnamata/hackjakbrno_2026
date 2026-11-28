@@ -106,6 +106,7 @@ function PatientPage() {
             {sleep && TEMPLATES.map((t) => (
               <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
             ))}
+            <Link href={`/pacienti/${id}/kontrola`} className={linkButton("secondary")} data-testid="visit-checklist-link">Kontrolní list před návštěvou</Link>
             <Link href={`/kalendar?novy=${id}`} className={linkButton("secondary")}>Objednat termín</Link>
             <Link href={`/pacienti/${id}/epoukaz`} className={linkButton("secondary")}>ePoukaz</Link>
             {sleep && <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>}
@@ -205,7 +206,10 @@ function PatientPage() {
             <dt className="text-muted">Obvod krku</dt><dd>{fmt(p.anthropometry?.neck_cm)} cm</dd>
             <dt className="text-muted">Příští kontrola</dt><dd>{czDate(p.next_visit)}</dd>
             <dt className="text-muted">Nárok na komponenty</dt>
-            <dd>{p.entitlements ? Object.entries(p.entitlements).filter(([, v]) => v.entitled_now).map(([k]) => k.replace("zvlhcovac", "zvlhčovač")).join(", ") || "–" : "–"}</dd>
+            <dd className="flex flex-wrap gap-x-3 gap-y-1">{p.entitlements && Object.entries(p.entitlements).some(([, v]) => v.entitled_now)
+              ? Object.entries(p.entitlements).filter(([, v]) => v.entitled_now).map(([k]) => (
+                <Link key={k} href={`/pacienti/${id}/epoukaz?novy=${k}`} className="font-semibold text-primary hover:underline" title="Vystavit předvyplněný poukaz">{k.replace("zvlhcovac", "zvlhčovač")}: vystavit poukaz</Link>))
+              : "–"}</dd>
           </dl>
           {p.conditions.length > 0 && (
             <>

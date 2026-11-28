@@ -7,7 +7,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -154,6 +154,11 @@ def connect() -> Iterator[sqlite3.Connection]:
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
             if "device" not in cols:  # migrace: štítek tabletu/pobočky (C3)
                 conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
+            tab_cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_tablets)")}
+            for col in ("current_token TEXT", "current_patient TEXT", "state TEXT", "state_at TEXT",
+                        "last_total INTEGER"):  # migrace: stav tabletu v reálném čase (#65)
+                if col.split()[0] not in tab_cols:
+                    conn.execute(f"ALTER TABLE kiosk_tablets ADD COLUMN {col}")
             req_cols = {r["name"] for r in conn.execute("PRAGMA table_info(component_requests)")}
             if "status_reason" not in req_cols:  # migrace: důvod u „Nelze vyřídit“ (#69)
                 conn.execute("ALTER TABLE component_requests ADD COLUMN status_reason TEXT")
@@ -522,12 +527,38 @@ def poll_tablet(tablet_id: str) -> str | None:
             return None
         conn.execute("UPDATE kiosk_tablets SET last_seen=?, pending_token=NULL, pending_at=NULL WHERE id=?",
                      (_now(), tablet_id))
+        if r["pending_token"]:  # tablet si dotazník převzal: pacient vyplňuje
+            conn.execute("UPDATE kiosk_tablets SET state='filling', state_at=? WHERE id=?", (_now(), tablet_id))
         return r["pending_token"] or ""
 
 
-def assign_tablet(tablet_id: str, token: str) -> None:
+def assign_tablet(tablet_id: str, token: str, patient_id: str | None = None) -> None:
     with _lock, connect() as conn:
-        conn.execute("UPDATE kiosk_tablets SET pending_token=?, pending_at=? WHERE id=?", (token, _now(), tablet_id))
+        conn.execute("UPDATE kiosk_tablets SET pending_token=?, pending_at=?, current_token=?, current_patient=?,"
+                     " state='sent', state_at=?, last_total=NULL WHERE id=?",
+                     (token, _now(), token, patient_id, _now(), tablet_id))
+
+
+def tablet_session_done(token: str, total: int | None) -> None:
+    """Pacient odeslal dotazník z tabletu: stav „hotovo“ u tabletu, který relaci dostal."""
+    with _lock, connect() as conn:
+        conn.execute("UPDATE kiosk_tablets SET state='done', state_at=?, last_total=? WHERE current_token=?",
+                     (_now(), total, token))
+
+
+def cancel_tablet_session(tablet_id: str) -> str | None:
+    """Zruší omylem odeslaný dotazník: relace přestane platit (odpovědi už nepůjdou odeslat), tablet ji nepřevezme.
+    Vrací zrušený token, nebo None, když nebylo co rušit."""
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT current_token, state FROM kiosk_tablets WHERE id=?", (tablet_id,)).fetchone()
+        if not r or not r["current_token"] or r["state"] not in ("sent", "filling"):
+            return None
+        past = (datetime.now(UTC) - timedelta(seconds=1)).isoformat(timespec="seconds")
+        conn.execute("UPDATE kiosk_sessions SET expires_at=? WHERE token=? AND used_at IS NULL",
+                     (past, r["current_token"]))
+        conn.execute("UPDATE kiosk_tablets SET pending_token=NULL, pending_at=NULL, state='cancelled', state_at=?"
+                     " WHERE id=?", (_now(), tablet_id))
+        return r["current_token"]
 
 
 def delete_tablet(tablet_id: str) -> None:

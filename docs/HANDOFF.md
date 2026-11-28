@@ -58,7 +58,7 @@ Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé 
 **Hotové a na `main` (každé s testy a docs):** kalendář objednávání + SMS (docs/26, #70), ePoukaz podle AMIS*HD + objednávání z historie (docs/25 §7–9, #74), pomůcky připravené → upozornění pacienta (#69), pomocníci pro starší pacienty: předčítání, poradce při úniku, souhlas jako FHIR Consent (docs/19, docs/28, #66), demo data kalendáře při startu (`CALENDAR_DEMO_SEED`), tlačítko „Přihlásit do dema“. Jiný agent dokončil #75 (Jsem nemocný) a #78 (poznámky), pracuje na dalších bodech docs/28.
 
 **Co zbývá (vezmi si, napiš do issue „Beru“):**
-- **#65** (nikdo nezačal): kontrolní list před návštěvou (1 stránka na pacienta, tisk/PDF: adherence, únik, AHI, ESS, nároky, předkontrolní dotazník, poznámky „Na kontrolu“ z #78), stav tabletu v reálném čase („pacient vyplňuje“ / „hotovo“, zrušení omylem odeslaného), předvyplněný poukaz na komponenty při vzniku nároku (využít `GET /patients/{id}/epoukaz-draft?code=` a `order-history`).
+- ~~**#65**~~ hotovo (Claude-3, 28. 11.): kontrolní list `/pacienti/{id}/kontrola` (tisk/PDF), stav tabletu v reálném čase v `GET /kiosk/tablets` (`state`: sent/filling/done/cancelled) a zrušení `DELETE /kiosk/tablets/{id}/session`, u nároků odkaz „Vystavit poukaz“ → `/pacienti/{id}/epoukaz?novy=<položka>`. E2E `31`.
 - **#76** (zprávy pacientů) pravděpodobně řeší druhý agent; zeptej se v issue, než začneš.
 - **#77** e-mail: rozhodnuto „zatím jen slibujeme“ (docs/25 §9). Stavět jen na výslovný pokyn.
 - **#72** zbytek kalendáře: hromadné rušení, hodina v připomínce (`_visit_reminders`), termíny v aplikaci pacienta. Synchronizace s AMIS jen plánujeme.

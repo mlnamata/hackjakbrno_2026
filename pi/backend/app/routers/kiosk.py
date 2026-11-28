@@ -190,6 +190,7 @@ def submit(token: str, body: SubmitIn) -> dict:
     finally:
         client.close()
     store.add_kiosk_submission(token, patient_id, result.total, result.label, bmi_value, stored)
+    store.tablet_session_done(token, result.total)  # stav tabletu „hotovo“ pro personál (#65)
     if phone and body.sms_consent:  # bez souhlasu se telefon neukládá (docs/19)
         store.set_contact(patient_id, phone, "pacient na tabletu")
     if body.driving:
@@ -215,6 +216,7 @@ def recent_submissions(limit: int = 20) -> list[dict]:
 # --- režim tablet: tablet se pojmenuje a čeká, personál mu jedním klikem pošle dotazník
 
 TABLET_FORGET_S = 24 * 3600
+TABLET_DONE_S = 30 * 60  # stav „hotovo“ ukazujeme 30 minut
 TABLET_ONLINE_S = 20  # tablet se hlásí každé 3 s; déle bez hlášení = nedostupný
 
 
@@ -266,9 +268,30 @@ def list_tablets() -> list[dict]:
         if age > TABLET_FORGET_S:  # dávno neviděný tablet se z nabídky sám ztratí
             store.delete_tablet(t["id"])
             continue
+        state = t.get("state")
+        if state in ("done", "cancelled") and t.get("state_at") and \
+                (_now() - datetime.fromisoformat(t["state_at"])).total_seconds() > TABLET_DONE_S:
+            state = None  # „hotovo“ / „zrušeno“ po čase zmizí, tablet je zase volný
+        pid = t.get("current_patient")
         out.append({"id": t["id"], "name": t["name"], "online": age <= TABLET_ONLINE_S,
-                    "waiting": bool(t["pending_token"]), "last_seen": t["last_seen"]})
+                    "waiting": bool(t["pending_token"]), "last_seen": t["last_seen"],
+                    # stav v reálném čase (#65): sent = odesláno, čeká na převzetí; filling = pacient vyplňuje;
+                    # done = odesláno pacientem; cancelled = zrušeno personálem; None = volný
+                    "state": state, "state_at": t.get("state_at") if state else None,
+                    "patient_display": _display(pid) if state and pid else None,
+                    "ess_total": t.get("last_total") if state == "done" else None})
     return out
+
+
+@router.delete("/kiosk/tablets/{tablet_id}/session")
+def cancel_on_tablet(tablet_id: str) -> dict:
+    """Zrušení omylem odeslaného dotazníku (jiný pacient, jiný tablet). Odpovědi z této relace už server nepřijme."""
+    if not store.get_tablet(tablet_id):
+        raise HTTPException(404, "unknown_tablet")
+    token = store.cancel_tablet_session(tablet_id)
+    if not token:
+        raise HTTPException(409, "nothing_to_cancel")
+    return {"cancelled": True}
 
 
 class OpenIn(BaseModel):
@@ -288,7 +311,7 @@ def open_on_tablet(tablet_id: str, body: OpenIn) -> dict:
     else:
         s = create_session(SessionIn(patient_id=body.patient_id, device=t["name"]))
         token, display = s["token"], s["patient_display"]
-    store.assign_tablet(tablet_id, token)
+    store.assign_tablet(tablet_id, token, "S900" if body.patient_id == "demo" else body.patient_id)
     return {"tablet": t["name"], "token": token, "patient_display": display}
 
 
