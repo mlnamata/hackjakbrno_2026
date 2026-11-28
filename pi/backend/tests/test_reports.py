@@ -21,7 +21,7 @@ def test_same_template_different_data():
 def test_kontrola_pap_s002_and_errors():
     r = create("S002", "ambulantni-kontrola-pap").json()
     assert "Noci s užitím ≥ 4 h" in r["text_mono"] and "99979" in r["text_mono"]
-    assert create("S002", "pg").status_code == 422  # S002 nemá PG v datech
+    assert create("S023", "psg-titrace").status_code == 422  # S023 nemá titraci (bez PAP)
     assert create("NOPE", "pg").status_code == 404
     assert create("S001", "neexistuje").status_code == 422
 
@@ -116,7 +116,7 @@ def test_zadost_pap_complete_when_orl_present_and_not_blocking():
     v = PatientView(res, datastore.demo_today(data))
     assert render.has_orl(v) and all(c["present"] for c in render.completeness(v))
     assert not render.build(v, "zadost-pap")["warnings"]
-    assert render.has_orl(PatientView(data["S002"], datastore.demo_today(data))) is False
+    assert render.has_orl(PatientView(data["S001"], datastore.demo_today(data))) is False  # S001: ORL ve zdroji chybí
 
 
 def test_ai_draft_marks_section_and_requires_confirmation_flow():
