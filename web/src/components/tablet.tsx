@@ -13,6 +13,7 @@ type Phase = "loading" | "intro" | "ess" | "body" | "review" | "done" | "locked"
 type Payload = { answers: Partial<EssAnswers>; height_cm: number | null; weight_kg: number | null; neck_cm: number | null; weight_method: "reported" };
 type Result = { ess_total: number; label: string; bmi: number | null; queued?: boolean; unsaved?: boolean };
 
+const OFFLINE_DEMO = process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1";
 const LOCK_AFTER_MS = 12_000; // výsledek po vyplnění zmizí (soukromí dalšího pacienta)
 const IDLE_RESET_MS = 5 * 60_000; // rozpracovaný dotazník bez dotyku se po 5 min vrátí na úvod (předání)
 
@@ -83,6 +84,7 @@ export function Tablet({ token }: { token: string }) {
   useEffect(() => {
     let alive = true;
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (OFFLINE_DEMO) { Promise.resolve().then(() => alive && setPhase("intro")); return () => { alive = false; }; }
     fetch(`/api/v1/kiosk/sessions/${encodeURIComponent(token)}`, { cache: "no-store" })
       .then(async (r) => {
         if (!alive) return;
@@ -172,6 +174,10 @@ export function Tablet({ token }: { token: string }) {
     if (total === null || busy) return;
     setBusy(true);
     const payload: Payload = { answers, height_cm: h, weight_kg: w, neck_cm: n, weight_method: "reported" };
+    if (OFFLINE_DEMO) { // offline demo build bez backendu (docs/20): skóre spočítá tablet, nic se neukládá
+      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue });
+      setError(null); setPhase("done"); setBusy(false); return;
+    }
     const r = await sendSubmit(token, payload);
     if (r.ok) {
       const b = r.body as { ess_total?: number; interpretation?: { label?: string }; bmi?: number | null };
