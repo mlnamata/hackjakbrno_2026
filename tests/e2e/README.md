@@ -11,6 +11,7 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 | Proměnná | Význam |
 |---|---|
 | `E2E_BASE_URL` | adresa webu (výchozí `http://localhost:3000`) |
+| `E2E_DOCTOR_USER`, `E2E_NURSE_USER` | přihlašovací jména (výchozí `lekar`, `sestra`) |
 | `E2E_DOCTOR_PASSWORD`, `E2E_NURSE_PASSWORD` | hesla rolí (bez nich se použije `x`, vhodné jen při vypnutém přihlášení) |
 | `E2E_DEMO=1` | zapnutý `DEMO_MODE`, spustí test role porota |
 | `E2E_EXPECT_FHIR=1` | health musí hlásit připojený FHIR server |
@@ -26,9 +27,8 @@ E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
 | `08-prijem-pacienta-nis` | příjem pacienta podle RČ z NIS-A (HL7 QRY^A19) i NIS-B (FHIR search): existující, nový, neznámý, bez jména v UI |
 | `09-predkontrolni-dotaznik` | pacient vyplní dotazník před kontrolou, vybere komponenty, lékař ho vidí v přehledu |
 | `14-pristupnost` | axe-core: hlavní stránky bez porušení WCAG 2.1 A a AA ve světlém i tmavém režimu |
-| `13-tablet-nastaveni` | tablet nastavený v Nastavení čeká, personál mu z kiosku otevře dotazník, po vyplnění se vrátí do čekání; stejný název = jeden tablet; nedostupný tablet (409) se dá odebrat |
+| `12-tablet-nastaveni` | tablet nastavený v Nastavení čeká, personál mu z kiosku otevře dotazník, po vyplnění se vrátí do čekání; stejný název = jeden tablet; nedostupný tablet (409) se dá odebrat |
 | `11-ai-navrh` | AI návrh sekce zprávy je odlišený, finalizace čeká na potvrzení lékařem, původ uvádí model |
-| `12-tablet-rezim` | tablet se při přihlášení pojmenuje, personál na Dotazníku vybere tablet, dotazník se otevře sám, po vyplnění návrat do čekání, jeden tablet pod jedním názvem |
 | `13-aplikace-pomucky` | mobilní aplikace pacienta: moje hodnoty, žádost o pomůcky, sestra ji na Přehledu označí „Připraveno“, pacient vidí stav |
 | `15-vyhledani-pacienta` | pop-up Vyhledání pacienta (Alt+P): lokální registr podle příjmení a RČ (jen pseudonym a maska, žádné jméno ani celé RČ), otevření detailu, kmenový registr (NIS) podle RČ |
 | `16-dotazniky-pacienta` | dotazníky ve složce pacienta (seznam, detail s 8 odpověďmi); tablet bez hesla si pamatuje režim |

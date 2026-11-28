@@ -31,9 +31,10 @@ const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: `$
 async function loginNurse(page) {
   await page.goto(`${BASE}/prihlaseni`);
   if (!page.url().includes("/prihlaseni")) return; // přihlášení vypnuté
-  await page.getByText("Sestra").first().click().catch(() => {});
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Přihlašovací jméno").fill(process.env.NURSE_USER ?? "sestra");
   await page.locator("input[type=password]").fill(NURSE);
-  await page.locator("button[type=submit]").click();
+  await page.getByRole("button", { name: "Přihlásit", exact: true }).click();
   await page.waitForURL((u) => !u.pathname.startsWith("/prihlaseni"));
 }
 

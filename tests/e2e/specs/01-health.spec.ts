@@ -12,6 +12,7 @@ test("přihlašovací stránka se načte a nese volbu rolí", async ({ page }) =
   await page.goto("/prihlaseni");
   await expect(page.getByRole("heading", { name: "Přihlášení personálu" })).toBeVisible();
   await expect(page.getByText("SomnoFlow").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Lékař" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sestra" })).toBeVisible();
+  await expect(page.getByLabel("Přihlašovací jméno")).toBeVisible(); // role se nevybírá, určí ji účet
+  await expect(page.getByRole("button", { name: "Sestra" })).toHaveCount(0);
+  await expect(page.getByText("Toto zařízení je tablet")).toHaveCount(0); // tablet jen v Nastavení
 });

@@ -131,3 +131,7 @@ Automatické testy: `cd pi/backend && pytest tests/test_notifications.py` (séri
 | tabulky (kontakty, log, zprávy lékaři) | `pi/backend/app/store.py` |
 | kontrola na pozadí | `pi/backend/app/main.py` (`lifespan`) |
 | karta zpráv, odznak, kontakt, nastavení | `web/src/components/doctor-messages.tsx`, `contact-card.tsx`, `web/src/app/(staff)/nastaveni/page.tsx` |
+
+## Připomenutí blížící se kontroly (28. 11.)
+
+Kromě upozornění na nepoužívání posílá dispatch i **SMS připomenutí kontroly** `VISIT_REMINDER_DAYS` dní předem (výchozí 3 a 1), každou jednou za termín, se stejným pravidlem telefonu a souhlasu. Text bez klinických údajů, s telefonem ambulance (`AMBULANCE_PHONE`). Podrobně [25_ERECEPT_EPOUKAZ.md](25_ERECEPT_EPOUKAZ.md) §6.

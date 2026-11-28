@@ -135,14 +135,15 @@ Zpětná vazba týmu: design působí jako vygenerovaná šablona. Odstranili js
 
 Zůstává: písmo Atkinson Hyperlegible, noční pás, oddělené významové systémy (tíže / adherence / AI), tmavý režim, rozložení pro iPad.
 
-## 8. Kde se zapíná režim tablet (issue #63)
+## 8. Přihlášení a režim tablet (rozhodnutí majitele 28. 11., issue #63)
 
-Tablet se volí **při nastavování zařízení**. Protože na tom pracovaly dvě session souběžně a obě cesty dávají smysl, platí tři rovnocenné vstupy se stejným výsledkem:
+**Přihlášení:** jen přihlašovací jméno a heslo. Role (lékař / sestra) se nevybírá, určí ji účet (`web/src/lib/auth.ts`, `STAFF_USERS`; výchozí účty `lekar` a `sestra`). Porota vstupuje tlačítkem „Přihlásit do dema“.
+
+**Režim tablet se zapíná až v nastavení, ne při přihlášení:**
 
 | Kdo | Postup na tabletu |
 |---|---|
-| kdokoli při přihlášení | zaškrtnout **Toto zařízení je tablet** → název → **Přihlásit tablet** |
-| lékař (už přihlášený) | **Nastavení → Tento tablet** → název → **Přepnout do režimu tablet** |
-| sestra, porota (už přihlášení, nemají Nastavení) | **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet** → název → **Spustit režim tablet** (`/tablet`) |
+| lékař | **Nastavení → Tento tablet** → název → **Přepnout do režimu tablet** |
+| sestra, porota (nemají Nastavení) | **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet** (stránka nastavení tabletu `/tablet`) → název → **Spustit režim tablet** |
 
-Tablet se zaregistruje pod názvem (stejný název = stejný tablet) a čeká. Personál z jiného zařízení na stránce Dotazník pro pacienta vybere pacienta a klikne **Otevřít na tomto tabletu**. Režim tablet se ukončí na tabletu tlačítkem „Pro personál“ a heslem. E2E: `12-tablet-rezim` (přihlášení), `13-tablet-nastaveni` (Nastavení, nedostupný tablet).
+Tablet se zaregistruje pod názvem (stejný název = stejný tablet) a čeká. Personál z jiného zařízení na stránce Dotazník pro pacienta vybere pacienta a klikne **Otevřít na tomto tabletu**. Režim tablet se ukončí na tabletu tlačítkem „Pro personál“ a heslem kohokoli z personálu. E2E: `12-tablet-nastaveni`.

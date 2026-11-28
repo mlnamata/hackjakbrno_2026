@@ -21,10 +21,33 @@ export function passwordFor(role: Role): string | undefined {
   return p || undefined;
 }
 
-export const authEnabled = () => Boolean(passwordFor("doctor") || passwordFor("nurse"));
+// Účty personálu: role se určí podle přihlašovacího jména, na přihlašovací stránce se nevybírá.
+//   STAFF_USERS="jmeno:heslo:role[:Popisek];..." (role doctor | nurse), např. "novakova:xyz:nurse:Sestra Nováková"
+//   Výchozí účty bez STAFF_USERS: „lekar“ s DOCTOR_PASSWORD (záloha DEMO_PASSWORD) a „sestra“ s NURSE_PASSWORD.
+export type Account = { username: string; password: string; role: Exclude<Role, "demo">; label: string };
+
+export function accounts(): Account[] {
+  const out: Account[] = [];
+  for (const part of (process.env.STAFF_USERS ?? "").split(";")) {
+    const [u, p, r, ...l] = part.split(":").map((x) => x.trim());
+    if (u && p && (r === "doctor" || r === "nurse")) out.push({ username: u.toLowerCase(), password: p, role: r, label: l.join(":") || ROLE_LABEL[r] });
+  }
+  const d = passwordFor("doctor"), n = passwordFor("nurse");
+  if (d && !out.some((a) => a.username === "lekar")) out.push({ username: "lekar", password: d, role: "doctor", label: ROLE_LABEL.doctor });
+  if (n && !out.some((a) => a.username === "sestra")) out.push({ username: "sestra", password: n, role: "nurse", label: ROLE_LABEL.nurse });
+  return out;
+}
+
+/** Účet podle jména a hesla (heslo v konstantním čase). */
+export function findAccount(username: string, password: string): Account | null {
+  const a = accounts().find((x) => x.username === username.trim().toLowerCase());
+  return a && safeEqual(password, a.password) ? a : null;
+}
+
+export const authEnabled = () => accounts().length > 0;
 
 function secret(): string {
-  return process.env.SESSION_SECRET || `sf|${passwordFor("doctor") ?? ""}|${passwordFor("nurse") ?? ""}`;
+  return process.env.SESSION_SECRET || `sf|${accounts().map((a) => `${a.username}:${a.password}`).join("|")}`;
 }
 
 async function hmac(msg: string): Promise<string> {
@@ -53,7 +76,7 @@ export async function readSession(cookie: string | undefined): Promise<Role | nu
   if (Number(exp) < Date.now() / 1000) return null;
   if (!safeEqual(sig, await hmac(`${role}.${exp}`))) return null;
   if (role === "demo") return demoEnabled() ? role : null; // po vypnutí DEMO_MODE přestanou platit i vydané cookies
-  return passwordFor(role) ? role : null; // role bez hesla (např. odebrané) neplatí
+  return accounts().some((a) => a.role === role) ? role : null; // role bez účtu (např. odebraná) neplatí
 }
 
 // ---- oprávnění ----

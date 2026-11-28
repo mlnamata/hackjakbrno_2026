@@ -43,11 +43,11 @@ Soubory k nahrání jsou syntetické kopie `data/vzory/*` v `web/public/demo-sou
 
 ### Varianta s tabletem (dvě zařízení, docs/24 §8)
 
-1. Na tabletu (iPad) při přihlášení zaškrtnout **Toto zařízení je tablet** a zadat název, např. „Porota“ (nebo po vstupu: **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet**). Tablet čeká.
+1. Na tabletu (iPad) vstoupit do dema → **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet** → název, např. „Porota“. Tablet čeká.
 2. Na notebooku: **Dotazník pro pacienta** → vybrat pacienta → u tabletu „Porota“ **Otevřít na tomto tabletu** (nebo „Demo“). Dotazník se na tabletu otevře sám.
 3. Po vyplnění a „Hotovo“ se tablet vrátí do čekání, odpověď je v Přehledu v „Nové dotazníky od pacientů“.
 
-Lékař stejný tablet nastaví v **Nastavení → Tento tablet**. Ověřují E2E `12-tablet-rezim` a `13-tablet-nastaveni`.
+Lékař stejný tablet nastaví v **Nastavení → Tento tablet**. Ověřuje E2E `12-tablet-nastaveni`.
 
 ## 5. Příprava před hodnocením
 

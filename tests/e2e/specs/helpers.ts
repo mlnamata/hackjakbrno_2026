@@ -7,11 +7,17 @@ export const DEMO_ON = process.env.E2E_DEMO === "1";
 export const VZORY = path.resolve(__dirname, "../../../data/vzory");
 
 /** Přihlášení přes přihlašovací stránku (funguje i při vypnutém přihlášení, kdy server vezme cokoli). */
+export const DOCTOR_USER = process.env.E2E_DOCTOR_USER ?? "lekar";
+export const NURSE_USER = process.env.E2E_NURSE_USER ?? "sestra";
+
+/** Přihlášení jménem a heslem, role se určí podle účtu (funguje i při vypnutém přihlášení, kdy server vezme cokoli). */
 export async function login(page: Page, role: "doctor" | "nurse" | "demo"): Promise<void> {
   await page.goto("/prihlaseni");
-  if (role === "nurse") await page.getByRole("button", { name: "Sestra" }).click();
-  if (role === "demo") await page.getByRole("button", { name: "Přihlásit do dema" }).click();
-  else {
+  if (role === "demo") {
+    await page.getByRole("button", { name: "Přihlásit do dema" }).click();
+  } else {
+    await page.waitForLoadState("networkidle"); // vyplnit až po hydrataci
+    await page.getByLabel("Přihlašovací jméno").fill(role === "nurse" ? NURSE_USER : DOCTOR_USER);
     await page.getByLabel("Heslo").fill(role === "nurse" ? NURSE_PW : DOCTOR_PW);
     await page.getByRole("button", { name: "Přihlásit", exact: true }).click();
   }
