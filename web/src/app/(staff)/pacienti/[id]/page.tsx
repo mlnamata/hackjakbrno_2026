@@ -49,11 +49,14 @@ function PatientPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    api<PatientDetail>(`/patients/${id}`).then(setP).catch((e: Error) => setError(e.message));
+    api<PatientDetail>(`/patients/${id}`).then((d) => {
+      setP(d);
+      if (!d.on_pap) return; // pacient bez PAP (např. modul NIV): spánková data z přístroje nemá, nevoláme je
+      api<Night[]>(`/patients/${id}/pap/nightly?days=90`).then(setNights).catch(() => setNights([]));
+      api<PapSummary>(`/patients/${id}/pap/summary?days=30`).then(setSummary).catch(() => setSummary(null));
+    }).catch((e: Error) => setError(e.message));
     api<Series>(`/patients/${id}/observations?code=ess-total,ahi,bmi`).then(setObs).catch(() => {});
     api<TimelineEvent[]>(`/patients/${id}/timeline`).then(setTimeline).catch(() => {});
-    api<Night[]>(`/patients/${id}/pap/nightly?days=90`).then(setNights).catch(() => setNights([]));
-    api<PapSummary>(`/patients/${id}/pap/summary?days=30`).then(setSummary).catch(() => setSummary(null));
   }, [id]);
 
   async function newReport(template: string) {
@@ -225,7 +228,7 @@ function PatientPage() {
 
       <DrivingCard patientId={p.id} />
       <ContactCard patientId={p.id} />
-      <SimilarPatients patientId={p.id} />
+      {sleep && <SimilarPatients patientId={p.id} />}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { Button, Card, ErrorBox, PageHeader, linkButton } from "@/components/ui"
 import { ApiError, api, postJson } from "@/lib/api";
 import { SimDot } from "@/components/sim-dot";
 import { CalendarTodos } from "@/components/calendar-todos";
+import { PatientName } from "@/lib/patient-names";
 
 type Sms = { status: string; provider?: string };
 type Appt = {
@@ -329,7 +330,7 @@ function DetailDialog({ a, onClose, onEdit, onCancelled }: { a: Appt; onClose: (
   return (
     <Modal title="Termín" onClose={onClose}>
       <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2">
-        <dt className="text-muted">Pacient</dt><dd className="font-semibold">{a.display}</dd>
+        <dt className="text-muted">Pacient</dt><dd className="font-semibold"><PatientName id={a.patient_id} display={a.display} /> <span className="font-normal text-muted">{a.display}</span></dd>
         <dt className="text-muted">Druh</dt><dd>{a.kind_label}</dd>
         <dt className="text-muted">Kdy</dt><dd>{czLong(a.start)}, {a.start.slice(11)} až {a.end.slice(11)}{a.end.slice(0, 10) !== a.start.slice(0, 10) && ` (${czShort(a.end)})`}</dd>
         <dt className="text-muted">{LAB.has(a.kind) ? "Lůžko" : "Ambulance"}</dt><dd>{a.resource ?? "neurčeno"}</dd>
@@ -503,7 +504,7 @@ export function Calendar() {
                     <button key={a.id} type="button" onClick={() => setDetail(a)}
                       className="absolute overflow-hidden rounded-md border-l-4 border-primary bg-primary-soft px-1.5 py-0.5 text-left text-xs leading-tight shadow-sm ring-1 ring-line hover:ring-primary"
                       style={{ top, height: Math.max(a.minutes * PX - 2, 26), left: `calc(${(l.lane / l.of) * 100}% + 2px)`, width: `calc(${100 / l.of}% - 4px)` }}>
-                      <span className="block truncate font-bold">{a.start.slice(11)} {a.display.split(" · ")[0]}</span>
+                      <span className="block truncate font-bold">{a.start.slice(11)} <PatientName id={a.patient_id} display={a.display} /></span>
                       <span className="block truncate text-muted">{a.kind_label}{a.resource ? ` · ${a.resource.replace("Ambulance ", "A")}` : ""}</span>
                       {a.confirmation && <span className={`block truncate font-semibold ${CONFIRM[a.confirmation].cls}`}>{CONFIRM[a.confirmation].short}</span>}
                     </button>
@@ -523,7 +524,7 @@ export function Calendar() {
               <div key={d} className="rounded-md border border-line p-2">
                 <p className="mb-1 text-sm font-semibold">{DAYS[(parseDay(d).getDay() + 6) % 7] ?? "Ne"} {czShort(d)}</p>
                 <ul className="space-y-1">
-                  {nights.map((a) => <li key={a.id}><button type="button" onClick={() => setDetail(a)} className="w-full rounded-md bg-primary-soft px-2 py-1.5 text-left text-sm hover:ring-1 hover:ring-primary"><strong>{a.resource}</strong> · {a.display.split(" · ")[0]}<span className="block text-muted">{a.kind_label}</span></button></li>)}
+                  {nights.map((a) => <li key={a.id}><button type="button" onClick={() => setDetail(a)} className="w-full rounded-md bg-primary-soft px-2 py-1.5 text-left text-sm hover:ring-1 hover:ring-primary"><strong>{a.resource}</strong> · <PatientName id={a.patient_id} display={a.display} /><span className="block text-muted">{a.kind_label}</span></button></li>)}
                 </ul>
                 <Button variant="ghost" size="sm" className="mt-1" disabled={d < meta.today} onClick={() => setBook({ date: d, time: "21:00" })}>+ noc</Button>
               </div>

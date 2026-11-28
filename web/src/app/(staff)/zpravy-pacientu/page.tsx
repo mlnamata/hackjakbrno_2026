@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Empty, ErrorBox, PageHeader, Pill } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
+import { nameOr, usePatientNames } from "@/lib/patient-names";
 
 type Msg = { id: number; author: "patient" | "staff"; author_label: string | null; text: string; created_at: string; image_url: string | null };
 type Thread = { id: number; patient_id: string; patient_display: string; topic_label: string; status: string; status_label: string;
@@ -16,6 +17,7 @@ const when = (s: string) => new Date(s).toLocaleString("cs-CZ", { day: "numeric"
 const QUICK = ["Děkujeme za zprávu, ozveme se vám telefonicky.", "Přijďte prosím do ambulance, domluvíme výměnu masky.", "Objednejte se prosím na kontrolu."];
 
 export default function PatientMessagesPage() {
+  const names = usePatientNames();
   const [filter, setFilter] = useState("active");
   const [rows, setRows] = useState<Thread[] | null>(null);
   const [open, setOpen] = useState<Thread | null>(null);
@@ -62,7 +64,7 @@ export default function PatientMessagesPage() {
                 <li key={t.id}>
                   <button type="button" onClick={() => void show(t.id)} data-testid={`staff-thread-${t.id}`}
                     className={`w-full px-2 py-3 text-left hover:bg-surface ${open?.id === t.id ? "bg-primary-soft" : ""}`}>
-                    <span className="flex items-center justify-between gap-2 font-semibold">{t.patient_display}
+                    <span className="flex items-center justify-between gap-2 font-semibold">{nameOr(names, t.patient_id, t.patient_display)}
                       {t.unread > 0 ? <Pill tone="bad">nové</Pill> : <Pill tone={t.status === "open" ? "warn" : t.status === "answered" ? "ok" : "neutral"}>{t.status_label}</Pill>}</span>
                     <span className="block text-sm text-muted">{t.topic_label} · {when(t.updated_at)}{t.assigned_to ? ` · řeší ${t.assigned_to}` : ""}</span>
                     {t.last && <span className="mt-0.5 line-clamp-1 block text-sm">{t.last.text}</span>}
@@ -74,7 +76,7 @@ export default function PatientMessagesPage() {
         </Card>
 
         {open ? (
-          <Card title={<>{open.topic_label} · <Link href={`/pacienti/${open.patient_id}`} className="text-primary underline">{open.patient_display}</Link></>}
+          <Card title={<>{open.topic_label} · <Link href={`/pacienti/${open.patient_id}`} className="text-primary underline">{nameOr(names, open.patient_id, open.patient_display)}</Link></>}
             actions={<div className="flex gap-2">
               <Button variant="secondary" size="sm" disabled={busy} onClick={() => void act("assign", { assigned_to: me })}>Převzít</Button>
               {open.status !== "closed" && <Button variant="ghost" size="sm" disabled={busy} onClick={() => void act("close")}>Uzavřít</Button>}

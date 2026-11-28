@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Card, Empty } from "@/components/ui";
 import { api } from "@/lib/api";
+import { nameOr, usePatientNames } from "@/lib/patient-names";
 
 type Appt = { id: string; patient_id: string; display: string; start: string; end: string; kind_label: string; kind: string; resource: string | null };
 
 export function TodayAppointments({ today }: { today: string | undefined }) {
+  const names = usePatientNames();
   const [rows, setRows] = useState<Appt[] | null>(null);
   useEffect(() => {
     if (!today) return;
@@ -31,7 +33,7 @@ export function TodayAppointments({ today }: { today: string | undefined }) {
           {amb.slice(0, 8).map((a) => (
             <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 py-2">
               <span className="w-12 font-semibold tabular-nums">{a.start.slice(11)}</span>
-              <Link href={`/pacienti/${a.patient_id}`} className="font-semibold text-primary underline-offset-2 hover:underline">{a.display.split(" · ")[0]}</Link>
+              <Link href={`/pacienti/${a.patient_id}`} className="font-semibold text-primary underline-offset-2 hover:underline">{nameOr(names, a.patient_id, a.display.split(" · ")[0])}</Link>
               <span className="text-muted">{a.kind_label}{a.resource ? `, ${a.resource}` : ""}</span>
             </li>
           ))}

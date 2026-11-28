@@ -31,3 +31,9 @@ export function usePatientNames(): Map<string, string> {
 export function nameOr(names: Map<string, string>, id: string, display?: string | null): string {
   return names.get(id) ?? display ?? id;
 }
+
+/** Jméno pacienta pro seznamy a kalendář: „Kateřina Pokorná“, dokud se nenačte, pseudonym (`S011`). */
+export function PatientName({ id, display }: { id: string; display?: string | null }) {
+  const names = usePatientNames();
+  return names.get(id) ?? (display ?? id).split(" · ")[0];
+}
