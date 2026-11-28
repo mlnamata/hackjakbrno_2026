@@ -208,13 +208,19 @@ button, a, select, summary {
 /* jemné modré světlo v rozích pracovní plochy (styl docs/24 §6), jen pro personál */
 .app-canvas {
   background:
-    radial-gradient(900px 520px at 100% -8%, rgba(45, 91, 255, 0.10), transparent 70%),
-    radial-gradient(700px 480px at -6% 104%, rgba(91, 140, 255, 0.10), transparent 70%),
-    var(--surface);
+    radial-gradient(ellipse 1500px 900px at 18% 135%, transparent 56%, rgba(45, 91, 255, 0.16) 61%, transparent 68%),
+    radial-gradient(ellipse 1300px 820px at 95% -30%, transparent 55%, rgba(120, 150, 255, 0.20) 60%, transparent 67%),
+    radial-gradient(1200px 760px at 110% -14%, rgba(45, 91, 255, 0.46), transparent 62%),
+    radial-gradient(1000px 820px at -14% 26%, rgba(110, 140, 255, 0.36), transparent 60%),
+    radial-gradient(1400px 700px at 55% 122%, rgba(45, 91, 255, 0.40), transparent 62%),
+    radial-gradient(700px 480px at 72% 46%, rgba(170, 195, 255, 0.30), transparent 70%),
+    linear-gradient(160deg, #e3eaff 0%, #eef2fc 46%, #dde6ff 100%);
   background-attachment: fixed;
 }
 .dark .app-canvas {
   background:
-    radial-gradient(900px 520px at 100% -8%, rgba(45, 91, 255, 0.14), transparent 70%),
+    radial-gradient(1100px 720px at 108% -12%, rgba(45, 91, 255, 0.28), transparent 62%),
+    radial-gradient(1300px 640px at 55% 118%, rgba(45, 91, 255, 0.18), transparent 62%),
     var(--surface);
+  background-attachment: fixed;
 }

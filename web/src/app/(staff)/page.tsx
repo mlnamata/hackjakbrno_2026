@@ -51,8 +51,8 @@ function Group({ title, rows, onAck, newIds }: { title?: string; rows: Alert[]; 
 /** Úvodní karta (docs/24 §6): modrý přechod s noční ilustrací a jedním sdělením dne. */
 function HeroCard({ patients, alerts, top }: { patients: number; alerts: number; top: string | null }) {
   return (
-    <section aria-labelledby="hero-t" className="relative isolate min-h-64 overflow-hidden rounded-[var(--radius-card)] p-7 text-white shadow-[var(--shadow-lift)]" style={{ background: "var(--grad-brand)" }}>
-      <svg aria-hidden="true" viewBox="0 0 400 260" preserveAspectRatio="xMaxYMid slice" className="absolute inset-y-0 right-0 -z-10 h-full w-[46%] opacity-90">
+    <section aria-labelledby="hero-t" className="relative isolate min-h-[19rem] overflow-hidden rounded-[var(--radius-card)] p-8 text-white shadow-[var(--shadow-lift)] md:min-h-[21rem] md:p-10" style={{ background: "var(--grad-brand)" }}>
+      <svg aria-hidden="true" viewBox="0 0 400 260" preserveAspectRatio="xMaxYMid slice" className="absolute inset-y-0 right-0 -z-10 h-full w-[58%] opacity-95 sm:w-[48%]">
         <g fill="#fff">
           <circle cx="250" cy="40" r="1.6" opacity=".7" /><circle cx="330" cy="28" r="1.2" opacity=".6" /><circle cx="372" cy="78" r="1.8" opacity=".8" />
           <circle cx="210" cy="96" r="1.1" opacity=".5" /><circle cx="300" cy="120" r="1.3" opacity=".5" /><circle cx="388" cy="140" r="1" opacity=".5" />
@@ -63,14 +63,14 @@ function HeroCard({ patients, alerts, top }: { patients: number; alerts: number;
         <path d="M120 200c30-26 60-26 90 0s60 26 90 0 60-26 90 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".35" />
         <path d="M150 230c30-22 60-22 90 0s60 22 90 0 60-22 90 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".2" />
       </svg>
-      <p className="text-[0.95rem] text-white/80">Dnes vyžaduje pozornost</p>
-      <h2 id="hero-t" className="mt-1 max-w-[62%] text-[1.8rem] font-bold leading-tight">
+      <p className="text-[1.05rem] text-white/80">Dnes vyžaduje pozornost</p>
+      <h2 id="hero-t" className="mt-2 max-w-[60%] text-[2rem] font-bold leading-[1.1] md:text-[2.6rem]">
         {patients === 0 ? "Nikdo nepotřebuje okamžitý zásah" : `${patients} ${patients === 1 ? "pacient" : patients < 5 ? "pacienti" : "pacientů"} s vysokou závažností`}
       </h2>
-      <p className="mt-2 max-w-[62%] text-white/85">
+      <p className="mt-3 max-w-[52%] text-[1.05rem] text-white/85">
         {alerts > 0 ? `${alerts} varování${top ? `, nejčastěji ${top}` : ""}. Každé má v seznamu důvod a odkaz na pacienta.` : "Varování se objeví samy, jakmile přijdou data z přístrojů."}
       </p>
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-8 flex flex-wrap gap-3">
         <a href="#worklist" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 font-semibold text-[#1b36c7] shadow-sm hover:bg-white/90">
           Projít varování <ArrowRight aria-hidden="true" className="size-4" />
         </a>
@@ -132,6 +132,7 @@ export default function Dashboard() {
 
       {ov ? (
         <>
+          <HeroCard patients={nPatients("high")} alerts={count("high")} top={topHigh} />
           <section aria-label="Souhrn" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
             <KpiCard icon={TriangleAlert} label="Vysoká závažnost" value={count("high")} tone={count("high") ? "bad" : undefined} hint={`varování u ${nPatients("high")} pacientů`} />
             <KpiCard icon={Activity} label="Střední závažnost" value={count("medium")} tone={count("medium") ? "warn" : undefined} hint={`varování u ${nPatients("medium")} pacientů`} />
@@ -142,8 +143,7 @@ export default function Dashboard() {
               hint="průměr bodů, nižší je lepší" />
           </section>
 
-          <section aria-label="Dnes" className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
-            <HeroCard patients={nPatients("high")} alerts={count("high")} top={topHigh} />
+          <section aria-label="Adherence a léčba" className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             <Card title="Adherence k PAP" description={`${adhTotal} pacientů, noci ≥ 4 h za 30 dní`}>
               <Gauge pct={pct(adh.good ?? 0)} label="Dobrá adherence" sub="pacientů s dobrou adherencí" />
               <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[0.8rem] leading-tight">
@@ -161,6 +161,7 @@ export default function Dashboard() {
                 </dl>
               </div>
             </Card>
+            <TimeSavedTile />
           </section>
         </>
       ) : !error && <Loading />}
@@ -205,7 +206,6 @@ export default function Dashboard() {
 
         <aside className="space-y-7" aria-label="Od pacientů a provoz">
           <SubmissionsFeed title="Nové dotazníky od pacientů" limit={5} compact />
-          <TimeSavedTile />
           <TelemetryCard limit={4} compact />
         </aside>
       </div>
