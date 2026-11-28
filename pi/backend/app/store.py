@@ -1119,7 +1119,8 @@ def add_confirmation(appt_id: str, patient_id: str, start: str) -> None:
 
 
 def get_confirmation(appt_id: str) -> dict | None:
-    return records.get_row("Basic", records.fid("vc", appt_id))
+    # kalendář se ptá u každého termínu: z cache druhu (records.find), ne dotaz na id
+    return next((r for r in records.rows("Basic", "visit-confirmation") if r["appt_id"] == appt_id), None)
 
 
 def open_confirmation(patient_id: str, now_iso: str) -> dict | None:
