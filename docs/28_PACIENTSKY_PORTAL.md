@@ -15,7 +15,7 @@
 | Vstup do aplikace: QR kód od sestry, přihlášení přes Identitu občana (simulace), zapamatování v telefonu | `/pacient`, `/pacient/nia`, `patient_portal.nia_login` | ✅ |
 | Přehled terapie: poslední noc, adherence 7/30 dní, další kontrola | `/pacient/[token]`, `GET /patient-app/{token}/summary` | ✅ |
 | Moje hodnoty: noci 30 dní, AHI, únik, tlak, ESS, BMI | `/pacient/[token]/hodnoty`, `GET …/values` | ✅ |
-| Žádost o pomůcky a stav žádosti | `/pacient/[token]/pomucky`, `…/components`, `…/component-requests` | ✅ |
+| Žádost o pomůcky a stav žádosti | `/pacient/[token]/pomucky`, `…/components`, `…/component-requests` | ✅ nabídka podle posledních předpisů (poukazy, objednávky, katalog: výrobek, velikost, datum), s nárokem předvybráno, „stejné jako minule“ / „jiná velikost nebo typ“ (`change`); žádost nese `details`. Personál: seznam s hloubkou výpisu (aktivní / 30 / 90 dní / vše: `GET /component-requests?status=all&days=`) a přepínačem Podrobně |
 | Deník (nemoc, maska, špatný spánek, cesta) | `/pacient/[token]/denik`, `…/diary` | ✅ jen zápis; **nemoc zatím nemění výpočty**, jen se připíše k varování |
 | Upozornění v aplikaci (nepoužívání, kontrola, dotazník) | `GET …/notifications` | ✅ |
 | Dotazník před kontrolou a ESS z aplikace | `/pacient/[token]/pred-kontrolou`, `…/ess-session` | ✅ |

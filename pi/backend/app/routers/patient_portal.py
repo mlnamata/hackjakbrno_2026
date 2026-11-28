@@ -7,7 +7,7 @@ přes `/component-requests` (jen přihlášený personál). Nárok na komponenty
 
 from __future__ import annotations
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException
@@ -21,7 +21,7 @@ from app.domain.sleep import SICK_MAX_BACKDATE_DAYS, SICK_MAX_NIGHTS_PER_EPISODE
 from app.fhir import codes as c
 from app.routers.kiosk import _app_view, _display
 from app.routers.precheck import COMPONENTS
-from app.services import datastore, sms
+from app.services import datastore, order_history, sms
 from app.services.patient_view import DIARY_LABEL, PatientView
 
 router = APIRouter(tags=["patient-portal"])
@@ -78,18 +78,42 @@ def my_values(token: str) -> dict:
     }
 
 
+def last_prescribed(pid: str) -> dict[str, dict]:
+    """Poslední předpis každé komponenty: z poukazů a objednávek (order_history) a z katalogu pomůcek (výrobek).
+    {"maska": {"date", "size", "product", "number"}}. Novější záznam vyhrává, výrobek se doplní z katalogu."""
+    out: dict[str, dict] = {}
+    for code, ev in order_history.last_by_item(pid).items():
+        out[code] = {"date": ev["date"], "size": ev.get("size"), "product": None, "number": ev.get("number")}
+    for pr in store.list_prescriptions(pid, limit=50):  # katalog: nejnovější první
+        for it in pr["items"]:
+            code = it.get("category")
+            if code not in COMPONENTS:
+                continue
+            day = pr["created_at"][:10]
+            cur = out.get(code)
+            if not cur or day >= cur["date"]:
+                out[code] = {"date": day, "size": it.get("size"), "product": it.get("name"), "number": None}
+            elif cur and not cur.get("product"):
+                cur["product"] = it.get("name")
+    return out
+
+
 def _components(token: str) -> tuple[str, list[dict]]:
     v = _app_view(token)
     ent = v.detail().get("entitlements") or {}
+    last = last_prescribed(v.id)
     return v.id, [{"code": k, "label": lbl, "entitled_now": bool(ent.get(k, {}).get("entitled_now")),
-                   "due": ent.get(k, {}).get("due")} for k, lbl in COMPONENTS.items()]
+                   "due": ent.get(k, {}).get("due"), "last": last.get(k),
+                   # nabídka podle posledních předpisů: s nárokem a s předpisem = navrženo k objednání znovu
+                   "suggested": bool(ent.get(k, {}).get("entitled_now")) and k in last}
+                  for k, lbl in COMPONENTS.items()]
 
 
 def _req_out(r: dict) -> dict:
     return {"id": r["id"], "created_at": r["created_at"], "updated_at": r["updated_at"],
             "components": r["components"], "labels": [COMPONENTS.get(c, c) for c in r["components"]],
             "note": r["note"], "status": r["status"], "status_label": STATUS_LABEL.get(r["status"], r["status"]),
-            "reason": r.get("status_reason")}
+            "reason": r.get("status_reason"), "details": r.get("details") or {}}
 
 
 @router.get("/patient-app/{token}/components")
@@ -101,6 +125,8 @@ def my_components(token: str) -> dict:
 class RequestIn(BaseModel):
     components: list[str] = Field(min_length=1)
     note: str | None = Field(default=None, max_length=300)
+    # položky, u kterých pacient chce jinou velikost nebo typ než minule (jinak „stejné jako minule“)
+    change: list[str] = Field(default_factory=list)
 
 
 @router.post("/patient-app/{token}/component-requests")
@@ -109,7 +135,10 @@ def request_components(token: str, body: RequestIn) -> dict:
     bad = [c for c in body.components if c not in COMPONENTS]
     if bad:
         raise HTTPException(422, f"invalid_choice: {', '.join(bad)}")
-    rid = store.add_component_request(pid, sorted(set(body.components)), (body.note or "").strip() or None)
+    last = last_prescribed(pid)
+    details = {c: {"same_as_last": c in last and c not in body.change, "last": last.get(c)}
+               for c in sorted(set(body.components))}
+    rid = store.add_component_request(pid, sorted(set(body.components)), (body.note or "").strip() or None, details)
     return _req_out(next(r for r in store.list_component_requests(pid, limit=1) if r["id"] == rid))
 
 
@@ -251,10 +280,18 @@ def patient_diary(pid: str) -> list[dict]:
 # --- personál
 
 @router.get("/component-requests")
-def list_requests(status: Literal["open", "ready", "done", "rejected", "active"] = "active") -> list[dict]:
-    rows = store.list_component_requests()
-    rows = [r for r in rows if r["status"] in ("open", "ready")] if status == "active" else \
-        [r for r in rows if r["status"] == status]
+def list_requests(status: Literal["open", "ready", "done", "rejected", "active", "all"] = "active",
+                  days: int | None = None) -> list[dict]:
+    """Žádosti o pomůcky pro personál. Hloubka výpisu: `status` (active = otevřené a připravené, all = i vyřízené
+    a zamítnuté) a `days` (jen žádosti za posledních N dní)."""
+    rows = store.list_component_requests(limit=500)
+    if status == "active":
+        rows = [r for r in rows if r["status"] in ("open", "ready")]
+    elif status != "all":
+        rows = [r for r in rows if r["status"] == status]
+    if days:
+        since = (datetime.now(UTC) - timedelta(days=days)).isoformat()
+        rows = [r for r in rows if r["created_at"] >= since]
     try:
         data = datastore.snapshot()
         today = datastore.demo_today(data)
@@ -265,7 +302,8 @@ def list_requests(status: Literal["open", "ready", "done", "rejected", "active"]
         pid = r["patient_id"]
         ent = (PatientView(data[pid], today).detail().get("entitlements") or {}) if pid in data else {}
         out.append({**_req_out(r), "patient_id": r["patient_id"], "patient_display": _display(r["patient_id"]),
-                    "entitled": {c: bool(ent.get(c, {}).get("entitled_now")) for c in r["components"]}})
+                    "entitled": {c: bool(ent.get(c, {}).get("entitled_now")) for c in r["components"]},
+                    "due": {c: ent.get(c, {}).get("due") for c in r["components"]}})
     return out
 
 

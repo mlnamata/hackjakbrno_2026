@@ -166,6 +166,8 @@ def connect() -> Iterator[sqlite3.Connection]:
             req_cols = {r["name"] for r in conn.execute("PRAGMA table_info(component_requests)")}
             if "status_reason" not in req_cols:  # migrace: důvod u „Nelze vyřídit“ (#69)
                 conn.execute("ALTER TABLE component_requests ADD COLUMN status_reason TEXT")
+            if "details" not in req_cols:  # migrace: „stejné jako minule“ / jiná velikost u každé položky
+                conn.execute("ALTER TABLE component_requests ADD COLUMN details TEXT")
             if path != ":memory:":
                 _initialized_paths.add(resolved)
         with conn:
@@ -572,10 +574,12 @@ def delete_tablet(tablet_id: str) -> None:
 
 # --- žádosti pacientů o pomůcky a komponenty (mobilní aplikace → sestra)
 
-def add_component_request(patient_id: str, components: list[str], note: str | None) -> int:
+def add_component_request(patient_id: str, components: list[str], note: str | None,
+                          details: dict | None = None) -> int:
     with _lock, connect() as conn:
-        cur = conn.execute("INSERT INTO component_requests(patient_id,created_at,updated_at,components,note) "
-                           "VALUES(?,?,?,?,?)", (patient_id, _now(), _now(), json.dumps(components), note))
+        cur = conn.execute("INSERT INTO component_requests(patient_id,created_at,updated_at,components,note,details) "
+                           "VALUES(?,?,?,?,?,?)", (patient_id, _now(), _now(), json.dumps(components), note,
+                                                   json.dumps(details or {}, ensure_ascii=False)))
         return int(cur.lastrowid or 0)
 
 
@@ -589,7 +593,12 @@ def list_component_requests(patient_id: str | None = None, status: str | None = 
         args.append(status)
     with _lock, connect() as conn:
         rows = conn.execute(q + " ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
-    return [{**dict(r), "components": json.loads(r["components"])} for r in rows]
+    return [_req_row(r) for r in rows]
+
+
+def _req_row(r) -> dict:
+    d = dict(r)
+    return {**d, "components": json.loads(d["components"]), "details": json.loads(d.get("details") or "{}")}
 
 
 def set_component_request_status(req_id: int, status: str, reason: str | None = None) -> bool:
@@ -602,7 +611,7 @@ def set_component_request_status(req_id: int, status: str, reason: str | None = 
 def get_component_request(req_id: int) -> dict | None:
     with _lock, connect() as conn:
         r = conn.execute("SELECT * FROM component_requests WHERE id=?", (req_id,)).fetchone()
-    return {**dict(r), "components": json.loads(r["components"])} if r else None
+    return _req_row(r) if r else None
 
 
 # --- deník pacienta (mobilní aplikace): nemoc, špatný spánek, potíže s maskou…
