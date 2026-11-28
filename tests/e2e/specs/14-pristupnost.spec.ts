@@ -4,7 +4,7 @@ import { newPageAs } from "./helpers";
 
 // Přístupnost (issue #42): axe-core, WCAG 2.1 A a AA, hlavní stránky personálu i pacienta, světlý i tmavý režim.
 const AXE = createRequire(__filename).resolve("axe-core/axe.min.js");
-const PAGES = ["/", "/pacienti", "/pacienti/S011", "/pacienti/S081", "/pacienti/S011/dokument", "/kalendar", "/pomucky", "/uzivatele", "/kiosk", "/import", "/integrace", "/nastaveni", "/dotaznik", "/aplikace/demo-S011", "/prihlaseni"];
+const PAGES = ["/", "/pacienti", "/pacienti/S011", "/pacienti/S081", "/pacienti/S011/dokument", "/pacienti/S011/kontrola", "/kalendar", "/pomucky", "/uzivatele", "/kiosk", "/import", "/integrace", "/nastaveni", "/dotaznik", "/pacient/demo-S011", "/prihlaseni"];
 
 for (const theme of ["light", "dark"] as const) {
   test(`bez porušení WCAG 2.1 AA (${theme === "light" ? "světlý" : "tmavý"} režim)`, async ({ browser }) => {

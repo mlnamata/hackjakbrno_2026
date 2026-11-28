@@ -6,8 +6,8 @@ Pacient vyplní před ambulantní kontrolou krátký dotazník v aplikaci. Ambul
 
 | Kdy | Co se stane |
 |---|---|
-| **7 dní před kontrolou** | v pacientské aplikaci (`/aplikace/{token}`) se objeví tlačítko „Vyplnit dotazník před kontrolou (2 minuty)“ |
-| **2 dny před kontrolou** (`PRECHECK_NOTIFY_DAYS`) | v aplikaci přibude upozornění „Dotazník před kontrolou“ a pacientovi (se souhlasem a telefonem) odejde **SMS s odkazem** `{PUBLIC_BASE_URL}/aplikace/{token}/pred-kontrolou`. Jednou za kontrolu, jako ostatní upozornění ([19](19_UPOZORNENI_SMS.md)). |
+| **7 dní před kontrolou** | v pacientské aplikaci (`/pacient/{token}`) se objeví tlačítko „Vyplnit dotazník před kontrolou (2 minuty)“ |
+| **2 dny před kontrolou** (`PRECHECK_NOTIFY_DAYS`) | v aplikaci přibude upozornění „Dotazník před kontrolou“ a pacientovi (se souhlasem a telefonem) odejde **SMS s odkazem** `{PUBLIC_BASE_URL}/pacient/{token}/pred-kontrolou`. Jednou za kontrolu, jako ostatní upozornění ([19](19_UPOZORNENI_SMS.md)). |
 | **Pacient dotazník vyplní** | ESS (8 situací), potíže s léčbou (maska, únik, sucho, tlak, hluk, jiné), poznámka, komponenty (maska, filtry, hadice, zvlhčovač). **Komponentu lze vybrat jen s nárokem** ([05](05_FHIR_MODEL.md) §4.6), jinak backend vrátí 422. |
 | **Po odeslání** | ESS se uloží do FHIR (QuestionnaireResponse + Observation) stejně jako z tabletu, odpovědi zůstanou v tabulce `precheck_responses` a **lékař je uvidí** v Přehledu v „Nové dotazníky od pacientů“ (štítek „Před kontrolou (aplikace)“) |
 | **Zpráva z kontroly** | šablona `ambulantni-kontrola-pap` přidá sekci „Subjektivně (dotazník pacienta před kontrolou)“ (ESS, potíže, poznámka) a v doporučení **jen komponenty, které pacient vybral a má na ně nárok**; když nevybral nic, napíše „nepřeje si žádné náhradní komponenty“ |
@@ -32,7 +32,7 @@ Obě cesty jsou veřejné přes token aplikace (`web/src/proxy.ts`), jako souhrn
 
 ## Vyzkoušení
 
-Demo: `https://<adresa>/aplikace/demo-S002`, tlačítko „Vyplnit dotazník před kontrolou“, vybrat filtry a zvlhčovač, odeslat. Potom u S002 vytvořit zprávu „Kontrola PAP“ a v doporučení jsou jen vybrané komponenty. Testy: `pi/backend/tests/test_precheck.py`, E2E `tests/e2e/specs/09-predkontrolni-dotaznik.spec.ts`.
+Demo: `https://<adresa>/pacient/demo-S002`, tlačítko „Vyplnit dotazník před kontrolou“, vybrat filtry a zvlhčovač, odeslat. Potom u S002 vytvořit zprávu „Kontrola PAP“ a v doporučení jsou jen vybrané komponenty. Testy: `pi/backend/tests/test_precheck.py`, E2E `tests/e2e/specs/09-predkontrolni-dotaznik.spec.ts`.
 
 ## Co ověřit
 

@@ -211,3 +211,11 @@ button, a, select, summary {
 .app-canvas {
   background: var(--surface);
 }
+
+/* Tisk (kontrolní list před návštěvou, #65): bez navigace a ovládacích prvků, černá na bílé */
+@media print {
+  aside[aria-label="Navigace aplikace"], .no-print, a[href="#obsah"] { display: none !important; }
+  main { padding: 0 !important; }
+  body, .app-canvas { background: #fff !important; color: #000 !important; }
+  @page { margin: 14mm; }
+}

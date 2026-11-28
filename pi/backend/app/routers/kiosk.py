@@ -133,6 +133,25 @@ class SubmitIn(BaseModel):
     driving: Literal["none", "b", "professional"] | None = None
 
 
+def sms_consent_resource(patient_id: str, now) -> dict:
+    """Souhlas pacienta se SMS upozorněními na tabletu (docs/19). Telefonní číslo se do FHIR neukládá, jen souhlas."""
+    stamp = now.strftime("%Y%m%d%H%M%S")
+    return {"resourceType": "Consent", "id": f"{patient_id}-consent-sms-{stamp}", "status": "active",
+            "scope": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/consentscope",
+                                  "code": "patient-privacy"}]},
+            "category": [{"coding": [{"system": "http://loinc.org", "code": "59284-0", "display": "Consent Document"}],
+                          "text": "Souhlas se zasíláním SMS upozornění"}],
+            "patient": {"reference": f"Patient/{patient_id}"}, "dateTime": now.isoformat(timespec="seconds"),
+            "performer": [{"reference": f"Patient/{patient_id}"}],
+            "policyRule": {"text": "SMS upozornění ze spánkové ambulance (docs/19), odvolatelný souhlas"},
+            "provision": {"type": "permit", "purpose": [{"system": "http://terminology.hl7.org/CodeSystem/v3-ActReason",
+                                                         "code": "PATRQT", "display": "patient requested"}]},
+            "extension": [{"url": "https://somnoflow.example.org/fhir/StructureDefinition/consent-channel",
+                           "valueString": "sms"},
+                          {"url": "https://somnoflow.example.org/fhir/StructureDefinition/consent-given-on",
+                           "valueString": "tablet pacienta"}]}
+
+
 @router.post("/kiosk/sessions/{token}/submit")
 def submit(token: str, body: SubmitIn) -> dict:
     try:
@@ -157,6 +176,8 @@ def submit(token: str, body: SubmitIn) -> dict:
                                 c.coding(c.LOINC_ALIAS["neck-circ"])], "text": "Obvod krku"},
             "subject": {"reference": f"Patient/{patient_id}"}, "effectiveDateTime": now.isoformat(timespec="seconds"),
             "valueQuantity": {"value": body.neck_cm, "unit": "cm", "system": c.UCUM, "code": "cm"}})
+    if phone and body.sms_consent:  # souhlas pacienta se zapisuje jako FHIR Consent (telefon do FHIR nejde)
+        resources.append(sms_consent_resource(patient_id, now))
     bundle = ([DEMO_PATIENT] if patient_id == DEMO_PATIENT["id"] else []) + resources
     client = FhirClient()
     stored = "fhir"
@@ -169,6 +190,7 @@ def submit(token: str, body: SubmitIn) -> dict:
     finally:
         client.close()
     store.add_kiosk_submission(token, patient_id, result.total, result.label, bmi_value, stored)
+    store.tablet_session_done(token, result.total)  # stav tabletu „hotovo“ pro personál (#65)
     if phone and body.sms_consent:  # bez souhlasu se telefon neukládá (docs/19)
         store.set_contact(patient_id, phone, "pacient na tabletu")
     if body.driving:
@@ -194,6 +216,7 @@ def recent_submissions(limit: int = 20) -> list[dict]:
 # --- režim tablet: tablet se pojmenuje a čeká, personál mu jedním klikem pošle dotazník
 
 TABLET_FORGET_S = 24 * 3600
+TABLET_DONE_S = 30 * 60  # stav „hotovo“ ukazujeme 30 minut
 TABLET_ONLINE_S = 20  # tablet se hlásí každé 3 s; déle bez hlášení = nedostupný
 
 
@@ -245,9 +268,30 @@ def list_tablets() -> list[dict]:
         if age > TABLET_FORGET_S:  # dávno neviděný tablet se z nabídky sám ztratí
             store.delete_tablet(t["id"])
             continue
+        state = t.get("state")
+        if state in ("done", "cancelled") and t.get("state_at") and \
+                (_now() - datetime.fromisoformat(t["state_at"])).total_seconds() > TABLET_DONE_S:
+            state = None  # „hotovo“ / „zrušeno“ po čase zmizí, tablet je zase volný
+        pid = t.get("current_patient")
         out.append({"id": t["id"], "name": t["name"], "online": age <= TABLET_ONLINE_S,
-                    "waiting": bool(t["pending_token"]), "last_seen": t["last_seen"]})
+                    "waiting": bool(t["pending_token"]), "last_seen": t["last_seen"],
+                    # stav v reálném čase (#65): sent = odesláno, čeká na převzetí; filling = pacient vyplňuje;
+                    # done = odesláno pacientem; cancelled = zrušeno personálem; None = volný
+                    "state": state, "state_at": t.get("state_at") if state else None,
+                    "patient_display": _display(pid) if state and pid else None,
+                    "ess_total": t.get("last_total") if state == "done" else None})
     return out
+
+
+@router.delete("/kiosk/tablets/{tablet_id}/session")
+def cancel_on_tablet(tablet_id: str) -> dict:
+    """Zrušení omylem odeslaného dotazníku (jiný pacient, jiný tablet). Odpovědi z této relace už server nepřijme."""
+    if not store.get_tablet(tablet_id):
+        raise HTTPException(404, "unknown_tablet")
+    token = store.cancel_tablet_session(tablet_id)
+    if not token:
+        raise HTTPException(409, "nothing_to_cancel")
+    return {"cancelled": True}
 
 
 class OpenIn(BaseModel):
@@ -267,7 +311,7 @@ def open_on_tablet(tablet_id: str, body: OpenIn) -> dict:
     else:
         s = create_session(SessionIn(patient_id=body.patient_id, device=t["name"]))
         token, display = s["token"], s["patient_display"]
-    store.assign_tablet(tablet_id, token)
+    store.assign_tablet(tablet_id, token, "S900" if body.patient_id == "demo" else body.patient_id)
     return {"tablet": t["name"], "token": token, "patient_display": display}
 
 
@@ -281,10 +325,12 @@ class AppTokenIn(BaseModel):
 def create_app_token(body: AppTokenIn) -> dict:
     token = secrets.token_urlsafe(12)
     store.create_app_token(token, body.patient_id)
-    return {"token": token, "url": f"/aplikace/{token}"}
+    return {"token": token, "url": f"/pacient/{token}"}
 
 
 def _app_view(token: str) -> PatientView:
+    if token.startswith("demo-") and not get_settings().demo_app_tokens:
+        raise HTTPException(404, "unknown_token")  # v provozu se ukázkové odkazy nedají uhodnout
     pid = token.removeprefix("demo-") if token.startswith("demo-") else store.app_token_patient(token)
     data = datastore.snapshot()
     if not pid or pid not in data:
@@ -330,6 +376,12 @@ def _notifications(v: PatientView) -> list[dict]:
                         "text": (f"Vaše pomůcky ({what}) si můžete vyzvednout ve spánkové ambulanci." if ok else
                                  f"Žádost o pomůcky ({what}) se nepodařilo vyřídit." +
                                  (f" Důvod: {rq['status_reason']}" if rq.get("status_reason") else "")), "read": False})
+    for t in store.list_threads(v.id):  # nepřečtená odpověď ambulance na zprávu pacienta (docs/28 §F2)
+        if t["unread_patient"] and t["last"]:
+            out.append({"id": f"{v.id}-notif-msg-{t['id']}-{t['updated_at']}", "created_at": t["updated_at"],
+                        "kind": "message", "title": "Odpověď ze spánkové ambulance",
+                        "text": "Na vaši zprávu přišla odpověď. Otevřete Zprávy.", "thread_id": t["id"],
+                        "read": False})
     nv = v.next_visit()
     if nv:
         days = (date.fromisoformat(nv) - v.today).days

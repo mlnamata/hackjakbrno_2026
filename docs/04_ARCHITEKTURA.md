@@ -97,6 +97,7 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | GET/POST | `/patient-app/{token}/diary` | `{kind: "nemoc"\|"maska"\|"spatny_spanek"\|"cesta"\|"jine", date_from, date_to?, note?}` → zápis deníku pacienta; DELETE `…/diary/{id}`. Lékař: `GET /patients/{id}/diary`. Nemoc / maska / cesta se u varování `non_use` a `low_adherence` připíše do textu jako souvislost, závažnost se nemění | ✅ |
 | GET | `/patient-app/{token}/sick` | `{excused_nights, excused_dates[], open_episode, long_sickness, max_nights}`; `POST …/diary/{id}/close` = „Už jsem zdravý/á“; lékař `POST /patients/{id}/sick/{entry_id}/extend {until, note?}`; `pap/summary` má `excused_nights[]`; nemoc v deníku max. 7 dní zpětně (422 `too_far_back`), docs/05 §4.3b | ✅ |
 | GET/POST | `/patient-app/{token}/notes` | `{text (≤2000), note_date?, shared?, for_visit?}`; PUT/DELETE `…/notes/{id}` (měkké smazání); personál `GET /patients/{id}/notes` jen sdílené, docs/28 §F1 | ✅ |
+| GET/POST | `/patient-app/{token}/threads` | `{topic: maska\|pristroj\|termin\|vysetreni\|jine, text ≤2000}`, max 10 nových vláken za 24 h (429); `GET …/threads/{id}` (označí odpovědi přečtené), `POST …/threads/{id}/messages {text}` (uzavřené 409), `POST …/threads/{id}/image` (PNG/JPEG/WEBP ≤2 MB podle obsahu, jinak 413/415); cizí vlákno 404. Personál: `GET /threads?status=active\|open\|answered\|closed\|all`, `GET /threads/{id}`, `POST /threads/{id}/messages {text, author_label?, ai_suggested?}`, `POST /threads/{id}/assign {assigned_to}`, `POST /threads/{id}/close`, `GET /threads/unread-count`. Odpověď = upozornění `kind: message` v aplikaci; FHIR `Communication` (outbox). docs/28 §F2 | ✅ |
 | POST | `/patient-app/{token}/ess-session` | → `{token, url, expires_at}`: jednorázová relace ESS pro pacienta z tokenu aplikace (dotazník před kontrolou), `device` = „Aplikace pacienta“ | C2 |
 
 ### 5.3 Pacienti
@@ -233,7 +234,7 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | `/import` | lékař/sestra | nahrání souboru → kontrola → potvrzení |
 | `/kiosk` | sestra | vytvoření QR pro pacienta |
 | `/dotaznik/[token]` | pacient (tablet) | ESS krokovaně + antropometrie |
-| `/aplikace/[token]` | pacient (telefon) | pacientská aplikace (PWA) |
+| `/pacient/[token]` | pacient (telefon) | pacientská aplikace (PWA) |
 | `/integrace` | demo | přepínač NIS, schránky NIS-A/NIS-B vedle sebe |
 | `/vyzkum` | lékař | kohorty, benchmark VoZP, export |
 

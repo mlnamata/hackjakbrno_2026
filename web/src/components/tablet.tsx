@@ -4,6 +4,7 @@
 // Token z QR kódu (kiosk) nebo „demo“. Bez sítě se odpovědi uloží na tabletu (lib/offline-queue.ts) a odešlou,
 // jakmile je spojení. Režim předání (?predani=1): tablet je zamčený na dotazníku, odemkne ho sestra heslem.
 import { useRouter, useSearchParams } from "next/navigation";
+import { ReadAloud } from "@/components/read-aloud";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ESS_ANSWERS, ESS_ITEMS, bmi, essInterpretation, essTotal, type EssAnswers } from "@/lib/ess";
 import { QUEUE_EVENT, enqueue, flushQueue, pendingCount, sendSubmit } from "@/lib/offline-queue";
@@ -298,6 +299,7 @@ export function Tablet({ token }: { token: string }) {
           <legend className="sr-only">{item.text}</legend>
           {heading(item.text, "text-3xl font-bold leading-snug")}
           <p className="-mt-2 text-lg text-muted">Jak je pravděpodobné, že byste dřímal/a nebo usnul/a?</p>
+          <ReadAloud className="self-start" text={`${item.text}. Jak je pravděpodobné, že byste dřímal nebo usnul? ${ESS_ANSWERS.map((a) => `${a.value}: ${a.label}`).join(". ")}.`} />
           <div className="flex flex-col gap-3">
             {ESS_ANSWERS.map((a) => {
               const selected = answers[item.linkId] === a.value;

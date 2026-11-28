@@ -62,7 +62,7 @@ export function DemoLanding() {
             <button type="button" disabled={busy || enabled === false} onClick={enter} className={`${btn} border-2 border-primary bg-white text-primary hover:bg-primary-soft disabled:opacity-40`}>
               {busy ? "Vstupuji…" : "Jsem lékař: vstoupit do kliniky"}
             </button>
-            <Link href="/aplikace/demo-S011" className={`${btn} text-primary underline-offset-4 hover:underline`}>Aplikace pacienta</Link>
+            <Link href="/pacient/demo-S011" className={`${btn} text-primary underline-offset-4 hover:underline`}>Aplikace pacienta</Link>
           </div>
           {enabled === false && <p role="status" className="text-amber-800">Vstup do kliniky je teď vypnutý (DEMO_MODE). Dotazník pacienta funguje.</p>}
           {error && <p role="alert" className="text-red-700">{error}</p>}

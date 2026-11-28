@@ -7,7 +7,7 @@ import sqlite3
 import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -24,6 +24,10 @@ CREATE TABLE IF NOT EXISTS kiosk_sessions (
 CREATE TABLE IF NOT EXISTS kiosk_tablets (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT NOT NULL,
   pending_token TEXT, pending_at TEXT
+);
+CREATE TABLE IF NOT EXISTS visit_confirmations (
+  appt_id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, start TEXT NOT NULL, sent_at TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending', reply_text TEXT, replied_at TEXT
 );
 CREATE TABLE IF NOT EXISTS patient_documents (
   id TEXT PRIMARY KEY, patient_id TEXT NOT NULL, title TEXT NOT NULL, doc_date TEXT NOT NULL, text TEXT NOT NULL,
@@ -59,6 +63,14 @@ CREATE TABLE IF NOT EXISTS patient_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
   note_date TEXT NOT NULL, text TEXT NOT NULL, shared INTEGER NOT NULL DEFAULT 0, for_visit INTEGER NOT NULL DEFAULT 0,
   deleted_at TEXT
+);
+CREATE TABLE IF NOT EXISTS message_threads (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, topic TEXT NOT NULL, status TEXT NOT NULL,
+  assigned_to TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS messages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, thread_id INTEGER NOT NULL, author TEXT NOT NULL, author_label TEXT,
+  text TEXT NOT NULL, image TEXT, created_at TEXT NOT NULL, read_at TEXT, ai_suggested INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
@@ -146,6 +158,11 @@ def connect() -> Iterator[sqlite3.Connection]:
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
             if "device" not in cols:  # migrace: štítek tabletu/pobočky (C3)
                 conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
+            tab_cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_tablets)")}
+            for col in ("current_token TEXT", "current_patient TEXT", "state TEXT", "state_at TEXT",
+                        "last_total INTEGER"):  # migrace: stav tabletu v reálném čase (#65)
+                if col.split()[0] not in tab_cols:
+                    conn.execute(f"ALTER TABLE kiosk_tablets ADD COLUMN {col}")
             req_cols = {r["name"] for r in conn.execute("PRAGMA table_info(component_requests)")}
             if "status_reason" not in req_cols:  # migrace: důvod u „Nelze vyřídit“ (#69)
                 conn.execute("ALTER TABLE component_requests ADD COLUMN status_reason TEXT")
@@ -514,12 +531,38 @@ def poll_tablet(tablet_id: str) -> str | None:
             return None
         conn.execute("UPDATE kiosk_tablets SET last_seen=?, pending_token=NULL, pending_at=NULL WHERE id=?",
                      (_now(), tablet_id))
+        if r["pending_token"]:  # tablet si dotazník převzal: pacient vyplňuje
+            conn.execute("UPDATE kiosk_tablets SET state='filling', state_at=? WHERE id=?", (_now(), tablet_id))
         return r["pending_token"] or ""
 
 
-def assign_tablet(tablet_id: str, token: str) -> None:
+def assign_tablet(tablet_id: str, token: str, patient_id: str | None = None) -> None:
     with _lock, connect() as conn:
-        conn.execute("UPDATE kiosk_tablets SET pending_token=?, pending_at=? WHERE id=?", (token, _now(), tablet_id))
+        conn.execute("UPDATE kiosk_tablets SET pending_token=?, pending_at=?, current_token=?, current_patient=?,"
+                     " state='sent', state_at=?, last_total=NULL WHERE id=?",
+                     (token, _now(), token, patient_id, _now(), tablet_id))
+
+
+def tablet_session_done(token: str, total: int | None) -> None:
+    """Pacient odeslal dotazník z tabletu: stav „hotovo“ u tabletu, který relaci dostal."""
+    with _lock, connect() as conn:
+        conn.execute("UPDATE kiosk_tablets SET state='done', state_at=?, last_total=? WHERE current_token=?",
+                     (_now(), total, token))
+
+
+def cancel_tablet_session(tablet_id: str) -> str | None:
+    """Zruší omylem odeslaný dotazník: relace přestane platit (odpovědi už nepůjdou odeslat), tablet ji nepřevezme.
+    Vrací zrušený token, nebo None, když nebylo co rušit."""
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT current_token, state FROM kiosk_tablets WHERE id=?", (tablet_id,)).fetchone()
+        if not r or not r["current_token"] or r["state"] not in ("sent", "filling"):
+            return None
+        past = (datetime.now(UTC) - timedelta(seconds=1)).isoformat(timespec="seconds")
+        conn.execute("UPDATE kiosk_sessions SET expires_at=? WHERE token=? AND used_at IS NULL",
+                     (past, r["current_token"]))
+        conn.execute("UPDATE kiosk_tablets SET pending_token=NULL, pending_at=NULL, state='cancelled', state_at=?"
+                     " WHERE id=?", (_now(), tablet_id))
+        return r["current_token"]
 
 
 def delete_tablet(tablet_id: str) -> None:
@@ -881,3 +924,121 @@ def delete_note(patient_id: str, note_id: int) -> bool:
         cur = conn.execute("UPDATE patient_notes SET deleted_at=? WHERE id=? AND patient_id=? AND deleted_at IS NULL",
                            (_now(), note_id, patient_id))
         return cur.rowcount == 1
+
+
+# --- zprávy pacient ↔ personál (docs/28 §F2)
+
+def create_thread(patient_id: str, topic: str) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO message_threads(patient_id,topic,status,created_at,updated_at) "
+                           "VALUES(?,?,?,?,?)",
+                           (patient_id, topic, "open", _now(), _now()))
+        return int(cur.lastrowid or 0)
+
+
+def add_message(thread_id: int, author: str, author_label: str | None, text: str, image: str | None = None,
+                ai_suggested: bool = False) -> int:
+    status = "open" if author == "patient" else "answered"
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO messages(thread_id,author,author_label,text,image,created_at,ai_suggested) "
+                           "VALUES(?,?,?,?,?,?,?)",
+                           (thread_id, author, author_label, text, image, _now(), int(ai_suggested)))
+        conn.execute("UPDATE message_threads SET status=?, updated_at=? WHERE id=?", (status, _now(), thread_id))
+        return int(cur.lastrowid or 0)
+
+
+def get_thread(thread_id: int) -> dict | None:
+    with _lock, connect() as conn:
+        t = conn.execute("SELECT * FROM message_threads WHERE id=?", (thread_id,)).fetchone()
+        if not t:
+            return None
+        msgs = conn.execute("SELECT * FROM messages WHERE thread_id=? ORDER BY id", (thread_id,)).fetchall()
+    return {**dict(t), "messages": [dict(m) for m in msgs]}
+
+
+def list_threads(patient_id: str | None = None, statuses: tuple[str, ...] | None = None) -> list[dict]:
+    q, args = "SELECT * FROM message_threads WHERE 1=1", []
+    if patient_id:
+        q += " AND patient_id=?"
+        args.append(patient_id)
+    if statuses:
+        q += f" AND status IN ({','.join('?' * len(statuses))})"
+        args += list(statuses)
+    with _lock, connect() as conn:
+        rows = [dict(r) for r in conn.execute(q + " ORDER BY updated_at DESC", args).fetchall()]
+        for r in rows:
+            last = conn.execute("SELECT author, text, created_at FROM messages WHERE thread_id=? "
+                                "ORDER BY id DESC LIMIT 1",
+                                (r["id"],)).fetchone()
+            r["last"] = dict(last) if last else None
+            r["unread_staff"] = conn.execute("SELECT COUNT(*) FROM messages WHERE thread_id=? AND author='patient' "
+                                             "AND read_at IS NULL", (r["id"],)).fetchone()[0]
+            r["unread_patient"] = conn.execute("SELECT COUNT(*) FROM messages WHERE thread_id=? AND author='staff' "
+                                               "AND read_at IS NULL", (r["id"],)).fetchone()[0]
+    return rows
+
+
+def mark_read(thread_id: int, author: str) -> None:
+    """Označí jako přečtené zprávy druhé strany (`author` = čí zprávy se čtou)."""
+    with _lock, connect() as conn:
+        conn.execute("UPDATE messages SET read_at=? WHERE thread_id=? AND author=? AND read_at IS NULL",
+                     (_now(), thread_id, author))
+
+
+def set_thread(thread_id: int, status: str | None = None, assigned_to: str | None = None) -> bool:
+    with _lock, connect() as conn:
+        sets, args = ["updated_at=?"], [_now()]
+        if status:
+            sets.append("status=?")
+            args.append(status)
+        if assigned_to is not None:
+            sets.append("assigned_to=?")
+            args.append(assigned_to)
+        cur = conn.execute(f"UPDATE message_threads SET {', '.join(sets)} WHERE id=?", (*args, thread_id))
+        return cur.rowcount == 1
+
+
+def threads_created_since(patient_id: str, since_iso: str) -> int:
+    with _lock, connect() as conn:
+        return conn.execute("SELECT COUNT(*) FROM message_threads WHERE patient_id=? AND created_at>=?",
+                            (patient_id, since_iso)).fetchone()[0]
+
+
+# --- potvrzení účasti SMS (odpověď „OK“), docs/26 §7
+
+def add_confirmation(appt_id: str, patient_id: str, start: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO visit_confirmations(appt_id,patient_id,start,sent_at) VALUES(?,?,?,?)"
+                     " ON CONFLICT(appt_id) DO UPDATE SET start=excluded.start, sent_at=excluded.sent_at,"
+                     " status='pending', reply_text=NULL, replied_at=NULL", (appt_id, patient_id, start, _now()))
+
+
+def get_confirmation(appt_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM visit_confirmations WHERE appt_id=?", (appt_id,)).fetchone()
+        return dict(r) if r else None
+
+
+def open_confirmation(patient_id: str, now_iso: str) -> dict | None:
+    """Nejbližší budoucí termín pacienta, který čeká na potvrzení (nebo má nejasnou odpověď)."""
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM visit_confirmations WHERE patient_id=? AND status IN ('pending','unclear')"
+                         " AND start >= ? ORDER BY start LIMIT 1", (patient_id, now_iso[:16])).fetchone()
+        return dict(r) if r else None
+
+
+def set_confirmation(appt_id: str, status: str, reply: str) -> None:
+    with _lock, connect() as conn:
+        conn.execute("UPDATE visit_confirmations SET status=?, reply_text=?, replied_at=? WHERE appt_id=?",
+                     (status, reply[:300], _now(), appt_id))
+
+
+def patient_by_phone(phone: str) -> str | None:
+    digits = "".join(ch for ch in phone if ch.isdigit())[-9:]
+    if len(digits) < 9:
+        return None
+    with _lock, connect() as conn:
+        for r in conn.execute("SELECT patient_id, phone FROM patient_contacts").fetchall():
+            if "".join(ch for ch in r["phone"] if ch.isdigit())[-9:] == digits:
+                return r["patient_id"]
+    return None

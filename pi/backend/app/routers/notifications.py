@@ -81,6 +81,8 @@ def dispatch_once() -> dict:
     precheck_sms = _precheck_sms(data, today, s)
     visit_sms = _visit_reminders(data, today, s)
     followup_sms = dispatch_followups(data, today)
+    from app.routers.visit_confirm import dispatch_confirmations  # potvrzení účasti „OK“ (docs/26 §7)
+    confirm_sms = dispatch_confirmations(today)
     stored = "none"
     if resources:
         client = FhirClient()
@@ -95,6 +97,7 @@ def dispatch_once() -> dict:
             client.close()
     return {"sent": len(out_sms), "stored": stored, "notifications": out_sms, "doctor_messages": out_doc,
             "precheck_sms": precheck_sms, "visit_reminders": visit_sms, "followup_sms": followup_sms,
+            "confirm_sms": confirm_sms,
             "failed": failed, "skipped": skipped, "checked_at": datetime.now(UTC).isoformat(timespec="seconds")}
 
 
@@ -110,7 +113,7 @@ def _precheck_sms(data: dict, today, s) -> list[dict]:
             continue
         if store.notification_sent(pid, "precheck", nv) or store.latest_precheck(pid, nv[:4] + "-01-01"):
             continue
-        link = f"{s.public_base_url.rstrip('/')}/aplikace/{store.get_or_create_app_token(pid)}/pred-kontrolou"
+        link = f"{s.public_base_url.rstrip('/')}/pacient/{store.get_or_create_app_token(pid)}/pred-kontrolou"
         days = (datetime.fromisoformat(nv).date() - today).days
         when = "dnes" if days == 0 else "zítra" if days == 1 else f"za {days} dny"
         text = (f"SomnoFlow: kontrola ve spánkové ambulanci je {when}. "
@@ -172,7 +175,7 @@ def notification_config() -> dict:
             "autorun": s.notify_autorun, "interval_min": s.notify_interval_min,
             "webhook_configured": bool(s.sms_webhook_url), "doctor_sms_configured": bool(s.doctor_notify_phone),
             "ambulance_phone_set": bool(s.ambulance_phone), "visit_reminder_days": reminder_days(s.visit_reminder_days),
-            "followup_interval_days": s.followup_interval_days}
+            "followup_interval_days": s.followup_interval_days, "visit_confirm_days": s.visit_confirm_days}
 
 
 @router.get("/sim/sms-sim/inbox")

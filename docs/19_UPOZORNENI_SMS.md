@@ -135,3 +135,6 @@ Automatické testy: `cd pi/backend && pytest tests/test_notifications.py` (séri
 ## Připomenutí blížící se kontroly (28. 11.)
 
 Kromě upozornění na nepoužívání posílá dispatch i **SMS připomenutí kontroly** `VISIT_REMINDER_DAYS` dní předem (výchozí 3 a 1), každou jednou za termín, se stejným pravidlem telefonu a souhlasu. Text bez klinických údajů, s telefonem ambulance (`AMBULANCE_PHONE`). Podrobně [25_ERECEPT_EPOUKAZ.md](25_ERECEPT_EPOUKAZ.md) §6.
+
+## Souhlas pacienta na tabletu jako FHIR Consent (#66)
+Když pacient na tabletu zadá telefon a zaškrtne souhlas, uloží se (1) telefon se souhlasem do `patient_contacts` (jako dřív) a (2) souhlas jako FHIR `Consent` (`{pid}-consent-sms-{čas}`: `status=active`, `scope=patient-privacy`, `provision.type=permit`, účel „na žádost pacienta“, rozšíření `consent-channel=sms`, `consent-given-on=tablet pacienta`). **Telefonní číslo se do FHIR neukládá.** Při výpadku FHIR jde zdroj do outboxu. Odvolání souhlasu (smazání kontaktu) zatím do FHIR nepíše `Consent` se stavem `inactive` (doplníme).

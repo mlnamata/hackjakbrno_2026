@@ -83,7 +83,7 @@ def get_followup(pid: str) -> dict:
 
 def _link(pid: str) -> str:
     base = get_settings().public_base_url.rstrip("/")
-    return f"{base}/aplikace/{store.get_or_create_app_token(pid)}"
+    return f"{base}/pacient/{store.get_or_create_app_token(pid)}"
 
 
 def _send(v: PatientView, episode: str) -> dict:

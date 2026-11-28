@@ -8,7 +8,7 @@ export const forgetAppToken = () => { try { localStorage.removeItem(KEY); } catc
 export function patientManifest(startUrl: string) {
   return {
     name: "SomnoFlow – moje terapie", short_name: "SomnoFlow", description: "Vaše terapie spánkové apnoe, hodnoty a zprávy z ambulance",
-    start_url: startUrl, scope: "/aplikace", display: "standalone", orientation: "portrait", lang: "cs",
+    start_url: startUrl, scope: "/pacient", display: "standalone", orientation: "portrait", lang: "cs",
     background_color: "#f4f6f9", theme_color: "#1e4bb8",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },

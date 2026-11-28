@@ -197,7 +197,7 @@ console.log(`Tablet E2E proti ${BASE}`);
   const page = await ctx.newPage();
   await step("aplikace pacienta nabízí dotazník před kontrolou", async () => {
     // předkontrolní dotazník (#52), u tokenů mimo okno kontroly tlačítko ESS (relace patří pacientovi z aplikace)
-    await page.goto(`${BASE}/aplikace/demo-S011`);
+    await page.goto(`${BASE}/pacient/demo-S011`);
     await page.getByText("Další kontrola").waitFor();
     const offer = page.getByTestId("app-ess").or(page.getByRole("link", { name: /dotazník před kontrolou|Změnit odpovědi/ }));
     await offer.first().waitFor({ timeout: 10_000 });

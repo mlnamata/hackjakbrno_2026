@@ -6,7 +6,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, StatusDot } from "@/components/ui";
 import { api, postJson } from "@/lib/api";
 
-type Tablet = { id: string; name: string; online: boolean; waiting: boolean };
+type Tablet = { id: string; name: string; online: boolean; waiting: boolean;
+  // stav v reálném čase (#65): odesláno → pacient vyplňuje → hotovo, případně zrušeno personálem
+  state?: "sent" | "filling" | "done" | "cancelled" | null; state_at?: string | null; patient_display?: string | null; ess_total?: number | null };
+const STATE: Record<string, { text: string; tone: "info" | "warn" | "ok" | "neutral" }> = {
+  sent: { text: "odesláno, čeká na převzetí", tone: "info" }, filling: { text: "pacient vyplňuje", tone: "warn" },
+  done: { text: "hotovo", tone: "ok" }, cancelled: { text: "zrušeno", tone: "neutral" },
+};
+const hhmm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }) : "");
 
 export function TabletPicker({ patientId, patientLabel }: { patientId: string; patientLabel: string }) {
   const [tablets, setTablets] = useState<Tablet[] | null>(null);
@@ -46,6 +53,19 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
     setBusy(null); load();
   }
 
+  async function cancel(t: Tablet) {
+    if (!window.confirm(`Zrušit dotazník na tabletu ${t.name}${t.patient_display ? ` (${t.patient_display})` : ""}? Odpovědi z něj už nepůjde odeslat.`)) return;
+    setBusy(t.id);
+    try {
+      await fetch(`/api/v1/kiosk/tablets/${encodeURIComponent(t.id)}/session`, { method: "DELETE" }).then((r) => { if (!r.ok) throw new Error(String(r.status)); });
+      opening.current = null;
+      setMsg({ ok: true, text: `Dotazník na tabletu ${t.name} je zrušený.` });
+    } catch {
+      setMsg({ ok: false, text: "Dotazník se nepodařilo zrušit, mezitím ho pacient možná odeslal." });
+    }
+    setBusy(null); load();
+  }
+
   async function remove(t: Tablet) {
     await fetch(`/api/v1/kiosk/tablets/${encodeURIComponent(t.id)}`, { method: "DELETE" }).catch(() => {});
     load();
@@ -65,7 +85,14 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
               <span className="text-lg font-semibold">{t.name}</span>
               <StatusDot tone={t.online ? "ok" : "neutral"}>{t.online ? (t.waiting ? "otevírá se" : "připraven") : "nedostupný"}</StatusDot>
             </div>
+            {t.state && (
+              <p className="text-[0.92rem]" data-testid={`tablet-state-${t.name}`} aria-live="polite">
+                <StatusDot tone={STATE[t.state].tone}><strong className="font-semibold">{STATE[t.state].text}</strong></StatusDot>
+                <span className="text-muted"> · {t.patient_display}{t.state === "done" && t.ess_total != null ? ` · ESS ${t.ess_total}` : ""} · {hhmm(t.state_at)}</span>
+              </p>
+            )}
             <div className="flex flex-wrap gap-2">
+              {(t.state === "sent" || t.state === "filling") && <Button variant="danger" disabled={busy === t.id} onClick={() => cancel(t)}>Zrušit dotazník</Button>}
               <Button disabled={!t.online || busy === t.id || !patientId} onClick={() => open(t, patientId, patientLabel)}>Otevřít na tomto tabletu</Button>
               <Button variant="ghost" disabled={!t.online || busy === t.id} onClick={() => open(t, "demo", "demo")}>Demo</Button>
               {!t.online && <Button variant="ghost" onClick={() => remove(t)}>Odebrat</Button>}

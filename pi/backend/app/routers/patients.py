@@ -276,7 +276,7 @@ def patient_questionnaires(pid: str) -> list[dict]:
 
 
 def _app_out(pid: str, info: dict) -> dict:
-    return {"patient_id": pid, "token": info["token"], "url": f"/aplikace/{info['token']}",
+    return {"patient_id": pid, "token": info["token"], "url": f"/pacient/{info['token']}",
             "created_at": info["created_at"]}
 
 

@@ -4,13 +4,13 @@ import { newPageAs } from "./helpers";
 // Mobilní aplikace pacienta (#64): hodnoty, žádost o pomůcky, sestra ji vyřídí, pacient vidí stav.
 test("pacient na telefonu vidí hodnoty a požádá o pomůcky, sestra žádost připraví", async ({ browser }) => {
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })).newPage();
-  await phone.goto("/aplikace/demo-S011");
+  await phone.goto("/pacient/demo-S011");
   await phone.getByTestId("app-values").click();
   await expect(phone.getByRole("heading", { name: "Moje hodnoty" })).toBeVisible();
   await expect(phone.getByText("Zástavy dechu (AHI)")).toBeVisible();
 
   const note = `E2E ${Date.now() % 100000}`;
-  await phone.goto("/aplikace/demo-S011/pomucky");
+  await phone.goto("/pacient/demo-S011/pomucky");
   await phone.getByTestId("aid-filtry").check();
   await phone.getByRole("textbox").fill(note);
   await phone.getByTestId("aid-send").click();

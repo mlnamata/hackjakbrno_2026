@@ -16,6 +16,12 @@ type Sms = { status: string; provider?: string };
 type Appt = {
   id: string; patient_id: string; display: string; start: string; end: string; minutes: number; kind: string; kind_label: string;
   resource: string | null; note: string | null; status: string; source: string; sms?: Sms;
+  confirmation?: "pending" | "confirmed" | "unclear" | null; // potvrzení účasti SMS odpovědí „OK“ (docs/26 §7)
+};
+const CONFIRM: Record<string, { text: string; short: string; cls: string }> = {
+  confirmed: { text: "účast potvrzená (odpověď OK)", short: "✓ OK", cls: "text-ok" },
+  pending: { text: "SMS odeslána, čeká na odpověď OK", short: "čeká na OK", cls: "text-muted" },
+  unclear: { text: "nejasná odpověď, kontaktujte pacienta", short: "? odpověď", cls: "text-warn" },
 };
 type Contact = { has_contact: boolean; phone_masked: string | null };
 
@@ -263,6 +269,9 @@ function DetailDialog({ a, onClose, onEdit, onCancelled }: { a: Appt; onClose: (
         <dt className="text-muted">Kdy</dt><dd>{czLong(a.start)}, {a.start.slice(11)} až {a.end.slice(11)}{a.end.slice(0, 10) !== a.start.slice(0, 10) && ` (${czShort(a.end)})`}</dd>
         <dt className="text-muted">{LAB.has(a.kind) ? "Lůžko" : "Ambulance"}</dt><dd>{a.resource ?? "neurčeno"}</dd>
         {a.note && (<><dt className="text-muted">Poznámka</dt><dd>{a.note}</dd></>)}
+        <dt className="text-muted">Potvrzení</dt>
+        <dd data-testid="appt-confirmation" className={a.confirmation ? `font-semibold ${CONFIRM[a.confirmation].cls}` : "text-muted"}>
+          {a.confirmation ? CONFIRM[a.confirmation].text : "zatím nevyžádáno (SMS odchází 4 dny před termínem)"}</dd>
       </dl>
       <ErrorBox error={error} />
       {confirm ? (
@@ -427,6 +436,7 @@ export function Calendar() {
                       style={{ top, height: Math.max(a.minutes * PX - 2, 26), left: `calc(${(l.lane / l.of) * 100}% + 2px)`, width: `calc(${100 / l.of}% - 4px)` }}>
                       <span className="block truncate font-bold">{a.start.slice(11)} {a.display.split(" · ")[0]}</span>
                       <span className="block truncate text-muted">{a.kind_label}{a.resource ? ` · ${a.resource.replace("Ambulance ", "A")}` : ""}</span>
+                      {a.confirmation && <span className={`block truncate font-semibold ${CONFIRM[a.confirmation].cls}`}>{CONFIRM[a.confirmation].short}</span>}
                     </button>
                   );
                 })}

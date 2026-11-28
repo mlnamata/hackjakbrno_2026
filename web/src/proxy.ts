@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { COOKIE, authEnabled, can, readSession } from "@/lib/auth";
 
-const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/kiosk\/tablets\/(register|[^/]+\/poll)$/, /^\/api\/v1\/patient-app\/nia\/login$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|precheck|ess-session|values|components|component-requests|diary|sick|notes)$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/notes\/\d+$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/diary\/\d+(\/close)?$/];
+const PUBLIC_API = [/^\/api\/auth\//, /^\/api\/v1\/health/, /^\/api\/v1\/kiosk\/sessions\/[^/]+(\/submit)?$/, /^\/api\/v1\/kiosk\/tablets\/(register|[^/]+\/poll)$/, /^\/api\/v1\/patient-app\/nia\/login$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/(summary|notifications|precheck|ess-session|values|components|component-requests|diary|sick|notes|threads)$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/threads\/\d+(\/(messages|image|images\/\d+))?$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/notes\/\d+$/, /^\/api\/v1\/patient-app\/(?!tokens(?:\/|$))[^/]+\/diary\/\d+(\/close)?$/];
 
 export async function proxy(request: NextRequest) {
   if (!authEnabled()) return NextResponse.next();
@@ -32,5 +32,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/uzivatele/:path*", "/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/integrace/:path*", "/kiosk/:path*", "/epoukaz/:path*", "/kalendar/:path*", "/pomucky/:path*", "/zpravy/:path*", "/nastaveni/:path*", "/status", "/api/:path*"],
+  matcher: ["/", "/uzivatele/:path*", "/dashboard/:path*", "/pacienti/:path*", "/import/:path*", "/dokument/:path*", "/integrace/:path*", "/kiosk/:path*", "/epoukaz/:path*", "/kalendar/:path*", "/pomucky/:path*", "/zpravy/:path*", "/zpravy-pacientu/:path*", "/nastaveni/:path*", "/status", "/api/:path*"],
 };

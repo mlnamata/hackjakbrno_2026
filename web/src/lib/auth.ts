@@ -98,7 +98,32 @@ export async function readSessionUser(cookie: string | undefined): Promise<{ rol
   if (role === "demo") return demoEnabled() ? { role, username: "" } : null; // po vypnutí DEMO_MODE neplatí ani vydané cookies
   // účet z prostředí musí dál existovat; účty z databáze (správce je zakládá) poznáme podle jména v cookie
   const fromEnv = accounts().some((a) => a.role === role && (!user || a.username === user));
-  return fromEnv || user ? { role: role as Role, username: user } : null;
+  if (fromEnv) return { role: role as Role, username: user };
+  if (!user) return null;
+  // účet z databáze: zablokovaný, smazaný nebo s jinou rolí přestane platit hned, ne až po vypršení cookie
+  let db = await dbAccounts();
+  if (db && !db.has(user)) db = await dbAccounts(true); // právě založený účet ještě není v uloženém seznamu
+  if (db) {
+    const a = db.get(user);
+    if (!a || !a.active || a.role !== role) return null;
+  }
+  return { role: role as Role, username: user };
+}
+
+// Stav účtů z databáze na Pi (správce je zakládá a blokuje), krátce v paměti, ať se Pi neptáme u každého požadavku.
+// Když Pi neodpovídá, platí poslední známý stav; bez něj se cookie přijme (bez Pi stejně nefunguje žádná data).
+type DbAccount = { role: string; active: boolean };
+let dbCache: { at: number; map: Map<string, DbAccount> } | null = null;
+const DB_CACHE_MS = 30_000;
+async function dbAccounts(fresh = false): Promise<Map<string, DbAccount> | null> {
+  if (!fresh && dbCache && Date.now() - dbCache.at < DB_CACHE_MS) return dbCache.map;
+  const { backendFetch } = await import("@/lib/backend-server");
+  const r = await backendFetch("/accounts");
+  if (r?.ok) {
+    const list = (await r.json()) as { username: string; role: string; active: boolean }[];
+    dbCache = { at: Date.now(), map: new Map(list.map((a) => [a.username, { role: a.role, active: a.active }])) };
+  }
+  return dbCache?.map ?? null;
 }
 
 export async function readSession(cookie: string | undefined): Promise<Role | null> {
@@ -106,7 +131,7 @@ export async function readSession(cookie: string | undefined): Promise<Role | nu
 }
 
 // ---- oprávnění ----
-const NURSE_PAGES = [/^\/$/, /^\/pacienti(\/[^/]+(\/protokol|\/objednavka|\/epoukaz)?)?$/, /^\/import$/, /^\/kiosk$/, /^\/pomucky$/, /^\/kalendar$/, /^\/epoukaz$/];
+const NURSE_PAGES = [/^\/$/, /^\/pacienti(\/[^/]+(\/protokol|\/objednavka|\/epoukaz|\/dokument)?)?$/, /^\/dokument$/, /^\/import$/, /^\/kiosk$/, /^\/pomucky$/, /^\/kalendar$/, /^\/epoukaz$/, /^\/zpravy-pacientu$/];
 // Sestra nesmí: potvrzovat import, uzavírat zprávy ani je odesílat, přepínat NIS, vyřizovat varování.
 const NURSE_API_DENIED = [
   /^\/api\/v1\/imports\/[^/]+\/confirm$/, /^\/api\/v1\/reports/, /^\/api\/v1\/connectors/, /^\/api\/v1\/sim\//,

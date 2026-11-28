@@ -55,7 +55,7 @@ def nia_login(body: NiaLoginIn) -> dict:
     if not pid:
         raise HTTPException(404, "not_a_patient")
     token = store.get_or_create_app_token(pid)
-    return {"token": token, "url": f"/aplikace/{token}", "means": NIA_MEANS[body.means],
+    return {"token": token, "url": f"/pacient/{token}", "means": NIA_MEANS[body.means],
             "patient_display": PatientView(data[pid], datastore.demo_today(data)).display}
 
 
