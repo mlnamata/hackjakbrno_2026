@@ -37,3 +37,14 @@ export async function fillEss(page: Page, answer = 1, height = "172", weight = "
   await page.getByRole("button", { name: /Dál/ }).click();
   await page.getByRole("button", { name: "Odeslat" }).click();
 }
+
+/** Stránka Dotazník: otevře pop-up výběru pacienta, najde ho (ID nebo RČ) a klikne na akci u jeho řádku. */
+export async function kioskPick(page: Page, query: string, action: "Předat tablet" | "Otevřít zde" | "QR pro telefon"): Promise<void> {
+  await page.goto("/kiosk");
+  await page.waitForLoadState("networkidle"); // klikat až po hydrataci
+  await page.getByTestId("kiosk-pick").click();
+  await page.getByTestId("ps-quick").fill(query);
+  await page.keyboard.press("Enter");
+  const row = page.getByTestId("ps-results").locator("tr").filter({ hasText: query });
+  await row.getByRole("button", { name: action }).click();
+}

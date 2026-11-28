@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { PatientSearch } from "@/components/patient-search";
+import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Logo } from "@/components/logo";
@@ -62,7 +62,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   // Alt+P otevře vyhledání pacienta odkudkoli (jako v nemocničním systému); event.code kvůli české klávesnici
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.altKey && e.code === "KeyP") { e.preventDefault(); setSearchOpen(true); } };
+    const key = (e: KeyboardEvent) => {
+      if (!(e.altKey && e.code === "KeyP")) return;
+      e.preventDefault();
+      if (window.location.pathname.startsWith("/kiosk")) window.dispatchEvent(new Event(KIOSK_SEARCH_EVENT)); // výběr pro dotazník
+      else setSearchOpen(true);
+    };
     const open = () => setSearchOpen(true);
     window.addEventListener("keydown", key);
     window.addEventListener("sf-patient-search", open);
@@ -77,10 +82,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:px-3 lg:py-5">
           <Link href="/" className="flex items-center gap-3 rounded-lg px-1 py-1">
             <Logo />
-            <span className="flex flex-col leading-tight">
-              <span className="text-[1.1rem] font-bold text-foreground">SomnoFlow</span>
-              <span className="hidden text-[0.82rem] text-muted lg:block">Spánkové centrum FN Brno</span>
-            </span>
+            <span className="text-[1.1rem] font-bold leading-tight text-foreground">SomnoFlow</span>
           </Link>
           <button type="button" onClick={() => setSearchOpen(true)} data-testid="open-patient-search"
             className="flex min-h-11 items-center gap-3 rounded-md border border-line bg-surface px-3 text-[0.95rem] text-muted hover:border-primary hover:text-foreground lg:w-full">

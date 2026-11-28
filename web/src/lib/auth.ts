@@ -7,6 +7,7 @@
 export type Role = "doctor" | "nurse" | "demo";
 export const COOKIE = "sf_session";
 export const SESSION_TTL_S = 12 * 3600;
+export const REMEMBER_TTL_S = 30 * 24 * 3600; // „Zapamatovat na tomto zařízení“: personál se nepřihlašuje každý den
 
 export const DEMO_SESSION_TTL_S = 6 * 3600;
 
@@ -39,8 +40,8 @@ export function safeEqual(a: string, b: string): boolean {
   return diff === 0;
 }
 
-export async function issueSession(role: Role): Promise<string> {
-  const exp = Math.floor(Date.now() / 1000) + (role === "demo" ? DEMO_SESSION_TTL_S : SESSION_TTL_S);
+export async function issueSession(role: Role, ttl?: number): Promise<string> {
+  const exp = Math.floor(Date.now() / 1000) + (ttl ?? (role === "demo" ? DEMO_SESSION_TTL_S : SESSION_TTL_S));
   return `${role}.${exp}.${await hmac(`${role}.${exp}`)}`;
 }
 

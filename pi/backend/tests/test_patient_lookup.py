@@ -33,3 +33,13 @@ def test_lookup_empty_criteria_and_no_match():
     assert get() == []
     assert get(family="Neexistujici") == []
     assert client.get("/api/v1/patients/S001", headers=AUTH).status_code == 200  # /lookup nepřekryl detail
+
+
+def test_questionnaires_in_patient_folder():
+    qs = client.get("/api/v1/patients/S011/questionnaires", headers=AUTH).json()
+    ess_qs = [q for q in qs if q["kind"] == "ess"]
+    assert len(ess_qs) >= 3 and qs == sorted(qs, key=lambda q: q["date"], reverse=True)
+    q = ess_qs[-1]
+    assert len(q["items"]) == 8 and q["items"][0]["text"] == "Četba vsedě"
+    assert q["total"] == sum(i["value"] for i in q["items"]) and q["label"]
+    assert client.get("/api/v1/patients/S999/questionnaires", headers=AUTH).status_code == 404

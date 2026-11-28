@@ -8,6 +8,7 @@ import { AdherenceBadge, Button, Card, ErrorBox, KpiCard, Loading, NightStrip, P
 import { alertLabel } from "@/lib/labels";
 import { ChevronLeft } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
+import { PatientQuestionnaires } from "@/components/patient-questionnaires";
 import { DrivingCard } from "@/components/driving-card";
 import { SimilarPatients } from "@/components/insights";
 import { api, czDate, fmt, postJson } from "@/lib/api";
@@ -96,6 +97,8 @@ function PatientPage() {
             <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>
           </div>
         </Card>
+
+        <PatientQuestionnaires patientId={id} />
 
         <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />

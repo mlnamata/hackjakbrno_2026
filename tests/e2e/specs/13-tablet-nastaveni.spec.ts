@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fillEss, newPageAs } from "./helpers";
+import { fillEss, kioskPick, newPageAs } from "./helpers";
 
 // Režim tablet (issue #59, docs/24 §8): tablet se nastaví v Nastavení, čeká, personál mu z jiného zařízení
 // pošle dotazník, tablet ho sám otevře a po vyplnění se vrátí do čekání.
@@ -14,7 +14,7 @@ test("tablet z Nastavení: personál otevře dotazník na tabletu, po vyplnění
   await expect(tablet.getByTestId("tablet-title")).toHaveText(name, { timeout: 20_000 });
 
   const nurse = await newPageAs(await browser.newContext(), "nurse");
-  await nurse.goto("/kiosk");
+  await kioskPick(nurse, "S002", "Předat tablet");
   await expect(nurse.getByTestId("setup-tablet")).toBeVisible(); // sestra nemá Nastavení, tablet nastaví odsud (docs/24 §8)
   const card = nurse.getByTestId("tablet-list").locator("li").filter({ hasText: name });
   await expect(card).toBeVisible({ timeout: 20_000 });
@@ -44,7 +44,7 @@ test("stejný název = jeden tablet; nedostupný tablet nejde použít a dá se 
   const open = await doctor.request.post(`/api/v1/kiosk/tablets/${a.id}/open`, { data: { patient_id: "demo" } });
   expect(open.status()).toBe(409);
 
-  await doctor.goto("/kiosk");
+  await kioskPick(doctor, "S002", "Předat tablet");
   const card = doctor.getByTestId("tablet-list").locator("li").filter({ hasText: name });
   await expect(card).toContainText("nedostupný", { timeout: 20_000 });
   await expect(card.getByRole("button", { name: "Otevřít na tomto tabletu" })).toBeDisabled();

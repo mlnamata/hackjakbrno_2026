@@ -261,7 +261,7 @@ export function Tablet({ token }: { token: string }) {
     <main className={shell} data-testid="tablet-intro">
       {top}
       <div className="m-auto flex max-w-xl flex-col gap-6 text-center">
-        <span className="mx-auto"><Brand sub="Spánkové centrum FN Brno" /></span>
+        <span className="mx-auto"><Brand /></span>
         {heading("Dotazník spavosti", "text-4xl font-bold leading-tight", true)}
         <p className="text-xl leading-relaxed text-foreground/80">Dřímáte nebo usínáte v situacích, které budou následovat? Nejedná se o únavu. Otázky se týkají Vašeho běžného života v poslední době. Zabere to asi minutu.</p>
         {who && <p className="text-lg text-muted">Pacient: {who}</p>}

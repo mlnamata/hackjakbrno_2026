@@ -1,13 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { NURSE_PW, fillEss, newPageAs } from "./helpers";
+import { NURSE_PW, fillEss, kioskPick, newPageAs } from "./helpers";
 
 test("sestra předá tablet, pacient vyplní, tlačítko Zpět ho nevyvede, odemkne ji jen heslo", async ({ browser }) => {
   const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true });
   const nurse = await newPageAs(ctx, "nurse");
-  await nurse.goto("/kiosk");
-  await expect(nurse.locator("select option").first()).toBeAttached({ timeout: 20_000 });
-  await nurse.locator("select").selectOption("S002");
-  await nurse.getByRole("button", { name: "Předat tablet pacientovi" }).click();
+  await kioskPick(nurse, "S002", "Otevřít zde");
   await nurse.waitForURL(/\/dotaznik\/.+predani=1/);
 
   await fillEss(nurse, 1);

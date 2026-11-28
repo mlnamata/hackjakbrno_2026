@@ -4,13 +4,13 @@
 // jména, RČ, data narození nebo pseudonymu; kmenový registr načte pacienta z aktivního NIS podle RČ.
 // Výsledky ukazují jen pseudonym a masku (iniciály, rok narození, RČ bez koncovky), nikdy jméno ani celé RČ.
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, X } from "lucide-react";
 import { ApiError, api, postJson } from "@/lib/api";
 
 type Hit = { id: string; display: string; initials: string; birth_year: number | null; rc_masked: string | null; dg: { code: string; text: string } | null; on_pap: boolean };
 type Intake = { status: "existing" | "created"; patient_id: string; display: string; source: string;
-  masked: { initials: string; birth_year: number; sex: string; insurer: string | null } };
+  masked: { initials: string; birth_year: number; sex: string; insurer: string | null }; exchange?: string; conflicts?: string[] };
 type Tab = "local" | "nis";
 
 const EMPTY = { family: "", given: "", rc: "", birth_date: "", pid: "" };
@@ -21,7 +21,15 @@ const INTAKE_ERR: Record<string, string> = {
 
 const field = "h-12 w-full rounded-md border border-line bg-surface px-3 text-[0.95rem] placeholder:text-muted focus:border-primary focus:bg-white focus:outline-none";
 
-export function PatientSearch({ open, onClose }: { open: boolean; onClose: () => void }) {
+export type Picked = { id: string; display: string };
+/** Na stránce Dotazník otevře Alt+P výběr pacienta s akcemi pro dotazník (místo obecného vyhledání). */
+export const KIOSK_SEARCH_EVENT = "sf-kiosk-search";
+
+/** `actions` = vlastní tlačítka u řádku (např. Dotazník: Předat tablet, Otevřít zde); bez nich klik otevře detail.
+ *  `below` = obsah pod výsledky (např. seznam tabletů pro vybraného pacienta). */
+export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", actions, below }: {
+  open: boolean; onClose: () => void; title?: string; actions?: (p: Picked) => ReactNode; below?: ReactNode;
+}) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("local");
   const [crit, setCrit] = useState(EMPTY);
@@ -74,7 +82,7 @@ export function PatientSearch({ open, onClose }: { open: boolean; onClose: () =>
         className="w-full max-w-5xl rounded-lg bg-white shadow-2xl">
         <div className="flex items-center justify-between gap-3 px-5 pt-4">
           <h2 id="ps-title" className="flex items-center gap-2 text-[1.05rem] font-semibold">
-            Vyhledání pacienta <kbd className="rounded border border-line bg-surface px-1.5 text-[0.72rem] font-normal text-muted">Alt + P</kbd>
+            {title} <kbd className="rounded border border-line bg-surface px-1.5 text-[0.72rem] font-normal text-muted">Alt + P</kbd>
           </h2>
           <button type="button" onClick={onClose} aria-label="Zavřít" className="inline-flex size-10 items-center justify-center rounded-md hover:bg-surface"><X className="size-5" /></button>
         </div>
@@ -139,18 +147,20 @@ export function PatientSearch({ open, onClose }: { open: boolean; onClose: () =>
               </thead>
               <tbody data-testid="ps-results">
                 {tab === "local" && shown.map((h) => (
-                  <tr key={h.id} className="cursor-pointer border-b border-line hover:bg-primary-soft" onClick={() => openPatient(h.id)}>
+                  <tr key={h.id} className={`border-b border-line ${actions ? "" : "cursor-pointer hover:bg-primary-soft"}`} onClick={actions ? undefined : () => openPatient(h.id)}>
                     <td className="py-2.5 pr-3 font-semibold">{h.display}</td><td className="py-2.5 pr-3">{h.initials}</td><td className="py-2.5 pr-3 tabular-nums">{h.birth_year ?? "–"}</td>
                     <td className="py-2.5 pr-3 font-mono tabular-nums">{h.rc_masked ?? "–"}</td><td className="py-2.5 pr-3">{h.dg ? `${h.dg.code} ${h.dg.text}` : "–"}</td>
-                    <td className="py-2.5 text-right"><button type="button" onClick={(e) => { e.stopPropagation(); openPatient(h.id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button></td>
+                    <td className="py-2.5 text-right">{actions ? <span className="inline-flex flex-wrap justify-end gap-2">{actions({ id: h.id, display: h.display })}</span>
+                      : <button type="button" onClick={(e) => { e.stopPropagation(); openPatient(h.id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>}</td>
                   </tr>
                 ))}
                 {tab === "nis" && nis && (
-                  <tr className="cursor-pointer border-b border-line hover:bg-primary-soft" onClick={() => openPatient(nis.patient_id)}>
+                  <tr className={`border-b border-line ${actions ? "" : "cursor-pointer hover:bg-primary-soft"}`} onClick={actions ? undefined : () => openPatient(nis.patient_id)}>
                     <td className="py-2.5 pr-3 font-semibold">{nis.display} <span className="font-normal text-muted">({nis.status === "created" ? "nově založen" : "už evidován"})</span></td>
                     <td className="py-2.5 pr-3">{nis.masked.initials}</td><td className="py-2.5 pr-3 tabular-nums">{nis.masked.birth_year}</td>
                     <td className="py-2.5 pr-3 text-muted">{nis.source === "nis-a" ? "NIS-A" : "NIS-B"}</td><td className="py-2.5 pr-3">{nis.masked.insurer ? `pojišťovna ${nis.masked.insurer}` : "–"}</td>
-                    <td className="py-2.5 text-right"><button type="button" onClick={(e) => { e.stopPropagation(); openPatient(nis.patient_id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button></td>
+                    <td className="py-2.5 text-right">{actions ? <span className="inline-flex flex-wrap justify-end gap-2">{actions({ id: nis.patient_id, display: nis.display })}</span>
+                      : <button type="button" onClick={(e) => { e.stopPropagation(); openPatient(nis.patient_id); }} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>}</td>
                   </tr>
                 )}
                 {((tab === "local" && total === 0) || (tab === "nis" && !nis)) && (
@@ -159,6 +169,19 @@ export function PatientSearch({ open, onClose }: { open: boolean; onClose: () =>
               </tbody>
             </table>
           </div>
+
+          {tab === "nis" && nis && (
+            <div role="status" className="mt-3 text-[0.9rem]">
+              <p className="font-medium">{nis.status === "created" ? "Nový pacient založen: " : "Pacient už je evidován: "}{nis.display}</p>
+              {!!nis.conflicts?.length && <p className="mt-1 text-warn">Rozdíl proti záznamu: {nis.conflicts.join("; ")}</p>}
+              {nis.exchange && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-muted">Ukázat výměnu s NIS</summary>
+                  <pre tabIndex={0} aria-label="Výměna s NIS" className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface p-2 font-mono text-xs">{nis.exchange}</pre>
+                </details>
+              )}
+            </div>
+          )}
 
           {tab === "local" && (
             <div className="mt-3 flex flex-wrap items-center justify-end gap-x-5 gap-y-2 text-[0.88rem] text-muted">
@@ -178,6 +201,7 @@ export function PatientSearch({ open, onClose }: { open: boolean; onClose: () =>
             </div>
           )}
         </form>
+        {below && <div className="border-t border-line px-5 pb-5 pt-4">{below}</div>}
       </div>
     </div>
   );

@@ -369,6 +369,14 @@ def latest_precheck(patient_id: str, since_iso: str | None = None) -> dict | Non
         return {**dict(r), "payload": _json.loads(r["payload"])}
 
 
+def list_prechecks(patient_id: str, limit: int = 20) -> list[dict]:
+    """Všechny předkontrolní dotazníky pacienta (nejnovější první) pro složku pacienta."""
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM precheck_responses WHERE patient_id=? ORDER BY id DESC LIMIT ?",
+                            (patient_id, limit)).fetchall()
+    return [{**dict(r), "payload": json.loads(r["payload"])} for r in rows]
+
+
 def get_or_create_app_token(patient_id: str) -> str:
     import secrets as _secrets
     with _lock, connect() as conn:

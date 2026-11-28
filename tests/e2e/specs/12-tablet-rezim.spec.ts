@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { NURSE_PW, fillEss, newPageAs } from "./helpers";
+import { fillEss, kioskPick, newPageAs } from "./helpers";
 
 // Režim tablet: tablet se při přihlášení pojmenuje, personál na jiném zařízení vybere tablet a dotazník se na něm otevře sám.
 test("tablet se přihlásí pod názvem, personál mu pošle dotazník, po vyplnění se vrátí do čekání", async ({ browser }) => {
@@ -7,18 +7,15 @@ test("tablet se přihlásí pod názvem, personál mu pošle dotazník, po vypln
 
   const tablet = await (await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true })).newPage();
   await tablet.goto("/prihlaseni");
-  await tablet.getByRole("button", { name: "Sestra" }).click();
-  await tablet.getByTestId("login-tablet").check();
+  await tablet.waitForLoadState("networkidle");
+  await tablet.getByTestId("login-tablet").check(); // tablet se nepřihlašuje heslem
   await tablet.getByTestId("login-tablet-name").fill(name);
-  await tablet.getByLabel("Heslo").fill(NURSE_PW);
-  await tablet.getByRole("button", { name: "Přihlásit tablet" }).click();
+  await tablet.getByRole("button", { name: "Spustit tablet" }).click();
   await tablet.waitForURL(/\/tablet/);
   await expect(tablet.getByTestId("tablet-title")).toHaveText(name);
 
   const staff = await newPageAs(await browser.newContext(), "nurse");
-  await staff.goto("/kiosk");
-  await expect(staff.locator("select option").first()).toBeAttached({ timeout: 20_000 });
-  await staff.locator("select").selectOption("S002");
+  await kioskPick(staff, "S002", "Předat tablet"); // seznam tabletů se ukáže pod výsledky v pop-upu
   const card = staff.getByTestId("tablet-list").locator("li").filter({ hasText: name });
   await expect(card).toContainText("připraven", { timeout: 20_000 });
   await card.getByRole("button", { name: "Otevřít na tomto tabletu" }).click();

@@ -8,10 +8,13 @@ from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel
 
 from app import store
+from app.domain import ess
 from app.fhir import codes as c
 from app.routers.analytics import time_saved_endpoint
+from app.routers.kiosk import QUESTIONNAIRE
+from app.routers.precheck import COMPONENTS, PROBLEMS
 from app.services import datastore, intake
-from app.services.patient_view import PatientView
+from app.services.patient_view import ANTHRO, PatientView, code_of
 
 router = APIRouter(tags=["patients"])
 
@@ -133,6 +136,44 @@ def lookup_patients(q: str = "", family: str = "", given: str = "", rc: str = ""
 @router.get("/patients/{pid}")
 def patient_detail(pid: str) -> dict:
     return _view(pid).detail()
+
+
+ESS_TEXT = {i["linkId"]: i["text"] for i in QUESTIONNAIRE["item"]}
+
+
+@router.get("/patients/{pid}/questionnaires")
+def patient_questionnaires(pid: str) -> list[dict]:
+    """Dotazníky ve složce pacienta (nejnovější první): ESS z tabletu, telefonu nebo aplikace s odpověďmi na každou
+    otázku a antropometrií změřenou ve stejný okamžik, a předkontrolní dotazníky (potíže, komponenty)."""
+    v = _view(pid)
+    obs_at: dict[str, dict] = {}
+    for o in v.r.get("Observation", []):
+        key = ANTHRO.get(code_of(o))
+        if key and "valueQuantity" in o:
+            obs_at.setdefault(o["effectiveDateTime"][:16], {})[key] = o["valueQuantity"]["value"]
+    out = []
+    for qr in v.r.get("QuestionnaireResponse", []):
+        answers = {i["linkId"]: i["answer"][0].get("valueInteger") for i in qr.get("item", []) if i.get("answer")}
+        items = {k: a for k, a in answers.items() if k in ESS_TEXT and k != "ess-total" and a is not None}
+        try:
+            res = ess.score(items)
+            total, label = res.total, res.label
+        except ValueError:  # neúplné odpovědi: celkové skóre jen z uloženého součtu
+            total, label = answers.get("ess-total"), None
+        when = qr.get("authored", "")
+        out.append({"id": qr["id"], "kind": "ess", "title": "Epworthská škála spavosti (ESS)", "date": when,
+                    "total": total, "label": label,
+                    "items": [{"link_id": k, "text": ESS_TEXT[k], "value": items.get(k)} for k in ESS_TEXT
+                              if k != "ess-total"],
+                    "anthropometry": obs_at.get(when[:16])})
+    for p in store.list_prechecks(pid):
+        pl = p["payload"]
+        out.append({"id": f"precheck-{p['id']}", "kind": "precheck", "title": "Dotazník před kontrolou",
+                    "date": p["submitted_at"], "total": pl.get("ess_total"), "label": pl.get("ess_label"),
+                    "visit_date": p.get("visit_date"),
+                    "problems": [PROBLEMS.get(x, x) for x in pl.get("problems", [])],
+                    "components": [COMPONENTS.get(x, x) for x in pl.get("components", [])], "note": pl.get("note")})
+    return sorted(out, key=lambda q: q["date"] or "", reverse=True)
 
 
 @router.get("/patients/{pid}/timeline")

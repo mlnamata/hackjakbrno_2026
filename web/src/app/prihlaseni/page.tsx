@@ -9,7 +9,7 @@ export default function LoginPage() {
     <main className="relative flex min-h-dvh items-center justify-center bg-surface p-5 text-foreground">
       <ThemeToggle className="absolute right-4 top-4" />
       <div className="w-full max-w-md rounded-[var(--radius-card)] border border-line bg-white p-8">
-        <Brand sub="Spánkové centrum FN Brno" />
+        <Brand />
         <h1 className="mt-6 text-[1.6rem] font-bold">Přihlášení personálu</h1>
         <p className="mt-1 text-muted">Digitální spánkové centrum: jeden datový tok od dotazníku po zprávu do nemocničního systému.</p>
         <Suspense fallback={null}>
