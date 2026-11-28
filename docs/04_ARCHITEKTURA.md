@@ -112,6 +112,9 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | GET | `/patients/{id}/questionnaires` | `[{id, kind: "ess"\|"precheck", title, date, total, label, items?:[{link_id, text, value}], anthropometry?, problems?, components?, note?}]`: dotazníky ve složce pacienta, nejnovější první | ✅ |
 | GET | `/patients/{id}/app` | → `{patient_id, token, url, created_at}`: odkaz pacienta do mobilní aplikace pro QR (#68), jeden platný na pacienta | ✅ |
 | POST | `/patients/{id}/app/rotate` | → nový odkaz, dosavadní okamžitě neplatí (ztracený telefon); porota (demo) nesmí | ✅ |
+| GET | `/products?include_inactive=` | katalog pomůcek `[{id, category, category_label, name, manufacturer, sizes[], note, active, image_url}]`; POST `/products` (nový), PUT `/products/{id}` | ✅ |
+| POST/GET | `/products/{id}/image` | nahrání obrázku personálem (multipart `file`, PNG/JPEG/WEBP do 2 MB, typ podle obsahu), čtení obrázku | ✅ |
+| GET/POST | `/patients/{id}/prescriptions` | předpis pomůcek `{items:[{product_id, size?, qty}], note?, request_id?}`; vrací položky s `entitled`; `request_id` označí žádost pacienta „ready“ | ✅ |
 | GET | `/patients/{id}/timeline` | `[{date, kind: "questionnaire"\|"diagnostics"\|"titration"\|"device"\|"visit"\|"report"\|"alert", title, summary, fhir_ref}]` | C2 |
 | GET | `/patients/{id}/observations?code=ess-total,ahi,bmi&from=&to=` | `{code: [{date, value, unit, source}]}` | C2 |
 | GET | `/patients/{id}/pap/nightly?days=90` | `[{date, usage_h, ahi, leak_p95_l_min, pressure_median_cmh2o, humidifier}]` | C2 |

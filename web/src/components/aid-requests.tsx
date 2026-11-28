@@ -38,6 +38,7 @@ export function AidRequests() {
               </div>
               {r.note && <p className="mt-1 text-[0.92rem] text-muted">„{r.note}“</p>}
               <div className="mt-2 flex flex-wrap gap-2">
+                <Link href={`/pomucky?pacient=${r.patient_id}&zadost=${r.id}`} className="inline-flex min-h-11 items-center rounded-lg bg-primary px-4 text-[0.95rem] font-semibold text-white hover:brightness-110">Předepsat</Link>
                 {r.status === "open" && <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "ready")}>Připraveno</Button>}
                 <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "done")}>Vyřízeno</Button>
                 <Button variant="ghost" disabled={busy === r.id} onClick={() => set(r.id, "rejected")}>Nelze vyřídit</Button>

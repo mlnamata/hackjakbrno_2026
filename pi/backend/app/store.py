@@ -33,6 +33,14 @@ CREATE TABLE IF NOT EXISTS patient_diary (
   id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, kind TEXT NOT NULL,
   date_from TEXT NOT NULL, date_to TEXT, note TEXT
 );
+CREATE TABLE IF NOT EXISTS products (
+  id TEXT PRIMARY KEY, category TEXT NOT NULL, name TEXT NOT NULL, manufacturer TEXT, sizes TEXT NOT NULL,
+  note TEXT, image TEXT, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS prescriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, items TEXT NOT NULL,
+  note TEXT, request_id INTEGER
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -525,3 +533,52 @@ def delete_diary(patient_id: str, entry_id: int) -> bool:
     with _lock, connect() as conn:
         cur = conn.execute("DELETE FROM patient_diary WHERE id=? AND patient_id=?", (entry_id, patient_id))
         return cur.rowcount == 1
+
+
+# --- katalog pomůcek a předpisy (sestra předepisuje pomůcky, obrázky nahrává personál)
+
+def _product(r) -> dict:
+    return {**dict(r), "sizes": json.loads(r["sizes"]), "active": bool(r["active"])}
+
+
+def list_products(include_inactive: bool = False) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM products" + ("" if include_inactive else " WHERE active=1")
+                            + " ORDER BY category, name COLLATE NOCASE").fetchall()
+    return [_product(r) for r in rows]
+
+
+def get_product(product_id: str) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM products WHERE id=?", (product_id,)).fetchone()
+    return _product(r) if r else None
+
+
+def upsert_product(p: dict) -> dict:
+    with _lock, connect() as conn:
+        conn.execute("INSERT INTO products(id,category,name,manufacturer,sizes,note,image,active,created_at,"
+                     "updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET "
+                     "category=excluded.category, name=excluded.name, manufacturer=excluded.manufacturer, "
+                     "sizes=excluded.sizes, note=excluded.note, active=excluded.active, updated_at=excluded.updated_at",
+                     (p["id"], p["category"], p["name"], p.get("manufacturer"), json.dumps(p.get("sizes") or []),
+                      p.get("note"), p.get("image"), int(p.get("active", True)), _now(), _now()))
+    return get_product(p["id"])  # type: ignore[return-value]
+
+
+def set_product_image(product_id: str, image: str | None) -> None:
+    with _lock, connect() as conn:
+        conn.execute("UPDATE products SET image=?, updated_at=? WHERE id=?", (image, _now(), product_id))
+
+
+def add_prescription(patient_id: str, items: list[dict], note: str | None, request_id: int | None) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO prescriptions(patient_id,created_at,items,note,request_id) VALUES(?,?,?,?,?)",
+                           (patient_id, _now(), json.dumps(items, ensure_ascii=False), note, request_id))
+        return int(cur.lastrowid or 0)
+
+
+def list_prescriptions(patient_id: str, limit: int = 20) -> list[dict]:
+    with _lock, connect() as conn:
+        rows = conn.execute("SELECT * FROM prescriptions WHERE patient_id=? ORDER BY id DESC LIMIT ?",
+                            (patient_id, limit)).fetchall()
+    return [{**dict(r), "items": json.loads(r["items"])} for r in rows]
