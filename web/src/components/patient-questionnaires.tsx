@@ -2,17 +2,18 @@
 
 // Dotazníky ve složce pacienta: všechny vyplněné dotazníky (ESS z tabletu / telefonu / aplikace, dotazník před
 // kontrolou). Kliknutím se otevře detail s odpovědí na každou otázku. Skóre a interpretaci počítá backend.
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Card, Empty, Pill } from "@/components/ui";
 import { api, fmt } from "@/lib/api";
 import { ESS_ANSWERS } from "@/lib/ess";
 
 type Q = {
-  id: string; kind: "ess" | "precheck"; title: string; date: string; total: number | null; label: string | null;
+  id: string; kind: "ess" | "precheck" | "custom"; title: string; date: string; total: number | null; label: string | null;
   items?: { link_id: string; text: string; value: number | null }[];
   anthropometry?: { height_cm?: number; weight_kg?: number; bmi?: number; neck_cm?: number } | null;
   visit_date?: string | null; problems?: string[]; components?: string[]; note?: string | null;
+  answers?: { link_id: string; text: string; value: string | null }[]; // vlastní otázky varianty dotazníku
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString("cs-CZ", { day: "numeric", month: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -55,6 +56,11 @@ function Detail({ q, onClose }: { q: Q; onClose: () => void }) {
         {a && (
           <p className="mt-3 text-[0.95rem] text-muted">Ve stejný okamžik: výška {fmt(a.height_cm)} cm, váha {fmt(a.weight_kg)} kg, BMI {fmt(a.bmi)}{a.neck_cm ? `, obvod krku ${fmt(a.neck_cm)} cm` : ""}.</p>
         )}
+        {q.answers && (
+          <dl className="mt-3 grid grid-cols-[1fr_auto] gap-x-5 gap-y-2 text-[0.95rem]">
+            {q.answers.map((i) => <Fragment key={i.link_id}><dt className="text-muted">{i.text}</dt><dd className="font-semibold">{i.value ?? "údaj chybí"}</dd></Fragment>)}
+          </dl>
+        )}
         {q.kind === "precheck" && (
           <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-[0.95rem]">
             <dt className="text-muted">Potíže s léčbou</dt><dd>{q.problems?.length ? q.problems.join(", ") : "žádné"}</dd>
@@ -77,6 +83,7 @@ export function PatientQuestionnaires({ patientId }: { patientId: string }) {
   useEffect(() => { api<Q[]>(`/patients/${patientId}/questionnaires`).then(setRows).catch(() => setRows([])); }, [patientId]);
   const ess = (rows ?? []).filter((q) => q.kind === "ess").slice(0, 6);
   const pre = (rows ?? []).filter((q) => q.kind === "precheck");
+  const custom = (rows ?? []).filter((q) => q.kind === "custom");
   const items = ess[0]?.items ?? [];
 
   return (
@@ -117,6 +124,21 @@ export function PatientQuestionnaires({ patientId }: { patientId: string }) {
                   </tr>
                 </tbody>
               </table>
+            </div>
+          )}
+          {custom.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-[0.75rem] font-medium uppercase tracking-wide text-muted">Další otázky z tabletu</h3>
+              <ul className="divide-y divide-line" data-testid="patient-custom-answers">
+                {custom.map((q) => (
+                  <li key={q.id} className="grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[7rem_1fr]">
+                    <button type="button" onClick={() => setOpen(q)} className="w-fit font-semibold tabular-nums text-primary underline underline-offset-2">{short(q.date)}</button>
+                    <span className="text-[0.9rem]"><strong>{q.title}</strong>{" · "}
+                      {(q.answers ?? []).slice(0, 3).map((a) => `${a.text} ${a.value ?? "–"}`).join(" · ")}{(q.answers?.length ?? 0) > 3 ? " …" : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
           {pre.length > 0 && (

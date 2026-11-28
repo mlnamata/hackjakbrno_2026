@@ -153,7 +153,7 @@ export async function readSession(cookie: string | undefined): Promise<Role | nu
 }
 
 // ---- oprávnění ----
-const NURSE_PAGES = [/^\/$/, /^\/pacienti(\/[^/]+(\/protokol|\/objednavka|\/epoukaz|\/dokument|\/slozka|\/vysetreni(\/[^/]+)?)?)?$/, /^\/dokument$/, /^\/import$/, /^\/kiosk$/, /^\/pomucky$/, /^\/kalendar$/, /^\/epoukaz$/, /^\/zpravy-pacientu$/];
+const NURSE_PAGES = [/^\/$/, /^\/pacienti(\/[^/]+(\/protokol|\/objednavka|\/epoukaz|\/dokument|\/slozka|\/vysetreni(\/[^/]+)?)?)?$/, /^\/dokument$/, /^\/import$/, /^\/kiosk(\/dotazniky)?$/, /^\/pomucky$/, /^\/kalendar$/, /^\/epoukaz$/, /^\/zpravy-pacientu$/];
 // Sestra nesmí: potvrzovat import, uzavírat zprávy ani je odesílat, přepínat NIS, vyřizovat varování.
 const NURSE_API_DENIED = [
   /^\/api\/v1\/imports\/[^/]+\/confirm$/, /^\/api\/v1\/reports/, /^\/api\/v1\/connectors/, /^\/api\/v1\/sim\//,

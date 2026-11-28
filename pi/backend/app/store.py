@@ -181,6 +181,8 @@ def connect() -> Iterator[sqlite3.Connection]:
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
             if "device" not in cols:  # migrace: štítek tabletu/pobočky (C3)
                 conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
+            if "questionnaire" not in cols:  # migrace: varianta dotazníku (routers/questionnaires.py)
+                conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN questionnaire TEXT")
             tab_cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_tablets)")}
             for col in ("current_token TEXT", "current_patient TEXT", "state TEXT", "state_at TEXT",
                         "last_total INTEGER"):  # migrace: stav tabletu v reálném čase (#65)
@@ -269,10 +271,11 @@ def alert_acks() -> dict[str, dict]:
         return {r["alert_id"]: dict(r) for r in conn.execute("SELECT * FROM alert_acks").fetchall()}
 
 
-def create_kiosk_session(token: str, patient_id: str, expires_at: str, device: str | None = None) -> None:
+def create_kiosk_session(token: str, patient_id: str, expires_at: str, device: str | None = None,
+                         questionnaire: str | None = None) -> None:
     with _lock, connect() as conn:
-        conn.execute("INSERT INTO kiosk_sessions(token,patient_id,created_at,expires_at,device) VALUES(?,?,?,?,?)",
-                     (token, patient_id, _now(), expires_at, device))
+        conn.execute("INSERT INTO kiosk_sessions(token,patient_id,created_at,expires_at,device,questionnaire) "
+                     "VALUES(?,?,?,?,?,?)", (token, patient_id, _now(), expires_at, device, questionnaire))
 
 
 def _kiosk_resource(row: dict) -> dict:
@@ -283,15 +286,16 @@ def _kiosk_resource(row: dict) -> dict:
     return records.tag(res, "kiosk-submission", row)
 
 
-def add_kiosk_submission(token: str, patient_id: str, ess_total: int, label: str, bmi: float | None,
-                         stored: str, device: str | None = None) -> None:
+def add_kiosk_submission(token: str, patient_id: str, ess_total: int | None, label: str, bmi: float | None,
+                         stored: str, device: str | None = None, title: str | None = None) -> None:
     """Záznam o odeslaném dotazníku pro přehled sestry a lékaře (klinická data jsou ve FHIR). Zápis z tabletu smí
     do outboxu (pacient čeká u přístroje)."""
     with _lock, connect() as conn:
         row = conn.execute("SELECT device FROM kiosk_sessions WHERE token=?", (token,)).fetchone()
     records.save(_kiosk_resource({"id": next_seq("kiosk-submission"), "token": token, "patient_id": patient_id,
                                   "submitted_at": _now(), "device": device or (row["device"] if row else None),
-                                  "ess_total": ess_total, "label": label, "bmi": bmi, "stored": stored}),
+                                  "ess_total": ess_total, "label": label, "bmi": bmi, "stored": stored,
+                                  "title": title}),
                  outbox_ok=True)
 
 

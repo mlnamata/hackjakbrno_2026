@@ -15,7 +15,7 @@ const STATE: Record<string, { text: string; tone: "info" | "warn" | "ok" | "neut
 };
 const hhmm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("cs-CZ", { hour: "2-digit", minute: "2-digit" }) : "");
 
-export function TabletPicker({ patientId, patientLabel }: { patientId: string; patientLabel: string }) {
+export function TabletPicker({ patientId, patientLabel, questionnaire }: { patientId: string; patientLabel: string; questionnaire?: string }) {
   const [tablets, setTablets] = useState<Tablet[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -43,7 +43,7 @@ export function TabletPicker({ patientId, patientLabel }: { patientId: string; p
   async function open(t: Tablet, pid: string, label: string) {
     setBusy(t.id); setMsg(null);
     try {
-      await postJson(`/kiosk/tablets/${encodeURIComponent(t.id)}/open`, { patient_id: pid });
+      await postJson(`/kiosk/tablets/${encodeURIComponent(t.id)}/open`, { patient_id: pid, ...(questionnaire && { questionnaire }) });
       opening.current = { id: t.id, name: t.name };
       setMsg({ ok: true, text: `Dotazník (${label}) se otevírá na tabletu ${t.name}…` });
     } catch (e) {

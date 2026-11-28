@@ -5,19 +5,24 @@
 // jakmile je spojení. Režim předání (?predani=1): tablet je zamčený na dotazníku, odemkne ho sestra heslem.
 import { useRouter, useSearchParams } from "next/navigation";
 import { ReadAloud } from "@/components/read-aloud";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ESS_ANSWERS, ESS_ITEMS, bmi, essInterpretation, essTotal, ratio, type EssAnswers } from "@/lib/ess";
 import { QUEUE_EVENT, enqueue, flushQueue, pendingCount, sendSubmit } from "@/lib/offline-queue";
 import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
 
-type Phase = "loading" | "intro" | "ess" | "body" | "review" | "done" | "locked" | "error";
+type Phase = "loading" | "intro" | "ess" | "custom" | "body" | "review" | "done" | "locked" | "error";
+// varianta dotazníku (backend routers/questionnaires.py): bloky ESS a tělesné míry + vlastní otázky
+type Question = { linkId: string; text: string; type: "yesno" | "choice" | "scale" | "number" | "text"; options: string[]; required: boolean };
+type Template = { id: string; name: string; description: string; ess: boolean; body: boolean; questions: Question[] };
+type CustomValue = boolean | number | string;
+const DEFAULT_TPL: Template = { id: "vstupni", name: "Dotazník spavosti", description: "", ess: true, body: true, questions: [] };
 type Driving = "none" | "b" | "professional";
 type Payload = { answers: Partial<EssAnswers>; height_cm: number | null; weight_kg: number | null; neck_cm: number | null; weight_method: "reported";
   waist_cm: number | null; hip_cm: number | null; bp_sys: number | null; bp_dia: number | null; heart_rate: number | null;
-  phone?: string; sms_consent?: boolean; driving?: Driving };
+  phone?: string; sms_consent?: boolean; driving?: Driving; custom?: Record<string, CustomValue> };
 const DRIVING: [Driving, string][] = [["none", "Neřídím"], ["b", "Řídím osobní auto"], ["professional", "Řídím profesionálně (řidič z povolání)"]];
-type Result = { ess_total: number; label: string; bmi: number | null; whr?: number | null; whtr?: number | null; queued?: boolean; unsaved?: boolean };
+type Result = { ess_total: number | null; label: string; bmi: number | null; whr?: number | null; whtr?: number | null; queued?: boolean; unsaved?: boolean };
 
 const OFFLINE_DEMO = process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1";
 const LOCK_AFTER_MS = 12_000; // výsledek po vyplnění zmizí (soukromí dalšího pacienta)
@@ -78,6 +83,9 @@ export function Tablet({ token }: { token: string }) {
   const [step, setStep] = useState(0);
   const [fromReview, setFromReview] = useState(false); // úprava jedné odpovědi z rekapitulace
   const [answers, setAnswers] = useState<Partial<EssAnswers>>({});
+  const [tpl, setTpl] = useState<Template>(DEFAULT_TPL);
+  const [qStep, setQStep] = useState(0);
+  const [cust, setCust] = useState<Record<string, CustomValue>>({}); // číslo a text jako řetězec, převod při odeslání
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [neck, setNeck] = useState("");
@@ -111,7 +119,11 @@ export function Tablet({ token }: { token: string }) {
           setError(r.status === 410 ? "Tento odkaz už byl použit nebo vypršel. Požádejte sestru o nový QR kód." : "Odkaz není platný. Požádejte sestru o nový QR kód.");
           setPhase("error"); return;
         }
-        if (r.ok) { const b = await r.json().catch(() => ({})); setWho(b.patient_display ?? ""); setMissing(Array.isArray(b.missing) ? b.missing : []); }
+        if (r.ok) {
+          const b = await r.json().catch(() => ({}));
+          setWho(b.patient_display ?? ""); setMissing(Array.isArray(b.missing) ? b.missing : []);
+          if (b.template && Array.isArray(b.template.questions)) setTpl(b.template);
+        }
         setPhase("intro");
       })
       .catch(() => alive && setPhase("intro"));
@@ -167,12 +179,12 @@ export function Tablet({ token }: { token: string }) {
 
   // pacient odešel od rozpracovaného dotazníku: po 5 min bez dotyku se odpovědi smažou a tablet se vrátí na úvod
   useEffect(() => {
-    if (!handover || !["ess", "body", "review"].includes(phase)) return;
+    if (!handover || !["ess", "custom", "body", "review"].includes(phase)) return;
     let t: ReturnType<typeof setTimeout>;
     const reset = () => {
       clearTimeout(t);
       t = setTimeout(() => {
-        setAnswers({}); setHeight(""); setWeight(""); setNeck(""); setWaist(""); setHip(""); setSys(""); setDia(""); setPulse(""); setStep(0); setFromReview(false); setPhase("intro");
+        setAnswers({}); setCust({}); setQStep(0); setHeight(""); setWeight(""); setNeck(""); setWaist(""); setHip(""); setSys(""); setDia(""); setPulse(""); setStep(0); setFromReview(false); setPhase("intro");
       }, IDLE_RESET_MS);
     };
     reset();
@@ -182,7 +194,7 @@ export function Tablet({ token }: { token: string }) {
   }, [handover, phase]);
 
   // čtečka obrazovky a klávesnice: po změně kroku fokus na nadpis
-  useEffect(() => { headingRef.current?.focus(); }, [phase, step]);
+  useEffect(() => { headingRef.current?.focus(); }, [phase, step, qStep]);
   useEffect(() => () => { if (advance.current) clearTimeout(advance.current); }, []);
 
   const total = essTotal(answers);
@@ -198,8 +210,25 @@ export function Tablet({ token }: { token: string }) {
   const bmiValue = h !== null && w !== null && bodyOk ? bmi(h, w) : null;
   const phoneOk = !phone.trim() || /^\+?[\d ]{9,18}$/.test(phone.trim());
   const extra = missing.filter((m) => m === "phone" || m === "driving");
+  const qs = tpl.questions;
+  const hasBody = tpl.body || extra.length > 0;
+  const customValue = (q: Question): CustomValue | null => {
+    const v = cust[q.linkId];
+    if (v === undefined || v === "") return null;
+    if (q.type === "number") { const x = num(String(v)); return x !== null && Number.isFinite(x) && x >= 0 && x <= 100000 ? x : null; }
+    return typeof v === "string" ? (v.trim() || null) : v;
+  };
+  const customOk = qs.every((q) => (cust[q.linkId] === undefined || cust[q.linkId] === "" ? !q.required : customValue(q) !== null));
+  const afterEss = () => { if (qs.length) { setQStep(0); setPhase("custom"); } else setPhase(hasBody ? "body" : "review"); };
+  const afterCustom = () => setPhase(hasBody ? "body" : "review");
+  const beforeBody = () => { if (qs.length) { setQStep(qs.length - 1); setPhase("custom"); } else if (tpl.ess) { setStep(ESS_ITEMS.length - 1); setPhase("ess"); } else setPhase("intro"); };
+  const start = () => { setStep(0); if (tpl.ess) setPhase("ess"); else if (qs.length) { setQStep(0); setPhase("custom"); } else setPhase(hasBody ? "body" : "review"); };
+  const nextCustom = (i: number) => {
+    if (fromReview) { setFromReview(false); setPhase("review"); return; }
+    if (i < qs.length - 1) setQStep(i + 1); else afterCustom();
+  };
 
-  const pick = useCallback((index: number, v: 0 | 1 | 2 | 3) => {
+  const pick = (index: number, v: 0 | 1 | 2 | 3) => {
     const id = ESS_ITEMS[index].linkId;
     setAnswers((a) => ({ ...a, [id]: v }));
     if (advance.current) clearTimeout(advance.current);
@@ -207,24 +236,25 @@ export function Tablet({ token }: { token: string }) {
     advance.current = setTimeout(() => {
       if (fromReview) { setFromReview(false); setPhase("review"); return; }
       if (index < ESS_ITEMS.length - 1) setStep(index + 1);
-      else setPhase("body");
+      else afterEss();
     }, 220);
-  }, [fromReview]);
+  };
 
   async function submit() {
-    if (total === null || busy) return;
+    if ((tpl.ess && total === null) || !customOk || busy) return;
     setBusy(true);
-    const payload: Payload = { answers, height_cm: h, weight_kg: w, neck_cm: n, weight_method: "reported",
+    const custom = Object.fromEntries(qs.map((q) => [q.linkId, customValue(q)] as const).filter(([, v]) => v !== null)) as Record<string, CustomValue>;
+    const payload: Payload = { answers: tpl.ess ? answers : {}, custom, height_cm: h, weight_kg: w, neck_cm: n, weight_method: "reported",
       waist_cm: wa, hip_cm: hi, bp_sys: bs, bp_dia: bd, heart_rate: hr,
       ...(phoneOk && phone.trim() && consent ? { phone: phone.trim(), sms_consent: true } : {}), ...(driving ? { driving } : {}) };
     if (OFFLINE_DEMO) { // offline demo build bez backendu (docs/20): skóre spočítá tablet, nic se neukládá
-      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue, whr, whtr });
+      setResult({ ess_total: total, label: total === null ? "" : essInterpretation(total).label, bmi: bmiValue, whr, whtr });
       setError(null); setPhase("done"); setBusy(false); return;
     }
     const r = await sendSubmit(token, payload);
     if (r.ok) {
       const b = r.body as { ess_total?: number; interpretation?: { label?: string }; bmi?: number | null; waist_hip_ratio?: number | null; waist_height_ratio?: number | null };
-      setResult({ ess_total: b.ess_total ?? total, label: b.interpretation?.label ?? essInterpretation(total).label, bmi: b.bmi ?? null,
+      setResult({ ess_total: b.ess_total ?? total, label: b.interpretation?.label ?? (total === null ? "" : essInterpretation(total).label), bmi: b.bmi ?? null,
         whr: b.waist_hip_ratio ?? null, whtr: b.waist_height_ratio ?? null });
     } else if (r.status === 404 || r.status === 410) {
       setError("Odkaz už byl použit nebo vypršel. Odpovědi se neuložily, požádejte sestru o nový QR kód."); setPhase("error"); setBusy(false); return;
@@ -232,7 +262,7 @@ export function Tablet({ token }: { token: string }) {
       setError("Odpovědi nejdou uložit, zkontrolujte prosím zadané hodnoty."); setPhase("review"); setBusy(false); return;
     } else {
       const saved = enqueue(token, payload); // offline fronta
-      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue, whr, whtr, queued: saved, unsaved: !saved });
+      setResult({ ess_total: total, label: total === null ? "" : essInterpretation(total).label, bmi: bmiValue, whr, whtr, queued: saved, unsaved: !saved });
     }
     setError(null); setPhase("done"); setBusy(false);
   }
@@ -290,10 +320,12 @@ export function Tablet({ token }: { token: string }) {
       {top}
       <div className="m-auto flex max-w-xl flex-col gap-6 text-center">
         <span className="mx-auto"><Brand /></span>
-        {heading("Dotazník spavosti", "text-4xl font-bold leading-tight", true)}
-        <p className="text-xl leading-relaxed text-foreground/80">Dřímáte nebo usínáte v situacích, které budou následovat? Nejedná se o únavu. Otázky se týkají Vašeho běžného života v poslední době. Zabere to asi minutu.</p>
+        {heading(tpl.ess && !qs.length ? "Dotazník spavosti" : tpl.name, "text-4xl font-bold leading-tight", true)}
+        <p className="text-xl leading-relaxed text-foreground/80">{tpl.ess && !qs.length
+          ? "Dřímáte nebo usínáte v situacích, které budou následovat? Nejedná se o únavu. Otázky se týkají Vašeho běžného života v poslední době. Zabere to asi minutu."
+          : `Odpovězte prosím na ${tpl.ess ? qs.length + 8 : qs.length} otázek. Otázky se týkají Vašeho běžného života v poslední době.`}</p>
         {who && <p className="text-lg text-muted">Pacient: {who}</p>}
-        <button type="button" className={primary} onClick={() => { setStep(0); setPhase("ess"); }}>Začít</button>
+        <button type="button" className={primary} onClick={start}>Začít</button>
       </div>
     </main>
   );
@@ -333,9 +365,67 @@ export function Tablet({ token }: { token: string }) {
             ? <button type="button" className={secondary} onClick={() => { setFromReview(false); setPhase("review"); }}>← Zpět na kontrolu</button>
             : <button type="button" className={secondary} disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>← Zpět</button>}
           {answered && !fromReview && (
-            <button type="button" className={primary} onClick={() => (step < ESS_ITEMS.length - 1 ? setStep(step + 1) : setPhase("body"))}>Dál →</button>
+            <button type="button" className={primary} onClick={() => (step < ESS_ITEMS.length - 1 ? setStep(step + 1) : afterEss())}>Dál →</button>
           )}
         </div>
+      </main>
+    );
+  }
+
+  if (phase === "custom" && qs[qStep]) {
+    const q = qs[qStep];
+    const v = cust[q.linkId];
+    const empty = v === undefined || v === "";
+    const valid = empty ? !q.required : customValue(q) !== null;
+    const choose = (val: CustomValue) => {
+      setCust((c) => ({ ...c, [q.linkId]: val }));
+      if (advance.current) clearTimeout(advance.current);
+      advance.current = setTimeout(() => nextCustom(qStep), 220);
+    };
+    const choices: [string, CustomValue][] = q.type === "yesno" ? [["Ano", true], ["Ne", false]]
+      : q.type === "choice" ? q.options.map((o) => [o, o]) : q.type === "scale" ? Array.from({ length: 11 }, (_, i) => [String(i), i]) : [];
+    return (
+      <main className={shell} data-testid="tablet-custom">
+        {top}
+        <div className={`mb-6 ${showStaff ? "pr-36" : ""}`}>
+          <p className="text-lg font-semibold">Otázka {(tpl.ess ? ESS_ITEMS.length : 0) + qStep + 1} z {(tpl.ess ? ESS_ITEMS.length : 0) + qs.length}</p>
+          <div role="progressbar" aria-label="Postup dotazníkem" aria-valuemin={1} aria-valuemax={qs.length} aria-valuenow={qStep + 1}
+            className="mt-2 h-3 overflow-hidden rounded-full bg-primary-soft">
+            <div className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((qStep + 1) / qs.length) * 100}%` }} />
+          </div>
+        </div>
+        <form className="flex flex-1 flex-col gap-5" onSubmit={(e) => { e.preventDefault(); if (valid) nextCustom(qStep); }}>
+          {heading(q.text, "text-3xl font-bold leading-snug")}
+          {!q.required && <p className="-mt-2 text-lg text-muted">Nepovinná otázka, můžete přeskočit.</p>}
+          <ReadAloud className="self-start" text={`${q.text}. ${choices.map(([l]) => l).join(". ")}`} />
+          {choices.length > 0 && (
+            <div className={q.type === "scale" ? "grid grid-cols-4 gap-3 sm:grid-cols-6" : "flex flex-col gap-3"}>
+              {choices.map(([label, val]) => (
+                <button key={label} type="button" aria-pressed={v === val} data-testid="custom-answer" onClick={() => choose(val)}
+                  className={`min-h-20 rounded-2xl border-2 px-6 py-3 text-xl ${q.type === "scale" ? "text-center text-3xl font-bold tabular-nums" : "text-left"} ${v === val ? "border-primary bg-primary text-white" : "border-line bg-white active:bg-primary-soft"}`}>{label}</button>
+              ))}
+            </div>
+          )}
+          {q.type === "number" && (
+            <input inputMode="decimal" autoComplete="off" value={String(v ?? "")} aria-label={q.text} data-testid="custom-input" aria-invalid={!valid || undefined}
+              onChange={(e) => setCust((c) => ({ ...c, [q.linkId]: e.target.value.replace(/[^\d.,]/g, "").slice(0, 8) }))}
+              className={`h-16 rounded-2xl border-2 px-5 text-2xl ${valid || empty ? "border-line" : "border-red-600"}`} />
+          )}
+          {q.type === "text" && (
+            <textarea value={String(v ?? "")} maxLength={1000} rows={4} aria-label={q.text} data-testid="custom-input"
+              onChange={(e) => setCust((c) => ({ ...c, [q.linkId]: e.target.value }))}
+              className="rounded-2xl border-2 border-line px-5 py-4 text-xl" />
+          )}
+          <div className="mt-auto flex justify-between gap-3 pt-6">
+            {fromReview
+              ? <button type="button" className={secondary} onClick={() => { setFromReview(false); setPhase("review"); }}>← Zpět na kontrolu</button>
+              : <button type="button" className={secondary} onClick={() => { if (qStep > 0) setQStep(qStep - 1); else if (tpl.ess) { setStep(ESS_ITEMS.length - 1); setPhase("ess"); } else setPhase("intro"); }}>← Zpět</button>}
+            {(choices.length === 0 || !empty || !q.required) && !fromReview && (
+              <button type="submit" className={primary} disabled={!valid} data-testid="custom-next">{empty ? "Přeskočit →" : "Dál →"}</button>
+            )}
+            {fromReview && choices.length === 0 && <button type="submit" className={primary} disabled={!valid}>Hotovo</button>}
+          </div>
+        </form>
       </main>
     );
   }
@@ -343,11 +433,11 @@ export function Tablet({ token }: { token: string }) {
   if (phase === "body") return (
     <main className={shell} data-testid="tablet-body">
       {top}
-      {heading(extra.length || missing.includes("body") ? "Doplňte prosím chybějící údaje" : "Výška a váha")}
-      <p className="mt-2 text-lg text-muted">{missing.includes("body") ? "Výšku a váhu u vás zatím nemáme aktuální. " : ""}Můžete přeskočit, sestra to změří. Hodnoty stačí přibližné.</p>
+      {heading(extra.length || (tpl.body && missing.includes("body")) ? "Doplňte prosím chybějící údaje" : "Výška a váha")}
+      {tpl.body && <p className="mt-2 text-lg text-muted">{missing.includes("body") ? "Výšku a váhu u vás zatím nemáme aktuální. " : ""}Můžete přeskočit, sestra to změří. Hodnoty stačí přibližné.</p>}
       <form className="contents" onSubmit={(e) => { e.preventDefault(); if (bodyOk && phoneOk) setPhase("review"); }}>
         <div className="mt-6 flex flex-col gap-5">
-          {([
+          {tpl.body && ([
             ["Výška (cm)", height, setHeight, "numeric", "h", inRange(h, 50, 250), "50–250 cm"],
             ["Váha (kg)", weight, setWeight, "decimal", "w", inRange(w, 20, 350), "20–350 kg"],
             ["Obvod krku (cm), volitelné", neck, setNeck, "decimal", "n", inRange(n, 20, 80), "20–80 cm"],
@@ -400,7 +490,7 @@ export function Tablet({ token }: { token: string }) {
           )}
         </div>
         <div className="mt-auto flex justify-between gap-3 pt-8">
-          <button type="button" className={secondary} onClick={() => { setStep(ESS_ITEMS.length - 1); setPhase("ess"); }}>← Zpět</button>
+          <button type="button" className={secondary} onClick={beforeBody}>← Zpět</button>
           <button type="submit" className={primary} disabled={!bodyOk || !phoneOk}>{!filled && !phone.trim() && !driving ? "Přeskočit →" : "Dál →"}</button>
         </div>
       </form>
@@ -413,7 +503,7 @@ export function Tablet({ token }: { token: string }) {
       {heading("Zkontrolujte odpovědi")}
       {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-lg text-red-800">{error}</p>}
       <ul className="mt-5 flex flex-col divide-y divide-line rounded-2xl border border-line bg-white">
-        {ESS_ITEMS.map((it, i) => (
+        {tpl.ess && ESS_ITEMS.map((it, i) => (
           <li key={it.linkId}>
             <button type="button" onClick={() => { setStep(i); setFromReview(true); setPhase("ess"); }}
               aria-label={`${i + 1}. ${it.text}: odpověď ${answers[it.linkId] ?? "chybí"}. Změnit.`}
@@ -422,7 +512,20 @@ export function Tablet({ token }: { token: string }) {
             </button>
           </li>
         ))}
-        <li>
+        {qs.map((q, i) => {
+          const val = customValue(q);
+          return (
+            <li key={q.linkId}>
+              <button type="button" onClick={() => { setQStep(i); setFromReview(true); setPhase("custom"); }} data-testid="review-custom"
+                aria-label={`${q.text}: odpověď ${val === null ? "chybí" : val === true ? "ano" : val === false ? "ne" : val}. Změnit.`}
+                className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-lg">
+                <span>{q.text}</span>
+                <span className="text-lg font-semibold">{val === null ? (q.required ? "chybí" : "–") : val === true ? "ano" : val === false ? "ne" : typeof val === "number" ? cz(val) : val}</span>
+              </button>
+            </li>
+          );
+        })}
+        {tpl.body && <><li>
           <button type="button" onClick={() => setPhase("body")} className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-lg">
             <span>Výška, váha, obvod krku</span>
             <span className="text-lg font-semibold">{h === null && w === null && n === null ? "nevyplněno" : [h !== null ? `${cz(h)} cm` : null, w !== null ? `${cz(w)} kg` : null, n !== null ? `krk ${cz(n)} cm` : null].filter(Boolean).join(" · ")}</span>
@@ -433,12 +536,12 @@ export function Tablet({ token }: { token: string }) {
             <span>Pas, boky, tlak, tep</span>
             <span className="text-lg font-semibold">{wa === null && hi === null && bs === null && hr === null ? "nevyplněno" : [wa !== null ? `pas ${cz(wa)} cm` : null, hi !== null ? `boky ${cz(hi)} cm` : null, bs !== null && bd !== null ? `TK ${bs}/${bd}` : null, hr !== null ? `TF ${hr}/min` : null].filter(Boolean).join(" · ")}</span>
           </button>
-        </li>
+        </li></>}
       </ul>
       <p className="mt-4 text-lg text-muted">Dotkněte se řádku, pokud chcete odpověď změnit.</p>
       <div className="mt-auto flex justify-between gap-3 pt-8">
-        <button type="button" className={secondary} onClick={() => setPhase("body")}>← Zpět</button>
-        <button type="button" className={primary} data-testid="tablet-submit" disabled={total === null || busy} onClick={submit}>{busy ? "Odesílám…" : "Odeslat"}</button>
+        <button type="button" className={secondary} onClick={() => (hasBody ? setPhase("body") : beforeBody())}>← Zpět</button>
+        <button type="button" className={primary} data-testid="tablet-submit" disabled={(tpl.ess && total === null) || !customOk || busy} onClick={submit}>{busy ? "Odesílám…" : "Odeslat"}</button>
       </div>
     </main>
   );
@@ -450,7 +553,7 @@ export function Tablet({ token }: { token: string }) {
         <p className="text-6xl" aria-hidden="true">✓</p>
         {heading("Děkujeme", "text-4xl font-bold", true)}
         {result && <>
-          <p className="text-2xl">Skóre spavosti <strong data-testid="tablet-score">{result.ess_total}</strong> z 24</p>
+          {result.ess_total !== null && <p className="text-2xl">Skóre spavosti <strong data-testid="tablet-score">{result.ess_total}</strong> z 24</p>}
           {result.label && <p className="text-xl text-foreground/80">{result.label}</p>}
           {result.bmi !== null && <p className="text-xl text-foreground/80">BMI {cz(result.bmi)}</p>}
           {(result.whr != null || result.whtr != null) && (

@@ -6,18 +6,21 @@
 import QRCode from "qrcode";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import Link from "next/link";
+import { PencilLine, Search } from "lucide-react";
 import { Button, Card, ErrorBox } from "@/components/ui";
 import { KIOSK_SEARCH_EVENT, PatientSearch, type Picked } from "@/components/patient-search";
 import { SubmissionsFeed } from "@/components/submissions";
 import { TabletPicker } from "@/components/tablet-picker";
-import { postJson } from "@/lib/api";
+import { api, postJson } from "@/lib/api";
 import { getDevice } from "@/lib/device";
 import { QUEUE_EVENT, flushQueue, pendingCount } from "@/lib/offline-queue";
 
 type Session = { token: string; url: string; expires_at: string | null; patient_display: string; sim: boolean };
 type Status = "waiting" | "filled" | "expired";
 type Mode = "here" | "qr" | "demo" | "demo-here";
+type Tpl = { id: string; name: string; builtin: boolean };
+const TPL_KEY = "sf-kiosk-questionnaire"; // naposledy zvolená varianta na tomto počítači
 
 function Kiosk() {
   const router = useRouter();
@@ -32,6 +35,17 @@ function Kiosk() {
   const [now, setNow] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const [queued, setQueued] = useState(0);
+  const [tpls, setTpls] = useState<Tpl[]>([]);
+  const [tplId, setTplId] = useState("vstupni");
+  useEffect(() => {
+    api<Tpl[]>("/questionnaires").then((r) => {
+      setTpls(r);
+      let saved: string | null = null;
+      try { saved = localStorage.getItem(TPL_KEY); } catch { /* bez úložiště výchozí */ }
+      if (saved && r.some((t) => t.id === saved)) setTplId(saved);
+    }).catch(() => {});
+  }, []);
+  const chooseTpl = (id: string) => { setTplId(id); try { localStorage.setItem(TPL_KEY, id); } catch { /* nevadí */ } };
 
   // odpovědi uložené v tabletu při výpadku spojení se dosílají i odtud (tablet se vrátil k sestře)
   useEffect(() => {
@@ -54,7 +68,7 @@ function Kiosk() {
       s = { token: "demo", url: "/dotaznik/demo", expires_at: null, patient_display: "Demo relace pro porotu (pacient S900)", sim: true };
     } else {
       try {
-        const b = await postJson<{ token: string; url: string; expires_at: string; patient_display?: string }>("/kiosk/sessions", { patient_id: patient!.id, questionnaire: "ess", device: getDevice() || undefined });
+        const b = await postJson<{ token: string; url: string; expires_at: string; patient_display?: string }>("/kiosk/sessions", { patient_id: patient!.id, questionnaire: tplId, device: getDevice() || undefined });
         s = { token: b.token, url: b.url, expires_at: b.expires_at ?? null, patient_display: b.patient_display ?? patient!.display, sim: false };
       } catch (e) {
         // bez relace by se odpovědi zapsaly k jinému (demo) pacientovi, proto raději chyba
@@ -66,7 +80,7 @@ function Kiosk() {
     if (mode === "here" || mode === "demo-here") { setBusy(false); setSession(null); router.push(`${s.url}?predani=1`); return; }
     setQr(await QRCode.toDataURL(`${window.location.origin}${s.url}`, { margin: 1, width: 560, color: { dark: "#1d3a6b", light: "#FFFFFF" } }));
     setSession(s); setBusy(false);
-  }, [router]);
+  }, [router, tplId]);
 
   // QR relace: použitý token = backend vrátí 410, tedy pacient odeslal odpovědi
   useEffect(() => {
@@ -96,13 +110,25 @@ function Kiosk() {
     <div className="space-y-6">
       <div>
         <h1 className="text-[1.85rem] font-bold">Dotazník pro pacienta</h1>
-        <p className="max-w-3xl text-muted">Vyberte pacienta a pošlete mu dotazník na tablet, otevřete ho na tomto počítači, nebo ukažte QR kód pro jeho telefon. Odpovědi (ESS, výška, váha) se zapíšou přímo do záznamu a lékař je uvidí v přehledu.</p>
+        <p className="max-w-3xl text-muted">Vyberte pacienta a pošlete mu dotazník na tablet, otevřete ho na tomto počítači, nebo ukažte QR kód pro jeho telefon. Odpovědi (ESS, výška, váha a další otázky podle varianty) se zapíšou přímo do záznamu a lékař je uvidí v přehledu.</p>
       </div>
       {done && <p role="status" className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-800">Tablet je zpátky u personálu. Pacientova odpověď je v přehledu níže.</p>}
       <ErrorBox error={err} />
       {queued > 0 && <p role="status" data-testid="kiosk-queue" className="rounded-lg bg-amber-50 p-3 font-medium text-amber-900">V tomto tabletu čeká {queued === 1 ? "1 dotazník" : queued < 5 ? `${queued} dotazníky` : `${queued} dotazníků`} na odeslání (byl výpadek spojení). Odešlou se samy, jakmile bude spojení se serverem.</p>}
 
       <Card title="Nový dotazník">
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          <label className="flex min-w-64 flex-1 flex-col gap-1 text-sm font-semibold sm:max-w-md">Varianta dotazníku
+            <select value={tplId} onChange={(e) => chooseTpl(e.target.value)} data-testid="kiosk-template"
+              className="h-11 rounded-md border border-line bg-white px-3 text-[16px] font-normal">
+              {(tpls.length ? tpls : [{ id: "vstupni", name: "Vstupní dotazník (ESS, výška, váha)", builtin: true }]).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+            </select>
+          </label>
+          <Link href="/kiosk/dotazniky" data-testid="kiosk-edit-templates"
+            className="inline-flex min-h-11 items-center gap-2 rounded-md border border-line px-4 font-semibold text-primary hover:bg-primary-soft">
+            <PencilLine className="size-4" aria-hidden="true" />Upravit dotazníky
+          </Link>
+        </div>
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={() => setSearchOpen(true)} data-testid="kiosk-pick"
             className="inline-flex min-h-14 items-center gap-3 rounded-lg bg-primary px-6 text-[1.05rem] font-semibold text-white hover:brightness-110">
@@ -119,7 +145,7 @@ function Kiosk() {
       </Card>
 
       <PatientSearch open={searchOpen} onClose={() => { setSearchOpen(false); setHandover(null); }} title="Dotazník: vyberte pacienta" actions={actions}
-        below={handover && <TabletPicker patientId={handover.id} patientLabel={handover.display} />} />
+        below={handover && <TabletPicker patientId={handover.id} patientLabel={handover.display} questionnaire={tplId} />} />
 
       {session && (
         <Card title={`QR kód: ${session.patient_display}`}>

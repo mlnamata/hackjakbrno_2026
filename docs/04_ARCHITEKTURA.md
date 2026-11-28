@@ -78,9 +78,10 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 
 | Metoda | Cesta | Tělo → odpověď | Stav |
 |---|---|---|---|
-| POST | `/kiosk/sessions` | `{patient_id, questionnaire: "ess"}` → `{token, url, expires_at}` | C2 |
-| GET | `/kiosk/sessions/{token}` | → `{patient_display, questionnaire: <FHIR Questionnaire>, expires_at, missing: ["body"\|"neck"\|"phone"\|"driving"]}`: `missing` = co v systému chybí, dotazník se na to zeptá | ✅ |
-| POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?, phone?, sms_consent?, driving?: "none"\|"b"\|"professional"}` (telefon se uloží jen se souhlasem) → `{ess_total, interpretation:{code,label}, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
+| POST | `/kiosk/sessions` | `{patient_id, questionnaire: "ess"\|<id varianty>}` → `{token, url, expires_at}` (neznámá varianta 422; `ess` = vstupní dotazník) | C2 |
+| GET | `/kiosk/sessions/{token}` | → `{patient_display, questionnaire: <FHIR Questionnaire>, template: <varianta>, expires_at, missing: ["body"\|"neck"\|"phone"\|"driving"]}`: `missing` = co v systému chybí, dotazník se na to zeptá | ✅ |
+| POST | `/kiosk/sessions/{token}/submit` | `{answers: {"ess-1":0..3,…} (jen varianta s ESS), custom?: {linkId: bool\|číslo\|text}, height_cm?, weight_kg?, weight_method: "measured"\|"reported", neck_cm?, phone?, sms_consent?, driving?: "none"\|"b"\|"professional"}` (telefon se uloží jen se souhlasem) → `{questionnaire, ess_total\|null, interpretation\|null, bmi, stored: "fhir"\|"outbox", fhir_ids[]}` | ✅ kostra (token `demo`) |
+| GET/POST/PUT/DELETE | `/questionnaires[/{id}]` | Varianty dotazníku (personál, `/kiosk/dotazniky`). `{name, description, ess: bool, body: bool, questions: [{linkId, text, type: "yesno"\|"choice"\|"scale"\|"number"\|"text", options[], required}]}`. Předvolby `vstupni` (původní ESS + výška a váha), `kontrola-pap`, `uvodni-anamneza`, `jen-ess` jsou jen ke čtení (409). Vlastní varianty = FHIR `Questionnaire` (tag questionnaire-template), odpovědi na vlastní otázky = `QuestionnaireResponse` `{BASE}/Questionnaire/tablet/<id>` s textem otázek, bez skóre | ✅ |
 | GET | `/patient-app/{token}/summary` | → `{patient_display, last_night:{date, usage_h, ok}, adherence_7d, adherence_30d, next_visit, notifications[]}` | C2 |
 | GET | `/patient-app/{token}/notifications` | → `[{id, created_at, kind: "non_use"\|"visit"\|"questionnaire", title, text, read}]` | C2 |
 | POST | `/kiosk/tablets/register` | `{name, id?}` → `{id, name}`: tablet vstoupí do režimu tablet (`/tablet`), `id` je tajné a drží si ho tablet | ✅ |

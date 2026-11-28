@@ -53,7 +53,7 @@ def ess_bundle_resources(
         ]
         + [{"linkId": "ess-total", "text": "Celkové skóre", "answer": [{"valueInteger": result.total}]}],
     }
-    out = [
+    return [
         qr,
         _obs(
             f"{patient_id}-esstotal-{sid}",
@@ -65,7 +65,13 @@ def ess_bundle_resources(
             interpretation=[{"coding": [{"system": c.CS_ESS_INTERP, "code": result.code, "display": result.label}]}],
             derivedFrom=[{"reference": f"QuestionnaireResponse/{qr_id}"}],
         ),
-    ]
+    ] + anthro_resources(patient_id, sid, when, height_cm, weight_kg, weight_method, bmi_value)
+
+
+def anthro_resources(patient_id: str, sid: str, when: str, height_cm: float | None, weight_kg: float | None,
+                     weight_method: str, bmi_value: float | None) -> list[dict]:
+    """Výška, váha a BMI z tabletu (i z dotazníku bez ESS)."""
+    out: list[dict] = []
     method = {"text": "zváženo" if weight_method == "measured" else "dotazem (uvedeno pacientem)"}
     if height_cm:
         out.append(_obs(f"{patient_id}-height-{sid}", patient_id, c.HEIGHT, when, "vital-signs",

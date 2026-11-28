@@ -13,6 +13,7 @@ from app import store
 from app.connectors import nis_directory, registry
 from app.domain import ess, mpi
 from app.fhir import codes as c
+from app.routers import questionnaires as tq
 from app.routers.analytics import time_saved_endpoint
 from app.routers.kiosk import QUESTIONNAIRE
 from app.routers.precheck import COMPONENTS, PROBLEMS
@@ -265,6 +266,13 @@ def patient_questionnaires(pid: str) -> list[dict]:
                     "items": [{"link_id": k, "text": ESS_TEXT[k], "value": items.get(k)} for k in ESS_TEXT
                               if k != "ess-total"],
                     "anthropometry": obs_at.get(when[:16])})
+    for qr in filter(tq.is_tablet_response, v.r.get("QuestionnaireResponse", [])):  # vlastní otázky varianty
+        title = next((e["valueString"] for e in qr.get("extension", []) if e["url"].endswith("/questionnaire-title")),
+                     "Dotazník z tabletu")
+        out.append({"id": qr["id"], "kind": "custom", "title": title, "date": qr.get("authored", ""),
+                    "total": None, "label": None,
+                    "answers": [{"link_id": i["linkId"], "text": i.get("text", ""), "value": tq.answer_text(i)}
+                                for i in qr.get("item", [])]})
     for p in store.list_prechecks(pid):
         pl = p["payload"]
         out.append({"id": f"precheck-{p['id']}", "kind": "precheck", "title": "Dotazník před kontrolou",

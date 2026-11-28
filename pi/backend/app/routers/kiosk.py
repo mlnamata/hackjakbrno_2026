@@ -25,7 +25,8 @@ from app.config import get_settings
 from app.domain import ess
 from app.fhir import codes as c
 from app.fhir.client import FhirClient, FhirError
-from app.fhir.resources import body_vitals_resources, ess_bundle_resources
+from app.fhir.resources import anthro_resources, body_vitals_resources, ess_bundle_resources, ts_id
+from app.routers import questionnaires
 from app.services import datastore
 from app.services.patient_view import PatientView, comp
 
@@ -58,15 +59,18 @@ def _display(pid: str) -> str:
 
 class SessionIn(BaseModel):
     patient_id: str = Field(pattern=r"^S\d{3,4}$")
-    questionnaire: Literal["ess"] = "ess"
+    # varianta dotazníku (routers/questionnaires.py); „ess“ = původní vstupní dotazník
+    questionnaire: str = Field(default="ess", pattern=r"^[a-z0-9-]{1,40}$")
     device: str | None = Field(default=None, max_length=60)  # štítek tabletu/pobočky, jen pro přehled
 
 
 @router.post("/kiosk/sessions")
 def create_session(body: SessionIn) -> dict:
+    if not questionnaires.exists(body.questionnaire):
+        raise HTTPException(422, "unknown_questionnaire")
     token = secrets.token_urlsafe(9)
     expires = (_now() + timedelta(minutes=KIOSK_TTL_MIN)).isoformat(timespec="seconds")
-    store.create_kiosk_session(token, body.patient_id, expires, body.device)
+    store.create_kiosk_session(token, body.patient_id, expires, body.device, body.questionnaire)
     return {"token": token, "url": f"/dotaznik/{token}", "expires_at": expires,
             "patient_display": _display(body.patient_id)}
 
@@ -122,11 +126,13 @@ def get_session(token: str) -> dict:
     pid = _session_patient(token)
     s = store.get_kiosk_session(token) if token != "demo" else None
     return {"patient_display": _display(pid), "questionnaire": QUESTIONNAIRE,
+            "template": questionnaires.get_template(s.get("questionnaire") if s else None),
             "expires_at": s["expires_at"] if s else None, "missing": missing_data(pid)}
 
 
 class SubmitIn(BaseModel):
-    answers: dict[str, int]
+    answers: dict[str, int] = Field(default_factory=dict)  # ESS (jen když ho varianta dotazníku má)
+    custom: dict[str, bool | int | float | str] = Field(default_factory=dict, max_length=30)  # vlastní otázky
     height_cm: float | None = Field(default=None, ge=50, le=250)
     weight_kg: float | None = Field(default=None, ge=20, le=350)
     weight_method: Literal["measured", "reported"] = "reported"
@@ -176,10 +182,13 @@ def _known_height(patient_id: str) -> float | None:
 
 @router.post("/kiosk/sessions/{token}/submit")
 def submit(token: str, body: SubmitIn) -> dict:
+    s = store.get_kiosk_session(token) if token != "demo" else None
+    tpl = questionnaires.get_template(s.get("questionnaire") if s else None)
     try:
-        result = ess.score(body.answers)
+        result = ess.score(body.answers) if tpl["ess"] else None
     except ValueError as e:
         raise HTTPException(422, str(e)) from e
+    custom = questionnaires.check_answers(tpl, body.custom)
     phone = (body.phone or "").replace(" ", "") or None
     if phone and not re.match(r"^\+?\d{9,15}$", phone):
         raise HTTPException(422, "invalid_phone")
@@ -192,17 +201,23 @@ def submit(token: str, body: SubmitIn) -> dict:
     patient_id = _session_patient(token, consume=True)  # spotřebuje token až po validních odpovědích
     bmi_value = ess.bmi(body.height_cm, body.weight_kg)
     now = _now()
-    resources = ess_bundle_resources(patient_id, body.answers, result, body.height_cm, body.weight_kg,
-                                     body.weight_method, bmi_value, now=now)
+    sid, when = ts_id(now), now.isoformat(timespec="seconds")
+    if result:
+        resources = ess_bundle_resources(patient_id, body.answers, result, body.height_cm, body.weight_kg,
+                                         body.weight_method, bmi_value, now=now)
+    else:
+        resources = anthro_resources(patient_id, sid, when, body.height_cm, body.weight_kg, body.weight_method,
+                                     bmi_value)
+    if custom:  # vlastní otázky varianty: QuestionnaireResponse s textem otázek
+        resources.append(questionnaires.response_resource(tpl, patient_id, custom, sid, when))
     if body.neck_cm:
         resources.append({
-            "resourceType": "Observation", "id": f"{patient_id}-neck-{resources[0]['id'].rsplit('-', 1)[1]}",
+            "resourceType": "Observation", "id": f"{patient_id}-neck-{sid}",
             "status": "final", "category": [{"coding": [{"system": c.OBS_CAT, "code": "exam"}]}],
             "code": {"coding": [{"system": c.CS_SLEEP, "code": "neck-circ", "display": "Obvod krku"},
                                 c.coding(c.LOINC_ALIAS["neck-circ"])], "text": "Obvod krku"},
             "subject": {"reference": f"Patient/{patient_id}"}, "effectiveDateTime": now.isoformat(timespec="seconds"),
             "valueQuantity": {"value": body.neck_cm, "unit": "cm", "system": c.UCUM, "code": "cm"}})
-    sid = resources[0]["id"].rsplit("-", 1)[1]
     height = body.height_cm or _known_height(patient_id)  # pas/výška i bez nově zadané výšky
     resources += body_vitals_resources(patient_id, sid, now.isoformat(timespec="seconds"), waist_cm=body.waist_cm,
                                        hip_cm=body.hip_cm, height_cm=height, bp_sys=body.bp_sys, bp_dia=body.bp_dia,
@@ -220,15 +235,17 @@ def submit(token: str, body: SubmitIn) -> dict:
         stored = "outbox"
     finally:
         client.close()
-    store.add_kiosk_submission(token, patient_id, result.total, result.label, bmi_value, stored)
-    store.tablet_session_done(token, result.total)  # stav tabletu „hotovo“ pro personál (#65)
+    store.add_kiosk_submission(token, patient_id, result.total if result else None,
+                               result.label if result else tpl["name"], bmi_value, stored, title=tpl["name"])
+    store.tablet_session_done(token, result.total if result else None)  # stav tabletu „hotovo“ (#65)
     if phone and body.sms_consent:  # bez souhlasu se telefon neukládá (docs/19)
         store.set_contact(patient_id, phone, "pacient na tabletu")
     if body.driving:
         store.set_attr(patient_id, "driving", body.driving)
     return {
-        "ess_total": result.total,
-        "interpretation": {"code": result.code, "label": result.label},
+        "questionnaire": tpl["name"],
+        "ess_total": result.total if result else None,
+        "interpretation": {"code": result.code, "label": result.label} if result else None,
         "bmi": bmi_value,
         "waist_hip_ratio": ess.waist_hip_ratio(body.waist_cm, body.hip_cm),
         "waist_height_ratio": ess.waist_height_ratio(body.waist_cm, height),
@@ -243,7 +260,7 @@ def recent_submissions(limit: int = 20) -> list[dict]:
     rows = store.list_kiosk_submissions(max(1, min(limit, 100)))
     return [{"id": r["id"], "patient_id": r["patient_id"], "patient_display": _display(r["patient_id"]),
              "submitted_at": r["submitted_at"], "device": r["device"], "ess_total": r["ess_total"],
-             "label": r["label"], "bmi": r["bmi"], "stored": r["stored"]} for r in rows]
+             "label": r["label"], "bmi": r["bmi"], "stored": r["stored"], "title": r.get("title")} for r in rows]
 
 
 # --- režim tablet: tablet se pojmenuje a čeká, personál mu jedním klikem pošle dotazník
@@ -329,6 +346,7 @@ def cancel_on_tablet(tablet_id: str) -> dict:
 
 class OpenIn(BaseModel):
     patient_id: str = Field(pattern=r"^(S\d{3,4}|demo)$")  # „demo“ = relace pro porotu (pacient S900)
+    questionnaire: str = Field(default="ess", pattern=r"^[a-z0-9-]{1,40}$")
 
 
 @router.post("/kiosk/tablets/{tablet_id}/open")
@@ -342,7 +360,7 @@ def open_on_tablet(tablet_id: str, body: OpenIn) -> dict:
     if body.patient_id == "demo":
         token, display = "demo", "Demo relace pro porotu (pacient S900)"
     else:
-        s = create_session(SessionIn(patient_id=body.patient_id, device=t["name"]))
+        s = create_session(SessionIn(patient_id=body.patient_id, device=t["name"], questionnaire=body.questionnaire))
         token, display = s["token"], s["patient_display"]
     store.assign_tablet(tablet_id, token, "S900" if body.patient_id == "demo" else body.patient_id)
     return {"tablet": t["name"], "token": token, "patient_display": display}
