@@ -1,11 +1,30 @@
-# E2E smoke testy (Claude-4)
+# E2E testy (Playwright)
 
-Playwright proti lokálnímu webu (`http://localhost:3000`) nebo produkci (`E2E_BASE_URL=https://….vercel.app`).
+Testy běží proti **běžícímu** webu (lokálně nebo produkce), samy nic nespouštějí. 10 testů, asi 30 sekund.
 
-Minimální sada (issue „E2E smoke“):
-1. `GET /api/v1/health` přes Vercel → `status: ok`, `fhir: ok`
-2. Tablet: vyplnit ESS (8 odpovědí) → skóre se zobrazí → pacient je v dashboardu
-3. Import Nox S001 (`nox_S001_pg.json` → kompletní tabulka 1:1; `nox_S001_psg.json` → varování `tst_mismatch`) → potvrdit → zpráva → odeslat do NIS-A i NIS-B → obě schránky mají zprávu
-4. Worklist obsahuje varování `non_use`
+```bash
+cd tests/e2e && npm ci
+E2E_BASE_URL=https://somnoflow.reachout.cz \
+E2E_DOCTOR_PASSWORD=… E2E_NURSE_PASSWORD=… E2E_DEMO=1 npx playwright test
+```
 
-Spouštěj s `--trace off`. Výsledek každého běhu napiš do R.U.Ch T1.
+| Proměnná | Význam |
+|---|---|
+| `E2E_BASE_URL` | adresa webu (výchozí `http://localhost:3000`) |
+| `E2E_DOCTOR_PASSWORD`, `E2E_NURSE_PASSWORD` | hesla rolí (bez nich se použije `x`, vhodné jen při vypnutém přihlášení) |
+| `E2E_DEMO=1` | zapnutý `DEMO_MODE`, spustí test role porota |
+| `E2E_EXPECT_FHIR=1` | health musí hlásit připojený FHIR server |
+
+| Soubor | Co ověřuje |
+|---|---|
+| `01-health` | `/api/v1/health` přes web (`status: ok`), přihlašovací stránka |
+| `02-role` | lékař vs. sestra vs. porota: menu, 403 na správu, přesměrování z `/nastaveni` |
+| `03-tablet-dashboard` | pacient vyplní dotazník na telefonu, lékař ho vidí v „Nové dotazníky“ |
+| `04-worklist` | varování `non_use` ve worklistu, filtr závažnosti |
+| `05-import-zprava-nis` | import Nox PSG → varování TST ≠ součet stadií → potvrzení → zpráva → odeslání do NIS-A i NIS-B → schránky |
+| `06-kiosk-predani` | sestra předá zamčený tablet, tlačítko Zpět nevyvede, odemknutí heslem, použitý odkaz nejde znovu |
+| `07-offline-fronta` | výpadek sítě při vyplňování → fronta v tabletu → odeslání po obnovení spojení |
+
+Lokálně bez Pi: backend s `DATA_SOURCE=bundles` (viz [web/README.md](../../web/README.md)), web s `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `DEMO_MODE=1`. Testy zapisují do dat (pacient S900, import a zprávy S001), jsou ale opakovatelné.
+
+Výsledek každého běhu zapiš do R.U.Ch T1 nebo do issue #7.
