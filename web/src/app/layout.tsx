@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   applicationName: "SomnoFlow",
   // iPad: po „Přidat na plochu“ běží na celou obrazovku bez lišty Safari
   appleWebApp: { capable: true, title: "SomnoFlow", statusBarStyle: "default" },
-  icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },
+  icons: { icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" }, // favicon.svg = zjednodušená značka čitelná v 16 px
   formatDetection: { telephone: false },
 };
 
