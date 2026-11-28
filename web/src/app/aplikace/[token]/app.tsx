@@ -129,6 +129,15 @@ export function PatientApp({ token }: { token: string }) {
         </div>
       </section>
 
+      <nav aria-label="Další možnosti" className="grid grid-cols-2 gap-3">
+        <Link href={`/aplikace/${token}/hodnoty`} data-testid="app-values" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+          <span className="text-lg font-bold text-primary">Moje hodnoty</span><span className="text-[15px] text-muted">noci, AHI, únik, spavost</span>
+        </Link>
+        <Link href={`/aplikace/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+          <span className="text-lg font-bold text-primary">Pomůcky</span><span className="text-[15px] text-muted">požádat o masku, filtry</span>
+        </Link>
+      </nav>
+
       <section className="rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">Další kontrola</h2>
         <p className="mt-1 text-[17px]">{data.next_visit ? fmtDate(data.next_visit) : "údaj chybí"}</p>

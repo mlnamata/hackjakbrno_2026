@@ -1,0 +1,51 @@
+"use client";
+
+// Žádosti pacientů o pomůcky a komponenty z mobilní aplikace (#64). Sestra je označí jako připravené, vyřízené
+// nebo nevyřiditelné; pacient vidí stav v aplikaci. Obnovuje se každých 10 s.
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
+import { Button, Card, Empty, Pill } from "@/components/ui";
+import { api, czDate, postJson } from "@/lib/api";
+
+type Req = { id: number; patient_id: string; patient_display: string; created_at: string; components: string[]; labels: string[];
+  note: string | null; status: "open" | "ready"; status_label: string; entitled: Record<string, boolean> };
+
+export function AidRequests() {
+  const [rows, setRows] = useState<Req[] | null>(null);
+  const [busy, setBusy] = useState<number | null>(null);
+  const load = useCallback(() => api<Req[]>("/component-requests").then(setRows).catch(() => setRows((r) => r ?? [])), []);
+  useEffect(() => { load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
+
+  async function set(id: number, status: string) {
+    setBusy(id);
+    try { await postJson(`/component-requests/${id}/status`, { status }); } catch { /* další načtení ukáže skutečný stav */ }
+    setBusy(null); load();
+  }
+
+  return (
+    <Card title={`Žádosti o pomůcky${rows?.length ? ` (${rows.length})` : ""}`} description="z mobilní aplikace pacientů">
+      {rows === null ? <p className="text-muted">Načítám…</p> : rows.length === 0 ? <Empty>Žádné otevřené žádosti.</Empty> : (
+        <ul className="divide-y divide-line" data-testid="aid-inbox">
+          {rows.map((r) => (
+            <li key={r.id} className="py-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <Link href={`/pacienti/${r.patient_id}`} className="font-semibold underline-offset-2 hover:text-primary hover:underline">{r.patient_display}</Link>
+                <span className="text-[0.85rem] text-muted">{czDate(r.created_at)}</span>
+              </div>
+              <div className="mt-1 flex flex-wrap gap-1.5">
+                {r.components.map((c, i) => <Pill key={c} tone={r.entitled[c] ? "ok" : "warn"}>{r.labels[i]}{r.entitled[c] ? "" : " · bez nároku"}</Pill>)}
+                {r.status === "ready" && <Pill tone="info">připraveno</Pill>}
+              </div>
+              {r.note && <p className="mt-1 text-[0.92rem] text-muted">„{r.note}“</p>}
+              <div className="mt-2 flex flex-wrap gap-2">
+                {r.status === "open" && <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "ready")}>Připraveno</Button>}
+                <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "done")}>Vyřízeno</Button>
+                <Button variant="ghost" disabled={busy === r.id} onClick={() => set(r.id, "rejected")}>Nelze vyřídit</Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}

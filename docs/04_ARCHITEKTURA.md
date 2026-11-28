@@ -88,6 +88,11 @@ Konvence: JSON, `snake_case`, časy ISO 8601 (UTC), chyby `{"detail": "kód nebo
 | GET | `/kiosk/tablets` | → `[{id, name, online, waiting, last_seen}]` (personál; online = hlášení do 20 s) | ✅ |
 | POST | `/kiosk/tablets/{id}/open` | `{patient_id: "Sxxx"\|"demo"}` → `{tablet, token, patient_display}`; 404 `unknown_tablet`, 409 `tablet_offline` | ✅ |
 | DELETE | `/kiosk/tablets/{id}` | → `{deleted: true}` (odebrání nedostupného tabletu) | ✅ |
+| GET | `/patient-app/{token}/values` | → `{patient_display, device, nights[30], summary_30d, ess[], bmi[], targets:{usage_h, adherence_pct, ahi_max, leak_p95_max, ess_normal_max}}`: moje hodnoty v mobilní aplikaci (#64) | ✅ |
+| GET | `/patient-app/{token}/components` | → `{components:[{code, label, entitled_now, due}], requests:[…]}` | ✅ |
+| POST | `/patient-app/{token}/component-requests` | `{components:["maska"\|"filtry"\|"hadice"\|"zvlhcovac"], note?}` → `{id, status:"open", status_label, …}`; požádat jde i bez nároku | ✅ |
+| GET | `/component-requests?status=active\|open\|ready\|done\|rejected` | → `[{id, patient_id, patient_display, components, labels, note, status, entitled:{code: bool}}]` (personál, výchozí `active` = open + ready) | ✅ |
+| POST | `/component-requests/{id}/status` | `{status: "open"\|"ready"\|"done"\|"rejected"}` → `{id, status, status_label}` | ✅ |
 | POST | `/patient-app/{token}/ess-session` | → `{token, url, expires_at}`: jednorázová relace ESS pro pacienta z tokenu aplikace (dotazník před kontrolou), `device` = „Aplikace pacienta“ | C2 |
 
 ### 5.3 Pacienti

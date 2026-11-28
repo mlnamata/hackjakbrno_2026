@@ -1,0 +1,110 @@
+"""Mobilní aplikace pacienta (#64): moje hodnoty a žádosti o pomůcky u sestry.
+
+Přístup pacienta tokenem aplikace (`/patient-app/{token}/…`, stejně jako summary). Sestra žádosti vidí a vyřizuje
+přes `/component-requests` (jen přihlášený personál). Nárok na komponenty počítá deterministický kód
+(`app/domain/sleep.py`); pacient smí požádat i bez nároku (rozbitá maska), sestra pak vidí, že nárok ještě nevznikl.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from app import store
+from app.domain import alerts as rules
+from app.routers.kiosk import _app_view, _display
+from app.routers.precheck import COMPONENTS
+from app.services import datastore
+from app.services.patient_view import PatientView
+
+router = APIRouter(tags=["patient-portal"])
+
+STATUS_LABEL = {"open": "odesláno sestře", "ready": "připraveno k vyzvednutí", "done": "vyřízeno",
+                "rejected": "nelze vyřídit, ozveme se"}
+
+
+@router.get("/patient-app/{token}/values")
+def my_values(token: str) -> dict:
+    """Hodnoty pro laika: noci za 30 dní, souhrn, ESS a BMI v čase, cíle z pravidel varování (docs/05 §4)."""
+    v = _app_view(token)
+    obs = v.observations(["ess-total", "bmi"])
+    d = v.detail()
+    dev = d.get("device")
+    return {
+        "patient_display": v.display,
+        "device": {"model": f"{dev['manufacturer']} {dev['model']}".strip(), "mode": dev["mode"]} if dev else None,
+        "nights": v.nightly(30),
+        "summary_30d": v.pap_summary(30),
+        "ess": [{"date": o["date"], "value": o["value"]} for o in obs["ess-total"]],
+        "bmi": [{"date": o["date"], "value": o["value"]} for o in obs["bmi"]],
+        "targets": {"usage_h": 4, "adherence_pct": rules.LOW_ADHERENCE_PCT, "ahi_max": rules.RESIDUAL_AHI,
+                    "leak_p95_max": rules.LEAK_P95_RESMED, "ess_normal_max": 10},
+    }
+
+
+def _components(token: str) -> tuple[str, list[dict]]:
+    v = _app_view(token)
+    ent = v.detail().get("entitlements") or {}
+    return v.id, [{"code": k, "label": lbl, "entitled_now": bool(ent.get(k, {}).get("entitled_now")),
+                   "due": ent.get(k, {}).get("due")} for k, lbl in COMPONENTS.items()]
+
+
+def _req_out(r: dict) -> dict:
+    return {"id": r["id"], "created_at": r["created_at"], "updated_at": r["updated_at"],
+            "components": r["components"], "labels": [COMPONENTS.get(c, c) for c in r["components"]],
+            "note": r["note"], "status": r["status"], "status_label": STATUS_LABEL.get(r["status"], r["status"])}
+
+
+@router.get("/patient-app/{token}/components")
+def my_components(token: str) -> dict:
+    pid, comps = _components(token)
+    return {"components": comps, "requests": [_req_out(r) for r in store.list_component_requests(pid, limit=10)]}
+
+
+class RequestIn(BaseModel):
+    components: list[str] = Field(min_length=1)
+    note: str | None = Field(default=None, max_length=300)
+
+
+@router.post("/patient-app/{token}/component-requests")
+def request_components(token: str, body: RequestIn) -> dict:
+    pid, _ = _components(token)
+    bad = [c for c in body.components if c not in COMPONENTS]
+    if bad:
+        raise HTTPException(422, f"invalid_choice: {', '.join(bad)}")
+    rid = store.add_component_request(pid, sorted(set(body.components)), (body.note or "").strip() or None)
+    return _req_out(next(r for r in store.list_component_requests(pid, limit=1) if r["id"] == rid))
+
+
+# --- personál
+
+@router.get("/component-requests")
+def list_requests(status: Literal["open", "ready", "done", "rejected", "active"] = "active") -> list[dict]:
+    rows = store.list_component_requests()
+    rows = [r for r in rows if r["status"] in ("open", "ready")] if status == "active" else \
+        [r for r in rows if r["status"] == status]
+    try:
+        data = datastore.snapshot()
+        today = datastore.demo_today(data)
+    except Exception:  # FHIR nedostupný: žádosti ukážeme i bez informace o nároku
+        data, today = {}, None
+    out = []
+    for r in rows:
+        pid = r["patient_id"]
+        ent = (PatientView(data[pid], today).detail().get("entitlements") or {}) if pid in data else {}
+        out.append({**_req_out(r), "patient_id": r["patient_id"], "patient_display": _display(r["patient_id"]),
+                    "entitled": {c: bool(ent.get(c, {}).get("entitled_now")) for c in r["components"]}})
+    return out
+
+
+class StatusIn(BaseModel):
+    status: Literal["open", "ready", "done", "rejected"]
+
+
+@router.post("/component-requests/{req_id}/status")
+def set_status(req_id: int, body: StatusIn) -> dict:
+    if not store.set_component_request_status(req_id, body.status):
+        raise HTTPException(404, "unknown_request")
+    return {"id": req_id, "status": body.status, "status_label": STATUS_LABEL[body.status]}

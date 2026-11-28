@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS kiosk_tablets (
   id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT NOT NULL,
   pending_token TEXT, pending_at TEXT
 );
+CREATE TABLE IF NOT EXISTS component_requests (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, patient_id TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+  components TEXT NOT NULL, note TEXT, status TEXT NOT NULL DEFAULT 'open'
+);
 CREATE TABLE IF NOT EXISTS kiosk_submissions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token TEXT NOT NULL, patient_id TEXT NOT NULL, submitted_at TEXT NOT NULL,
   device TEXT, ess_total INTEGER, label TEXT, bmi REAL, stored TEXT
@@ -444,3 +448,31 @@ def assign_tablet(tablet_id: str, token: str) -> None:
 def delete_tablet(tablet_id: str) -> None:
     with _lock, connect() as conn:
         conn.execute("DELETE FROM kiosk_tablets WHERE id=?", (tablet_id,))
+
+
+# --- žádosti pacientů o pomůcky a komponenty (mobilní aplikace → sestra)
+
+def add_component_request(patient_id: str, components: list[str], note: str | None) -> int:
+    with _lock, connect() as conn:
+        cur = conn.execute("INSERT INTO component_requests(patient_id,created_at,updated_at,components,note) "
+                           "VALUES(?,?,?,?,?)", (patient_id, _now(), _now(), json.dumps(components), note))
+        return int(cur.lastrowid or 0)
+
+
+def list_component_requests(patient_id: str | None = None, status: str | None = None, limit: int = 100) -> list[dict]:
+    q, args = "SELECT * FROM component_requests WHERE 1=1", []
+    if patient_id:
+        q += " AND patient_id=?"
+        args.append(patient_id)
+    if status:
+        q += " AND status=?"
+        args.append(status)
+    with _lock, connect() as conn:
+        rows = conn.execute(q + " ORDER BY id DESC LIMIT ?", (*args, limit)).fetchall()
+    return [{**dict(r), "components": json.loads(r["components"])} for r in rows]
+
+
+def set_component_request_status(req_id: int, status: str) -> bool:
+    with _lock, connect() as conn:
+        cur = conn.execute("UPDATE component_requests SET status=?, updated_at=? WHERE id=?", (status, _now(), req_id))
+        return cur.rowcount == 1
