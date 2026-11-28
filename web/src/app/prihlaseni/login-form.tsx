@@ -77,6 +77,7 @@ export function LoginForm() {
         <label htmlFor="user" className="text-sm font-semibold">Přihlašovací jméno</label>
         <input
           id="user" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)}
+          placeholder="např. horakova, sestra nebo lekar"
           aria-describedby="user-hint" placeholder="např. lekar nebo sestra"
           className="h-12 rounded-md border border-line px-4 text-[16px]"
         />

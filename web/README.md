@@ -54,3 +54,16 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 ## Vzhled a tmavý režim
 
 Vzhled podle docs/24_DESIGN.md: písmo Atkinson Hyperlegible (balíček `@fontsource-variable`, funguje offline), klinická modrá `#1E4BB8`, plochý světlý podklad, tenké rámečky bez stínů. Tíže OSA, adherence a AI mají oddělené barevné systémy. Světlý je výchozí, tmavý a „podle systému“ se přepíná v postranním panelu (`components/theme-toggle.tsx`). Barvy jsou tokeny v `src/app/globals.css`, tmavý režim přepisuje i paletu Tailwindu (`.dark`). Pacientský tablet (`/dotaznik`, `/tablet`) a aplikace (`/aplikace`) zůstávají vždy světlé.
+
+### Účty personálu (produkce)
+
+Přihlašuje se jménem a heslem, role se určí podle účtu. Hesla jsou jen ve Vercelu (`STAFF_USERS`, `DOCTOR_PASSWORD`, `NURSE_PASSWORD`), nikdy v gitu. Osoby jsou smyšlené (pilot, demo).
+
+| Jméno | Kdo | Role |
+|---|---|---|
+| `horakova` | MUDr. Jana Horáková | lékař |
+| `kral` | MUDr. Tomáš Král | lékař |
+| `dvorakova` | Bc. Eva Dvořáková | sestra |
+| `mala` | Lucie Malá, DiS. | sestra |
+| `novotna` | Petra Novotná | sestra |
+| `lekar`, `sestra` | výchozí účty | lékař, sestra |
