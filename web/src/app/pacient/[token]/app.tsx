@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
 import { forgetAppToken, rememberAppToken } from "@/lib/patient-app";
+import { PatientAppointments } from "@/components/patient-appointments";
 
 type Notification = { id: string; created_at: string | null; kind: "non_use" | "visit" | "questionnaire" | "info" | "aids" | "message"; title: string; text: string; read: boolean };
 type Summary = {
@@ -215,6 +216,8 @@ export function PatientApp({ token }: { token: string }) {
           <span className="text-lg font-bold text-primary">Můj deník</span><span className="text-[15px] text-muted">nemoc, potíže s maskou</span>
         </Link>
       </nav>
+
+      <PatientAppointments token={token} />
 
       <section className="rounded-2xl border border-line bg-white p-5">
         <h2 className="text-lg font-bold">Další kontrola</h2>

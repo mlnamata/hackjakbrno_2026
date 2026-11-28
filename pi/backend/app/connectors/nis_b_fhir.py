@@ -14,7 +14,7 @@ import httpx
 from app import store
 from app.config import get_settings
 from app.connectors import nis_directory
-from app.connectors.base import ClinicalReport, Delivery, PatientDemographics, ScheduledItem
+from app.connectors.base import ClinicalReport, Delivery, NisAppointment, PatientDemographics, ScheduledItem
 from app.fhir import codes as c
 
 
@@ -148,3 +148,69 @@ class NisBFhirConnector:
         did = store.add_delivery(self.id, report.patient_id, "application/fhir+json", payload, status)
         return Delivery(nis=self.id, status=status, content_type="application/fhir+json",
                         payload_preview=payload[:1500], delivery_id=did)
+
+    def send_appointment(self, appt: NisAppointment) -> Delivery:
+        """Termín do NIS jako FHIR `Appointment` (podmíněný PUT podle našeho identifikátoru). Bez URL simulátor."""
+        res = build_appointment(appt)
+        payload = json.dumps(res, ensure_ascii=False, indent=2)
+        url, status = get_settings().nis_b_fhir_url, "delivered"
+        if url:
+            try:
+                r = httpx.put(f"{url.rstrip('/')}/Appointment?identifier={APPT_ID}|{appt.placer_id}", json=res,
+                              headers={"Content-Type": "application/fhir+json"}, timeout=15)
+                status = "delivered" if r.status_code < 300 else "failed"
+            except httpx.HTTPError:
+                status = "failed"
+        did = store.add_delivery(self.id, appt.patient_id, "application/fhir+json", payload, status)
+        return Delivery(nis=self.id, status=status, content_type="application/fhir+json",
+                        payload_preview=payload[:1500], delivery_id=did)
+
+    def parse_appointment(self, payload: str) -> NisAppointment:
+        return parse_appointment(payload)
+
+
+# --- Termíny kalendáře (#72): FHIR R4 Appointment ------------------------------------------------------------------
+APPT_ID = f"{c.BASE}/sid/appointment"  # ID termínu v SomnoFlow (placer)
+
+
+def build_appointment(appt: NisAppointment) -> dict:
+    from app.fhir.appointment import SERVICE_SYSTEM, instant
+
+    return {
+        "resourceType": "Appointment",
+        "identifier": [{"system": APPT_ID, "value": appt.placer_id or ""}],
+        "status": "cancelled" if appt.status == "cancelled" else "booked",
+        "serviceType": [{"coding": [{"system": SERVICE_SYSTEM, "code": appt.kind}], "text": appt.title}],
+        "start": instant(appt.start), "end": instant(appt.end),
+        "participant": [
+            {"actor": {"identifier": {"system": c.RCIS, "value": appt.rc}}, "status": "accepted"},
+            {"actor": {"display": appt.resource or "Spánkové centrum"}, "status": "accepted"},
+        ],
+    }
+
+
+def parse_appointment(payload: str) -> NisAppointment:
+    """FHIR `Appointment` z NIS → neutrální termín. Čas se bere jako místní (prvních 16 znaků instantu)."""
+    try:
+        res = json.loads(payload)
+    except ValueError as e:
+        raise ValueError("tělo není JSON") from e
+    if not isinstance(res, dict) or res.get("resourceType") != "Appointment":
+        raise ValueError("očekáván FHIR Appointment")
+    if not res.get("start") or not res.get("end"):
+        raise ValueError("Appointment musí mít start a end")
+    rc = next((p["actor"]["identifier"]["value"] for p in res.get("participant", [])
+               if (p.get("actor") or {}).get("identifier", {}).get("system") == c.RCIS), "")
+    if not rc:
+        raise ValueError("Appointment nemá účastníka s rodným číslem (RCIS)")
+    st = (res.get("serviceType") or [{}])[0]
+    code = ((st.get("coding") or [{}])[0]).get("code") or ""
+    title = st.get("text") or res.get("description") or code
+    resource = next((p["actor"]["display"] for p in res.get("participant", [])
+                     if (p.get("actor") or {}).get("display")), None)
+    placer = next((i["value"] for i in res.get("identifier", []) if i.get("system") == APPT_ID), None)
+    cancelled = res.get("status") in ("cancelled", "noshow", "entered-in-error")
+    return NisAppointment(rc=rc.replace("/", ""), start=res["start"][:16], end=res["end"][:16],
+                          status="cancelled" if cancelled else "booked", kind=code, title=title, resource=resource,
+                          placer_id=placer or None, filler_id=res.get("id"),
+                          event="cancelled" if cancelled else "changed")

@@ -131,11 +131,12 @@ def reminder_days(cfg: str) -> list[int]:
     return sorted({int(x) for x in cfg.replace(" ", "").split(",") if x.isdigit()}, reverse=True)
 
 
-def visit_reminder_text(visit: str, days: int, phone: str) -> str:
+def visit_reminder_text(visit: str, days: int, phone: str, at: str | None = None) -> str:
     d = datetime.fromisoformat(visit).date()
     when = "dnes" if days == 0 else "zítra" if days == 1 else f"za {days} dny" if days < 5 else f"za {days} dní"
     contact = f" na tel. {phone}" if phone else ""
-    return (f"SomnoFlow: připomínáme kontrolu ve spánkové ambulanci {when}, {d.day}. {d.month}. {d.year}. "
+    hour = f" v {at}" if at else ""  # čas z kalendáře (#72)
+    return (f"SomnoFlow: připomínáme kontrolu ve spánkové ambulanci {when}, {d.day}. {d.month}. {d.year}{hour}. "
             f"Pokud nemůžete přijít, ozvěte se prosím{contact}.")
 
 
@@ -153,7 +154,9 @@ def _visit_reminders(data: dict, today, s) -> list[dict]:
         stage = f"visit_reminder_{days}"
         if days not in days_list or store.notification_sent(pid, stage, nv):
             continue
-        text = visit_reminder_text(nv, days, s.ambulance_phone)
+        from app.routers.calendar import visit_time  # hodina termínu z kalendáře, když tam je
+
+        text = visit_reminder_text(nv, days, s.ambulance_phone, visit_time(pid, nv))
         r = sms.send_to_patient(pid, v.display, text, f"{pid}-visit-{nv}-{days}")
         if r.ok:
             store.log_notification(pid, stage, nv, r.provider)

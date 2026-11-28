@@ -18,7 +18,9 @@ DIARY_EXPLAINS = {"nemoc", "maska", "cesta"}  # důvody, které vysvětlují nen
 USAGE_ALERTS = {"non_use", "low_adherence"}
 
 SEX_CS = {"female": "žena", "male": "muž"}
-ANTHRO = {"8302-2": "height_cm", "29463-7": "weight_kg", "39156-5": "bmi", "neck-circ": "neck_cm"}
+ANTHRO = {"8302-2": "height_cm", "29463-7": "weight_kg", "39156-5": "bmi", "neck-circ": "neck_cm",
+          "waist-circ": "waist_cm", "hip-circ": "hip_cm", "waist-hip-ratio": "waist_hip_ratio",
+          "waist-height-ratio": "waist_height_ratio", "8867-4": "heart_rate"}
 
 
 def code_of(r: dict) -> str:
@@ -229,6 +231,11 @@ class PatientView:
             if key and "valueQuantity" in o:
                 anthro[key] = o["valueQuantity"]["value"]
                 anthro["date"] = o["effectiveDateTime"][:10]
+            elif code_of(o) == "85354-9":  # krevní tlak: panel se systolickým a diastolickým
+                parts = {x["code"]["coding"][0]["code"]: x.get("valueQuantity", {}).get("value")
+                         for x in o.get("component", [])}
+                if parts.get("8480-6") and parts.get("8462-4"):
+                    anthro["bp_sys"], anthro["bp_dia"] = parts["8480-6"], parts["8462-4"]
         d["anthropometry"] = anthro or None
         d["entitlements"] = (component_entitlements(self.issued, order_history.last_issued(self.id), self.today)
                              if self.issued else None)

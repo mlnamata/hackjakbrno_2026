@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import require_token
 from app.config import get_settings
+from app.fhir import migrate_legacy
 from app.routers import (
     accounts,
     analytics,
@@ -36,7 +37,7 @@ from app.routers import (
     telemetry,
     visit_confirm,
 )
-from app.seed import demo_calendar
+from app.seed import demo_calendar, demo_psg, demo_state
 
 settings = get_settings()
 log = logging.getLogger("somnoflow.notify")
@@ -45,13 +46,33 @@ log = logging.getLogger("somnoflow.notify")
 @contextlib.asynccontextmanager
 async def lifespan(_: FastAPI):
     """Na pozadí pravidelně kontroluje nepoužívání PAP a posílá upozornění (SMS pacientovi, zpráva lékaři)."""
+    async def migrate() -> None:
+        """Pacientské záznamy ze starého SQLite do FHIR (#82). IRIS startuje déle než backend: zkouší každou minutu."""
+        while True:
+            try:
+                moved = await asyncio.to_thread(migrate_legacy.migrate)
+                if moved:
+                    log.info("migrace do FHIR: %s", moved)
+                if settings.demo_state_seed:  # provozní demo data (docs/31): až když FHIR běží
+                    n = await asyncio.to_thread(demo_state.seed)
+                    if n:
+                        log.info("provozní demo data: %s", n)
+                return
+            except Exception:  # noqa: BLE001 - výpadek IRIS startu nebrání
+                log.warning("migrace starých záznamů / demo data do FHIR zatím neprošly, zkusím za minutu",
+                            exc_info=True)
+                await asyncio.sleep(60)
     if settings.calendar_demo_seed:
         try:
             n = await asyncio.to_thread(demo_calendar.seed)
             if n:
                 log.info("kalendář: naplněno %s demo termínů", n)
+            n = await asyncio.to_thread(demo_psg.seed)  # protokoly technika k titraci (#81)
+            if n:
+                log.info("protokoly PSG: založeno %s demo protokolů", n)
         except Exception:  # noqa: BLE001 - kalendář nesmí zabránit startu
             log.exception("naplnění kalendáře selhalo")
+    migration = asyncio.create_task(migrate())  # po kalendáři: demo potvrzení účasti se vztahují k jeho termínům
     task = None
     if settings.notify_autorun:
         async def loop() -> None:
@@ -66,6 +87,7 @@ async def lifespan(_: FastAPI):
                 await asyncio.sleep(max(60, settings.notify_interval_min * 60))
         task = asyncio.create_task(loop())
     yield
+    migration.cancel()
     if task:
         task.cancel()
 

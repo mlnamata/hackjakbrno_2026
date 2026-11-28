@@ -1,19 +1,20 @@
 {
  "generated_for": "2026-11-27",
  "patients": 65,
- "resources": 7046,
+ "resources": 10563,
  "by_type": {
   "Patient": 65,
-  "QuestionnaireResponse": 230,
-  "Observation": 6100,
-  "DiagnosticReport": 114,
-  "Condition": 135,
+  "QuestionnaireResponse": 231,
+  "Observation": 9279,
+  "DiagnosticReport": 116,
+  "Condition": 168,
   "Device": 57,
   "DeviceUseStatement": 54,
-  "MedicationStatement": 7,
-  "Encounter": 169,
+  "MedicationStatement": 115,
+  "AllergyIntolerance": 27,
+  "DocumentReference": 218,
+  "Encounter": 171,
   "Appointment": 57,
-  "DocumentReference": 53,
   "Communication": 5
  },
  "patients_meta": [

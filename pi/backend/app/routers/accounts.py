@@ -40,7 +40,7 @@ def check_password(password: str, stored: str) -> bool:
 
 
 def _out(a: dict) -> dict:
-    return {k: a[k] for k in ("username", "label", "role", "active", "created_at", "updated_at")}
+    return {k: a[k] for k in ("username", "label", "role", "active", "must_change", "created_at", "updated_at")}
 
 
 class AccountIn(BaseModel):
@@ -76,8 +76,10 @@ def update_account(username: str, body: AccountPatch) -> dict:
     if not a:
         raise HTTPException(404, "unknown_account")
     # zamknout se správa nemůže: správce z prostředí webu (ADMIN_PASSWORD, jméno „admin“) existuje vždy
+    # heslo nastavené správcem je dočasné: uživatel si ho při příštím přihlášení musí změnit (#71)
     store.update_account(username, label=body.label.strip() if body.label else None, role=body.role,
-                         active=body.active, pw_hash=hash_password(body.password) if body.password else None)
+                         active=body.active, pw_hash=hash_password(body.password) if body.password else None,
+                         must_change=True if body.password else None)
     return _out(store.get_account(username))
 
 
@@ -100,3 +102,21 @@ def verify(body: VerifyIn) -> dict:
     if not a or not a["active"] or not check_password(body.password, a["pw_hash"]):
         raise HTTPException(401, "bad_credentials")
     return _out(a)
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+@router.post("/accounts/{username}/password")
+def change_password(username: str, body: PasswordChangeIn) -> dict:
+    """Uživatel si mění vlastní heslo (volá jen server webu za přihlášeného uživatele). Zruší vynucenou změnu."""
+    a = store.get_account(username)
+    if not a or not a["active"] or not check_password(body.current_password, a["pw_hash"]):
+        raise HTTPException(401, "bad_credentials")
+    if hmac.compare_digest(body.current_password, body.new_password):
+        raise HTTPException(422, "same_password")
+    store.update_account(username, pw_hash=hash_password(body.new_password), must_change=False)
+    return _out(store.get_account(username))
+

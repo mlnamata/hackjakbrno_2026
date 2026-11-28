@@ -78,3 +78,42 @@ def ess_bundle_resources(
         out.append(_obs(f"{patient_id}-bmi-{sid}", patient_id, c.BMI, when, "vital-signs",
                         valueQuantity={"value": bmi_value, "unit": "kg/m2", "system": c.UCUM, "code": "kg/m2"}))
     return out
+
+
+def _q(value: float, unit: str, code: str | None = None) -> dict:
+    return {"value": value, "unit": unit, "system": c.UCUM, "code": code or unit}
+
+
+def body_vitals_resources(patient_id: str, sid: str, when: str, *, waist_cm: float | None = None,
+                          hip_cm: float | None = None, height_cm: float | None = None, bp_sys: int | None = None,
+                          bp_dia: int | None = None, heart_rate: int | None = None) -> list[dict]:
+    """Obvod pasu a boků, poměry pas/boky a pas/výška, krevní tlak a tepová frekvence z tabletu (docs/05 §2–3).
+    ID `{pid}-{waist|hip|whr|whtr|bp|hr}-{ts}`; poměry mají derivedFrom na měření, ze kterých vznikly."""
+    from app.domain.ess import waist_height_ratio, waist_hip_ratio
+
+    out: list[dict] = []
+    ref = lambda kind: {"reference": f"Observation/{patient_id}-{kind}-{sid}"}  # noqa: E731
+    if waist_cm:
+        out.append(_obs(f"{patient_id}-waist-{sid}", patient_id, (c.CS_SLEEP, "waist-circ", "Obvod pasu"), when, "exam",
+                        valueQuantity=_q(waist_cm, "cm")))
+        out[-1]["code"]["coding"].append(c.coding(c.LOINC_ALIAS["waist-circ"]))
+    if hip_cm:
+        out.append(_obs(f"{patient_id}-hip-{sid}", patient_id, (c.CS_SLEEP, "hip-circ", "Obvod boků"), when, "exam",
+                        valueQuantity=_q(hip_cm, "cm")))
+    whr = waist_hip_ratio(waist_cm, hip_cm)
+    if whr is not None:
+        out.append(_obs(f"{patient_id}-whr-{sid}", patient_id, (c.CS_SLEEP, "waist-hip-ratio", "Poměr pas/boky"), when,
+                        "exam", valueQuantity=_q(whr, "{ratio}"), derivedFrom=[ref("waist"), ref("hip")]))
+    whtr = waist_height_ratio(waist_cm, height_cm)
+    if whtr is not None:
+        derived = [ref("waist")] + ([ref("height")] if height_cm else [])
+        out.append(_obs(f"{patient_id}-whtr-{sid}", patient_id, (c.CS_SLEEP, "waist-height-ratio", "Poměr pas/výška"),
+                        when, "exam", valueQuantity=_q(whtr, "{ratio}"), derivedFrom=derived))
+    if bp_sys and bp_dia:
+        out.append(_obs(f"{patient_id}-bp-{sid}", patient_id, c.BP_PANEL, when, "vital-signs", component=[
+            {"code": {"coding": [c.coding(c.BP_SYS)]}, "valueQuantity": _q(bp_sys, "mm[Hg]")},
+            {"code": {"coding": [c.coding(c.BP_DIA)]}, "valueQuantity": _q(bp_dia, "mm[Hg]")}]))
+    if heart_rate:
+        out.append(_obs(f"{patient_id}-hr-{sid}", patient_id, c.HEART_RATE, when, "vital-signs",
+                        valueQuantity=_q(heart_rate, "/min")))
+    return out

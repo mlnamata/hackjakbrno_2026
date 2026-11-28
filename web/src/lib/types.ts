@@ -39,7 +39,8 @@ export type PatientDetail = PatientRow & {
   conditions: { code: string; text: string; onset: string | null; note: string | null }[];
   medications: { text: string; atc: string | null; dosage: string | null }[];
   device: { manufacturer: string; model: string; serial: string | null; mode: string; settings: Record<string, string>; issued: string } | null;
-  anthropometry: { height_cm?: number; weight_kg?: number; bmi?: number; neck_cm?: number; date?: string } | null;
+  anthropometry: { height_cm?: number; weight_kg?: number; bmi?: number; neck_cm?: number; waist_cm?: number; hip_cm?: number;
+    waist_hip_ratio?: number; waist_height_ratio?: number; bp_sys?: number; bp_dia?: number; heart_rate?: number; date?: string } | null;
   entitlements: Record<string, { due: string; entitled_now: boolean }> | null;
   vzp_code: { code: string; text: string } | null;
 };

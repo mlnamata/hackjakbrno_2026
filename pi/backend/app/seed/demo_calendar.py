@@ -3,7 +3,7 @@
 Deterministické (stejný seed = stejný kalendář), bez náhodných hodnot z času. Vychází z „dneška“ aplikace:
 tento a příští týden. Ambulance 1 pracuje každý pracovní den, Ambulance 2 v úterý a ve čtvrtek (druhá ordinace).
 Noční laboratoř (lůžka 1 až 5) je obsazená 1 až 4 lůžky, o víkendu méně. Poledne ambulance nepřijímá.
-Zapisuje jen do stavové SQLite (ne do FHIR), ať start nezatíží FHIR server stovkami zápisů.
+Termíny jdou do FHIR (Appointment) po dávkách po 50, ať start nezatíží server stovkami samostatných zápisů.
 """
 
 from __future__ import annotations
@@ -120,6 +120,5 @@ def seed(force: bool = False) -> int:
         return 0
     taken = {a["id"] for res in data.values() for a in res.get("Appointment", [])}
     rows = build(sorted(data), datastore.demo_today(data), taken)
-    for a in rows:
-        store.save_appointment(a)
+    store.save_appointments(rows)  # po dávkách po 50
     return len(rows)

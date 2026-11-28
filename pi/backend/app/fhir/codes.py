@@ -24,6 +24,10 @@ HEIGHT = (LOINC, "8302-2", "Body height")
 WEIGHT = (LOINC, "29463-7", "Body weight")
 BMI = (LOINC, "39156-5", "Body mass index (BMI) [Ratio]")
 ESS_TOTAL = (CS_SLEEP, "ess-total", "Epworthská škála spavosti – celkové skóre")
+BP_PANEL = (LOINC, "85354-9", "Blood pressure panel with all children optional")
+BP_SYS = (LOINC, "8480-6", "Systolic blood pressure")
+BP_DIA = (LOINC, "8462-4", "Diastolic blood pressure")
+HEART_RATE = (LOINC, "8867-4", "Heart rate")
 
 # Lokální kód → přesně odpovídající LOINC (2. coding vedle lokálního). Ověřeno 27. 11. 2026, docs/05 §3.
 LOINC_ALIAS = {

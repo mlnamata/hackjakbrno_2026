@@ -73,3 +73,28 @@ class NisConnector(Protocol):
     def fetch_schedule(self, rc: str, today: date) -> tuple[list[ScheduledItem], str]:
         """Vyšetření pacienta na jiných odděleních (−30 až +90 dní) a surová výměna s NIS pro ukázku."""
         ...
+
+    def send_appointment(self, appt: NisAppointment) -> Delivery:
+        """Nový, přesunutý nebo zrušený termín kalendáře do NIS (#72)."""
+        ...
+
+    def parse_appointment(self, payload: str) -> NisAppointment:
+        """Zpráva o termínu z NIS (webhook / integrační engine) → neutrální termín. ValueError, když jí nerozumí."""
+        ...
+
+
+@dataclass
+class NisAppointment:
+    """Termín kalendáře v neutrální podobě pro výměnu s NIS (#72): pacient podle RČ, ne podle pseudonymu."""
+
+    rc: str  # bez lomítka, jak ho nese identifikátor RCIS
+    start: str  # místní čas YYYY-MM-DDTHH:MM
+    end: str
+    status: str  # booked | cancelled
+    kind: str  # kód druhu termínu (kontrola-pap…), u cizího NIS i text
+    title: str
+    resource: str | None = None  # ambulance nebo lůžko
+    placer_id: str | None = None  # ID termínu v SomnoFlow
+    filler_id: str | None = None  # ID termínu v NIS
+    event: str = "created"  # created | moved | changed | cancelled
+    patient_id: str | None = None  # pseudonym S001 jen pro náš log doručení, do NIS nejde

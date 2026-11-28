@@ -28,7 +28,7 @@
 |---|---|---|
 | Patient | `S###` (demo tablet `S900`) | `S001` |
 | QuestionnaireResponse (ESS) | `{pid}-ess-{yyyymmddHHMMSS}` | `S001-ess-20261127201512` |
-| Observation ESS/výška/váha/BMI/krk | `{pid}-{esstotal\|height\|weight\|bmi\|neck}-{ts}` | `S001-bmi-20261127201512` |
+| Observation ESS/výška/váha/BMI/krk/pas/boky/poměry/TK/TF | `{pid}-{esstotal\|height\|weight\|bmi\|neck\|waist\|hip\|whr\|whtr\|bp\|hr}-{ts}` | `S001-whr-20261127201512` |
 | DiagnosticReport PG/PSG | `{pid}-{pg\|psg}-{yyyymmdd}` | `S001-pg-20261030` |
 | Observation z diagnostiky | `{reportId}-{metrika}` | `S001-pg-20261030-ahi` |
 | Device (PAP přístroj) | `{pid}-pap-{n}` | `S002-pap-1` |
@@ -56,6 +56,7 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 | Výška / váha / BMI | `Observation` vital-signs | LOINC `8302-2`, `29463-7`, `39156-5`; `method.text` „zváženo“ / „dotazem“ |
 | Obvod krku / pasu / boků | `Observation` | lokální `neck-circ`, `waist-circ`, `hip-circ` + LOINC jako 2. coding: krk `56074-8`, pas `8280-0`; boky bez vhodného kódu (jen PhenX protokol 62409-8) |
 | TK, TF | `Observation` | `85354-9` (8480-6, 8462-4), `8867-4` |
+| Poměr pas/boky, pas/výška | `Observation` | lokální `waist-hip-ratio`, `waist-height-ratio`, jednotka `{ratio}`, 2 des. místa, `derivedFrom` → pas a boky / výška (výpočet `app/domain/ess.py`; bez výšky na tabletu se použije poslední výška ve FHIR) |
 | Diagnóza | `Condition` | MKN-10 `G47.3`, `stage`/`note` s AHI, `evidence` → DiagnosticReport |
 | PG / PSG vyšetření | `DiagnosticReport` | `code` lokální `pg`/`psg` + výkon 25261/25269, `result[]` → Observation, `conclusion`, `presentedForm` (PDF) |
 | Hodnoty diagnostiky | `Observation` | lokální kódy (tab. níže), `component` pro poloha na zádech / na boku a pro počty |
@@ -70,6 +71,39 @@ Reference vždy `ResourceType/id`. Zápis transaction bundlem s `PUT Type/id`. N
 | Příští kontrola | `Appointment` | `status` booked, `start`, `description`; zdroj pro `next_visit` a varování `visit_due` |
 | Zpráva | `Composition` + `DocumentReference` (text/plain, PDF) | sekce dle šablony, `attester` lékař, `relatesTo` |
 | Původ dat | `Provenance` | `entity` zdroj (soubor, cloud), `agent` (import, AI `Device/somnoflow-ai`, lékař verifier) |
+
+### 3a. Záznamy aplikace ve FHIR (#82)
+
+Všechna pacientská data jsou v IRIS přes FHIR. SQLite (`store.py`) drží jen stav aplikace: nastavení, tokeny tabletu a aplikace, outbox, rozpracované importy (před potvrzením lékařem), log upozornění, zprávy pro personál, doručenky NIS, potvrzení varování, katalog pomůcek a účty personálu.
+
+Záznamy aplikace (`pi/backend/app/fhir/records.py`) jsou standardní resources se `subject` → Patient. K tomu nesou:
+- `meta.tag` `https://somnoflow.cz/fhir/CodeSystem/app-record|<druh>`, podle kterého se hledá (`_tag`, `patient`),
+- extension `https://somnoflow.cz/fhir/StructureDefinition/app-record` (`valueString`) s JSON řádkem pro UI. JSON je v ASCII (`\uXXXX`), protože IRIS odmítá znaky mimo BMP (emoji). Lidské texty v polích resource jdou přes `records.bmp`.
+
+| Data | Resource | Druh (`tag`) | ID |
+|---|---|---|---|
+| Poznámka pacienta | `Basic` | `patient-note` | `note-{n}` |
+| Deník, neschopenka (+ prodloužení) | `Basic` | `diary` | `diary-{n}` |
+| Atribut pacienta (řidič) | `Basic` | `patient-attr` | `attr-{pid}-{klíč}` |
+| Kontakt a souhlas se SMS | `Basic` | `contact` | `contact-{pid}` |
+| Potvrzení návštěvy (SMS) | `Basic` | `visit-confirmation` | `vc-{termín}` |
+| Koncept zprávy (podepsaná je navíc `Composition`) | `Basic` | `report` | `rep-{id zprávy}` |
+| Odeslaný dotazník z tabletu | `Basic` | `kiosk-submission` | `kiosk-{n}` |
+| Předkontrola před návštěvou | `QuestionnaireResponse` | `precheck` | podle `ess_bundle_resources` |
+| Protokol PSG technika | `QuestionnaireResponse` | `psg-protocol` | id protokolu |
+| Dokument | `DocumentReference` | `document` | id dokumentu |
+| Objednávka pomůcek | `RequestGroup` → položky `DeviceRequest` `{objednávka}-{kód}` | `order` | id objednávky |
+| ePoukaz | `DeviceRequest` + `identifier` `…/app-record/epoukaz` | `epoukaz` | `{pid}-epk-{n}` |
+| Předpis pomůcek | `DeviceRequest` (intent order) | `prescription` | `rx-{n}` |
+| Žádost pacienta o komponenty | `DeviceRequest` (intent proposal) | `component-request` | `creq-{n}` |
+| Vlákno zpráv | `Task` (`for` → Patient, `owner.display`) | `message-thread` | `thread-{n}` |
+| Zpráva ve vlákně | `Communication` (`partOf` → Task) | `message` | `{pid}-msg-{n}` |
+| Termín v kalendáři | `Appointment` | `appointment` | id termínu |
+| Pacient z příjmu NIS | `Patient` + `identifier` `…/app-record/rc-hash` | `intake` | pseudonym |
+
+Číselné `{n}` přiděluje `store.next_seq` (stav aplikace). Výpadek IRIS: zápis vrátí 503, protože se nic nesmí tiše ztratit. Výjimkou je tablet a předkontrola, ty jdou do outboxu (D-09). Čtení vrátí poslední úspěšně načtený výsledek stejného dotazu, a když žádný není, 503. Staré řádky ze SQLite přenese při startu `app/fhir/migrate_legacy.py` (idempotentní PUT, příznak `legacy_migrated:<tabulka>`). V SQLite zůstanou jako záloha.
+
+ponytail: řádek v extension zdvojuje část polí resource. Upgrade: mapovat pole oběma směry a extension zrušit. `DeviceRequest.requester` nesmí být Patient (IRIS 400), žádost pacienta proto nese jen `subject`.
 
 ### Lokální kódy `sleep-metric` a LOINC (ověřeno 27. 11. 2026)
 
@@ -168,7 +202,13 @@ Pacient v prvních 30 dnech od výdeje přístroje (`DeviceUseStatement.timingPe
 
 ## 5. Syntetická data (`scripts/generate_synthetic.py`)
 
-- ✅ hotovo: `scripts/generate_synthetic.py` (62 pacientů, 6 300 resources, ověřená referenční integrita). `S010`–`S069` + `S001`, `S002` přesně z `data/extrahovano/` + `S900` (demo tablet vzniká za běhu). Příběhy: `S011`–`S015` přestávají používat přístroj, `S016`–`S017` únik, `S018` rostoucí AHI, `S019` 9 dní bez dat, `S020`–`S022` nárok na komponenty.
+- ✅ hotovo: `scripts/generate_synthetic.py` (65 pacientů, 10 563 resources, ověřená referenční integrita). `S010`–`S069` + `S001`, `S002` přesně z `data/extrahovano/` + `S900` (demo tablet vzniká za běhu). Příběhy: `S011`–`S015` přestávají používat přístroj, `S016`–`S017` únik, `S018` rostoucí AHI, `S019` 9 dní bez dat, `S020`–`S022` nárok na komponenty.
+- Každý pacient s OSA má data ke **všem dokumentům z PDF 02** (#80), aby šablony zpráv (`pg`, `psg-titrace`, `zadost-pap`) vyšly kompletní:
+  - **PG** (všichni): metriky AHI, ODI, T90, SI, SpO2 + `oa-index`, `ma-index`, `ca-index`, `hypopnea-index` a plné tabulky „Přehled respiračních událostí“ a „Saturace a tepová frekvence“ jako `Observation` `{rid}-{tabulka}-{n}` v `DiagnosticReport.result` (stejný tvar jako import z Noxu; indexy podle polohy má ~70 % pacientů, jinde prázdné jako u S001). Závěr ve stylu PDF (tíže OSA, ronchopatie při SI > 15 %, ESS, obvod krku).
+  - **PSG titrace** (pacienti s PAP): TRT, efektivita, latence, WASO, ODI, T90, SpO2, tabulky „Architektura spánku“ (součet stadií = TST) a „Respirační události na terapii“; `Device.property` nově končí vlastností `Maska` (režim zůstává `property[0]`), při titraci nová antropometrie (obvod pasu a boků, poměry) a vitály.
+  - **Vitály a anamnéza**: tlak a tep při příjmu k PG (`{pid}-bp-…`, `{pid}-hr-…`), kouření (`{pid}-smoking-…`, LOINC 72166-2, SNOMED), alergie (`AllergyIntolerance`, ~25 %), medikace (`MedicationStatement` podle I10/E11/I48 a nových komorbidit K21.9, E78.0, E79.0). Řízení vozidla a alkohol jsou jen v textu zprávy.
+  - **Dokumenty** (`DocumentReference`, text/plain, bez jmen lékařů i pacienta): `Závěrečná zpráva – hospitalizace k polygrafii` (den po PG), `Závěrečná zpráva – titrace PAP` (den před výdejem) a `ORL vyšetření` (`{pid}-orl-{datum}`; ~85 % pacientů s PAP a ~40 % bez PAP, jinak v žádosti o PAP chybí ORL).
+  - **S001** 1:1 z `data/extrahovano/` včetně nesouladu TST 353 min vs. součet stadií 313,4 min (záměrné demo) a bez ORL; **S002** má navíc PG (1. 9. 2022) a titraci (14. 11. 2022, CPAP 7 cm H2O) vymyšlené v souladu se zprávou o kontrole. Nová data berou náhodu z `random.Random(f"{pid}-reports")`, takže původní hodnoty kohorty zůstaly beze změny. Mimo rozsah zůstává noční protokol technika PSG (aplikace ho čte ze sqlite) a pacienti NIV S080–S082.
 - Věk Ø 60 let (konzultace FN Brno; VoZP má Ø 51,5, protože je mladší a mužská populace), muži ~65 %.
 - Komorbidity podle VoZP: hypertenze ~64 %, DM2 ~27 %, obezita ~11 %, FS ~8 %.
 - AHI: mix lehká/střední/těžká, PAP u středních a těžkých; noční data 90 dní, S002 365 dní (sedí s jeho reportem prismaCLOUD: 291 nocí ≥ 4 h = 79,7 %), S001 od výdeje přístroje 12. 11. 2026.

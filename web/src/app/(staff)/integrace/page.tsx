@@ -7,6 +7,7 @@ import { Card } from "@/components/ui";
 import { MdtcoreCard } from "@/components/insights";
 import { api, type Connector, type InboxItem } from "@/lib/connectors";
 import { SimDot } from "@/components/sim-dot";
+import { NisInboundCard } from "@/components/nis-inbound-card";
 
 const NIS = ["nis-a", "nis-b"] as const;
 const text = (p: unknown) => (typeof p === "string" ? p.replace(/\r/g, "\n") : JSON.stringify(p, null, 2));
@@ -97,6 +98,8 @@ export default function IntegrationPage() {
           </Card>
         ))}
       </div>
+
+      <NisInboundCard />
 
       <MdtcoreCard />
     </div>

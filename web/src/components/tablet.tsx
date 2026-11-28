@@ -5,8 +5,8 @@
 // jakmile je spojení. Režim předání (?predani=1): tablet je zamčený na dotazníku, odemkne ho sestra heslem.
 import { useRouter, useSearchParams } from "next/navigation";
 import { ReadAloud } from "@/components/read-aloud";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ESS_ANSWERS, ESS_ITEMS, bmi, essInterpretation, essTotal, type EssAnswers } from "@/lib/ess";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ESS_ANSWERS, ESS_ITEMS, bmi, essInterpretation, essTotal, ratio, type EssAnswers } from "@/lib/ess";
 import { QUEUE_EVENT, enqueue, flushQueue, pendingCount, sendSubmit } from "@/lib/offline-queue";
 import { useForceLight } from "@/components/theme-toggle";
 import { Brand } from "@/components/logo";
@@ -14,15 +14,17 @@ import { Brand } from "@/components/logo";
 type Phase = "loading" | "intro" | "ess" | "body" | "review" | "done" | "locked" | "error";
 type Driving = "none" | "b" | "professional";
 type Payload = { answers: Partial<EssAnswers>; height_cm: number | null; weight_kg: number | null; neck_cm: number | null; weight_method: "reported";
+  waist_cm: number | null; hip_cm: number | null; bp_sys: number | null; bp_dia: number | null; heart_rate: number | null;
   phone?: string; sms_consent?: boolean; driving?: Driving };
 const DRIVING: [Driving, string][] = [["none", "Neřídím"], ["b", "Řídím osobní auto"], ["professional", "Řídím profesionálně (řidič z povolání)"]];
-type Result = { ess_total: number; label: string; bmi: number | null; queued?: boolean; unsaved?: boolean };
+type Result = { ess_total: number; label: string; bmi: number | null; whr?: number | null; whtr?: number | null; queued?: boolean; unsaved?: boolean };
 
 const OFFLINE_DEMO = process.env.NEXT_PUBLIC_DEMO_OFFLINE === "1";
 const LOCK_AFTER_MS = 12_000; // výsledek po vyplnění zmizí (soukromí dalšího pacienta)
 const IDLE_RESET_MS = 5 * 60_000; // rozpracovaný dotazník bez dotyku se po 5 min vrátí na úvod (předání)
 
 const cz = (v: number) => v.toLocaleString("cs-CZ", { maximumFractionDigits: 1 });
+const cz2 = (v: number) => v.toLocaleString("cs-CZ", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const num = (s: string) => (s.trim() ? Number(s.trim().replace(",", ".")) : null);
 const inRange = (v: number | null, lo: number, hi: number) => v === null || (Number.isFinite(v) && v >= lo && v <= hi);
 
@@ -79,6 +81,11 @@ export function Tablet({ token }: { token: string }) {
   const [height, setHeight] = useState("");
   const [weight, setWeight] = useState("");
   const [neck, setNeck] = useState("");
+  const [waist, setWaist] = useState("");
+  const [hip, setHip] = useState("");
+  const [sys, setSys] = useState("");
+  const [dia, setDia] = useState("");
+  const [pulse, setPulse] = useState("");
   // co v systému chybí (backend missing_data): dotazník se na to zeptá a doplní to do záznamu
   const [missing, setMissing] = useState<string[]>([]);
   const [phone, setPhone] = useState("");
@@ -165,7 +172,7 @@ export function Tablet({ token }: { token: string }) {
     const reset = () => {
       clearTimeout(t);
       t = setTimeout(() => {
-        setAnswers({}); setHeight(""); setWeight(""); setNeck(""); setStep(0); setFromReview(false); setPhase("intro");
+        setAnswers({}); setHeight(""); setWeight(""); setNeck(""); setWaist(""); setHip(""); setSys(""); setDia(""); setPulse(""); setStep(0); setFromReview(false); setPhase("intro");
       }, IDLE_RESET_MS);
     };
     reset();
@@ -180,7 +187,14 @@ export function Tablet({ token }: { token: string }) {
 
   const total = essTotal(answers);
   const h = num(height), w = num(weight), n = num(neck);
-  const bodyOk = useMemo(() => inRange(h, 50, 250) && inRange(w, 20, 350) && inRange(n, 20, 80), [h, w, n]);
+  const wa = num(waist), hi = num(hip), bs = num(sys), bd = num(dia), hr = num(pulse);
+  // tlak: obě hodnoty, nebo žádná; horní vyšší než dolní (stejná kontrola je v backendu)
+  const bpOk = (bs === null) === (bd === null) && (bs === null || bd === null || bs > bd);
+  const bodyOk = inRange(h, 50, 250) && inRange(w, 20, 350) && inRange(n, 20, 80) && inRange(wa, 40, 250)
+    && inRange(hi, 40, 250) && inRange(bs, 60, 260) && inRange(bd, 30, 160) && inRange(hr, 30, 220) && bpOk;
+  const whr = bodyOk ? ratio(wa, hi) : null;
+  const whtr = bodyOk ? ratio(wa, h) : null;
+  const filled = [h, w, n, wa, hi, bs, bd, hr].some((v) => v !== null);
   const bmiValue = h !== null && w !== null && bodyOk ? bmi(h, w) : null;
   const phoneOk = !phone.trim() || /^\+?[\d ]{9,18}$/.test(phone.trim());
   const extra = missing.filter((m) => m === "phone" || m === "driving");
@@ -201,22 +215,24 @@ export function Tablet({ token }: { token: string }) {
     if (total === null || busy) return;
     setBusy(true);
     const payload: Payload = { answers, height_cm: h, weight_kg: w, neck_cm: n, weight_method: "reported",
+      waist_cm: wa, hip_cm: hi, bp_sys: bs, bp_dia: bd, heart_rate: hr,
       ...(phoneOk && phone.trim() && consent ? { phone: phone.trim(), sms_consent: true } : {}), ...(driving ? { driving } : {}) };
     if (OFFLINE_DEMO) { // offline demo build bez backendu (docs/20): skóre spočítá tablet, nic se neukládá
-      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue });
+      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue, whr, whtr });
       setError(null); setPhase("done"); setBusy(false); return;
     }
     const r = await sendSubmit(token, payload);
     if (r.ok) {
-      const b = r.body as { ess_total?: number; interpretation?: { label?: string }; bmi?: number | null };
-      setResult({ ess_total: b.ess_total ?? total, label: b.interpretation?.label ?? essInterpretation(total).label, bmi: b.bmi ?? null });
+      const b = r.body as { ess_total?: number; interpretation?: { label?: string }; bmi?: number | null; waist_hip_ratio?: number | null; waist_height_ratio?: number | null };
+      setResult({ ess_total: b.ess_total ?? total, label: b.interpretation?.label ?? essInterpretation(total).label, bmi: b.bmi ?? null,
+        whr: b.waist_hip_ratio ?? null, whtr: b.waist_height_ratio ?? null });
     } else if (r.status === 404 || r.status === 410) {
       setError("Odkaz už byl použit nebo vypršel. Odpovědi se neuložily, požádejte sestru o nový QR kód."); setPhase("error"); setBusy(false); return;
     } else if (r.status === 422) {
       setError("Odpovědi nejdou uložit, zkontrolujte prosím zadané hodnoty."); setPhase("review"); setBusy(false); return;
     } else {
       const saved = enqueue(token, payload); // offline fronta
-      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue, queued: saved, unsaved: !saved });
+      setResult({ ess_total: total, label: essInterpretation(total).label, bmi: bmiValue, whr, whtr, queued: saved, unsaved: !saved });
     }
     setError(null); setPhase("done"); setBusy(false);
   }
@@ -335,16 +351,28 @@ export function Tablet({ token }: { token: string }) {
             ["Výška (cm)", height, setHeight, "numeric", "h", inRange(h, 50, 250), "50–250 cm"],
             ["Váha (kg)", weight, setWeight, "decimal", "w", inRange(w, 20, 350), "20–350 kg"],
             ["Obvod krku (cm), volitelné", neck, setNeck, "decimal", "n", inRange(n, 20, 80), "20–80 cm"],
+            ["Obvod pasu (cm), volitelné", waist, setWaist, "decimal", "waist", inRange(wa, 40, 250), "40–250 cm"],
+            ["Obvod boků (cm), volitelné", hip, setHip, "decimal", "hip", inRange(hi, 40, 250), "40–250 cm"],
+            ["Krevní tlak horní (systolický), volitelné", sys, setSys, "numeric", "bp-sys", inRange(bs, 60, 260), "60–260 mmHg"],
+            ["Krevní tlak dolní (diastolický), volitelné", dia, setDia, "numeric", "bp-dia", inRange(bd, 30, 160), "30–160 mmHg"],
+            ["Tepová frekvence (tepů za minutu), volitelné", pulse, setPulse, "numeric", "hr", inRange(hr, 30, 220), "30–220 /min"],
           ] as const).map(([label, val, set, mode, id, ok, hint]) => (
             <label key={id} className="flex flex-col gap-2 text-xl font-semibold">
               {label}
-              <input inputMode={mode} enterKeyHint={id === "n" ? "done" : "next"} autoComplete="off" value={val} data-testid={`tablet-${id}`}
+              <input inputMode={mode} enterKeyHint={id === "hr" ? "done" : "next"} autoComplete="off" value={val} data-testid={`tablet-${id}`}
                 onChange={(e) => set(e.target.value.replace(/[^\d.,]/g, "").slice(0, 6))} aria-invalid={!ok || undefined}
                 className={`h-16 rounded-2xl border-2 px-5 text-2xl font-normal ${ok ? "border-line" : "border-red-600"}`} />
               {!ok && <span className="text-lg font-medium text-red-700">Zadejte hodnotu v rozmezí {hint}.</span>}
             </label>
           ))}
-          {bmiValue !== null && <p className="text-xl">BMI: <strong data-testid="tablet-bmi">{cz(bmiValue)}</strong></p>}
+          {!bpOk && <p role="alert" className="text-lg font-medium text-red-700">Krevní tlak: vyplňte horní i dolní hodnotu, horní musí být vyšší.</p>}
+          {(bmiValue !== null || whr !== null || whtr !== null) && (
+            <p className="flex flex-wrap gap-x-6 gap-y-1 text-xl" aria-live="polite">
+              {bmiValue !== null && <span>BMI: <strong data-testid="tablet-bmi">{cz(bmiValue)}</strong></span>}
+              {whr !== null && <span>Pas / boky: <strong data-testid="tablet-whr">{cz2(whr)}</strong></span>}
+              {whtr !== null && <span>Pas / výška: <strong data-testid="tablet-whtr">{cz2(whtr)}</strong></span>}
+            </p>
+          )}
           {missing.includes("driving") && (
             <fieldset className="flex flex-col gap-3" data-testid="tablet-driving">
               <legend className="mb-2 text-xl font-semibold">Řídíte motorové vozidlo?</legend>
@@ -373,7 +401,7 @@ export function Tablet({ token }: { token: string }) {
         </div>
         <div className="mt-auto flex justify-between gap-3 pt-8">
           <button type="button" className={secondary} onClick={() => { setStep(ESS_ITEMS.length - 1); setPhase("ess"); }}>← Zpět</button>
-          <button type="submit" className={primary} disabled={!bodyOk || !phoneOk}>{h === null && w === null && n === null && !phone.trim() && !driving ? "Přeskočit →" : "Dál →"}</button>
+          <button type="submit" className={primary} disabled={!bodyOk || !phoneOk}>{!filled && !phone.trim() && !driving ? "Přeskočit →" : "Dál →"}</button>
         </div>
       </form>
     </main>
@@ -400,6 +428,12 @@ export function Tablet({ token }: { token: string }) {
             <span className="text-lg font-semibold">{h === null && w === null && n === null ? "nevyplněno" : [h !== null ? `${cz(h)} cm` : null, w !== null ? `${cz(w)} kg` : null, n !== null ? `krk ${cz(n)} cm` : null].filter(Boolean).join(" · ")}</span>
           </button>
         </li>
+        <li>
+          <button type="button" onClick={() => setPhase("body")} className="flex min-h-14 w-full items-center justify-between gap-4 px-5 py-3 text-left text-lg">
+            <span>Pas, boky, tlak, tep</span>
+            <span className="text-lg font-semibold">{wa === null && hi === null && bs === null && hr === null ? "nevyplněno" : [wa !== null ? `pas ${cz(wa)} cm` : null, hi !== null ? `boky ${cz(hi)} cm` : null, bs !== null && bd !== null ? `TK ${bs}/${bd}` : null, hr !== null ? `TF ${hr}/min` : null].filter(Boolean).join(" · ")}</span>
+          </button>
+        </li>
       </ul>
       <p className="mt-4 text-lg text-muted">Dotkněte se řádku, pokud chcete odpověď změnit.</p>
       <div className="mt-auto flex justify-between gap-3 pt-8">
@@ -419,6 +453,11 @@ export function Tablet({ token }: { token: string }) {
           <p className="text-2xl">Skóre spavosti <strong data-testid="tablet-score">{result.ess_total}</strong> z 24</p>
           {result.label && <p className="text-xl text-foreground/80">{result.label}</p>}
           {result.bmi !== null && <p className="text-xl text-foreground/80">BMI {cz(result.bmi)}</p>}
+          {(result.whr != null || result.whtr != null) && (
+            <p className="text-xl text-foreground/80" data-testid="tablet-ratios">
+              {[result.whr != null ? `pas / boky ${cz2(result.whr)}` : null, result.whtr != null ? `pas / výška ${cz2(result.whtr)}` : null].filter(Boolean).join(" · ")}
+            </p>
+          )}
           <p className="text-lg text-muted">Výsledek s vámi probere lékař.</p>
           {result.queued && <p className="rounded-xl bg-amber-50 px-4 py-3 text-lg text-amber-900">Spojení se serverem chybí. Odpovědi jsou uložené v tabletu a odešlou se po obnovení spojení.</p>}
           {result.unsaved && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-lg text-red-800">Odpovědi se nepodařilo odeslat ani uložit. Ukažte prosím tuto obrazovku sestře.</p>}

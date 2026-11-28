@@ -3,7 +3,7 @@
 Pacient přes token aplikace (`/patient-app/{token}/threads…`), personál přes `/threads…`.
 Odpověď personálu se pacientovi ukáže jako upozornění v aplikaci (kiosk._notifications).
 Zprávy nejsou pro akutní stavy: pacientovi se vždy ukazuje „odpovídáme do 2 pracovních dnů, při zhoršení 155“.
-Odesláno do FHIR jako `Communication` (při výpadku outbox).
+Vlákno je ve FHIR `Task`, zpráva `Communication` (store.py); při výpadku FHIR 503.
 """
 
 from __future__ import annotations
@@ -14,14 +14,12 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Literal
 
-import httpx
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 
 from app import store
 from app.config import get_settings
-from app.fhir.client import FhirClient, FhirError
 from app.routers.kiosk import _app_view, _display
 
 router = APIRouter(tags=["messages"])
@@ -41,21 +39,6 @@ def _images_dir() -> Path:
     d = (Path(tempfile.gettempdir()) if db == ":memory:" else Path(db).parent) / "message-images"
     d.mkdir(parents=True, exist_ok=True)
     return d
-
-
-def _mirror(patient_id: str, author: str, text: str, msg_id: int) -> None:
-    """FHIR Communication (pacient → ambulance nebo obráceně); FHIR nedostupný → outbox."""
-    res = {"resourceType": "Communication", "id": f"{patient_id}-msg-{msg_id}", "status": "completed",
-           "subject": {"reference": f"Patient/{patient_id}"}, "sent": datetime.now(UTC).isoformat(timespec="seconds"),
-           "category": [{"text": "zpráva z pacientské aplikace" if author == "patient" else "odpověď ambulance"}],
-           "payload": [{"contentString": text}]}
-    client = FhirClient()
-    try:
-        client.transaction([res])
-    except (FhirError, httpx.HTTPError) as e:
-        store.add_outbox("fhir-transaction", [res], error=str(e)[:300])
-    finally:
-        client.close()
 
 
 def _thread_out(t: dict, viewer: str) -> dict:
@@ -128,8 +111,7 @@ def new_thread(token: str, body: NewThreadIn) -> dict:
     if store.threads_created_since(pid, since) >= MAX_THREADS_PER_DAY:
         raise HTTPException(429, "too_many_threads")
     tid = store.create_thread(pid, body.topic)
-    mid = store.add_message(tid, "patient", None, body.text.strip())
-    _mirror(pid, "patient", body.text.strip(), mid)
+    store.add_message(tid, "patient", None, body.text.strip())
     return my_thread(token, tid)
 
 
@@ -144,11 +126,10 @@ def my_thread(token: str, thread_id: int) -> dict:
 
 @router.post("/patient-app/{token}/threads/{thread_id}/messages")
 def my_reply(token: str, thread_id: int, body: MessageIn) -> dict:
-    pid, t = _my_thread(token, thread_id)
+    _, t = _my_thread(token, thread_id)
     if t["status"] == "closed":
         raise HTTPException(409, "thread_closed")
-    mid = store.add_message(thread_id, "patient", None, body.text.strip())
-    _mirror(pid, "patient", body.text.strip(), mid)
+    store.add_message(thread_id, "patient", None, body.text.strip())
     return my_thread(token, thread_id)
 
 
@@ -201,9 +182,8 @@ def staff_reply(thread_id: int, body: StaffReplyIn) -> dict:
     t = store.get_thread(thread_id)
     if not t:
         raise HTTPException(404, "unknown_thread")
-    mid = store.add_message(thread_id, "staff", body.author_label or "Spánková ambulance", body.text.strip(),
-                            ai_suggested=body.ai_suggested)
-    _mirror(t["patient_id"], "staff", body.text.strip(), mid)
+    store.add_message(thread_id, "staff", body.author_label or "Spánková ambulance", body.text.strip(),
+                      ai_suggested=body.ai_suggested)
     return staff_thread(thread_id)
 
 

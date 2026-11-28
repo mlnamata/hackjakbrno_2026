@@ -40,7 +40,7 @@ Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé 
 **Dokumentace:** `docs/19` (SMS), `docs/20` (demo porota, offline demo), `docs/21` (58 otázek pro zadavatelku), `web/README.md` (role, iPad, tmavý režim, diagnostika).
 
 **Neověřeno a potřebuje člověka nebo Pi:**
-- Vercel → Raspberry Pi: podle #58 produkční `/api/v1/health` přes Vercel vrací 28. 11. `status: ok, fhir: ok` (dřívější `503 backend_unreachable` už neplatí). Z cloudového prostředí Claude Code produkci ověřit nejde (síť), Nastavení → Přístupy to ukáže živě.
+- ~~Vercel → Raspberry Pi~~ **ověřeno 28. 11. ~15:05 z lokálního PC (#58):** `/api/v1/health` přes Vercel → 200 `status: ok, fhir: ok`, na produkci 63 pacientů (62 seed + S900 z E2E), autodeploy na Pi nasadil commit fa783ce (14:52) během minut, E2E `01-health` proti produkci 2/2. Zavřené #1, #2, #5, #12, #65. Zbývá: test Pi po `sudo reboot` (#3), adresa R.U.Ch hubu (#4), plný E2E proti produkci s hesly (#7). Z cloudového prostředí Claude Code produkce dosažitelná není, z lokálního PC ano.
 - Produkce běžela na starším buildu než `main`: vyčerpaný denní limit nasazení Vercelu (#56), Ignored Build Step a preview větví `claude/*` (#57).
 - Demo vstup je ve výchozím stavu zapnutý (`DEMO_MODE=0` ho vypne); na Vercel nastavit `DOCTOR_PASSWORD`, `NURSE_PASSWORD`, `SESSION_SECRET`; `BACKEND_TOKEN` přepnout na Sensitive.
 - Skutečná SMS brána, skutečný AMIS (HL7 přes MLLP), skutečný iPad (Řízený přístup), zápis nového Patient do IRIS (lokálně šlo do outboxu).

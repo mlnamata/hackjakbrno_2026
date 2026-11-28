@@ -6,16 +6,18 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { CalendarPlus, CalendarX, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
 import { PatientSearch, type Picked } from "@/components/patient-search";
 import { Button, Card, ErrorBox, PageHeader, linkButton } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import { SimDot } from "@/components/sim-dot";
+import { CalendarTodos } from "@/components/calendar-todos";
 
 type Sms = { status: string; provider?: string };
 type Appt = {
   id: string; patient_id: string; display: string; start: string; end: string; minutes: number; kind: string; kind_label: string;
   resource: string | null; note: string | null; status: string; source: string; sms?: Sms;
+  nis?: string; // stav odeslání změny do NIS přes konektor (#72)
   confirmation?: "pending" | "confirmed" | "unclear" | null; // potvrzení účasti SMS odpovědí „OK“ (docs/26 §7)
 };
 const CONFIRM: Record<string, { text: string; short: string; cls: string }> = {
@@ -29,6 +31,7 @@ const SMS_CS: Record<string, string> = {
   delivered: "SMS pacientovi odeslána.", no_contact: "SMS neodešla: pacient nemá uložený telefon se souhlasem.",
   not_requested: "SMS se neposílala.", already_sent: "SMS o tomto termínu už byla odeslána.", not_needed: "",
 };
+const nisNote = (n?: string) => (n === "delivered" ? "Předáno do NIS." : n === "failed" ? "Do NIS se nepodařilo předat, zkuste to znovu." : "");
 const smsNote = (s?: Sms) => (s ? SMS_CS[s.status] ?? "SMS se nepodařilo odeslat, zkontrolujte telefon pacienta." : "");
 type Meta = { kinds: { code: string; label: string; minutes: number; resources: string[] }[]; today: string };
 
@@ -254,6 +257,68 @@ function BookDialog({ meta, edit, initial, onClose, onSaved }: {
   );
 }
 
+/** Hromadné zrušení termínů (#72): nemoc lékaře, svátek. Nejdřív náhled, kolik termínů a pacientů to zasáhne. */
+function BulkCancelDialog({ today, onClose, onDone }: { today: string; onClose: () => void; onDone: (msg: string) => void }) {
+  const [from, setFrom] = useState(today);
+  const [to, setTo] = useState("");
+  const [resource, setResource] = useState("");
+  const [reason, setReason] = useState("");
+  const [notify, setNotify] = useState(true);
+  const [preview, setPreview] = useState<Appt[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const end = to || from;
+  useEffect(() => {
+    if (!from || end < from) return;
+    let on = true;
+    api<Appt[]>(`/appointments?from=${from}T00:00&to=${addDays(end, 1)}T00:00`)
+      .then((r) => { if (on) setPreview(r.filter((a) => a.status !== "cancelled" && (!resource || a.resource === resource))); })
+      .catch(() => { if (on) setPreview(null); });
+    return () => { on = false; };
+  }, [from, end, resource]);
+  const patients = new Set((preview ?? []).map((a) => a.patient_id)).size;
+  async function go() {
+    setBusy(true); setError(null);
+    try {
+      const r = await postJson<{ cancelled: number; patients: number; sms: Record<string, string> }>("/appointments/bulk-cancel",
+        { date_from: from, date_to: to || null, resource: resource || null, reason: reason.trim(), notify });
+      const sent = Object.values(r.sms).filter((s) => s === "delivered").length;
+      onDone(`Hromadně zrušeno. Termínů: ${r.cancelled}, pacientů: ${r.patients}.${notify ? ` SMS odeslané: ${sent}.` : " SMS se neposílaly."}`);
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 403 ? "Hromadně rušit termíny smí jen lékař nebo správce." : explain(e));
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal title="Hromadně zrušit termíny" onClose={onClose}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="flex flex-col gap-1 text-sm font-semibold">Od<input type="date" min={today} value={from} onChange={(e) => setFrom(e.target.value)} className={field} data-testid="bulk-from" /></label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">Do (volitelné)<input type="date" min={from} value={to} onChange={(e) => setTo(e.target.value)} className={field} /></label>
+        <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">Kde
+          <select value={resource} onChange={(e) => setResource(e.target.value)} className={field} data-testid="bulk-resource">
+            <option value="">Všechny ambulance a lůžka</option>
+            <option>Ambulance 1</option><option>Ambulance 2</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold sm:col-span-2">Důvod (interní, pacient ho neuvidí)
+          <input value={reason} onChange={(e) => setReason(e.target.value)} maxLength={200} placeholder="např. nemoc lékaře" className={field} data-testid="bulk-reason" />
+        </label>
+      </div>
+      <label className="mt-3 flex min-h-11 items-center gap-3"><input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="size-5" />Poslat pacientům SMS (každému jednu za všechny jeho termíny)</label>
+      <p className="mt-2 rounded-md bg-surface px-3 py-2" data-testid="bulk-preview" aria-live="polite">
+        {end < from ? "Datum „do“ musí být stejné nebo pozdější." : preview === null ? "Počítám dotčené termíny…"
+          : preview.length === 0 ? "V tomto období nejsou žádné objednané termíny." : `Zruší se termínů: ${preview.length}, pacientů: ${patients}.`}
+      </p>
+      <ErrorBox error={error} />
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="ghost" onClick={onClose}>Zpět</Button>
+        <Button variant="danger" onClick={go} disabled={busy || !preview?.length || reason.trim().length < 3 || end < from}>
+          {busy ? "Ruším…" : "Zrušit termíny"}</Button>
+      </div>
+    </Modal>
+  );
+}
+
 function DetailDialog({ a, onClose, onEdit, onCancelled }: { a: Appt; onClose: () => void; onEdit: () => void; onCancelled: (r: Appt) => void }) {
   const [confirm, setConfirm] = useState(false);
   const [notify, setNotify] = useState(true);
@@ -321,6 +386,7 @@ export function Calendar() {
   const [theirs, setTheirs] = useState<Appt[]>([]);
   const [resFilter, setResFilter] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [bulk, setBulk] = useState(false);
 
   useEffect(() => {
     api<Meta>("/appointments/meta").then((m) => {
@@ -363,6 +429,7 @@ export function Calendar() {
       <PageHeader title="Kalendář objednávek" sub="Objednávání pacientů do ambulance a na lůžka spánkové laboratoře. Kliknutím na volný čas objednáte pacienta."
         actions={<>
           <Button variant="secondary" onClick={() => setFind(true)}><Search className="size-4" aria-hidden="true" />Najít pacienta</Button>
+          <Button variant="secondary" onClick={() => setBulk(true)}><CalendarX className="size-4" aria-hidden="true" />Hromadně zrušit</Button>
           <Button onClick={() => setBook({ date: anchor })}><CalendarPlus className="size-4" aria-hidden="true" />Nová objednávka</Button>
         </>} />
       <ErrorBox error={error} />
@@ -372,6 +439,8 @@ export function Calendar() {
           <button type="button" onClick={() => setNotice(null)} className="min-h-11 px-2 text-sm font-semibold text-primary underline">Skrýt</button>
         </p>
       )}
+
+      <CalendarTodos today={meta.today} />
 
       {focus && (
         <Card title={`Termíny pacienta ${focus.display}`} actions={<Button variant="ghost" size="sm" onClick={() => setFocus(null)}>Zavřít</Button>}>
@@ -463,10 +532,11 @@ export function Calendar() {
         </div>
       </Card>
 
+      {bulk && <BulkCancelDialog today={meta.today} onClose={() => setBulk(false)} onDone={(m) => { setNotice(m); setBulk(false); load(); }} />}
       {book && <BookDialog meta={meta} edit={book.edit} initial={book} onClose={() => setBook(null)}
-        onSaved={(a) => { setNotice(`${book.edit ? "Termín změněn" : "Pacient objednán"}: ${a.display}, ${czShort(a.start)} ${a.start.slice(11)}. ${smsNote(a.sms)}`.trim()); setBook(null); setDetail(null); setAnchor(a.start.slice(0, 10)); load(); }} />}
+        onSaved={(a) => { setNotice(`${book.edit ? "Termín změněn" : "Pacient objednán"}: ${a.display}, ${czShort(a.start)} ${a.start.slice(11)}. ${smsNote(a.sms)} ${nisNote(a.nis)}`.trim()); setBook(null); setDetail(null); setAnchor(a.start.slice(0, 10)); load(); }} />}
       {detail && !book && <DetailDialog a={detail} onClose={() => setDetail(null)}
-        onEdit={() => setBook({ edit: detail, date: detail.start.slice(0, 10) })} onCancelled={(r) => { setNotice(`Termín zrušen: ${r.display}, ${czShort(r.start)} ${r.start.slice(11)}. ${smsNote(r.sms)}`.trim()); setDetail(null); load(); }} />}
+        onEdit={() => setBook({ edit: detail, date: detail.start.slice(0, 10) })} onCancelled={(r) => { setNotice(`Termín zrušen: ${r.display}, ${czShort(r.start)} ${r.start.slice(11)}. ${smsNote(r.sms)} ${nisNote(r.nis)}`.trim()); setDetail(null); load(); }} />}
       <PatientSearch open={find} onClose={() => setFind(false)} title="Najít pacienta v kalendáři"
         actions={(p) => <><Button size="sm" variant="secondary" onClick={() => { setFocus(p); setFind(false); }}>Termíny</Button><Button size="sm" onClick={() => { setFind(false); setBook({ date: anchor, patient: p }); }}>Objednat</Button></>} />
     </div>

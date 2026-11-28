@@ -15,6 +15,8 @@ from app.fhir.client import FhirClient, FhirError
 from app.importers import evidence, nox, pap
 from app.services import datastore, evidence_import, pap_import
 
+ABSENT = {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/data-absent-reason", "code": "unknown"}],
+          "text": "údaj chybí"}
 METRICS = {  # klíč ve values → (lokální kód, název, jednotka UCUM)
     "ahi": ("ahi", "Apnoe-hypopnoe index (AHI)", "/h"),
     "odi": ("odi", "Oxygen desaturation index (ODI)", "/h"),
@@ -115,6 +117,10 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
     ]
     for t in p["tables"]:  # kompletní tabulky ze zprávy (zadání: tabulka, ne jen text)
         for n, row in enumerate(t["rows"], start=1):
+            comps = [{"code": {"text": col}, "valueString": str(val)}
+                     for col, val in zip(t["columns"][1:], row[1:], strict=False) if val is not None]
+            # řádek bez hodnot: FHIR nedovolí prázdné component (IRIS odmítne celý import) → „údaj chybí“
+            value = {"component": comps} if comps else {"dataAbsentReason": ABSENT}
             obs.append(
                 {
                     "resourceType": "Observation",
@@ -127,11 +133,7 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
                     },
                     "subject": {"reference": f"Patient/{pid}"},
                     "effectiveDateTime": when,
-                    "component": [
-                        {"code": {"text": col}, "valueString": str(val)}
-                        for col, val in zip(t["columns"][1:], row[1:], strict=False)
-                        if val is not None
-                    ],
+                    **value,
                 }
             )
     report = {

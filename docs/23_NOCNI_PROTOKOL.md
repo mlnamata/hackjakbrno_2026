@@ -19,3 +19,6 @@ Protokol s datem měření ±1 den od PSG doplní do `psg-titrace` sekci „prot
 ## K ověření s technikem
 Výklad zkratek poloh (BK = záda, R = pravý bok, L = levý bok, PR = břicho) a rozsahy hodnot (docs/21).
 Test: `pi/backend/tests/test_psg_protocol.py`, E2E `tests/e2e/specs/10-nocni-protokol.spec.ts`.
+
+## Demo data (#81)
+V demu má každý syntetický pacient s titrací (DiagnosticReport `psg`) vyplněný protokol k té noci, takže zpráva `psg-titrace` obsahuje sekci „Protokol spánkového technika“. Protokoly zakládá backend při startu (`app/seed/demo_psg.py`, jen pacientům bez protokolu, deterministicky, jen syntetické hodnoty) spolu s kalendářem. Vypnutí `CALENDAR_DEMO_SEED=0`. Test: `tests/test_demo_psg.py`.

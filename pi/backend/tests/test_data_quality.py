@@ -51,3 +51,16 @@ def test_range_check():
     w = dq.check_ranges({"spo2_mean_pct": 191.7, "ahi": 38.8})
     assert len(w) == 1 and w[0]["code"] == "out_of_range" and "191,7" in w[0]["text"]
     assert dq.summary(w)["score"] == 75
+
+
+def test_table_row_without_values_has_data_absent_reason():
+    """Řádek tabulky bez hodnot nesmí mít prázdné component (IRIS by odmítl celý import vyšetření)."""
+    from app import store
+
+    p = upload("nox_S001_pg.json")
+    stored = store.get_import(p["id"])
+    stored["tables"][1]["rows"][1] = ["SpO2 průměr %", None]
+    res = imports.fhir_resources(stored, "test")
+    row = next(r for r in res if r["id"].endswith("-spo2-2"))
+    assert "component" not in row and row["dataAbsentReason"]["text"] == "údaj chybí"
+    assert all(r.get("component") != [] for r in res if r["resourceType"] == "Observation")

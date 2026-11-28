@@ -2,26 +2,24 @@
 
 Sestra nevyplňuje dlouhou žádost: koncept se předvyplní z dat pacienta (diagnóza, přístroj, nastavení, adherence,
 nároky). Před odesláním proběhne kontrola, zda objednávka dává smysl (app/domain/orders.py). Každou výstrahu musí
-personál potvrdit „Beru na vědomí“, jinak server odeslání odmítne (409). Potvrzení se uloží k objednávce i do FHIR.
+personál potvrdit „Beru na vědomí“, jinak server odeslání odmítne (409). Objednávku ukládá store.add_order do FHIR
+(RequestGroup + DeviceRequest za položku).
 """
 
 from __future__ import annotations
 
 from datetime import UTC, date, datetime
 
-import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
 from app import store
 from app.connectors.erecept import get_connector
 from app.domain import orders as rules
-from app.fhir.client import FhirClient, FhirError
 from app.services import datastore, order_history
 from app.services.patient_view import PatientView
 
 router = APIRouter(tags=["orders"])
-CS_ITEM = "https://somnoflow.example.org/fhir/CodeSystem/pap-supply"
 
 
 def _view(pid: str) -> PatientView:
@@ -113,30 +111,6 @@ class OrderIn(CheckIn):
     request_id: int | None = None  # žádost pacienta o pomůcky (#64), po odeslání se označí jako připravená
 
 
-def _fhir(order: dict) -> str:
-    """Každá položka = DeviceRequest; potvrzené výstrahy v poznámce. Bez FHIR → outbox (dosype ho health)."""
-    acks = "; ".join(f"{w['text']} (potvrzeno)" for w in order["warnings"]) or "bez výstrah"
-    res = [{"resourceType": "DeviceRequest", "id": f"{order['id']}-{i['code']}", "status": "active", "intent": "order",
-            "codeCodeableConcept": {"coding": [{"system": CS_ITEM, "code": i["code"], "display": i["label"]}],
-                                    "text": i["label"]},
-            "subject": {"reference": f"Patient/{order['patient_id']}"}, "authoredOn": order["created_at"],
-            "requester": {"display": order["created_by"]},
-            "identifier": [{"system": "https://somnoflow.example.org/fhir/sid/epoukaz", "value": order["external_id"]}],
-            "parameter": [{"code": {"text": "počet"}, "valueQuantity": {"value": i["qty"]}}]
-            + ([{"code": {"text": "velikost"}, "valueCodeableConcept": {"text": i["size"]}}] if i.get("size") else []),
-            "note": [{"text": order["justification"]}, {"text": f"Výstrahy: {acks}"}]} for i in order["items"]]
-    client = FhirClient()
-    try:
-        client.transaction(res)
-        datastore.invalidate()
-        return "fhir"
-    except (FhirError, httpx.HTTPError) as e:
-        store.add_outbox("fhir-transaction", res, error=str(e)[:500])
-        return "outbox"
-    finally:
-        client.close()
-
-
 def send_order(v: PatientView, items: list[dict], acknowledged: list[str], justification: str | None = None,
                signed_by: str = "personál", request_id: int | None = None) -> dict:
     """Kontrola → povinné potvrzení výstrah → odeslání ePoukazu → zápis (FHIR + historie). Sdílí ho i předpis
@@ -156,10 +130,9 @@ def send_order(v: PatientView, items: list[dict], acknowledged: list[str], justi
     order_id = f"{prefix}{store.count_orders(prefix) + 1:02d}"
     lines = [{**i, "label": i.get("label") or rules.ITEMS[i["code"]]["label"]} for i in items]
     justification = (justification or "").strip() or _justification(v)
-    poukazy, provider, stored = [], "sim", "fhir"
+    poukazy, provider = [], "sim"
     for line in lines:
         doc = epk.build_doc(v.id, line["code"], int(line.get("qty") or 1), line.get("size"), justification, signed_by)
-        doc["fhir_id"] = f"{order_id}-{line['code']}"
         if poukazy:  # pacient dostane jednu SMS za celou objednávku, ne jednu na každou položku
             doc["patient"]["notify"] = None
         e = store.add_epoukaz(v.id, doc, created_by=signed_by, order_id=order_id,
@@ -167,12 +140,12 @@ def send_order(v: PatientView, items: list[dict], acknowledged: list[str], justi
         res = epk.issue(e, acknowledged, signed_by)
         poukazy.append({"id": res["id"], "number": res["number"], "code": line["code"], "label": line["label"],
                         "state": res["state"], "approval": res["approval"]})
-        provider, stored = res["provider"], ("outbox" if "outbox" in (stored, res["stored"]) else "fhir")
+        provider = res["provider"]
     order = {"id": order_id, "patient_id": v.id, "patient_display": v.display, "created_at": now,
              "created_by": signed_by, "items": lines, "justification": justification, "warnings": warnings,
              "acknowledged": acknowledged, "provider": provider, "external_id": poukazy[0]["number"],
              "status": "sent", "detail": "Simulace: nic neodešlo mimo systém." if provider == "sim" else "",
-             "request_id": request_id, "poukazy": poukazy, "stored": stored}
+             "request_id": request_id, "poukazy": poukazy, "stored": "fhir"}
     store.add_order(order)
     if request_id:
         store.set_component_request_status(request_id, "ready")

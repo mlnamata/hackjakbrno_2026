@@ -1,10 +1,12 @@
-"""FHIR QuestionnaireResponse z nočního protokolu technika (Questionnaire `psg-protokol`, shared/fhir/)."""
+"""FHIR QuestionnaireResponse z nočního protokolu technika (Questionnaire `psg-protokol`, shared/fhir/).
+Označená jako záznam aplikace (records.tag, kind `psg-protocol`): store ji čte zpět jako řádek protokolu."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 
 from app.fhir import codes as c
+from app.fhir import records
 
 QUESTIONNAIRE_URL = f"{c.BASE}/Questionnaire/psg-protokol"
 FIELDS = ["exam", "exam_other", "height_cm", "weight_kg", "neck_cm", "waist_cm", "hip_cm", "thigh_cm", "bed", "device",
@@ -36,8 +38,12 @@ def build_response(patient_id: str, protocol_id: str, p: dict, now: datetime | N
     for i, r in enumerate(p.get("rows") or []):
         sub = [{"linkId": f"row.{k}", "answer": _ans(v)} for k, v in r.items() if v not in (None, "")]
         items.append({"linkId": "row", "text": f"řádek {i + 1}", "item": sub})
-    return {
+    res = {
         "resourceType": "QuestionnaireResponse", "id": protocol_id, "status": "completed",
         "questionnaire": QUESTIONNAIRE_URL, "subject": {"reference": f"Patient/{patient_id}"},
         "authored": now.isoformat(timespec="seconds"), "item": items,
     }
+    # protokol je zároveň záznam aplikace (řádek jako vrací store.list_psg_protocols)
+    row = {"id": protocol_id, "patient_id": patient_id, "measured_on": p["measured_on"],
+           "created_at": now.isoformat(timespec="seconds"), "payload": p}
+    return records.tag(res, "psg-protocol", row)

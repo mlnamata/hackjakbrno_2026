@@ -22,12 +22,22 @@ if not os.path.isdir(os.environ["BUNDLES_DIR"]) or not os.listdir(os.environ["BU
 
 import pytest  # noqa: E402
 
+from tests.fhir_fake import FakeFhir  # noqa: E402
+
 
 @pytest.fixture(autouse=True, scope="module")
-def _clean_orders():
-    """Objednávky a poukazy ovlivňují nároky na komponenty (docs/25 §8), proto je každý testovací modul začíná čistý."""
-    from app import store
-    with store.connect() as conn:
-        for table in ("orders", "epoukaz", "prescriptions"):
-            conn.execute(f"DELETE FROM {table}")
-    yield
+def _fake_fhir():
+    """Pacientské záznamy (app/fhir/records.py) jdou v testech do falešného FHIR, každý modul začíná prázdný."""
+    from app.fhir import records
+    records.TRANSPORT = FakeFhir()
+    records._last.clear()
+    yield records.TRANSPORT
+    records.TRANSPORT = None
+
+
+@pytest.fixture
+def fhir(_fake_fhir):
+    _fake_fhir.down = False
+    yield _fake_fhir
+    _fake_fhir.down = False
+

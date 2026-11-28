@@ -11,8 +11,10 @@ from statistics import mean, median
 
 from fastapi import APIRouter, Query
 
+from app import store
 from app.config import get_settings
 from app.domain import time_saved
+from app.fhir import records
 from app.modules.registry import is_sleep_patient
 from app.services import datastore
 from app.services.patient_view import PatientView
@@ -99,7 +101,7 @@ IMPORT_ACTIVITY = {"nox": "diagnostics_import", "prismacloud": "pap_import", "pr
 
 def saved_events(since: date | None = None) -> list[str]:
     """Jen akce provedené v SomnoFlow (ne historická syntetická data): dotazníky ESS ve FHIR bez tagu synthetic,
-    potvrzené importy a finalizované zprávy ze SQLite stavu aplikace."""
+    potvrzené importy (SQLite stav aplikace) a finalizované zprávy (FHIR)."""
     out = []
     for res in datastore.snapshot().values():
         for qr in res.get("QuestionnaireResponse", []):
@@ -111,12 +113,13 @@ def saved_events(since: date | None = None) -> list[str]:
             for kind, created in conn.execute("SELECT kind, created_at FROM imports WHERE status='imported'"):
                 if kind in IMPORT_ACTIVITY and (since is None or created[:10] >= since.isoformat()):
                     out.append(IMPORT_ACTIVITY[kind])
-            for payload, created in conn.execute("SELECT payload, created_at FROM reports"):
-                final = json.loads(payload).get("status") == "final"
-                if final and (since is None or created[:10] >= since.isoformat()):
-                    out.append("report")
-    except sqlite3.OperationalError:  # tabulky ještě nevznikly (žádný import ani zpráva)
+    except sqlite3.OperationalError:  # tabulka ještě nevznikla (žádný import)
         pass
+    for res in records.find("Basic", "report"):  # zprávy jsou ve FHIR (#82)
+        created = store._created_at(res)[:10]
+        final = (records.row_of(res) or {}).get("status") == "final"
+        if final and (since is None or created >= since.isoformat()):
+            out.append("report")
     return out
 
 
