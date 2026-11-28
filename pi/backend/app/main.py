@@ -37,7 +37,7 @@ from app.routers import (
     telemetry,
     visit_confirm,
 )
-from app.seed import demo_calendar, demo_psg
+from app.seed import demo_calendar, demo_psg, demo_state
 
 settings = get_settings()
 log = logging.getLogger("somnoflow.notify")
@@ -53,11 +53,15 @@ async def lifespan(_: FastAPI):
                 moved = await asyncio.to_thread(migrate_legacy.migrate)
                 if moved:
                     log.info("migrace do FHIR: %s", moved)
+                if settings.demo_state_seed:  # provozní demo data (docs/31): až když FHIR běží
+                    n = await asyncio.to_thread(demo_state.seed)
+                    if n:
+                        log.info("provozní demo data: %s", n)
                 return
             except Exception:  # noqa: BLE001 - výpadek IRIS startu nebrání
-                log.warning("migrace starých záznamů do FHIR zatím neprošla, zkusím za minutu", exc_info=True)
+                log.warning("migrace starých záznamů / demo data do FHIR zatím neprošly, zkusím za minutu",
+                            exc_info=True)
                 await asyncio.sleep(60)
-    migration = asyncio.create_task(migrate())
     if settings.calendar_demo_seed:
         try:
             n = await asyncio.to_thread(demo_calendar.seed)
@@ -68,6 +72,7 @@ async def lifespan(_: FastAPI):
                 log.info("protokoly PSG: založeno %s demo protokolů", n)
         except Exception:  # noqa: BLE001 - kalendář nesmí zabránit startu
             log.exception("naplnění kalendáře selhalo")
+    migration = asyncio.create_task(migrate())  # po kalendáři: demo potvrzení účasti se vztahují k jeho termínům
     task = None
     if settings.notify_autorun:
         async def loop() -> None:

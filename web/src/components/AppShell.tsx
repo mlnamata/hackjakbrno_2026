@@ -86,13 +86,16 @@ function ProfileMenu({ me }: { me: { role: Role; label: string } | null }) {
         </div>
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="profile-menu"
-        data-testid="profile-button" aria-label={`Profil a nastavení${me ? `: ${me.label}, ${ROLE_CS[me.role]}` : ""}`}
+        data-testid="profile-button"
         className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-md px-2 text-left hover:bg-surface ${open || sysActive ? "bg-surface" : ""}`}>
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-[0.85rem] font-bold text-primary">{initials}</span>
         <span className="hidden min-w-0 flex-1 lg:block">
           <span className="block truncate text-[0.95rem] font-semibold text-foreground">{me?.label ?? "Přihlašuji…"}</span>
           {me && me.label !== ROLE_CS[me.role] && <span className="block truncate text-[0.82rem] text-muted">{ROLE_CS[me.role]}</span>}
         </span>
+        {/* název tlačítka = viditelný text + popis pro čtečky (WCAG 2.5.3 Label in Name) */}
+        <span className="sr-only lg:hidden">{me?.label ?? "Přihlašuji…"}</span>
+        <span className="sr-only">: profil a nastavení</span>
         <ChevronsUpDown aria-hidden="true" className="hidden size-4 shrink-0 text-muted lg:block" />
       </button>
     </div>

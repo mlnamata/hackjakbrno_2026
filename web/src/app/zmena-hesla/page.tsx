@@ -2,14 +2,12 @@
 
 // Změna hesla (#71). Účet, který založil správce nebo mu heslo resetoval, sem proxy pošle hned po přihlášení
 // a jinam ho nepustí, dokud si dočasné heslo nezmění. Sem lze přijít i dobrovolně z menu profilu.
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Brand } from "@/components/logo";
 
 const field = "h-12 rounded-md border border-line px-4 text-[16px]";
 
 export default function ChangePasswordPage() {
-  const router = useRouter();
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [again, setAgain] = useState("");
@@ -26,7 +24,8 @@ export default function ChangePasswordPage() {
     const r = await fetch("/api/auth/password", { method: "POST", headers: { "content-type": "application/json" },
       body: JSON.stringify({ current_password: cur, new_password: next }) }).catch(() => null);
     const b = r ? await r.json().catch(() => ({})) : {};
-    if (r?.ok) { router.replace("/"); router.refresh(); return; } // proxy znovu ověří stav účtu
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- záměrně plné načtení
+    if (r?.ok) { window.location.assign("/"); return; } // plná navigace: proxy znovu ověří stav účtu (klientský router se zasekl na staré relaci)
     setError(b.detail ?? "Heslo se nepodařilo změnit.");
     setBusy(false);
   }

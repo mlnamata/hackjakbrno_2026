@@ -1,0 +1,188 @@
+"""Provozní demo data ve stavové SQLite, aby šly funkce vyzkoušet jako v běžném provozu (docs/31).
+
+Kalendář plní `demo_calendar`. Záznamy pacientů jdou do FHIR (#82) přes stejné builder funkce jako `store`,
+zprávy a dotazníky před kontrolou do stavové SQLite. Tady doplníme, co v ostrém provozu vzniká postupně
+a v syntetických FHIR datech chybí:
+telefony se souhlasem se SMS, předpisy pomůcek z katalogu (výrobek a velikost: z nich portál nabízí „stejné jako
+minule“), žádosti pacientů o pomůcky ve všech stavech, zprávy pacientů personálu, sdílené poznámky „Na kontrolu“,
+deník, dotazníky před kontrolou a potvrzení účasti na termínech (SMS „OK“).
+
+Všechno je vymyšlené a deterministické (stejný seed = stejná data). Telefony jsou z rozsahu +420 999 …, který
+v ČR není přidělený, a ukládají se jen při SMS_PROVIDER=sim, aby demo nikdy neposlalo SMS skutečnému člověku.
+Naplní se jednou (příznak v tabulce settings), další start nic nepřepíše.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+from datetime import UTC, date, datetime, timedelta
+
+from app import store
+from app.config import get_settings
+from app.fhir import records
+from app.routers import products
+from app.services import datastore
+from app.services.patient_view import PatientView
+
+FLAG = "demo_state_seeded"
+SEED = "somnoflow-state"
+
+REQUEST_NOTES = [None, None, "maska začíná praskat u nosu", "ráno mám otlak na kořeni nosu, možná menší velikost",
+                 "filtr je šedý, vyměnil bych ho", "hadice u přístroje netěsní", "zvlhčovač má prasklou komoru"]
+THREADS = [
+    ("maska", "Dobrý den, maska mi v noci uniká a budí mě to. Mám ji víc utáhnout?", None),
+    ("pristroj", "Přístroj ráno hlásí vysoký únik, ale maska sedí dobře. Je to v pořádku?",
+     "Dobrý den, zkuste prosím po nasazení masky chvíli ležet na boku a dotáhnout horní pásky. Pokud to nepomůže, "
+     "přineste masku na kontrolu, vyměníme polštářek."),
+    ("termin", "Můžu si přesunout kontrolu o týden později? Budu na služební cestě.", None),
+    ("vysetreni", "Jak dopadlo noční vyšetření? Kdy se dozvím výsledek?",
+     "Dobrý den, výsledek probereme na kontrole, zprávu máte také v aplikaci v části Moje hodnoty."),
+    ("jine", "Jedu na dovolenou do Chorvatska, potřebuji potvrzení pro letiště na přístroj?", None),
+]
+NOTES = [
+    ("Poslední týden se budím s pocitem sucha v ústech.", True, True),
+    ("Na kontrole se chci zeptat na cestování s přístrojem v letadle.", True, True),
+    ("Odpoledne jsem pořád ospalý, i když přístroj používám každou noc.", True, True),
+    ("Zkusil jsem jinou polohu spaní, únik je menší.", True, False),
+    ("Manželka říká, že už nechrápu.", True, False),
+]
+DIARY = [("maska", "otlak od masky, polštářek povolil"), ("spatny_spanek", "špatně jsem spal kvůli horku"),
+         ("cesta", "služební cesta, přístroj s sebou"), ("maska", "maska se v noci posouvá")]
+PRECHECK_PROBLEMS = [[], ["sucho"], ["unik", "maska"], ["hluk"], ["tlak"]]
+
+
+def _ts(now: datetime, days_ago: float) -> str:
+    return (now - timedelta(days=days_ago)).isoformat(timespec="seconds")
+
+
+def seed() -> dict:
+    """Doplní provozní data. Vrací počty vložených záznamů (prázdný slovník = už bylo naplněno)."""
+    if store.get_setting(FLAG):
+        return {}
+    data = datastore.snapshot()
+    today = datastore.demo_today(data)
+    now = datetime.now(UTC)
+    views = {pid: PatientView(res, today) for pid, res in sorted(data.items())}
+    pap = [pid for pid, v in views.items() if v.issued]
+    products._seed()  # katalog pomůcek
+    masks = [p for p in store.list_products() if p["category"] == "maska"]
+    has_contact = {pid for pid in views if store.get_contact(pid)}  # před zámkem (store._lock není reentrantní)
+    counts: dict[str, int] = {}
+
+    def add(key: str, n: int = 1) -> None:
+        counts[key] = counts.get(key, 0) + n
+
+    fhir: list[dict] = []  # záznamy pacientů jdou do FHIR (#82) jednou transakcí, se zpětnými daty
+
+    # 1) telefony se souhlasem (jen bez skutečné SMS brány)
+    if get_settings().sms_provider == "sim":
+        for i, pid in enumerate(views):
+            rng = random.Random(f"{SEED}-{pid}-tel")
+            if rng.random() < 0.8 and pid not in has_contact:
+                phone = f"+420999{100000 + i * 137 % 900000:06d}"
+                fhir.append(store._contact_resource({"patient_id": pid, "phone": phone,
+                                                     "consent_at": _ts(now, rng.randint(20, 300)),
+                                                     "consent_by": "sestra (demo)", "updated_at": _ts(now, 10)}))
+                add("contacts")
+
+    # 2) předpisy pomůcek z katalogu: při výdeji přístroje a u dlouhodobých pacientů po roce znovu
+    for pid in pap:
+        v = views[pid]
+        rng = random.Random(f"{SEED}-{pid}-rx")
+        mask = rng.choice(masks) if masks else None
+        size = rng.choice(mask["sizes"]) if mask and mask["sizes"] else None
+        since_issue = (today - v.issued).days
+        for days_ago in [since_issue] + ([since_issue - 365] if since_issue > 400 else []):
+            items = [{"product_id": "filtry-standard", "name": "Filtry do přístroje, 6 ks", "category": "filtry",
+                      "size": None, "qty": 1},
+                     {"product_id": "hadice-standard", "name": "Hadice 2 m", "category": "hadice", "size": None,
+                      "qty": 1}]
+            if mask:
+                items.insert(0, {"product_id": mask["id"], "name": mask["name"], "category": "maska",
+                                 "size": size, "qty": 1})
+            fhir.append(store._rx_resource({"id": store.next_seq("prescription"), "patient_id": pid,
+                                            "created_at": _ts(now, days_ago), "items": items, "request_id": None,
+                                            "note": "výdej s přístrojem" if days_ago == since_issue
+                                            else "roční výměna"}))
+            add("prescriptions")
+
+    # 3) žádosti pacientů o pomůcky: otevřené, připravené i vyřízené a zamítnuté (pro výpis za 30/90 dní)
+    rng = random.Random(f"{SEED}-requests")
+    for i, status in enumerate(["open"] * 6 + ["ready"] * 2 + ["done"] * 4 + ["rejected"]):
+        pid = pap[(i * 7 + 3) % len(pap)]
+        comps = sorted(rng.sample(["maska", "filtry", "hadice", "zvlhcovac"], rng.choice([1, 1, 2])))
+        days_ago = rng.uniform(0.1, 3) if status in ("open", "ready") else rng.uniform(8, 80)
+        fhir.append(store._req_resource({
+            "id": store.next_seq("component-request"), "patient_id": pid, "created_at": _ts(now, days_ago),
+            "updated_at": _ts(now, max(0, days_ago - 1)), "components": comps, "note": rng.choice(REQUEST_NOTES),
+            "status": status, "details": {c: {"same_as_last": rng.random() < 0.75, "last": None} for c in comps},
+            "status_reason": "nárok vznikne až za 3 měsíce, ozvěte se prosím potom" if status == "rejected" else None}))
+        add("component_requests")
+
+    # 4) sdílené poznámky (část „Na kontrolu“) a 5) deník
+    for i, (text, shared, for_visit) in enumerate(NOTES):
+        pid = pap[(i * 5 + 1) % len(pap)]
+        fhir.append(store._note_resource({
+            "id": store.next_seq("patient-note"), "patient_id": pid, "created_at": _ts(now, 2 + i),
+            "updated_at": _ts(now, 2 + i), "note_date": (today - timedelta(days=2 + i)).isoformat(), "text": text,
+            "shared": shared, "for_visit": for_visit, "deleted_at": None}))
+        add("notes")
+    for i, (kind, note) in enumerate(DIARY):
+        pid = pap[(i * 9 + 2) % len(pap)]
+        d = today - timedelta(days=3 + i * 4)
+        fhir.append(store._diary_resource({
+            "id": store.next_seq("diary"), "patient_id": pid, "created_at": _ts(now, 3 + i * 4), "kind": kind,
+            "date_from": d.isoformat(), "date_to": (d + timedelta(days=2)).isoformat() if kind == "cesta" else None,
+            "note": note}))
+        add("diary")
+    if fhir:
+        records.save(*fhir)  # výpadek IRIS = výjimka, seed se zkusí znovu (příznak se nezapíše)
+
+    # zprávy pacientů a dotazníky před kontrolou zůstávají ve stavové SQLite
+    with store._lock, store.connect() as conn:
+        # 6) zprávy pacientů personálu (část čeká na odpověď)
+        for i, (topic, question, answer) in enumerate(THREADS):
+            pid = pap[(i * 11 + 5) % len(pap)]
+            asked = _ts(now, 0.2 + i * 0.7)
+            cur = conn.execute("INSERT INTO message_threads(patient_id,topic,status,created_at,updated_at)"
+                               " VALUES(?,?,?,?,?)", (pid, topic, "answered" if answer else "open", asked, asked))
+            tid = int(cur.lastrowid or 0)
+            conn.execute("INSERT INTO messages(thread_id,author,author_label,text,created_at,read_at) "
+                         "VALUES(?,?,?,?,?,?)", (tid, "patient", None, question, asked, asked if answer else None))
+            if answer:
+                conn.execute("INSERT INTO messages(thread_id,author,author_label,text,created_at) VALUES(?,?,?,?,?)",
+                             (tid, "staff", "sestra Nováková", answer, _ts(now, 0.1 + i * 0.6)))
+            add("threads")
+
+        # 7) dotazníky před kontrolou u pacientů s kontrolou do 7 dní (asi dvě třetiny vyplní)
+        for pid, v in views.items():
+            nv = v.next_visit()
+            if not nv or not 0 <= (date.fromisoformat(nv[:10]) - today).days <= 7:
+                continue
+            rng = random.Random(f"{SEED}-{pid}-pre")
+            if rng.random() > 0.66:
+                continue
+            ess = [o["valueInteger"] for o in v.ess]
+            payload = {"ess_total": ess[-1] if ess else None, "ess_label": None,
+                       "problems": rng.choice(PRECHECK_PROBLEMS), "components": [], "note": None}
+            conn.execute("INSERT INTO precheck_responses(patient_id,submitted_at,visit_date,payload)"
+                         " VALUES(?,?,?,?)", (pid, _ts(now, rng.uniform(0.2, 2)), nv[:10],
+                                              json.dumps(payload, ensure_ascii=False)))
+            add("prechecks")
+        conn.execute("INSERT OR REPLACE INTO settings(key,value) VALUES(?,?)", (FLAG, now.isoformat()))
+
+    # 8) potvrzení účasti: žádosti odejdou (SMS jen do simulátoru) a část pacientů odpoví
+    if get_settings().sms_provider == "sim":
+        from app.routers import visit_confirm
+
+        sent = visit_confirm.dispatch_confirmations(today)
+        add("confirm_requests", len(sent))
+        for i, s in enumerate(x for x in sent if x["status"] == "delivered"):
+            reply = ["OK", "ok", None, "přijdu", None][i % 5]
+            if reply and store.get_confirmation(s["appointment_id"]):
+                c = store.get_confirmation(s["appointment_id"])
+                store.set_confirmation(c["appt_id"], "confirmed" if visit_confirm.is_ok_reply(reply) else "unclear",
+                                       reply)
+                add("confirm_replies")
+    return counts
