@@ -139,6 +139,7 @@ export function PatientApp({ token }: { token: string }) {
           <p className="mt-1 text-[17px] leading-relaxed text-amber-900">{n.text}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="h-12 rounded-xl bg-amber-900 px-5 text-base font-semibold text-white">Rozumím</button>
+            {n.kind === "aids" && <Link href={`/aplikace/${token}/pomucky`} className="flex h-12 items-center rounded-xl border-2 border-slate-800 px-4 text-base font-semibold text-slate-900">Moje žádosti o pomůcky</Link>}
             {n.kind === "non_use" && <Link href={`/aplikace/${token}/denik`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Zapsat důvod do deníku</Link>}
           </div>
         </section>

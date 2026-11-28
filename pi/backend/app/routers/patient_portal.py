@@ -20,7 +20,7 @@ from app.domain import mpi
 from app.fhir import codes as c
 from app.routers.kiosk import _app_view, _display
 from app.routers.precheck import COMPONENTS
-from app.services import datastore
+from app.services import datastore, sms
 from app.services.patient_view import DIARY_LABEL, PatientView
 
 router = APIRouter(tags=["patient-portal"])
@@ -87,7 +87,8 @@ def _components(token: str) -> tuple[str, list[dict]]:
 def _req_out(r: dict) -> dict:
     return {"id": r["id"], "created_at": r["created_at"], "updated_at": r["updated_at"],
             "components": r["components"], "labels": [COMPONENTS.get(c, c) for c in r["components"]],
-            "note": r["note"], "status": r["status"], "status_label": STATUS_LABEL.get(r["status"], r["status"])}
+            "note": r["note"], "status": r["status"], "status_label": STATUS_LABEL.get(r["status"], r["status"]),
+            "reason": r.get("status_reason")}
 
 
 @router.get("/patient-app/{token}/components")
@@ -178,10 +179,33 @@ def list_requests(status: Literal["open", "ready", "done", "rejected", "active"]
 
 class StatusIn(BaseModel):
     status: Literal["open", "ready", "done", "rejected"]
+    reason: str | None = Field(default=None, max_length=300)  # důvod u „Nelze vyřídit“, vidí ho pacient
+    notify_sms: bool = True
+
+
+AIDS_SMS = {"ready": "SomnoFlow: vaše pomůcky ({what}) jsou připravené k vyzvednutí ve spánkové ambulanci.",
+            "rejected": "SomnoFlow: vaši žádost o pomůcky ({what}) se nepodařilo vyřídit. Podrobnosti najdete v "
+                        "aplikaci, nebo se ozvěte ambulanci."}
 
 
 @router.post("/component-requests/{req_id}/status")
 def set_status(req_id: int, body: StatusIn) -> dict:
-    if not store.set_component_request_status(req_id, body.status):
+    """Změna stavu žádosti. „Připraveno“ a „Nelze vyřídit“ pacienta upozorní v aplikaci a (se souhlasem) SMS (#69)."""
+    if body.status == "rejected" and not (body.reason or "").strip():
+        raise HTTPException(422, "reason_required")
+    if not store.set_component_request_status(req_id, body.status, (body.reason or "").strip() or None):
         raise HTTPException(404, "unknown_request")
-    return {"id": req_id, "status": body.status, "status_label": STATUS_LABEL[body.status]}
+    sms_status = "not_needed"
+    r = store.get_component_request(req_id)
+    if r and body.status in AIDS_SMS and body.notify_sms:
+        stage = f"aids_{body.status}"
+        if store.notification_sent(r["patient_id"], stage, str(req_id)):
+            sms_status = "already_sent"
+        else:
+            what = ", ".join(COMPONENTS.get(c, c) for c in r["components"])
+            text = AIDS_SMS[body.status].format(what=what)
+            res = sms.send_to_patient(r["patient_id"], _display(r["patient_id"]), text, f"aids-{req_id}-{body.status}")
+            if res.ok:
+                store.log_notification(r["patient_id"], stage, str(req_id), res.provider)
+            sms_status = res.status
+    return {"id": req_id, "status": body.status, "status_label": STATUS_LABEL[body.status], "sms": sms_status}

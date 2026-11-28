@@ -138,6 +138,9 @@ def connect() -> Iterator[sqlite3.Connection]:
             cols = {r["name"] for r in conn.execute("PRAGMA table_info(kiosk_sessions)")}
             if "device" not in cols:  # migrace: štítek tabletu/pobočky (C3)
                 conn.execute("ALTER TABLE kiosk_sessions ADD COLUMN device TEXT")
+            req_cols = {r["name"] for r in conn.execute("PRAGMA table_info(component_requests)")}
+            if "status_reason" not in req_cols:  # migrace: důvod u „Nelze vyřídit“ (#69)
+                conn.execute("ALTER TABLE component_requests ADD COLUMN status_reason TEXT")
             if path != ":memory:":
                 _initialized_paths.add(resolved)
         with conn:
@@ -538,10 +541,17 @@ def list_component_requests(patient_id: str | None = None, status: str | None = 
     return [{**dict(r), "components": json.loads(r["components"])} for r in rows]
 
 
-def set_component_request_status(req_id: int, status: str) -> bool:
+def set_component_request_status(req_id: int, status: str, reason: str | None = None) -> bool:
     with _lock, connect() as conn:
-        cur = conn.execute("UPDATE component_requests SET status=?, updated_at=? WHERE id=?", (status, _now(), req_id))
+        cur = conn.execute("UPDATE component_requests SET status=?, updated_at=?, status_reason=? WHERE id=?",
+                           (status, _now(), reason, req_id))
         return cur.rowcount == 1
+
+
+def get_component_request(req_id: int) -> dict | None:
+    with _lock, connect() as conn:
+        r = conn.execute("SELECT * FROM component_requests WHERE id=?", (req_id,)).fetchone()
+    return {**dict(r), "components": json.loads(r["components"])} if r else None
 
 
 # --- deník pacienta (mobilní aplikace): nemoc, špatný spánek, potíže s maskou…

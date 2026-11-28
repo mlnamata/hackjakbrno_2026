@@ -1,3 +1,4 @@
+# ruff: noqa: E501
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -72,3 +73,24 @@ def test_diary_and_alert_context():
                        json={"kind": "nemoc", "date_from": start, "date_to": "2000-01-01"}).status_code == 422
     assert client.delete(f"/api/v1/patient-app/{tok}/diary/{e['id']}", headers=AUTH).json() == {"deleted": True}
     assert client.get(f"/api/v1/patient-app/{tok}/diary", headers=AUTH).json() == []
+
+
+def test_aids_ready_and_rejected_notify_patient():
+    """#69: „Připraveno“ a „Nelze vyřídit“ → upozornění v aplikaci + SMS, důvod je povinný, SMS jen jednou."""
+    rid = client.post("/api/v1/patient-app/demo-S013/component-requests", headers=AUTH,
+                      json={"components": ["filtry", "hadice"]}).json()["id"]
+    assert client.post(f"/api/v1/component-requests/{rid}/status", headers=AUTH, json={"status": "rejected"}).status_code == 422
+    ready = client.post(f"/api/v1/component-requests/{rid}/status", headers=AUTH, json={"status": "ready"}).json()
+    assert ready["sms"] in ("delivered", "no_contact")
+    notes = client.get("/api/v1/patient-app/demo-S013/notifications", headers=AUTH).json()
+    n = next(x for x in notes if x["kind"] == "aids")
+    assert "filtry, hadice" in n["text"] and n["title"] == "Pomůcky jsou připravené"
+    again = client.post(f"/api/v1/component-requests/{rid}/status", headers=AUTH, json={"status": "ready"}).json()
+    assert again["sms"] == "already_sent"
+    rej = client.post(f"/api/v1/component-requests/{rid}/status", headers=AUTH,
+                      json={"status": "rejected", "reason": "Nelze objednat, výrobce ukončil dodávky."}).json()
+    assert rej["status"] == "rejected"
+    texts = [x["text"] for x in client.get("/api/v1/patient-app/demo-S013/notifications", headers=AUTH).json() if x["kind"] == "aids"]
+    assert any("Důvod: Nelze objednat" in t for t in texts)
+    quiet = client.post(f"/api/v1/component-requests/{rid}/status", headers=AUTH, json={"status": "done", "notify_sms": False}).json()
+    assert quiet["sms"] == "not_needed"

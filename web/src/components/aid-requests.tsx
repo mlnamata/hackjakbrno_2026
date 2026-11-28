@@ -16,10 +16,12 @@ export function AidRequests() {
   const load = useCallback(() => api<Req[]>("/component-requests").then(setRows).catch(() => setRows((r) => r ?? [])), []);
   useEffect(() => { load(); const t = setInterval(load, 10_000); return () => clearInterval(t); }, [load]);
 
-  async function set(id: number, status: string) {
+  const [rejecting, setRejecting] = useState<number | null>(null);
+  const [reason, setReason] = useState("");
+  async function set(id: number, status: string, why?: string) {
     setBusy(id);
-    try { await postJson(`/component-requests/${id}/status`, { status }); } catch { /* další načtení ukáže skutečný stav */ }
-    setBusy(null); load();
+    try { await postJson(`/component-requests/${id}/status`, { status, ...(why ? { reason: why } : {}) }); } catch { /* další načtení ukáže skutečný stav */ }
+    setBusy(null); setRejecting(null); setReason(""); load();
   }
 
   return (
@@ -45,8 +47,17 @@ export function AidRequests() {
                 <Link href={`/pomucky?pacient=${r.patient_id}&zadost=${r.id}`} className="inline-flex min-h-11 items-center rounded-md px-4 text-[0.95rem] font-semibold text-primary ring-1 ring-inset ring-line hover:bg-primary-soft">Předepsat z katalogu</Link>
                 {r.status === "open" && <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "ready")}>Připraveno</Button>}
                 <Button variant="secondary" disabled={busy === r.id} onClick={() => set(r.id, "done")}>Vyřízeno</Button>
-                <Button variant="ghost" disabled={busy === r.id} onClick={() => set(r.id, "rejected")}>Nelze vyřídit</Button>
+                <Button variant="ghost" disabled={busy === r.id} onClick={() => { setRejecting(r.id); setReason(""); }}>Nelze vyřídit</Button>
               </div>
+              {rejecting === r.id && (
+                <div className="mt-2 flex flex-wrap items-end gap-2" data-testid={`aid-reject-${r.id}`}>
+                  <label className="min-w-60 flex-1 text-sm font-semibold">Důvod pro pacienta (uvidí ho v aplikaci)
+                    <input value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} className="mt-1 h-11 w-full rounded-md border border-line bg-surface px-3 font-normal" />
+                  </label>
+                  <Button disabled={!reason.trim() || busy === r.id} onClick={() => set(r.id, "rejected", reason.trim())}>Odeslat pacientovi</Button>
+                  <Button variant="ghost" onClick={() => setRejecting(null)}>Zrušit</Button>
+                </div>
+              )}
             </li>
           ))}
         </ul>
