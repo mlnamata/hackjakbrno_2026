@@ -4,8 +4,8 @@
 // to, co přišlo od pacientů. Hlavní úkol je třídit pozornost lékaře.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
-import { Button, Empty, ErrorBox, Loading, PageHeader, StatStrip, linkButton } from "@/components/ui";
+import { Activity, ArrowRight, ChevronRight, TrendingDown, TriangleAlert, Wind } from "lucide-react";
+import { Button, Card, Empty, ErrorBox, Gauge, KpiCard, Loading, PageHeader, Ring, linkButton } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { alertLabel, SEVERITY_LABEL } from "@/lib/labels";
 import { DoctorMessages } from "@/components/doctor-messages";
@@ -48,6 +48,38 @@ function Group({ title, rows, onAck, newIds }: { title?: string; rows: Alert[]; 
   );
 }
 
+/** Úvodní karta (docs/24 §6): modrý přechod s noční ilustrací a jedním sdělením dne. */
+function HeroCard({ patients, alerts, top }: { patients: number; alerts: number; top: string | null }) {
+  return (
+    <section aria-labelledby="hero-t" className="relative isolate min-h-64 overflow-hidden rounded-[var(--radius-card)] p-7 text-white shadow-[var(--shadow-lift)]" style={{ background: "var(--grad-brand)" }}>
+      <svg aria-hidden="true" viewBox="0 0 400 260" preserveAspectRatio="xMaxYMid slice" className="absolute inset-y-0 right-0 -z-10 h-full w-[46%] opacity-90">
+        <g fill="#fff">
+          <circle cx="250" cy="40" r="1.6" opacity=".7" /><circle cx="330" cy="28" r="1.2" opacity=".6" /><circle cx="372" cy="78" r="1.8" opacity=".8" />
+          <circle cx="210" cy="96" r="1.1" opacity=".5" /><circle cx="300" cy="120" r="1.3" opacity=".5" /><circle cx="388" cy="140" r="1" opacity=".5" />
+        </g>
+        <circle cx="318" cy="88" r="58" fill="#fff" opacity=".08" />
+        <circle cx="318" cy="88" r="40" fill="#fff" opacity=".10" />
+        <path d="M330 52a36 36 0 1 0 26 58 42 42 0 0 1-26-58Z" fill="#fff" opacity=".95" />
+        <path d="M120 200c30-26 60-26 90 0s60 26 90 0 60-26 90 0" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity=".35" />
+        <path d="M150 230c30-22 60-22 90 0s60 22 90 0 60-22 90 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity=".2" />
+      </svg>
+      <p className="text-[0.95rem] text-white/80">Dnes vyžaduje pozornost</p>
+      <h2 id="hero-t" className="mt-1 max-w-[62%] text-[1.8rem] font-bold leading-tight">
+        {patients === 0 ? "Nikdo nepotřebuje okamžitý zásah" : `${patients} ${patients === 1 ? "pacient" : patients < 5 ? "pacienti" : "pacientů"} s vysokou závažností`}
+      </h2>
+      <p className="mt-2 max-w-[62%] text-white/85">
+        {alerts > 0 ? `${alerts} varování${top ? `, nejčastěji ${top}` : ""}. Každé má v seznamu důvod a odkaz na pacienta.` : "Varování se objeví samy, jakmile přijdou data z přístrojů."}
+      </p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <a href="#worklist" className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 font-semibold text-[#1b36c7] shadow-sm hover:bg-white/90">
+          Projít varování <ArrowRight aria-hidden="true" className="size-4" />
+        </a>
+        <Link href="/kiosk" className="inline-flex min-h-11 items-center rounded-lg px-4 font-semibold text-white ring-1 ring-inset ring-white/50 hover:bg-white/10">Dotazník pro pacienta</Link>
+      </div>
+    </section>
+  );
+}
+
 export default function Dashboard() {
   const [ov, setOv] = useState<Overview | null>(null);
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
@@ -79,34 +111,58 @@ export default function Dashboard() {
   const adh = ov?.adherence ?? {};
   const adhTotal = (adh.good ?? 0) + (adh.risk ?? 0) + (adh.poor ?? 0);
   const pct = (n: number) => (adhTotal ? Math.round((n / adhTotal) * 100) : 0);
+  const topHigh = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const a of alerts ?? []) if (a.severity === "high") c[a.code] = (c[a.code] ?? 0) + 1;
+    const best = Object.entries(c).sort((x, y) => y[1] - x[1])[0];
+    return best ? alertLabel(best[0]).toLowerCase() : null;
+  }, [alerts]);
   const FILTERS: [Filter, string, number | null][] = [
     ["all", "Vše", null], ["high", "Vysoká", count("high")], ["medium", "Střední", count("medium")], ["low", "Nízká", count("low")],
     ["new", "Nováčci na PAP", (alerts ?? []).filter((a) => newIds.has(a.patient_id)).length],
   ];
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       <PageHeader title="Přehled"
         sub={<>{ov?.today ? `Stav k ${czDate(ov.today)}` : "Načítám…"}{lastSource === "offline" && ". Offline data, Raspberry Pi neodpovídá."}</>}
-        actions={<Link href="/kiosk" className={linkButton("primary")}>Dotazník pro pacienta</Link>} />
+        crumb="Klinika" />
       <ErrorBox error={error} />
       <DoctorMessages />
 
       {ov ? (
-        <StatStrip label="Souhrn" items={[
-          { label: "Vysoká závažnost", value: count("high"), hint: `u ${nPatients("high")} pacientů`, tone: count("high") ? "bad" : undefined },
-          { label: "Střední závažnost", value: count("medium"), hint: `u ${nPatients("medium")} pacientů`, tone: count("medium") ? "warn" : undefined },
-          { label: "Na PAP terapii", value: ov.on_pap, hint: `z ${ov.patients} pacientů, ${ov.new_on_pap ?? 0} nováčci` },
-          { label: "Dobrá adherence", value: `${pct(adh.good ?? 0)} %`, hint: (
-            <span className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-slate-100" role="img"
-              aria-label={`Dobrá ${adh.good ?? 0}, riziko ${adh.risk ?? 0}, nedostatečná ${adh.poor ?? 0}`}>
-              <span className="bg-ok" style={{ width: `${pct(adh.good ?? 0)}%` }} />
-              <span className="bg-warn" style={{ width: `${pct(adh.risk ?? 0)}%` }} />
-              <span className="bg-bad" style={{ width: `${pct(adh.poor ?? 0)}%` }} />
-            </span>
-          ) },
-          { label: "Změna ESS na léčbě", value: ov.ess_mean_change === null ? "–" : `${ov.ess_mean_change > 0 ? "+" : ""}${ov.ess_mean_change.toLocaleString("cs-CZ")}`, hint: "bodů, nižší je lepší" },
-        ]} />
+        <>
+          <section aria-label="Souhrn" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard icon={TriangleAlert} label="Vysoká závažnost" value={count("high")} tone={count("high") ? "bad" : undefined} hint={`varování u ${nPatients("high")} pacientů`} />
+            <KpiCard icon={Activity} label="Střední závažnost" value={count("medium")} tone={count("medium") ? "warn" : undefined} hint={`varování u ${nPatients("medium")} pacientů`} />
+            <KpiCard icon={Wind} label="Na PAP terapii" value={ov.on_pap} hint={`z ${ov.patients} pacientů, nováčci ${ov.new_on_pap ?? 0}`} />
+            <KpiCard icon={TrendingDown} label="Změna ESS na léčbě"
+              value={ov.ess_mean_change === null ? "–" : `${ov.ess_mean_change > 0 ? "+" : ""}${ov.ess_mean_change.toLocaleString("cs-CZ")}`}
+              delta={ov.ess_mean_change !== null ? { text: ov.ess_mean_change < 0 ? "zlepšení" : "zhoršení", tone: ov.ess_mean_change < 0 ? "ok" : "warn" } : undefined}
+              hint="průměr bodů, nižší je lepší" />
+          </section>
+
+          <section aria-label="Dnes" className="grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <HeroCard patients={nPatients("high")} alerts={count("high")} top={topHigh} />
+            <Card title="Adherence k PAP" description={`${adhTotal} pacientů, noci ≥ 4 h za 30 dní`}>
+              <Gauge pct={pct(adh.good ?? 0)} label="Dobrá adherence" sub="pacientů s dobrou adherencí" />
+              <ul className="mt-4 grid grid-cols-3 gap-2 text-center text-[0.8rem] leading-tight">
+                <li className="rounded-xl bg-ok-soft px-2 py-2"><span className="block text-lg font-bold text-ok">{adh.good ?? 0}</span>dobrá</li>
+                <li className="rounded-xl bg-warn-soft px-2 py-2"><span className="block text-lg font-bold text-warn">{adh.risk ?? 0}</span>riziko</li>
+                <li className="min-w-0 rounded-xl bg-bad-soft px-1 py-2"><span className="block text-lg font-bold text-bad">{adh.poor ?? 0}</span>nedostateč&shy;ná</li>
+              </ul>
+            </Card>
+            <Card title="Pacienti na PAP" description="podíl léčených pacientů centra">
+              <div className="flex flex-col items-center gap-4">
+                <Ring value={ov.on_pap} total={ov.patients} label={`z ${ov.patients}`} />
+                <dl className="grid w-full grid-cols-2 gap-2 text-[0.88rem]">
+                  <div className="rounded-xl bg-surface px-3 py-2"><dt className="text-muted">nováčci</dt><dd className="text-lg font-bold">{ov.new_on_pap ?? 0}</dd></div>
+                  <div className="rounded-xl bg-surface px-3 py-2"><dt className="text-muted">bez PAP</dt><dd className="text-lg font-bold">{ov.patients - ov.on_pap}</dd></div>
+                </dl>
+              </div>
+            </Card>
+          </section>
+        </>
       ) : !error && <Loading />}
 
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_22rem]">
