@@ -77,8 +77,10 @@ export function LoginForm() {
         <label htmlFor="user" className="text-sm font-semibold">Přihlašovací jméno</label>
         <input
           id="user" autoComplete="username" autoCapitalize="none" spellCheck={false} value={username} onChange={(e) => setUsername(e.target.value)}
+          aria-describedby="user-hint" placeholder="např. lekar nebo sestra"
           className="h-12 rounded-md border border-line px-4 text-[16px]"
         />
+        <p id="user-hint" className="-mt-1 text-[0.85rem] text-muted">Výchozí účty: <strong>lekar</strong>, <strong>sestra</strong>{" "}(heslo stejné jako dřív). Vlastní účet vám založí správce.</p>
         <label htmlFor="pw" className="mt-1 text-sm font-semibold">Heslo</label>
         <input
           id="pw" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)}

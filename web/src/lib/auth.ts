@@ -39,8 +39,16 @@ export function accounts(): Account[] {
 }
 
 /** Účet podle jména a hesla (heslo v konstantním čase). */
+/** Jméno bez diakritiky a velkých písmen; běžné názvy rolí se přijmou jako výchozí účty („Lékař“ → lekar). */
+const ALIASES: Record<string, string> = { lekar: "lekar", doktor: "lekar", doctor: "lekar", mudr: "lekar",
+  sestra: "sestra", nurse: "sestra", spravce: "admin", admin: "admin", administrator: "admin" };
+export function normalizeUsername(u: string): string {
+  const n = u.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  return ALIASES[n] ?? n;
+}
+
 export function findAccount(username: string, password: string): Account | null {
-  const a = accounts().find((x) => x.username === username.trim().toLowerCase());
+  const a = accounts().find((x) => x.username === normalizeUsername(username));
   return a && safeEqual(password, a.password) ? a : null;
 }
 
