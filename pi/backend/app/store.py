@@ -468,7 +468,7 @@ def _attr_resource(row: dict) -> dict:
 
 
 def get_attr(patient_id: str, key: str) -> str | None:
-    r = records.get_row("Basic", records.fid("attr", patient_id, key))
+    r = next((r for r in records.rows("Basic", "patient-attr", patient_id) if r["key"] == key), None)
     return r["value"] if r else None
 
 

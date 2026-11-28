@@ -4,6 +4,7 @@ from fastapi import APIRouter
 from app import store
 from app.config import get_settings
 from app.connectors import registry
+from app.fhir import records
 from app.fhir.client import FhirClient, FhirError, fhir_available
 
 router = APIRouter(tags=["health"])
@@ -23,6 +24,7 @@ def replay_outbox(client: FhirClient) -> None:
             store.mark_outbox(row["id"], "failed", str(e)[:500])
             continue
         store.mark_outbox(row["id"], "sent")
+        records.drop_cache()  # dosypané záznamy z tabletu ať jsou vidět hned
 
 
 @router.get("/health")

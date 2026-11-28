@@ -31,6 +31,8 @@ def _fake_fhir():
     from app.fhir import records
     records.TRANSPORT = FakeFhir()
     records._last.clear()
+    records.drop_cache()
+    records._too_big.clear()
     yield records.TRANSPORT
     records.TRANSPORT = None
 
