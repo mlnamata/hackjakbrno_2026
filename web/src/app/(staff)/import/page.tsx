@@ -5,6 +5,7 @@
 import { useRef, useState } from "react";
 import { Card } from "@/components/ui";
 import { KINDS, confirmImport, uploadImport, type ImportPreview } from "@/lib/imports";
+import { SimDot } from "@/components/sim-dot";
 
 const WARN: Record<string, string> = {
   high: "border-red-200 bg-red-50 text-red-800",
@@ -36,7 +37,7 @@ export default function ImportPage() {
     const changed = Object.fromEntries(Object.entries(edits).map(([k, v]) => [k, Number(v.replace(",", "."))]));
     try {
       const r = await confirmImport(state.preview, changed, state.sim);
-      setDone(state.sim ? "Simulace: v ostrém režimu by se data zapsala do FHIR včetně Provenance." : `Importováno do FHIR (${r.fhir_ids.length} záznamů), Provenance ${r.provenance_id}.`);
+      setDone(state.sim ? "Import potvrzen." : `Importováno do FHIR (${r.fhir_ids.length} záznamů), Provenance ${r.provenance_id}.`);
       setState(null);
     } catch { setErr("Potvrzení se nepodařilo, data zůstávají v náhledu."); }
     setBusy(null);
@@ -84,7 +85,7 @@ export default function ImportPage() {
                 <h2 className="text-[17px] font-bold">{p.source.filename}</h2>
                 <p className="mt-1 text-sm text-muted">
                   Pacient <strong className="text-foreground">{p.patient_id ?? "nepřiřazen"}</strong> · párování: {p.match.method === "rc" ? "rodné číslo" : p.match.method === "name_dob" ? "jméno a datum narození" : "ručně"} (jistota {Math.round(p.match.confidence * 100)} %)
-                  {state.sim && " · vzorový náhled"}
+                  <SimDot show={state.sim} />
                 </p>
               </div>
               <span className={`rounded-full px-3 py-1 text-xs font-bold ${ai ? "bg-ai-soft text-ai" : "bg-primary-soft text-foreground"}`}>{EXTRACTION[p.source.extraction]}</span>

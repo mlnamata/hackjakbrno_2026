@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui";
 import { MdtcoreCard } from "@/components/insights";
 import { api, type Connector, type InboxItem } from "@/lib/connectors";
+import { SimDot } from "@/components/sim-dot";
 
 const NIS = ["nis-a", "nis-b"] as const;
 const text = (p: unknown) => (typeof p === "string" ? p.replace(/\r/g, "\n") : JSON.stringify(p, null, 2));
@@ -49,7 +50,7 @@ export default function IntegrationPage() {
         <p className="mt-1 max-w-3xl text-[15px] text-muted">
           Stejná zpráva, dva různé cíle. Řešení není svázané s konkrétním nemocničním systémem, všechno jde přes konektor.
         </p>
-        {sim && <p role="status" className="mt-3 inline-block rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-900">Backend neodpovídá, běží simulace v prohlížeči.</p>}
+        <SimDot />
       </header>
 
       <div className="grid gap-4 md:grid-cols-2">

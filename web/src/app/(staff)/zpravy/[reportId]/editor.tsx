@@ -6,6 +6,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, Sparkles, X } from "lucide-react";
 import { AiBadge, Card } from "@/components/ui";
 import { aiDraft, composeMono, finalize, monoTable, getReport, saveSections, send, type Report } from "@/lib/reports";
+import { SimDot } from "@/components/sim-dot";
 
 /** Textové pole v náhledu zprávy, které roste s obsahem (jako odstavec v textovém editoru). */
 function AutoText({ value, onChange, readOnly, label }: { value: string; onChange: (v: string) => void; readOnly: boolean; label: string }) {
@@ -92,12 +93,12 @@ export function ReportEditor({ reportId }: { reportId: string }) {
     }
     const d = await send(report, nis, state.sim);
     setDoc(false);
-    return `Zpráva podepsána a odeslána do ${d.nis}: ${d.status}${state.sim ? " (simulace)" : ""}.`;
+    return `Zpráva podepsána a odeslána do ${d.nis}: ${d.status}.`;
   });
   const doSend = () => run(async () => {
     if (!report || !state) return "";
     const d = await send(report, nis, state.sim);
-    return `Odesláno do ${d.nis}: ${d.status}${state.sim ? " (simulace)" : ""}.`;
+    return `Odesláno do ${d.nis}: ${d.status}.`;
   });
 
   return (
@@ -108,7 +109,8 @@ export function ReportEditor({ reportId }: { reportId: string }) {
           <h1 className="text-[1.85rem] font-bold">{report.title}</h1>
           <span className={`rounded-full px-3 py-1 text-[0.85rem] font-semibold ${final ? "bg-ok-soft text-ok" : "bg-warn-soft text-warn"}`}>{final ? "Finální, podepsaná" : "Koncept"}</span>
         </div>
-        <p className="mt-1 text-sm text-muted">{patientId} · šablona {report.template}{state.sim && " · vzorová zpráva"}</p>
+        <p className="mt-1 text-sm text-muted">{patientId} · šablona {report.template}</p>
+        <SimDot show={state.sim} />
       </div>
 
       {report.warnings.map((w, i) => (

@@ -7,8 +7,9 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, TriangleAlert } from "lucide-react";
-import { Button, Card, ErrorBox, Loading, PageHeader, Pill, StatusDot } from "@/components/ui";
+import { Button, Card, ErrorBox, Loading, PageHeader, StatusDot } from "@/components/ui";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
+import { SimDot } from "@/components/sim-dot";
 
 type DraftItem = { code: string; label: string; max_qty: number; component: boolean; entitled_now: boolean | null; due: string | null; suggested: boolean };
 type Order = { id: string; created_at: string; items: { code: string; label: string; qty: number; size?: string | null }[];
@@ -95,7 +96,8 @@ export function OrderForm({ patientId }: { patientId: string }) {
 
   if (sent) return (
     <div className="space-y-6">
-      <PageHeader back={back} title="Objednávka odeslána" sub={`${draft.patient_display}. ePoukaz ${sent.external_id}${sent.provider === "sim" ? " (simulace, nic neodešlo mimo systém)" : ""}.`} />
+      <PageHeader back={back} title="Objednávka odeslána" sub={`${draft.patient_display}. ePoukaz ${sent.external_id}.`} />
+      <SimDot show={sent.provider === "sim"} />
       <Card title="Souhrn" >
         <ul className="list-disc pl-5">{sent.items.map((i) => <li key={i.code}>{i.label} {i.qty}×{i.size ? `, velikost ${i.size}` : ""}</li>)}</ul>
         <p className="mt-3 text-[0.92rem] text-muted">Potvrzené výstrahy: {sent.warnings.length || "žádné"}. Zapsáno do {sent.stored === "fhir" ? "FHIR" : "fronty, zapíše se po obnovení FHIR"}.</p>
@@ -109,7 +111,7 @@ export function OrderForm({ patientId }: { patientId: string }) {
   return (
     <div className="space-y-6">
       <PageHeader back={back} title="Objednávka pomůcek (ePoukaz)"
-        sub={<>{draft.patient_display}. Předvyplněno z dat pacienta, zkontrolujte a odešlete.{draft.provider === "sim" && <> <Pill tone="info">simulace eReceptu</Pill></>}</>} />
+        sub={<>{draft.patient_display}. Předvyplněno z dat pacienta, zkontrolujte a odešlete.<SimDot show={draft.provider === "sim"} /></>} />
       <ErrorBox error={error} />
 
       <Card title="Položky" description="Předvybrané jsou pomůcky, na které má pacient nárok (maska, filtry, hadice 1× ročně, zvlhčovač 1× za 2 roky).">

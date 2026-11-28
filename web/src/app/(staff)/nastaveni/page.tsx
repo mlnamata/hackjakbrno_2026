@@ -8,6 +8,7 @@ import { ApiError, api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { getDevice, setDevice, setTabletMode } from "@/lib/device";
 import { QUEUE_EVENT, pendingCount } from "@/lib/offline-queue";
+import { SimDot } from "@/components/sim-dot";
 
 type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean; demoMode?: boolean; backendProbe?: { ok: boolean; status?: number; ms?: number; fhir?: string | null; code?: string; detail?: string } };
 type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean; visit_reminder_days?: number[] };
@@ -107,7 +108,8 @@ export default function SettingsPage() {
               <dt className="text-muted">Verze</dt><dd>{health.version ?? "–"}</dd>
             </dl>
           ) : <p className="text-muted">{healthErr ?? "Načítám…"}</p>}
-          {healthErr && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-amber-900">Backend neodpovídá. Web zobrazuje vzorová data, ukládání nového nefunguje.</p>}
+          {healthErr && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-amber-900">Backend neodpovídá, ukládání nového nefunguje.</p>}
+          <SimDot show={!!healthErr} />
         </Card>
 
         <Card title="Přístupy">
@@ -139,7 +141,7 @@ export default function SettingsPage() {
                 ? <><strong>{notify.visit_reminder_days.join(" a ")} {notify.visit_reminder_days.length === 1 && notify.visit_reminder_days[0] === 1 ? "den" : "dny"}</strong> předem (VISIT_REMINDER_DAYS){notify.ambulance_phone_set ? ", s telefonem ambulance" : ", bez telefonu ambulance (AMBULANCE_PHONE)"}.</>
                 : "vypnuto (VISIT_REMINDER_DAYS)."}</li>
               <li><Dot ok={notify.autorun} />Automatická kontrola {notify.autorun ? `každých ${notify.interval_min} min` : "VYPNUTA"}.</li>
-              <li><Dot ok={notify.provider === "webhook" && notify.webhook_configured} />SMS brána: <strong>{notify.provider === "webhook" ? (notify.webhook_configured ? "připojena" : "chybí SMS_WEBHOOK_URL") : "simulace (nic se skutečně neposílá)"}</strong></li>
+              <li><Dot ok={notify.provider === "webhook" && notify.webhook_configured} />SMS brána: <strong>{notify.provider === "webhook" ? (notify.webhook_configured ? "připojena" : "chybí SMS_WEBHOOK_URL") : "nepřipojena"}</strong><SimDot show={notify.provider !== "webhook"} /></li>
             </ul>
             <div className="flex flex-wrap items-center gap-3">
               <Button variant="secondary" onClick={runNow}>Spustit kontrolu teď</Button>

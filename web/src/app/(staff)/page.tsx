@@ -13,6 +13,7 @@ import { SubmissionsFeed } from "@/components/submissions";
 import { TelemetryCard } from "@/components/insights";
 import { AidRequests } from "@/components/aid-requests";
 import type { Alert, Overview, PatientRow } from "@/lib/types";
+import { SimDot } from "@/components/sim-dot";
 
 type Filter = "all" | "high" | "medium" | "low" | "new";
 const RANK = { high: 0, medium: 1, low: 2 } as const;
@@ -88,7 +89,7 @@ export default function Dashboard() {
   return (
     <div className="space-y-6">
       <PageHeader title="Přehled"
-        sub={<>{ov ? (ov.today ? `Stav k ${czDate(ov.today)}` : "Ukázková data") : "Načítám…"}{lastSource === "offline" && ". Offline data, Raspberry Pi neodpovídá."}</>}
+        sub={<>{ov ? (ov.today ? `Stav k ${czDate(ov.today)}` : "") : "Načítám…"}<SimDot show={lastSource === "offline" || (!!ov && !ov.today)} /></>}
       />
       <ErrorBox error={error} />
       <DoctorMessages />

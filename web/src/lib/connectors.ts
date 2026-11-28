@@ -18,8 +18,8 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 // ---- simulace v prohlížeči ----
 const LOCAL: Connector[] = [
-  { id: "nis-a", name: "NIS-A (AMIS, HL7 v2)", description: "Simulace současného nemocničního systému: HL7 v2.5.1 ORU^R01", active: true },
-  { id: "nis-b", name: "NIS-B (FHIR R4)", description: "Simulace budoucího NIS: FHIR transaction", active: false },
+  { id: "nis-a", name: "NIS-A (AMIS, HL7 v2)", description: "Současný nemocniční systém: HL7 v2.5.1 ORU^R01", active: true },
+  { id: "nis-b", name: "NIS-B (FHIR R4)", description: "Budoucí NIS: FHIR transaction", active: false },
 ];
 const localInbox: InboxItem[] = [];
 

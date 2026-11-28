@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { Button, Card } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
+import { SimDot } from "@/components/sim-dot";
 
 type Link = { token: string; url: string; created_at: string | null; demo?: boolean };
 
@@ -68,7 +69,7 @@ ol{font-size:17px;line-height:1.5}p{font-size:16px}.u{font-family:monospace;font
             {/* eslint-disable-next-line @next/next/no-img-element -- QR je data URL, next/image nic neoptimalizuje */}
             {qr ? <img src={qr} alt={`QR kód aplikace pro ${display}`} width={260} height={260} className="rounded-lg border border-line" /> : <div className="size-[260px]" />}
             <p className="text-[1rem]">Ať pacient naskenuje QR kód fotoaparátem telefonu a pak dá <strong>Přidat na plochu</strong>. Přihlašovat se nemusí.</p>
-            {link.demo && <p className="rounded-md bg-primary-soft px-3 py-2 text-[0.9rem]">Demo: ukázkový odkaz se syntetickými daty.</p>}
+            <SimDot show={!!link.demo} />
             <p className="w-full break-all rounded-md bg-surface px-3 py-2 font-mono text-[0.8rem] text-muted" data-testid="patient-app-url">{full}</p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button onClick={print}>Vytisknout pro pacienta</Button>

@@ -10,7 +10,7 @@ test("import Nox PSG → varování TST → potvrzení → zpráva → NIS-A i N
   await expect(d.getByText("Nesoulad v datech")).toBeVisible({ timeout: 20_000 });
   await expect(d.getByText(/313[.,]4/)).toBeVisible(); // součet stadií ≠ TST
   await d.getByRole("button", { name: /Potvrdit a zapsat/ }).click();
-  await expect(d.getByRole("status").filter({ hasText: /Importováno|Simulace/ })).toBeVisible({ timeout: 30_000 });
+  await expect(d.getByRole("status").filter({ hasText: /Importováno|Import potvrzen/ })).toBeVisible({ timeout: 30_000 });
 
   await d.goto("/pacienti/S001");
   await d.getByRole("button", { name: /titrace PSG/ }).click();

@@ -5,7 +5,8 @@ test("pacient se přihlásí přes Identitu občana a telefon si to zapamatuje",
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })).newPage();
   await phone.goto("/aplikace");
   await phone.getByTestId("app-nia").click();
-  await expect(phone.getByText("Simulace přihlášení přes Identitu občana")).toBeVisible();
+  await expect(phone.getByTestId("sim-dot")).toBeVisible(); // simulace jen červenou tečkou, bez textu
+  await expect(phone.getByText(/simulace/i)).toHaveCount(0);
   await phone.getByRole("button", { name: "Mobilní klíč eGovernmentu" }).click();
   await phone.getByTestId("nia-rc").fill("545301/4170");
   await phone.getByRole("button", { name: "Přihlásit", exact: true }).click();

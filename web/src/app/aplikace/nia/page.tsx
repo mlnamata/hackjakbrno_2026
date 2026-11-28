@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForceLight } from "@/components/theme-toggle";
 import { rememberAppToken } from "@/lib/patient-app";
+import { SimDot } from "@/components/sim-dot";
 
 const MEANS = [["mobilni-klic", "Mobilní klíč eGovernmentu"], ["bankid", "Bankovní identita"], ["eobcanka", "eObčanka"]] as const;
 const ERR: Record<number, string> = { 404: "Tato identita není pacientem spánkového centra.", 422: "Rodné číslo nemá platný tvar.", 503: "Přihlášení přes Identitu občana teď není dostupné." };
@@ -34,7 +35,7 @@ export default function NiaSim() {
   return (
     <div className="min-h-dvh bg-[#f2f4f7]">
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-[#1b1f24]">
-        <p className="rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-[14px] text-amber-900">Simulace přihlášení přes Identitu občana pro ukázku. Skutečné ověření zatím neprobíhá.</p>
+        <SimDot />
         <header className="flex items-center gap-3">
           <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-md bg-[#2362a2] text-lg font-bold text-white">IO</span>
           <div><h1 className="text-[20px] font-bold leading-tight">Identita občana</h1><p className="text-[14px] text-[#555]">Přihlášení do služby SomnoFlow (spánková ambulance)</p></div>
@@ -49,7 +50,7 @@ export default function NiaSim() {
           </fieldset>
           {means && (
             <>
-              <label className="flex flex-col gap-1 text-[16px] font-semibold">Rodné číslo (simulace ověření identity)
+              <label className="flex flex-col gap-1 text-[16px] font-semibold">Rodné číslo
                 <input value={rc} onChange={(e) => setRc(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="např. 545301/4170" data-testid="nia-rc"
                   className="h-14 rounded-lg border-2 border-[#d6dbe1] px-3 text-[18px] font-normal" />
               </label>
