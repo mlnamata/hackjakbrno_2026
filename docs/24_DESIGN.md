@@ -139,11 +139,12 @@ Zůstává: písmo Atkinson Hyperlegible, noční pás, oddělené významové s
 
 **Přihlášení:** jen přihlašovací jméno a heslo. Role (lékař / sestra) se nevybírá, určí ji účet (`web/src/lib/auth.ts`, `STAFF_USERS`; výchozí účty `lekar` a `sestra`). Porota vstupuje tlačítkem „Přihlásit do dema“.
 
-**Režim tablet se zapíná až v nastavení, ne při přihlášení:**
+**Režim tablet se zapíná na přihlašovací stránce, bez hesla** (opakovaný požadavek majitele projektu 28. 11.; volbu dvakrát omylem odstranil jiný agent, proto ji hlídá E2E `22-tablet-prihlaseni`). Další cesty zůstávají:
 
 | Kdo | Postup na tabletu |
 |---|---|
+| kdokoli (doporučeno) | **Přihlášení → Toto zařízení je tablet** → název → **Spustit tablet** (bez jména a hesla) |
 | lékař | **Nastavení → Tento tablet** → název → **Přepnout do režimu tablet** |
 | sestra, porota (nemají Nastavení) | **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet** (stránka nastavení tabletu `/tablet`) → název → **Spustit režim tablet** |
 
-Tablet se zaregistruje pod názvem (stejný název = stejný tablet) a čeká. Personál z jiného zařízení na stránce Dotazník pro pacienta vybere pacienta a klikne **Otevřít na tomto tabletu**. Režim tablet se ukončí na tabletu tlačítkem „Pro personál“ a heslem kohokoli z personálu. E2E: `12-tablet-nastaveni`.
+Tablet se zaregistruje pod názvem (stejný název = stejný tablet) a čeká. Personál z jiného zařízení na stránce Dotazník pro pacienta vybere pacienta a klikne **Otevřít na tomto tabletu**. Režim tablet se ukončí na tabletu tlačítkem „Pro personál“ a heslem kohokoli z personálu. E2E: `22-tablet-prihlaseni`, `12-tablet-nastaveni`.
