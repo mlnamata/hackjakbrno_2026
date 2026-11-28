@@ -21,13 +21,13 @@ Several PSG/HSAT autoscoring tools are FDA-cleared: EnsoSleep, Philips Sleepware
 - **Cerebra Sleep System** (with the ORP sleep-depth index): FDA 510(k) K213007, decision 6 Jul 2022, product code OLV. A self-applied home Type II PSG (EEG, EOG, chin EMG, SpO2, airflow, effort), also usable as Level 3 HSAT. ORP validation claims come from the company [SLABÁ]. — [AASM](https://aasm.org/cerebra-sleep-system-receives-fda-510k-clearance/); [FDA.report K213007](https://fda.report/PMN/K213007)
 - **HoneyNaps SOMNUM (South Korea)**: FDA 510(k) for **SOMNUM V3.0, K253390**, announced 16 Jul 2026. AI detects apneas and hypopneas and classifies them as obstructive, central or mixed. The physician can edit or delete events and generate a report. An earlier version (V1.1.2) was cleared before that. — [PR Newswire](https://www.prnewswire.com/news-releases/honeynaps-receives-us-fda-510k-clearance-for-somnum-v3-0-for-ai-based-sleep-disordered-breathing-analysis-302827031.html); [AASM](https://aasm.org/fda-clears-honeynaps-somnum-v3-0-sleep-analysis-software/)
 - SOMNUM V3.0 reportedly had overall percent agreement >97 % across respiratory event categories in the FDA submission [SLABÁ, secondary]. — [SleepWorld (2026)](https://sleepworldmagazine.com/2026/07/20/honey-naps-fda-clearance-ai-analysis/)
-- **Nox (Noxturnal, Nox AI), which matters for SomnoFlow because FN Brno uses Nox**: a 2026 single-centre study (Saudi Arabia, n=173, Nox T3 HSAT) found automatic AHI agreed well with manual scoring (CCC 0.919; apnea index CCC 0.993, LoA −3.4 to +3.1/h) [STŘEDNÍ]. — [PMC13727058 (2026)](https://pmc.ncbi.nlm.nih.gov/articles/PMC13727058)
+- **Nox (Noxturnal, Nox AI), which matters for ClinicFlow because FN Brno uses Nox**: a 2026 single-centre study (Saudi Arabia, n=173, Nox T3 HSAT) found automatic AHI agreed well with manual scoring (CCC 0.919; apnea index CCC 0.993, LoA −3.4 to +3.1/h) [STŘEDNÍ]. — [PMC13727058 (2026)](https://pmc.ncbi.nlm.nih.gov/articles/PMC13727058)
 - An older Nox-T3 study reported only modest agreement between automatic and manual scoring, and that agreement varies by device. — [ResearchGate](https://www.researchgate.net/publication/352913144_Is_the_Nox-T3_device_scoring_algorithm_accurate_enough_for_the_diagnosis_of_obstructive_sleep_apnea)
 - Nox itself reports r² 0.98 (lab) and 0.97 (home) for automatic analysis, citing Xu et al. 2017 [SLABÁ, vendor]. Nox sells "Nox AI" analyses on the international market. — [Nox Medical](https://noxmedical.com/about/news-press/article/noxturnal-automatic-analysis/); [Nox AI handout 2024](https://noxmedical.com/wp-content/uploads/2024/10/Nox-AI-Handout-for-International-Market_WEB.pdf)
 - Under guidelines, automatic scoring of respiratory events in polygraphy requires manual review. — [PMC4549605 (2015)](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4549605/)
 
 ### Inferences
-- For SomnoFlow, AI scoring is the vendor's job (Nox/Philips/EnsoData), not ours. We import the result. The FHIR record should carry who scored the study (autoscore vs. manual review) and the software version, using Provenance/Device. This fits our "AI only suggests" rule.
+- For ClinicFlow, AI scoring is the vendor's job (Nox/Philips/EnsoData), not ours. We import the result. The FHIR record should carry who scored the study (autoscore vs. manual review) and the software version, using Provenance/Device. This fits our "AI only suggests" rule.
 - A pitch claim like "AI can shorten scoring" is defensible only as "vendors report up to about 60 %". There is no independent RCT-level evidence on time saved.
 - Generalization (κ 0.80 dropping to 0.54) supports the argument that FN Brno needs local validation and human review.
 
@@ -57,7 +57,7 @@ Since 2024, two OTC smartwatch features (Samsung De Novo in Feb 2024, Apple 510(
 - Both watch features are screening only. No notification does not mean no apnea, and diagnosis still needs PSG or HSAT. — [FDA K240929 via Innolitics](https://fda.innolitics.com/device/K240929); [Sahha](https://sahha.ai/blog/smartwatch-sleep-apnea-detection/)
 
 ### Inferences
-- Wearables will push patients to sleep centres who are already "pre-screened" (high specificity, mostly severe OSA). The sleep centre's bottleneck shifts toward triage, HSAT and fast PAP initiation, where SomnoFlow helps (tablet ESS, automatic report). For the pitch: "Patients arrive with a notification from their watch. The centre needs to process them faster."
+- Wearables will push patients to sleep centres who are already "pre-screened" (high specificity, mostly severe OSA). The sleep centre's bottleneck shifts toward triage, HSAT and fast PAP initiation, where ClinicFlow helps (tablet ESS, automatic report). For the pitch: "Patients arrive with a notification from their watch. The centre needs to process them faster."
 - Apple's reference standard was a Nox T3s HSAT. Nox is the same ecosystem FN Brno uses, which is a useful narrative link.
 - The high correlation but large individual error of PAT HSATs is an argument for showing raw data and the scoring method in the report, not just the AHI number.
 
@@ -100,7 +100,7 @@ Meta-analyses of RCTs show that telemonitoring adds a **modest +29 to 41 min/nig
 - Rotenberg 2016 (82 studies, 1994–2015): behavioural interventions improved use by about 1 h/night on average. — [PMC4992257](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4992257/)
 
 ### Inferences
-- Claims for SomnoFlow that the evidence supports: (1) "telemonitoring with automated feedback adds about 30–60 min/night on average in the first months" (meta-analyses and Tele-OSA); (2) "remote follow-up can lower costs at equal effect" (Isetta, Turino); (3) "behavioural support has the strongest evidence (+1.3 h)". Claims we cannot make: "SMS alone improves adherence"; "telemonitoring always helps". There are negative RCTs (Chest 2020, Netherlands 2024), especially where standard care is already good.
+- Claims for ClinicFlow that the evidence supports: (1) "telemonitoring with automated feedback adds about 30–60 min/night on average in the first months" (meta-analyses and Tele-OSA); (2) "remote follow-up can lower costs at equal effect" (Isetta, Turino); (3) "behavioural support has the strongest evidence (+1.3 h)". Claims we cannot make: "SMS alone improves adherence"; "telemonitoring always helps". There are negative RCTs (Chest 2020, Netherlands 2024), especially where standard care is already good.
 - Design implications: (a) automated patient messages in the patient app are low cost and backed by Tele-OSA; (b) concentrate interventions in **weeks 1–12**; (c) patient satisfaction can fall with remote follow-up (Turino), so keep the option of a human contact.
 - The myAir figures (87 % vs. 70 %) are attractive for a pitch but confounded (self-selection of engaged patients, vendor authors). If used, label them "observational, vendor data".
 
@@ -129,7 +129,7 @@ Usage in **the first 3–14 days** is the strongest predictor of long-term adher
 - Another validation: sensitivity and PPV of device detection were very low at several cutoffs. The positive likelihood ratio was adequate only at residual AHI ≥10. — [Brunel repository](https://bura.brunel.ac.uk/bitstream/2438/33670/2/FullText.pdf)
 
 ### Inferences
-- SomnoFlow's rules ("3 nights <4 h", "<70 % nights ≥4 h over 30 days", "residual AHI >10/h") match the evidence. We should add **early-window logic**: an extra alert or priority in **days 1–14** (e.g. average <4 h on day 3, or a poor week-1 pattern). This is deterministic, explainable, and backed by Budhiraja, Thorax 2025 and EnsoData.
+- ClinicFlow's rules ("3 nights <4 h", "<70 % nights ≥4 h over 30 days", "residual AHI >10/h") match the evidence. We should add **early-window logic**: an extra alert or priority in **days 1–14** (e.g. average <4 h on day 3, or a poor week-1 pattern). This is deterministic, explainable, and backed by Budhiraja, Thorax 2025 and EnsoData.
 - An ML model is not necessary. Simple rules on early usage capture most of the signal (86 % of variance), and an ML model without early data is useless (May & Dalton). For the pitch: "deterministic early alert in week 1–2, based on evidence".
 - Residual AHI >10 is a reasonable trigger for **clinical review** (polygraphy on PAP), not an automatic diagnosis of failure. Show it together with leak, because leak lowers accuracy.
 
@@ -180,7 +180,7 @@ Two RCTs from November 2025 (NEJM AI) show ambient AI scribes give **modest** do
 - Research prototypes: a framework for generating standardized sleep reports from signals with distilled models (Frontiers in Physiology, Jan 2026). Preprints SleepLM and SleepVLM (2026; PSG-to-language, staging with rationale per AASM rules) [SLABÁ]. — [Frontiers in Physiology](https://www.frontiersin.org/articles/10.3389/fphys.2025.1678364/full); [arXiv SleepLM](https://arxiv.org/pdf/2602.23605); [arXiv SleepVLM](https://arxiv.org/pdf/2603.26738)
 
 ### Inferences
-- SomnoFlow is set up correctly: LLM output is visually marked, confirmed by a doctor, and carries Provenance with AIAST. Even at about 1.5 % hallucinations and 3.5 % omissions, a 1-page report will regularly contain an error, so confirmation is required.
+- ClinicFlow is set up correctly: LLM output is visually marked, confirmed by a doctor, and carries Provenance with AIAST. Even at about 1.5 % hallucinations and 3.5 % omissions, a 1-page report will regularly contain an error, so confirmation is required.
 - For OCR and extraction from scans: show **each field with its source excerpt or page** and highlight low-confidence fields. Expect roughly 1 in 10 fields to be wrong (86–91 % accuracy). Deterministic validators (ranges, TST = sum of stages, units) catch some errors without AI. This matches our "show inconsistencies, don't fix them silently" rule.
 - The FHIR → LLM serialization finding (arXiv 2604.21076) suggests testing the input format when drafting reports from FHIR (e.g. compact text summary vs. raw JSON).
 - For the pitch, a defensible claim is "LLM drafts save documentation time (RCT: about 10 %, less burnout)". We cannot claim "AI writes the report itself". A sleep-specific claim is weak, since the published studies are negative.
@@ -206,7 +206,7 @@ CBT-I **before** starting CPAP increased CPAP use by **+61 min/night** in an RCT
 - Ongoing or registered trials: digital CBT-I added to CPAP in OSA with chronic insomnia ([NCT07556432](https://clinicaltrials.gov/study/NCT07556432)); timing of digital CBT-I with upper airway stimulation, about 100 patients ([NCT07838870](https://clinicaltrials.gov/study/NCT07838870)); web-based CBT-I in OSA with insomnia ([NCT04473534](https://clinicaltrials.gov/study/NCT04473534)); SMART protocol for digital CBT-I with PAP (2022) ([PMC9509569](https://pmc.ncbi.nlm.nih.gov/articles/PMC9509569)).
 
 ### Inferences
-- A cheap, evidence-based add-on for SomnoFlow: include the **ISI (Insomnia Severity Index)** next to ESS on the intake tablet, with a deterministic COMISA flag (e.g. ISI ≥15 and AHI ≥15). The doctor then sees the risk of poorer adherence and can refer to CBT-I before or alongside CPAP. Don't present "CBT-I improves CPAP adherence" as settled (Sweetman positive, JCSM 2022 negative).
+- A cheap, evidence-based add-on for ClinicFlow: include the **ISI (Insomnia Severity Index)** next to ESS on the intake tablet, with a deterministic COMISA flag (e.g. ISI ≥15 and AHI ≥15). The doctor then sees the risk of poorer adherence and can refer to CBT-I before or alongside CPAP. Don't present "CBT-I improves CPAP adherence" as settled (Sweetman positive, JCSM 2022 negative).
 - Linking to an existing digital CBT-I program (rather than building one) is the realistic hackathon scope.
 
 ### Gaps
@@ -233,7 +233,7 @@ Worldwide, about **936 million** adults aged 30–69 have OSA, 425 million of th
 - Cistulli 2019: 75 % met CMS adherence in the first 90 days (n=2.6M, ResMed cloud). APPLES (RCT): 42 % at 6 months. — [PMC6589354](https://pmc.ncbi.nlm.nih.gov/articles/PMC6589354)
 
 ### Inferences
-- Pitch storyline: "Only about 1 in 5 OSA patients is diagnosed (CZ estimate). Of those treated, about 1/3 don't adhere and nearly 1/2 stop within 3 years (FR). Adherent patients have about 30 % fewer cardiovascular events and about 40 % lower mortality. SomnoFlow targets the first weeks, when adherence is decided." Always mark the cardiovascular and mortality benefit as **association** (non-randomized adherence), not causation.
+- Pitch storyline: "Only about 1 in 5 OSA patients is diagnosed (CZ estimate). Of those treated, about 1/3 don't adhere and nearly 1/2 stop within 3 years (FR). Adherent patients have about 30 % fewer cardiovascular events and about 40 % lower mortality. ClinicFlow targets the first weeks, when adherence is decided." Always mark the cardiovascular and mortality benefit as **association** (non-randomized adherence), not causation.
 - Benjafield is funded by ResMed and partly extrapolated. Present it as an estimate.
 
 ### Gaps

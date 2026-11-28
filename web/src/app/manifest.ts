@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SomnoFlow – digitální spánkové centrum",
-    short_name: "SomnoFlow",
+    name: "ClinicFlow – digitální spánkové centrum",
+    short_name: "ClinicFlow",
     description: "Spánkové centrum: přehled pacientů, dotazníky, zprávy a terapie",
     start_url: "/",
     scope: "/",

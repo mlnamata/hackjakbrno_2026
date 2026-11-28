@@ -1,6 +1,6 @@
 """Most do MDTcore (Rakhaton2026, onkologické konzilium), docs/07 §3, #18.
 
-SomnoFlow pošle do FHIR serveru MDTcore souhrn spánku jako komorbiditu: Condition G47.3, Observation AHI / ESS /
+ClinicFlow pošle do FHIR serveru MDTcore souhrn spánku jako komorbiditu: Condition G47.3, Observation AHI / ESS /
 adherence PAP, Device (PAP) a Provenance. Rozhraní je jen FHIR R4 (transaction PUT), žádný sdílený kód.
 - MDTCORE_FHIR_URL prázdné → simulátor (doručenka v SQLite, schránka GET /sim/mdtcore/inbox)
 - párování pacientů: MDTCORE_PATIENT_MAP „S001:P03,…“ (v produkci RČ v Patient.identifier)
@@ -73,8 +73,8 @@ def build_bundle(view: PatientView, mdt_pid: str) -> dict:
                     "patient": {"reference": f"Patient/{mdt_pid}"}})
     res.append({"resourceType": "Provenance", "id": f"{mdt_pid}-sleep-prov", "meta": {"tag": [TAG]},
                 "target": [{"reference": f"{r['resourceType']}/{r['id']}"} for r in res], "recorded": now,
-                "agent": [{"who": {"display": "SomnoFlow (spánkové centrum)"}}],
-                "entity": [{"role": "source", "what": {"display": f"SomnoFlow pacient {view.id}"}}]})
+                "agent": [{"who": {"display": "ClinicFlow (spánkové centrum)"}}],
+                "entity": [{"role": "source", "what": {"display": f"ClinicFlow pacient {view.id}"}}]})
     return {"resourceType": "Bundle", "type": "transaction",
             "entry": [{"fullUrl": f"{r['resourceType']}/{r['id']}", "resource": r,
                        "request": {"method": "PUT", "url": f"{r['resourceType']}/{r['id']}"}} for r in res]}

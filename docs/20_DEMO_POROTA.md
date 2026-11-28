@@ -1,6 +1,6 @@
 # 20 · Demo režim pro porotu
 
-Porota si SomnoFlow může sama vyzkoušet bez hesla, na syntetických datech a s omezenými právy. Doplňuje scénář z [12](12_PITCH_A_DEMO.md): tam mluví tým, tady klikají porotci.
+Porota si ClinicFlow může sama vyzkoušet bez hesla, na syntetických datech a s omezenými právy. Doplňuje scénář z [12](12_PITCH_A_DEMO.md): tam mluví tým, tady klikají porotci.
 
 ## 1. Zapnutí a vypnutí
 

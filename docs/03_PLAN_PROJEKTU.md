@@ -4,7 +4,7 @@
 
 ## 1. Cíl
 
-Funkční prototyp **SomnoFlow**, který na živém demu ukáže **všechny 4 body ze slidu 5** zadání a k tomu odpoví na **všechny body z konzultace** (tabulka v [00_ZADANI.md](00_ZADANI.md) §3). Porota musí odejít s pocitem: *„tohle by FN Brno mohla zítra pilotovat“*.
+Funkční prototyp **ClinicFlow**, který na živém demu ukáže **všechny 4 body ze slidu 5** zadání a k tomu odpoví na **všechny body z konzultace** (tabulka v [00_ZADANI.md](00_ZADANI.md) §3). Porota musí odejít s pocitem: *„tohle by FN Brno mohla zítra pilotovat“*.
 
 **Zlaté pravidlo:** systém sbírá, propojuje, počítá a připravuje. **Rozhoduje a podepisuje lékař.**
 

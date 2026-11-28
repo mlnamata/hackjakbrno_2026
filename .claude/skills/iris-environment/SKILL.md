@@ -3,7 +3,7 @@ name: iris-environment
 description: Start, stop, inspect and troubleshoot the kit's InterSystems IRIS for Health Docker container (iris-fhir), its ports, credentials, URLs, Python env and skip-setup scripts. Use when setting up the hackathon environment, when a connection to IRIS or the FHIR server fails, or when a later tutorial needs tables that an earlier one builds.
 ---
 
-> **V SomnoFlow (čti první, má přednost před textem kitu níže):**
+> **V ClinicFlow (čti první, má přednost před textem kitu níže):**
 >
 > - FHIR server běží na Raspberry Pi (`pi/deploy/docker-compose.yml`, služba `iris`, fallback `hapi`). Base URL ber z env `FHIR_BASE_URL` (v compose `http://iris:52773/fhir/r4`, z Pi `http://localhost:52773/fhir/r4`). Heslo **není** `SYS`: je v `pi/deploy/.env` (`IRIS_PASSWORD`).
 > - FHIR klient je `pi/backend/app/fhir/client.py` (httpx). Zápis vždy jako `transaction` s `PUT Type/id` (idempotentní), ID a kódy podle `docs/05_FHIR_MODEL.md` (`S001-...`).

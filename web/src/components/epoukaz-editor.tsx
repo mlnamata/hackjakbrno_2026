@@ -280,7 +280,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
                   </div>
                 </Panel>
 
-                <Panel title="Pacient" hint="Jméno, rodné číslo a pojišťovnu doplní konektor z nemocničního systému při vystavení. SomnoFlow je neukládá, zná jen pseudonym.">
+                <Panel title="Pacient" hint="Jméno, rodné číslo a pojišťovnu doplní konektor z nemocničního systému při vystavení. ClinicFlow je neukládá, zná jen pseudonym.">
                   <dl className="grid grid-cols-[8rem_1fr] gap-y-1">
                     <dt className="text-muted">Pacient</dt><dd className="font-semibold">{epk?.patient_display ?? draft?.patient.display ?? patientId}</dd>
                     <dt className="text-muted">Rodné číslo</dt><dd>{draft?.patient.rc ?? "doplní konektor z NIS"}</dd>

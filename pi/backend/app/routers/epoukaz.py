@@ -64,9 +64,9 @@ def _get(epk_id: int) -> dict:
 
 
 NOTIFY_TEXT = {
-    "issued": "SomnoFlow: byl vám vystaven ePoukaz č. {n} na pomůcku. {tail}",
-    "approved": "SomnoFlow: váš ePoukaz č. {n} byl schválen pojišťovnou. Můžete jej předložit ve výdejně.",
-    "rejected": "SomnoFlow: váš ePoukaz č. {n} pojišťovna neschválila. Ozvěte se prosím spánkové ambulanci{c}.",
+    "issued": "ClinicFlow: byl vám vystaven ePoukaz č. {n} na pomůcku. {tail}",
+    "approved": "ClinicFlow: váš ePoukaz č. {n} byl schválen pojišťovnou. Můžete jej předložit ve výdejně.",
+    "rejected": "ClinicFlow: váš ePoukaz č. {n} pojišťovna neschválila. Ozvěte se prosím spánkové ambulanci{c}.",
 }
 
 

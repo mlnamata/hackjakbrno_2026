@@ -1,4 +1,4 @@
-# SomnoFlow na Raspberry Pi. Spouštěj z kořene repa:
+# ClinicFlow na Raspberry Pi. Spouštěj z kořene repa:
 #   docker compose -f pi/deploy/docker-compose.yml up -d --build
 # Profil FHIR serveru je v pi/deploy/.env (COMPOSE_PROFILES=iris | hapi).
 name: somnoflow

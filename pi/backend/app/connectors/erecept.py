@@ -10,8 +10,8 @@ Pomůcky pro PAP (maska, filtry, hadice, zvlhčovač, přístroj) jsou zdravotni
   pracoviště a předepisujícího a mapování položek na kódy číselníku zdravotnických prostředků (docs/25 §4).
   Dokud není nakonfigurováno, `send` vrátí srozumitelnou chybu a objednávka se neodešle.
 
-Identita pacienta: SomnoFlow pracuje jen s pseudonymem. Skutečný poukaz potřebuje identifikaci pacienta a pojišťovnu;
-ty doplní konektor až při odeslání z NIS (MPI), nikdy se neukládají do SomnoFlow ani do logu.
+Identita pacienta: ClinicFlow pracuje jen s pseudonymem. Skutečný poukaz potřebuje identifikaci pacienta a pojišťovnu;
+ty doplní konektor až při odeslání z NIS (MPI), nikdy se neukládají do ClinicFlow ani do logu.
 """
 
 from __future__ import annotations

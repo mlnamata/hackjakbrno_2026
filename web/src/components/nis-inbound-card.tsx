@@ -44,7 +44,7 @@ export function NisInboundCard() {
       <textarea value={payload} onChange={(e) => setPayload(e.target.value)} rows={8} aria-label="Zpráva z NIS" spellCheck={false}
         placeholder="Zpráva SIU^S12 až S15 nebo FHIR Appointment" className="mt-3 w-full rounded-md border border-line p-3 font-mono text-xs" data-testid="nis-inbound" />
       <div className="mt-2"><Button onClick={receive} disabled={busy || !payload.trim()}>{busy ? "Přijímám…" : "Přijmout do kalendáře"}</Button></div>
-      <ErrorBox error={error === "patient_unknown" ? "Pacienta s tímto RČ SomnoFlow nezná. Nejdřív ho vyhledejte podle RČ v Pacientech a načtěte do SomnoFlow." : error} />
+      <ErrorBox error={error === "patient_unknown" ? "Pacienta s tímto RČ ClinicFlow nezná. Nejdřív ho vyhledejte podle RČ v Pacientech a načtěte do ClinicFlow." : error} />
       {result && (
         <div role="status" className="mt-3 rounded-md border border-line bg-surface p-3">
           <p className="font-semibold">{STATUS[result.status] ?? result.status}{result.reason ? `: ${result.reason}` : ""}</p>

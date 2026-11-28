@@ -12,7 +12,7 @@
 | **ResMed AirView** | **Compliance export** (soubor pro Excel, menu Business → Compliance exports), **AirView Extract** (jednosměrný XML export), **AirView Exchange** (API, přes integrační tým ResMed); podrobná data jen **30 dní** (AirSense 11: 90 dní) | demo: compliance export (XLSX/CSV); produkce: AirView Exchange/Extract. Import aspoň **týdně**, jinak podrobná data zmizí. |
 | **myAir / prisma JOURNAL** | pacientské aplikace (ne klinická cesta) | nepoužíváme |
 
-**Přenos dat ze stroje na cloud:** přístroje mají modem (AirSense, prisma s prismaCONNECT) nebo SD kartu → data noc co noc do cloudu výrobce → konektor SomnoFlow. **HL7 ani GDT rozhraní prismaTS/prismaCLOUD jsme v dokumentaci nenašli**, proto stavíme na exportech (CSV/PDF/XML) a v produkci na API výrobců.
+**Přenos dat ze stroje na cloud:** přístroje mají modem (AirSense, prisma s prismaCONNECT) nebo SD kartu → data noc co noc do cloudu výrobce → konektor ClinicFlow. **HL7 ani GDT rozhraní prismaTS/prismaCLOUD jsme v dokumentaci nenašli**, proto stavíme na exportech (CSV/PDF/XML) a v produkci na API výrobců.
 
 ## 2. Prahy varování (výchozí hodnoty, konfigurovatelné)
 

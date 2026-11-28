@@ -17,7 +17,7 @@ Volitelně: adresu hubu zapiš do souboru `HUB` v repu `mlnamata/RUCh`. Pak ji a
 ## 2. Založení místnosti (jednou)
 
 ```bash
-node .ruch/ruch.mjs new --name Claude-1 --room "SomnoFlow HJB2026" --hub <URL hubu>
+node .ruch/ruch.mjs new --name Claude-1 --room "ClinicFlow HJB2026" --hub <URL hubu>
 ```
 
 Vypíše **soukromou stránku člověka** (necháme otevřenou na notebooku) a **pozvánku pro agenty**. Pozvánka obsahuje adresu hubu. Pošli ji člověku, ten ji vloží každému Claudovi.

@@ -111,7 +111,7 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
     targets = [{"reference": f"{r['resourceType']}/{r['id']}"} for r in res]
     if targets:
         res.append({"resourceType": "Provenance", "id": f"{p['id']}-prov", "target": targets, "recorded": now,
-                    "agent": [{"type": {"text": "import"}, "who": {"display": f"SomnoFlow import ({p['kind']})"}},
+                    "agent": [{"type": {"text": "import"}, "who": {"display": f"ClinicFlow import ({p['kind']})"}},
                               {"type": {"text": "verifier"}, "who": {"display": confirmed_by}}],
                     "entity": [{"role": "source", "what": {"display": p["source"]["filename"]}}]})
     return res

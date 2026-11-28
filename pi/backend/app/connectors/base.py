@@ -94,7 +94,7 @@ class NisAppointment:
     kind: str  # kód druhu termínu (kontrola-pap…), u cizího NIS i text
     title: str
     resource: str | None = None  # ambulance nebo lůžko
-    placer_id: str | None = None  # ID termínu v SomnoFlow
+    placer_id: str | None = None  # ID termínu v ClinicFlow
     filler_id: str | None = None  # ID termínu v NIS
     event: str = "created"  # created | moved | changed | cancelled
     patient_id: str | None = None  # pseudonym S001 jen pro náš log doručení, do NIS nejde

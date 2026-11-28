@@ -2,7 +2,7 @@
   "name": "somnoflow-e2e",
   "private": true,
   "version": "1.0.0",
-  "description": "E2E smoke testy SomnoFlow (Playwright), spouštějí se proti běžícímu webu: E2E_BASE_URL",
+  "description": "E2E smoke testy ClinicFlow (Playwright), spouštějí se proti běžícímu webu: E2E_BASE_URL",
   "scripts": {
     "test": "playwright test",
     "test:headed": "playwright test --headed"

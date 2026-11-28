@@ -314,8 +314,8 @@ class StatusIn(BaseModel):
     notify_sms: bool = True
 
 
-AIDS_SMS = {"ready": "SomnoFlow: vaše pomůcky ({what}) jsou připravené k vyzvednutí ve spánkové ambulanci.",
-            "rejected": "SomnoFlow: vaši žádost o pomůcky ({what}) se nepodařilo vyřídit. Podrobnosti najdete v "
+AIDS_SMS = {"ready": "ClinicFlow: vaše pomůcky ({what}) jsou připravené k vyzvednutí ve spánkové ambulanci.",
+            "rejected": "ClinicFlow: vaši žádost o pomůcky ({what}) se nepodařilo vyřídit. Podrobnosti najdete v "
                         "aplikaci, nebo se ozvěte ambulanci."}
 
 

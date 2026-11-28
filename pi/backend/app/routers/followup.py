@@ -20,7 +20,7 @@ from app.services.patient_view import PatientView, comp
 
 router = APIRouter(tags=["followup"])
 STAGE = "followup"
-TEXT = ("SomnoFlow: prosíme o vyplnění krátkého dotazníku o spánku (2 minuty). Lékař tak uvidí, jak se vám daří "
+TEXT = ("ClinicFlow: prosíme o vyplnění krátkého dotazníku o spánku (2 minuty). Lékař tak uvidí, jak se vám daří "
         "mezi kontrolami: {link}")
 
 

@@ -166,7 +166,7 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
         "target": [{"reference": f"DiagnosticReport/{rid}"}] + [{"reference": f"Observation/{o['id']}"} for o in obs],
         "recorded": datetime.now(UTC).isoformat(timespec="seconds"),
         "agent": [
-            {"type": {"text": "import"}, "who": {"display": f"SomnoFlow import ({p['source']['extraction']})"}},
+            {"type": {"text": "import"}, "who": {"display": f"ClinicFlow import ({p['source']['extraction']})"}},
             {"type": {"text": "verifier"}, "who": {"display": confirmed_by}},
         ],
         "entity": [{"role": "source", "what": {"display": p["source"]["filename"]}}],

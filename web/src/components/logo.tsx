@@ -1,4 +1,4 @@
-/** Značka SomnoFlow (brand assets 28. 11.): křivka dechu / signálu se třemi hvězdami noci. Stejná kresba je
+/** Značka ClinicFlow (brand assets 28. 11.): křivka dechu / signálu se třemi hvězdami noci. Stejná kresba je
  *  v public/icon.svg. Barvy přes tokeny `--logo-bg` a `--logo-fg`, takže v tmavém režimu platí tmavá varianta
  *  (public/brand/icon-dark.svg). */
 export function Logo({ size = 28 }: { size?: number }) {
@@ -19,7 +19,7 @@ export function Brand({ sub }: { sub?: string }) {
     <span className="inline-flex items-center gap-3">
       <Logo size={36} />
       <span className="flex flex-col leading-tight">
-        <span className="text-[1.15rem] font-bold text-foreground">SomnoFlow</span>
+        <span className="text-[1.15rem] font-bold text-foreground">ClinicFlow</span>
         {sub && <span className="text-[0.85rem] text-muted">{sub}</span>}
       </span>
     </span>

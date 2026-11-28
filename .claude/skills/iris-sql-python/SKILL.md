@@ -3,7 +3,7 @@ name: iris-sql-python
 description: Create, load and query InterSystems IRIS SQL tables from Python using the intersystems-irispython DB-API driver (import iris). Covers connecting, CREATE TABLE, parameterised INSERT/SELECT, executemany bulk loads, loading a CSV with pandas type inference, transactions and schema discovery. Use for any tabular / relational data work against IRIS.
 ---
 
-> **V SomnoFlow (čti první, má přednost před textem kitu níže):**
+> **V ClinicFlow (čti první, má přednost před textem kitu níže):**
 >
 > - FHIR server běží na Raspberry Pi (`pi/deploy/docker-compose.yml`, služba `iris`, fallback `hapi`). Base URL ber z env `FHIR_BASE_URL` (v compose `http://iris:52773/fhir/r4`, z Pi `http://localhost:52773/fhir/r4`). Heslo **není** `SYS`: je v `pi/deploy/.env` (`IRIS_PASSWORD`).
 > - FHIR klient je `pi/backend/app/fhir/client.py` (httpx). Zápis vždy jako `transaction` s `PUT Type/id` (idempotentní), ID a kódy podle `docs/05_FHIR_MODEL.md` (`S001-...`).

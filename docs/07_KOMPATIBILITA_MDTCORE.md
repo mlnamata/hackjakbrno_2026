@@ -4,7 +4,7 @@
 
 ## 1. Co máme společné záměrně
 
-| Oblast | MDTcore | SomnoFlow | Dopad |
+| Oblast | MDTcore | ClinicFlow | Dopad |
 |---|---|---|---|
 | Frontend | Next.js 16, Tailwind 4, shadcn, Vercel | totéž | sdílené komponenty a design, stejné skills (`.claude/skills/` převzaté z MDTcore, MIT/Apache) |
 | Proxy FE → BE | same-origin `/api/*` (D-003) | same-origin `/api/*` přes route handler | stejný bezpečnostní model |
@@ -18,13 +18,13 @@ Rozdíl: backend MDTcore je Django, náš FastAPI (lehčí pro Raspberry Pi). Ro
 
 ## 2. Jak projekty propojit (scénáře)
 
-1. **Spánek jako komorbidita v onkologickém konziliu.** OSA zvyšuje perioperační a anesteziologické riziko. SomnoFlow pošle do FHIR serveru MDTcore souhrn: `Condition` G47.3 (`category` komorbidita, stejně jako jejich dataset), `Observation` AHI, ESS, adherence PAP, `Device` (PAP). Chirurg v MDTcore uvidí „OSA těžká, na CPAP, adherence 80 %“.
+1. **Spánek jako komorbidita v onkologickém konziliu.** OSA zvyšuje perioperační a anesteziologické riziko. ClinicFlow pošle do FHIR serveru MDTcore souhrn: `Condition` G47.3 (`category` komorbidita, stejně jako jejich dataset), `Observation` AHI, ESS, adherence PAP, `Device` (PAP). Chirurg v MDTcore uvidí „OSA těžká, na CPAP, adherence 80 %“.
 2. **Sdílený FHIR server.** Oba systémy nad jednou instancí IRIS (různé prefixy ID, `meta.tag` projektu). Na Pi jen tehdy, když má RAM.
 3. **Sdílené UI komponenty** (karta pacienta, časová osa, AI blok) jako budoucí balíček.
 
 ## 3. Kontrakt mostu (P2, `pi/backend/app/connectors/mdtcore.py`, vlastník Claude-1)
 
-✅ **Hotovo (#18), ověřeno živě nad IRIS (scénář 2, sdílený server):** `POST /api/v1/connectors/mdtcore/send?patient_id=S001` → transaction do `MDTCORE_FHIR_URL` (prázdné = simulátor, schránka `GET /api/v1/sim/mdtcore/inbox` pro stránku /integrace), `GET /api/v1/connectors/mdtcore` = cíl a párování. Párování `MDTCORE_PATIENT_MAP` (výchozí `S001:P03,S002:P07`), nespárovaný pacient se neodešle (404). Pacient `P03` musí v cílovém serveru existovat (IRIS kontroluje reference). V MDTcore se objeví jen jejich ID, pseudonym SomnoFlow je jen v Provenance.entity.
+✅ **Hotovo (#18), ověřeno živě nad IRIS (scénář 2, sdílený server):** `POST /api/v1/connectors/mdtcore/send?patient_id=S001` → transaction do `MDTCORE_FHIR_URL` (prázdné = simulátor, schránka `GET /api/v1/sim/mdtcore/inbox` pro stránku /integrace), `GET /api/v1/connectors/mdtcore` = cíl a párování. Párování `MDTCORE_PATIENT_MAP` (výchozí `S001:P03,S002:P07`), nespárovaný pacient se neodešle (404). Pacient `P03` musí v cílovém serveru existovat (IRIS kontroluje reference). V MDTcore se objeví jen jejich ID, pseudonym ClinicFlow je jen v Provenance.entity.
 
 - Konfigurace: `MDTCORE_FHIR_URL`, `MDTCORE_FHIR_USER`, `MDTCORE_FHIR_PASSWORD`.
 - Párování pacienta: `Patient.identifier` (RČ v produkci, v demu mapovací tabulka `S001 ↔ P03`).

@@ -63,9 +63,9 @@ Každý výrobce provozuje cloud jen pro vlastní značku: ResMed AirView/myAir,
 
 ### Inferences
 - Výrobcovské cloudy jsou uzavřené ekosystémy jedné značky. Spánkové centrum, kde se potkávají ResMed, Philips (přes Linde), Löwenstein a levnější značky, musí denně pracovat s 3–5 portály. Přesně tuhle díru vyplňují francouzské hub platformy (viz §2).
-- ResMed má s AirView, myAir, Dawn, Somnoware, Brightree, MatrixCare a NightOwl nejucelenější stack: diagnostika, objednávka, terapie, adherence, fakturace. Vendor-neutral argument SomnoFlow tedy míří hlavně proti uzamčení u ResMedu.
-- EU Data Act (od 9/2025) je pro SomnoFlow strategický argument. Pacient nebo nemocnice jako „uživatel“ může žádat výrobce o strojově čitelná data, i ve prospěch třetí strany. F&P už má hotový postup, u ResMedu a Löwensteinu jsem ho nedohledal.
-- Philips v ČR nezmizel, takže smíšený vozový park přístrojů je v praxi reálný. To posiluje potřebu multi-brand importu, který SomnoFlow má (Nox, prismaTS, AirView).
+- ResMed má s AirView, myAir, Dawn, Somnoware, Brightree, MatrixCare a NightOwl nejucelenější stack: diagnostika, objednávka, terapie, adherence, fakturace. Vendor-neutral argument ClinicFlow tedy míří hlavně proti uzamčení u ResMedu.
+- EU Data Act (od 9/2025) je pro ClinicFlow strategický argument. Pacient nebo nemocnice jako „uživatel“ může žádat výrobce o strojově čitelná data, i ve prospěch třetí strany. F&P už má hotový postup, u ResMedu a Löwensteinu jsem ho nedohledal.
+- Philips v ČR nezmizel, takže smíšený vozový park přístrojů je v praxi reálný. To posiluje potřebu multi-brand importu, který ClinicFlow má (Nox, prismaTS, AirView).
 
 ### Gaps
 - Philips Q3 2026 a stav návratu na americký trh: hmenews.com a philips.com byly blokované a limit vyhledávání se vyčerpal.
@@ -107,7 +107,7 @@ V USA definují trh „sleep practice“ platformy: Somnoware (od 2023 ResMed), 
 - VirtuOx (IDTF) v Sleep Review mluví o patchi Wesper s až 100 hodinami použití během několika let. — [Sleep Review](https://sleepreviewmag.com/?p=401395)
 - Comarch (polská IT firma) nabízí Comarch Sleep Polygraph pro diagnostiku spánkové apnoe v rámci řešení vzdálené péče. — [Comarch Sleep Polygraph](https://www.comarch.com/healthcare/products/remote-medical-care/sleep-polygraph/); [Comarch PDF](https://www.comarch.com/files-com/file_800/EN_Comarch_Sleep_Polygraph.pdf)
 
-**Francie: multi-značkový télésuivi PPC (nejbližší analogie SomnoFlow)**
+**Francie: multi-značkový télésuivi PPC (nejbližší analogie ClinicFlow)**
 - Adel Santé (Datamedcare) se prezentuje jako neutrální platforma, která sbírá, centralizuje a harmonizuje data pacientů „bez ohledu na výrobce“ (BMC, Breas, L3 Médical, Löwenstein, Philips, ResMed, Sefam, Yuwell) a od více poskytovatelů domácí péče. — [Datamedcare: Adel Santé](https://www.datamedcare.com/telesuivi-adel/); [Datamedcare: Télésuivi V2](https://www.datamedcare.com/telesuivi-v-2/)
 - i-GEIA je online software pro poskytovatele domácí péče, zdravotníky i pacienty. Podporuje výrobce Löwenstein, Philips, ResMed a Sefam. — [i-GEIA: Guide médecins](https://appli.i-geia.com/documentations/medecins/)
 - MustAir (MUST Informatique) je software pro poskytovatele domácí péče, modul télésuivi byl v roce 2017 v přípravě. Uvádí výrobce ResMed, Philips Respironics, Fisher & Paykel a Weinmann-Löwenstein. — [MUST Informatique brochure 2017](https://www.mustinformatique.com/wp-content/uploads/2017/05/Plaquette_TELESUIVI_interview_CCL.pdf)
@@ -122,9 +122,9 @@ V USA definují trh „sleep practice“ platformy: Somnoware (od 2023 ResMed), 
 - Rakousko: ELGA má implementační příručku CDA „Telemonitoring-Episodenbericht“, tedy národní standard pro zprávy z telemonitoringu. — [gesundheit.gv.at: Implementierungsleitfaden Telemonitoring-Episodenbericht](https://www.gesundheit.gv.at/dam/gesundheitgvat/professional/it-services/implementierungsleitfaeden/Implementierungsleitfaden_Telemonitoring-Episodenbericht_-Version_1-.pdf)
 
 ### Inferences
-- Model „neutrálního hubu“ funguje tam, kde za télésuivi někdo platí (Francie) a kde agregaci potřebuje poskytovatel domácí péče, ne nemocnice. SomnoFlow cílí na jiný bod řetězce: nemocniční spánkové centrum, diagnostika plus follow-up plus výzkum. To je v EU méně obsazené.
+- Model „neutrálního hubu“ funguje tam, kde za télésuivi někdo platí (Francie) a kde agregaci potřebuje poskytovatel domácí péče, ne nemocnice. ClinicFlow cílí na jiný bod řetězce: nemocniční spánkové centrum, diagnostika plus follow-up plus výzkum. To je v EU méně obsazené.
 - Americké platformy (Somnoware, Unlimited Systems, airPM) řeší US-specifický proces (90denní adherence pro úhradu, objednávky pomůcek přes DME) a cloud s HITRUST. Pro ČR nejsou lokalizované a nevzniklo nic, co by vyžadovalo on-prem provoz.
-- Německý verdikt BA 831 (žádná nová položka EBM) ukazuje, že úhrada lékařského telemonitoringu PAP v DACH v roce 2026 chybí. Pokud ČR má, nebo zavede, vykazatelný telemonitorovací výkon, je to pro SomnoFlow konkurenční výhoda, kterou je nutné ověřit (viz §3).
+- Německý verdikt BA 831 (žádná nová položka EBM) ukazuje, že úhrada lékařského telemonitoringu PAP v DACH v roce 2026 chybí. Pokud ČR má, nebo zavede, vykazatelný telemonitorovací výkon, je to pro ClinicFlow konkurenční výhoda, kterou je nutné ověřit (viz §3).
 - Rakouský CDA Telemonitoring-Episodenbericht se hodí jako vzor struktury zprávy a jako budoucí exportní cíl konektoru ve střední Evropě.
 
 ### Gaps
@@ -152,8 +152,8 @@ V USA definují trh „sleep practice“ platformy: Somnoware (od 2023 ResMed), 
 - VZP má zvláštní režim péče o pacienty na domácí umělé plicní ventilaci (DUPV), který souvisí s NIV/BiPAP. — [VZP: Péče o pacienty na DUPV](https://www.vzp.cz/poskytovatele/informace-pro-praxipece-o-pacienty-na-domaci-umele-plicni-ventilaci-dupv)
 
 ### Inferences
-- České spánkové centrum dnes nemá lokálního softwarového konkurenta. Konkurencí jsou výrobcovské portály, papír, NIS (AMIS) a REDCap/Excel. To potvrzuje mezeru, kterou SomnoFlow adresuje.
-- Česká data o adherenci k PAP na úrovni přístrojů nejsou systematicky propojená s klinickými ani pojišťovenskými daty: studie ISPOR stojí jen na claims. Výzkumná databáze FHIR → REDCap/CSV ze SomnoFlow by mohla tuto díru zaplnit (to je hypotéza).
+- České spánkové centrum dnes nemá lokálního softwarového konkurenta. Konkurencí jsou výrobcovské portály, papír, NIS (AMIS) a REDCap/Excel. To potvrzuje mezeru, kterou ClinicFlow adresuje.
+- Česká data o adherenci k PAP na úrovni přístrojů nejsou systematicky propojená s klinickými ani pojišťovenskými daty: studie ISPOR stojí jen na claims. Výzkumná databáze FHIR → REDCap/CSV ze ClinicFlow by mohla tuto díru zaplnit (to je hypotéza).
 - Distribuce v ČR vede přes výrobce (ResMed CZ), gasové a homecare firmy (Linde) a menší dovozce. Partnerství s distributorem by mohlo urychlit přístup k datovým exportům.
 
 ### Gaps
@@ -186,7 +186,7 @@ Integrace s EHR existují hlavně v USA a jako proprietární HL7 v2 rozhraní: 
 - Rakousko (ELGA): CDA implementační příručka Telemonitoring-Episodenbericht. — [gesundheit.gv.at](https://www.gesundheit.gv.at/dam/gesundheitgvat/professional/it-services/implementierungsleitfaeden/Implementierungsleitfaden_Telemonitoring-Episodenbericht_-Version_1-.pdf)
 
 ### Inferences
-- FHIR je v sektoru deklarovaný u integračních vrstev (Unlimited Systems, Philips IBE), ale veřejný otevřený FHIR model pro „spánkové centrum“ (ESS, PSG/PG výsledky, PAP adherence, Provenance AI) jsem nenašel. Publikovaný otevřený FHIR profil nebo IG ze SomnoFlow by byl diferenciátor a odborný příspěvek.
+- FHIR je v sektoru deklarovaný u integračních vrstev (Unlimited Systems, Philips IBE), ale veřejný otevřený FHIR model pro „spánkové centrum“ (ESS, PSG/PG výsledky, PAP adherence, Provenance AI) jsem nenašel. Publikovaný otevřený FHIR profil nebo IG ze ClinicFlow by byl diferenciátor a odborný příspěvek.
 - Kvůli rozdílným definicím úniku a reziduálního AHI musí multi-brand vrstva ukládat původní metriku i s identifikací výrobce a algoritmu a nenormalizovat ji potichu. To odpovídá pravidlu z AGENTS.md ukazovat nesoulad v datech.
 - OSCAR a SleepHQ dokazují, že data z SD karet všech hlavních značek jdou technicky číst. Míří ale na pacienty, ne na klinický proces, NIS ani zprávy.
 
@@ -215,9 +215,9 @@ Agregaci více značek nabízejí buď americké SaaS platformy, kde je ta nejv�
 - **Výzkumná data v ČR** dnes vznikají z claims pojišťoven (44 % pojištěnců), ne z dat přístrojů a klinik. — [ISPOR CO206](https://www.ispor.org/publications/journals/value-in-health/abstract/Volume-28--Supplemental-Issue-12S1/CO206-Real-World-Observational-Study-of-PAP-Therapy-Outcomes-in-Czech-Patients-With-Sleep-Apnea)
 
 ### Inferences
-Shrnutí pozice SomnoFlow proti trhu (hodnocení podle výše citovaných zjištění):
+Shrnutí pozice ClinicFlow proti trhu (hodnocení podle výše citovaných zjištění):
 
-| Schopnost | Výrobcovské cloudy (AirView, Care Orch., prisma CLOUD, InfoSmart) | US praxe (Somnoware, Unlimited, airPM) | FR huby (Adel, i-GEIA) | SomnoFlow (prototyp) |
+| Schopnost | Výrobcovské cloudy (AirView, Care Orch., prisma CLOUD, InfoSmart) | US praxe (Somnoware, Unlimited, airPM) | FR huby (Adel, i-GEIA) | ClinicFlow (prototyp) |
 |---|---|---|---|---|
 | Více značek PAP | ne | ano / částečně (Somnoware se zúžil na ResMed) | ano | ano (AirView, prismaTS; další přes konektory) |
 | Diagnostika (PG/PSG) ve stejném toku | ne (ResMed zvlášť přes Somnoware/NightOwl) | Somnoware ano | ne | ano (import Nox) |
@@ -229,8 +229,8 @@ Shrnutí pozice SomnoFlow proti trhu (hodnocení podle výše citovaných zjišt
 | Čeština, české úhrady | lokalizace UI ano, úhrady ne | ne | ne (FR úhrady) | ano (ověřit kódy) |
 | Otevřený FHIR model | ne | ne | ne | ano (možnost publikovat IG) |
 
-- Nejsilnější diferenciátory SomnoFlow: (1) nemocniční, ne homecare pohled, tedy diagnostika plus follow-up plus výzkum v jednom FHIR úložišti; (2) on-prem a nezávislost na výrobci i na NIS; (3) česká zpráva a úhrady; (4) argument EU Data Act pro získávání dat od výrobců.
-- Nejslabší místa SomnoFlow proti trhu: chybí přímé živé API do výrobcovských cloudů (zatím exporty souborů), chybí certifikace MDR (výrobcovské cloudy jsou zdravotnické prostředky podle MDR) a obchodní model je nejistý, když úhrada telemonitoringu chybí (DE) nebo není ověřená (CZ).
+- Nejsilnější diferenciátory ClinicFlow: (1) nemocniční, ne homecare pohled, tedy diagnostika plus follow-up plus výzkum v jednom FHIR úložišti; (2) on-prem a nezávislost na výrobci i na NIS; (3) česká zpráva a úhrady; (4) argument EU Data Act pro získávání dat od výrobců.
+- Nejslabší místa ClinicFlow proti trhu: chybí přímé živé API do výrobcovských cloudů (zatím exporty souborů), chybí certifikace MDR (výrobcovské cloudy jsou zdravotnické prostředky podle MDR) a obchodní model je nejistý, když úhrada telemonitoringu chybí (DE) nebo není ověřená (CZ).
 - Riziko: ResMed může podobný „hospital layer“ nabídnout přes Somnoware v EU. Somnoware ale v EU podle výsledků vyhledávání aktivní není. Neověřeno, berte jako gap.
 
 ### Gaps

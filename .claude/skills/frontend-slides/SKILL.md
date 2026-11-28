@@ -3,7 +3,7 @@ name: frontend-slides
 description: Create stunning, animation-rich HTML presentations from scratch or by converting PowerPoint files. Use when the user wants to build a presentation, convert a PPT/PPTX to web, or create slides for a talk/pitch. Helps non-designers discover their aesthetic through visual exploration rather than abstract choices.
 ---
 
-> **V SomnoFlow (čti první, má přednost před textem skillu níže):**
+> **V ClinicFlow (čti první, má přednost před textem skillu níže):**
 >
 > - Pitch je v `pitch/` (HTML deck, česky). Struktura, časování (4 min + rezerva) a demo scénář jsou v `docs/12_PITCH_A_DEMO.md`, čísla jen ověřená (zdroj u každého).
 > - Barvy a typografie stejné jako aplikace `web/`. Žádné skutečné pacientské údaje na slidech.

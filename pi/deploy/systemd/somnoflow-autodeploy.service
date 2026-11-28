@@ -1,5 +1,5 @@
 [Unit]
-Description=SomnoFlow autodeploy z GitHub main
+Description=ClinicFlow autodeploy z GitHub main
 After=network-online.target docker.service
 Wants=network-online.target
 

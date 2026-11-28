@@ -30,11 +30,11 @@ RETRIES = 3
 
 # událost → (výchozí zapnuto, předmět, text); bez zdravotních údajů, číslic a zkratek
 EVENTS: dict[str, tuple[bool, str, str]] = {
-    "message": (True, "Odpověď ze spánkové ambulance", "Ve SomnoFlow máte odpověď ze spánkové ambulance."),
+    "message": (True, "Odpověď ze spánkové ambulance", "Ve ClinicFlow máte odpověď ze spánkové ambulance."),
     "aids": (True, "Změna stavu žádosti", "Stav vaší žádosti o pomůcky se změnil. Podrobnosti najdete v aplikaci."),
     "visit": (True, "Blíží se kontrola", "Blíží se kontrola ve spánkové ambulanci, otevřete prosím aplikaci."),
     "questionnaire": (True, "Dotazník před kontrolou", "Vyplňte prosím krátký dotazník před kontrolou."),
-    "non_use": (True, "Nové upozornění", "Máte v aplikaci SomnoFlow nové upozornění."),
+    "non_use": (True, "Nové upozornění", "Máte v aplikaci ClinicFlow nové upozornění."),
     "weekly": (False, "Týdenní přehled", "Váš týdenní přehled je připravený v aplikaci, otevřete ji prosím."),
 }
 DEFAULT_PREFS = {k: v[0] for k, v in EVENTS.items()}
@@ -71,7 +71,7 @@ def _send(to: str, subject: str, text: str) -> tuple[str, str | None]:
         try:
             if s.email_provider == "smtp":
                 msg = EmailMessage()
-                msg["From"], msg["To"], msg["Subject"] = s.email_from, to, f"SomnoFlow: {subject}"
+                msg["From"], msg["To"], msg["Subject"] = s.email_from, to, f"ClinicFlow: {subject}"
                 msg.set_content(text)
                 with smtplib.SMTP(s.smtp_host, s.smtp_port, timeout=15) as smtp:
                     smtp.starttls()
@@ -81,7 +81,7 @@ def _send(to: str, subject: str, text: str) -> tuple[str, str | None]:
             elif s.email_provider == "webhook":
                 r = httpx.post(s.email_webhook_url, timeout=10,
                                headers={"authorization": f"Bearer {s.email_webhook_token}"},
-                               json={"to": to, "from": s.email_from, "subject": f"SomnoFlow: {subject}", "text": text})
+                               json={"to": to, "from": s.email_from, "subject": f"ClinicFlow: {subject}", "text": text})
                 r.raise_for_status()
             else:
                 store.add_delivery(LOG, None, "text/plain",

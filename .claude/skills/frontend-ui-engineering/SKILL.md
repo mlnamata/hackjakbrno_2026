@@ -3,7 +3,7 @@ name: frontend-ui-engineering
 description: Builds production-quality, accessible, responsive user-facing UIs. Use when building or modifying interfaces and pages, creating components, implementing layouts, meeting WCAG accessibility requirements, managing state, or when the output needs to look and feel production-quality rather than AI-generated.
 ---
 
-> **V SomnoFlow (čti první, má přednost před textem skillu níže):**
+> **V ClinicFlow (čti první, má přednost před textem skillu níže):**
 >
 > - Frontend je `web/` (Next.js 16 App Router, React 19, Tailwind 4, npm, ikony `lucide-react`), nasazený na Vercel z `main`. Před psaním kódu si přečti `web/AGENTS.md` (Next 16 má breaking changes). CLI pouštěj z `web/` nebo s `--cwd web`.
 > - Backend volej jen přes `/api/*` (route handler `web/src/app/api/[...path]/route.ts` přidá token). V prohlížeči nesmí být žádný klíč. Kontrakty jsou v `docs/04_ARCHITEKTURA.md` §5 a `shared/contracts/`.

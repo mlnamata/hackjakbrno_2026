@@ -100,7 +100,7 @@ IMPORT_ACTIVITY = {"nox": "diagnostics_import", "prismacloud": "pap_import", "pr
 
 
 def saved_events(since: date | None = None) -> list[str]:
-    """Jen akce provedené v SomnoFlow (ne historická syntetická data): dotazníky ESS ve FHIR bez tagu synthetic,
+    """Jen akce provedené v ClinicFlow (ne historická syntetická data): dotazníky ESS ve FHIR bez tagu synthetic,
     potvrzené importy (SQLite stav aplikace) a finalizované zprávy (FHIR)."""
     out = []
     for res in datastore.snapshot().values():
@@ -125,6 +125,6 @@ def saved_events(since: date | None = None) -> list[str]:
 
 @router.get("/time-saved")
 def time_saved_endpoint(period: str = Query("today", pattern="^(today|week|all)$")) -> dict:
-    today = datetime.now(UTC).date()  # akce v SomnoFlow mají skutečný čas, ne „den dema“
+    today = datetime.now(UTC).date()  # akce v ClinicFlow mají skutečný čas, ne „den dema“
     since = {"today": today, "week": today - timedelta(days=6), "all": None}[period]
     return {"period": period, **time_saved.compute(saved_events(since))}

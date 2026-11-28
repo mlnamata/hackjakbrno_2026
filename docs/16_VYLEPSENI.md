@@ -29,7 +29,7 @@
 
 | # | Vylepšení | Proč |
 |---|---|---|
-| C1 | **SMART on FHIR**: spuštění SomnoFlow přímo z nového NIS (kontext pacienta bez nového přihlašování) | Nejčistší cesta k integraci do budoucího NIS FN Brno |
+| C1 | **SMART on FHIR**: spuštění ClinicFlow přímo z nového NIS (kontext pacienta bez nového přihlašování) | Nejčistší cesta k integraci do budoucího NIS FN Brno |
 | C2 | **Napojení na API výrobců** (ResMed AirView, Löwenstein prismaCLOUD) místo importu souborů | Plně automatický přenos „ze stroje přes cloud do zprávy“ |
 | C3 | **Multicentrický benchmark**: anonymní agregáty mezi spánkovými centry (jiný NIS = jiný konektor) | Zadání chce nasazení i v dalších centrech |
 | C4 | **IPS / EHDS export** (International Patient Summary) | Evropský kontext sdílení dat |

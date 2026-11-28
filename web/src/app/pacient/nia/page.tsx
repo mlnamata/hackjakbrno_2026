@@ -38,7 +38,7 @@ export default function NiaSim() {
         <SimDot />
         <header className="flex items-center gap-3">
           <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-md bg-[#2362a2] text-lg font-bold text-white">IO</span>
-          <div><h1 className="text-[20px] font-bold leading-tight">Identita občana</h1><p className="text-[14px] text-[#555]">Přihlášení do služby SomnoFlow (spánková ambulance)</p></div>
+          <div><h1 className="text-[20px] font-bold leading-tight">Identita občana</h1><p className="text-[14px] text-[#555]">Přihlášení do služby ClinicFlow (spánková ambulance)</p></div>
         </header>
         <form onSubmit={go} className="flex flex-col gap-3 rounded-xl bg-white p-4 shadow-sm">
           <fieldset className="flex flex-col gap-2">

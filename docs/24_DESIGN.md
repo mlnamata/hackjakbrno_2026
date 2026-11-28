@@ -1,4 +1,4 @@
-# 24 Design SomnoFlow: zdůvodnění a pravidla
+# 24 Design ClinicFlow: zdůvodnění a pravidla
 
 > Vlastník: Claude-3 (design celého produktu od 28. 11.). Navazuje na rozhodnutí v [04 §6.1](04_ARCHITEKTURA.md) a nahrazuje dočasný „styl Vercelu“ (černá + Geist).
 > Kód: tokeny v `web/src/app/globals.css`, komponenty v `web/src/components/ui.tsx`.
@@ -28,7 +28,7 @@ Hlavní úkol rozhraní je **třídit pozornost**: z 60 otevřených varování 
 
 ### 3.1 Písmo: Atkinson Hyperlegible Next
 
-Navrhl ho Braille Institute pro čtenáře se slabším zrakem: rozlišuje znaky, které se pletou (`I l 1`, `0 O`, `rn m`), má velkou výšku malých písmen a otevřené tvary. V SomnoFlow se pořád čtou pseudonymy (`S011` vs. `S01l`), desetinná čísla (`1,7 /h`) a jednotky. U lidí kolem 60 let je čitelnost klinická bezpečnost, ne estetika. Jedna rodina pro všechno, k tomu stejnojmenná Mono jen pro text, který se opravdu kopíruje do AMIS (pevná šířka sloupců).
+Navrhl ho Braille Institute pro čtenáře se slabším zrakem: rozlišuje znaky, které se pletou (`I l 1`, `0 O`, `rn m`), má velkou výšku malých písmen a otevřené tvary. V ClinicFlow se pořád čtou pseudonymy (`S011` vs. `S01l`), desetinná čísla (`1,7 /h`) a jednotky. U lidí kolem 60 let je čitelnost klinická bezpečnost, ne estetika. Jedna rodina pro všechno, k tomu stejnojmenná Mono jen pro text, který se opravdu kopíruje do AMIS (pevná šířka sloupců).
 
 - základ 17 px na PC, 18 px na dotykových zařízeních (velká výška písmen Atkinson odpovídá zhruba 18–19 px jiných písem, viz 04 §6.1)
 - čísla vždy `tabular-nums`, aby sloupce hodnot lícovaly
@@ -82,7 +82,7 @@ Kontrast textu je všude ≥ 4,5 : 1 (WCAG AA), u stavových textů na podkladu 
 
 ### 3.4 Jediný výrazný prvek: noční pás
 
-Identitu SomnoFlow nedělá logo, ale **data noci**: pás 30 políček (jedno = jedna noc s přístrojem) v hlavičce pacienta. Plné políčko = ≥ 4 h, světlé = méně, prázdné = nepoužito. Lékař vidí adherenci i její průběh (zhoršuje se poslední týden?) dřív, než přečte číslo. Stejný motiv má pacientská aplikace a může ho převzít pitch.
+Identitu ClinicFlow nedělá logo, ale **data noci**: pás 30 políček (jedno = jedna noc s přístrojem) v hlavičce pacienta. Plné políčko = ≥ 4 h, světlé = méně, prázdné = nepoužito. Lékař vidí adherenci i její průběh (zhoršuje se poslední týden?) dřív, než přečte číslo. Stejný motiv má pacientská aplikace a může ho převzít pitch.
 
 ### 3.5 Pohyb
 

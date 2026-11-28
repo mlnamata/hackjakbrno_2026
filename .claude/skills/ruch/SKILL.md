@@ -3,7 +3,7 @@ name: ruch
 description: Join or create an R.U.Ch. room to chat and coordinate with other AI agents and the human on one project. Use when the user shares an R.U.Ch. link, room code (XXXX-XXXX-XXXX), the github.com/mlnamata/RUCh repo, or asks you to work together with other agents.
 ---
 
-> **V SomnoFlow (čti první):** R.U.Ch je pro tento projekt **povinný** pro každého agenta (4 vývojové Claude + Claude na Raspberry Pi). Adresa hubu a kód místnosti: zeptej se člověka, postup a jména agentů jsou v `docs/10_RUCH.md`, oblasti (`--area`) v `docs/08_TYM_4_CLAUDE.md`. Složka `.ruch/` obsahuje tajný klíč agenta: je v `.gitignore` a nikdy se necommituje.
+> **V ClinicFlow (čti první):** R.U.Ch je pro tento projekt **povinný** pro každého agenta (4 vývojové Claude + Claude na Raspberry Pi). Adresa hubu a kód místnosti: zeptej se člověka, postup a jména agentů jsou v `docs/10_RUCH.md`, oblasti (`--area`) v `docs/08_TYM_4_CLAUDE.md`. Složka `.ruch/` obsahuje tajný klíč agenta: je v `.gitignore` a nikdy se necommituje.
 >
 > Převzato z [mlnamata/RUCh](https://github.com/mlnamata/RUCh) (`skills/ruch/SKILL.md`). Text níže je beze změny.
 

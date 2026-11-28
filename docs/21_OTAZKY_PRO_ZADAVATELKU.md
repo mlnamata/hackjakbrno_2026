@@ -1,6 +1,6 @@
 # 21 · Otázky pro zadavatelku (MVDr. Michaela Pavlacká, FN Brno)
 
-Sestaveno z toho, co SomnoFlow dnes umí, a z míst, kde jsme museli něco předpokládat. U každé otázky je naše **výchozí předpoklad**: když bude odpověď „ano, tak to je“, stačí odškrtnout. Odpovědi zapisujte přímo sem (sloupec „Odpověď“ v tabulkách, nebo pod otázku), potom je přeneste do kódu nebo dokumentace podle sloupce „Kam se promítne“.
+Sestaveno z toho, co ClinicFlow dnes umí, a z míst, kde jsme museli něco předpokládat. U každé otázky je naše **výchozí předpoklad**: když bude odpověď „ano, tak to je“, stačí odškrtnout. Odpovědi zapisujte přímo sem (sloupec „Odpověď“ v tabulkách, nebo pod otázku), potom je přeneste do kódu nebo dokumentace podle sloupce „Kam se promítne“.
 
 Dřívější, kratší seznam je v [00_ZADANI.md](00_ZADANI.md) §4. Čísla 20 min na pacienta a 1 200 hodin ročně jsou její údaje, **neověřujeme je**.
 
@@ -92,7 +92,7 @@ Tyto otázky mění nejvíc. Jsou v tabulkách níže označené ⭐.
 |---|---|---|---|---|---|
 | G1 | Podle čeho se pacient **jednoznačně identifikuje** (RČ, číslo pojištěnce, číslo v AMIS)? Jak se řeší cizinci a pacienti bez RČ? | Párování importů | RČ, záložně jméno a datum narození | mpi.py | |
 | G2 | Kdo dnes vede **evidenci v REDCap a Excelu**, kolik je záznamů, a můžeme dostat anonymizovaný vzor? Má se nahradit, nebo se sjednotit? | Import a sjednocení | sjednocení, ne náhrada | evidence importy | |
-| G3 | Kdo je **zdroj pravdy** o pacientovi (AMIS, REDCap, SomnoFlow)? Smí SomnoFlow zapisovat zpět do AMIS? | Směr toku dat | AMIS je zdroj, SomnoFlow čte a zapisuje zprávy | docs/04 | |
+| G3 | Kdo je **zdroj pravdy** o pacientovi (AMIS, REDCap, ClinicFlow)? Smí ClinicFlow zapisovat zpět do AMIS? | Směr toku dat | AMIS je zdroj, ClinicFlow čte a zapisuje zprávy | docs/04 | |
 | G4 | Jak se mají **zacházet duplicity a konflikty** (např. výška 157 cm v Excelu a 158 cm v záznamu)? Rozhoduje lékař? | Dnes se konflikt ukáže a nepřepisuje | rozhoduje lékař | docs/05 | |
 
 ## H. Právo, bezpečnost, provoz

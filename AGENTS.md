@@ -1,6 +1,6 @@
 # AGENTS.md: pravidla pro všechny AI agenty (a lidi)
 
-Projekt **SomnoFlow** (pracovní název) vzniká na hackathonu **Hack jak Brno 2026** (27.–29. 11. 2026, FN u sv. Anny), **výzva č. 3 „Digitální spánkové centrum“** (FN Brno, MVDr. Michaela Pavlacká). Paralelně pracují **4 vývojové Claude účty + 1 Claude na Raspberry Pi**. Čas je to nejcennější, co máme, proto všichni dodržují tento protokol.
+Projekt **ClinicFlow** (pracovní název) vzniká na hackathonu **Hack jak Brno 2026** (27.–29. 11. 2026, FN u sv. Anny), **výzva č. 3 „Digitální spánkové centrum“** (FN Brno, MVDr. Michaela Pavlacká). Paralelně pracují **4 vývojové Claude účty + 1 Claude na Raspberry Pi**. Čas je to nejcennější, co máme, proto všichni dodržují tento protokol.
 
 ## 0. Než cokoli uděláš (5 minut)
 

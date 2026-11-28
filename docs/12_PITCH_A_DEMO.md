@@ -9,7 +9,7 @@
 | Čas | Slide / akce | Obsah (mluvené) |
 |---|---|---|
 | 0:00–0:25 | **Problém** (QR na slidu: „Vyplňte si dotazník spavosti“) | „Dotazník na papír a přepis. Výsledky vyšetření kopírované jako text. Data z přístroje vytištěná a přepsaná. **20 minut na pacienta, 1 200 hodin ročně.** A přístroj za 35–100 tisíc často leží ve skříni: u VoZP nemá ve 2. roce žádnou aktivitu 29,9 % pacientů.“ |
-| 0:25–0:35 | **Řešení** + checklist slidu 5 (4 ✓) | „SomnoFlow: jeden datový tok, nezávislý na nemocničním systému, postavený na standardu FHIR.“ |
+| 0:25–0:35 | **Řešení** + checklist slidu 5 (4 ✓) | „ClinicFlow: jeden datový tok, nezávislý na nemocničním systému, postavený na standardu FHIR.“ |
 | 0:35–1:05 | **Demo 1: dotazník** | dashboard: vaše odpovědi z telefonů, skóre a BMI spočítané, **počítadlo ušetřeného času** roste; iPad v ruce = stejný dotazník pro pacienta v čekárně |
 | 1:05–1:45 | **Demo 2: Nox → zpráva** | nahrát report z Noxu (S001: PG pro tabulku respiračních událostí 1:1 / PSG titrace pro **varování: TST 353 min nesedí se součtem stadií 313,4 min**) → pacient přiřazen podle RČ → zpráva podle šablony s celou tabulkou → „Kopírovat do AMIS“ |
 | 1:45–2:15 | **Demo 3: přenositelnost** | odeslat do NIS-A (HL7 v2, dnešní AMIS) → přepnout → stejná zpráva do NIS-B (FHIR, budoucí NIS). „Výměna NIS = výměna jednoho konektoru.“ |
@@ -22,7 +22,7 @@
 
 ## 2. Demo: příprava
 
-> Porota si může SomnoFlow vyzkoušet sama bez hesla: [20_DEMO_POROTA.md](20_DEMO_POROTA.md) (`DEMO_MODE=1`, stránka `/demo`).
+> Porota si může ClinicFlow vyzkoušet sama bez hesla: [20_DEMO_POROTA.md](20_DEMO_POROTA.md) (`DEMO_MODE=1`, stránka `/demo`).
 
 - [ ] Data nahraná (seed), S001 bez importu Nox (import naživo), S0xx s pěti nocemi nepoužívání.
 - [ ] Prohlížeč 1 (projektor): dashboard přihlášený, záložky v pořadí demo kroků, zoom 125 %.
@@ -44,7 +44,7 @@
 | 29,9 % bez příslušenství i telemetrie ve 2. roce (proxy přerušení terapie) | data VoZP |
 | 393 přístrojů × 35–100 tis. = 13,8–39,3 mil. Kč | výpočet z výše uvedeného, říkat „až“ a „proxy“ |
 | hypertenze 63,5 %, DM 26,5 % u pacientů po spánkové diagnostice | data VoZP |
-| ~2 min místo 20 min | **změřit** (Claude-4: stopky papír vs. SomnoFlow) |
+| ~2 min místo 20 min | **změřit** (Claude-4: stopky papír vs. ClinicFlow) |
 | data VoZP smíme použít veřejně | potvrzeno týmem 27. 11. |
 
 ## 4. Mluvené zásady

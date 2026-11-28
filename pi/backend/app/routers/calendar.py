@@ -112,9 +112,9 @@ def sms_text(event: str, a: dict) -> str:
             else "návštěva spánkové ambulance")
     when = _when_cs(a)
     if event == "cancelled":
-        return f"SomnoFlow: váš termín {when} byl zrušen. Pro nový termín se ozvěte prosím{contact}."
+        return f"ClinicFlow: váš termín {when} byl zrušen. Pro nový termín se ozvěte prosím{contact}."
     head = "váš termín byl změněn" if event == "moved" else "máte objednaný termín"
-    return (f"SomnoFlow: {head}: {what} {when}. Pokud nemůžete přijít, ozvěte se prosím{contact}.")
+    return (f"ClinicFlow: {head}: {what} {when}. Pokud nemůžete přijít, ozvěte se prosím{contact}.")
 
 
 def _notify(event: str, a: dict, wanted: bool) -> dict:
@@ -298,7 +298,7 @@ def bulk_sms_text(appts: list[dict]) -> str:
     contact = f" na tel. {s.ambulance_phone}" if s.ambulance_phone else ""
     whens = [_when_cs(a) for a in sorted(appts, key=lambda a: a["start"])]
     what = f"váš termín {whens[0]} byl zrušen" if len(whens) == 1 else f"vaše termíny {', '.join(whens)} byly zrušeny"
-    return f"SomnoFlow: {what} z provozních důvodů. Omlouváme se, pro nový termín se ozvěte prosím{contact}."
+    return f"ClinicFlow: {what} z provozních důvodů. Omlouváme se, pro nový termín se ozvěte prosím{contact}."
 
 
 class BulkCancelIn(BaseModel):
@@ -421,7 +421,7 @@ async def nis_inbound(request: Request, nis: str | None = None) -> dict:
     cur = by_id.get(n.placer_id or "") if n.placer_id and by_id.get(n.placer_id, {}).get("patient_id") == pid \
         else by_id.get(nis_id) if n.filler_id else None
     if not cur and not n.filler_id:
-        raise HTTPException(422, "zpráva nemá ID termínu v NIS ani v SomnoFlow")
+        raise HTTPException(422, "zpráva nemá ID termínu v NIS ani v ClinicFlow")
     if not cur and n.status == "cancelled":
         return {"status": "ignored", "reason": "zrušení neznámého termínu"}
     kind = n.kind if n.kind in cal.KINDS else (cur["kind"] if cur else _guess_kind(n.title))

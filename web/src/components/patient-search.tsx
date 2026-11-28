@@ -1,6 +1,6 @@
 "use client";
 
-// Vyhledání pacienta (Alt+P): pop-up po vzoru nemocničního systému. Lokální registr hledá v MPI SomnoFlow podle
+// Vyhledání pacienta (Alt+P): pop-up po vzoru nemocničního systému. Lokální registr hledá v MPI ClinicFlow podle
 // jména, RČ, data narození nebo pseudonymu; kmenový registr načte pacienta z aktivního NIS podle RČ.
 // Výsledky ukazují jméno, RČ a datum narození: aplikaci používá jen personál (v demu fiktivní osoby).
 import { useRouter } from "next/navigation";
@@ -251,7 +251,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                 {tab === "nis" && !nis && (dir ?? []).map((r) => (
                   <tr key={r.ref} data-testid={`nis-row-${r.ref}`} className="border-b border-line">
                     <td className="py-2.5 pr-3"><span className="block font-semibold">{r.name}</span>
-                      <span className="text-[0.82rem] text-muted">{r.patient_id ?? "není v SomnoFlow"}</span></td>
+                      <span className="text-[0.82rem] text-muted">{r.patient_id ?? "není v ClinicFlow"}</span></td>
                     <td className="py-2.5 pr-3 tabular-nums">{czDate(r.birth_date)}</td>
                     <td className="py-2.5 pr-3 font-mono tabular-nums">{r.rc}</td>
                     <td className="py-2.5 pr-3">{r.sex === "female" ? "žena" : "muž"}{r.insurer ? `, pojišťovna ${r.insurer}` : ""}</td>
@@ -259,7 +259,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                     <td className="py-2.5 text-right">
                       {r.patient_id && !actions
                         ? <button type="button" onClick={() => openPatient(r.patient_id!)} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft">Otevřít</button>
-                        : <button type="button" disabled={busy} onClick={() => void takeRow(r)} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft disabled:opacity-50">{r.patient_id ? "Vybrat" : "Načíst do SomnoFlow"}</button>}
+                        : <button type="button" disabled={busy} onClick={() => void takeRow(r)} className="min-h-9 rounded-md px-3 font-semibold text-primary hover:bg-primary-soft disabled:opacity-50">{r.patient_id ? "Vybrat" : "Načíst do ClinicFlow"}</button>}
                     </td>
                   </tr>
                 ))}

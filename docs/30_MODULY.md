@@ -5,7 +5,7 @@
 > (`NIV_PATIENTS`, S080–S082). Testy: `tests/test_modules.py`, E2E `28-moduly-niv`.
 
 ## Myšlenka
-SomnoFlow vznikl pro spánkové centrum FN Brno, ale většina aplikace na diagnóze nezávisí. Je to **platforma pro dlouhodobé domácí sledování**, spánek je první modul.
+ClinicFlow vznikl pro spánkové centrum FN Brno, ale většina aplikace na diagnóze nezávisí. Je to **platforma pro dlouhodobé domácí sledování**, spánek je první modul.
 
 | Společné pro všechny obory (beze změny) | Dodá modul |
 |---|---|
@@ -33,4 +33,4 @@ Další kandidáti: domácí oxygenoterapie (oximetrie, doba užití koncentrát
 Software, který z dat vyvozuje klinická upozornění, je podle MDR (EU 2017/745, pravidlo 11) pravděpodobně zdravotnický prostředek. Každý nový modul rozšiřuje určený účel, proto ho přidáváme s ověřenými prahy, testy a jako podporu rozhodnutí lékaře (nálezy jsou pozorování, ne doporučení léčby).
 
 ## Pro pitch (návrh slidu, Claude-4)
-**„Spánek je první modul.“** SomnoFlow je platforma pro dlouhodobé domácí sledování: pacient, NIS, aplikace, SMS, dotazníky, dokumenty a ePoukaz jsou hotové jednou. Nový obor = konektor cloudu + měření + ověřená pravidla. Ukázka v demu: domácí ventilace (pacientka S081, nízká SpO2) běží na stejné platformě, beze změny webu.
+**„Spánek je první modul.“** ClinicFlow je platforma pro dlouhodobé domácí sledování: pacient, NIS, aplikace, SMS, dotazníky, dokumenty a ePoukaz jsou hotové jednou. Nový obor = konektor cloudu + měření + ověřená pravidla. Ukázka v demu: domácí ventilace (pacientka S081, nízká SpO2) běží na stejné platformě, beze změny webu.

@@ -1,6 +1,6 @@
 # 06 · Konektory a importy
 
-Vše, co přichází zvenku nebo odchází ven, jde přes konektor. Jádro SomnoFlow zná jen FHIR a neutrální objekty (`ClinicalReport`, `ImportPreview`).
+Vše, co přichází zvenku nebo odchází ven, jde přes konektor. Jádro ClinicFlow zná jen FHIR a neutrální objekty (`ClinicalReport`, `ImportPreview`).
 
 ## 1. NIS (výstup zpráv a výsledků)
 
@@ -26,7 +26,7 @@ Vše, co přichází zvenku nebo odchází ven, jde přes konektor. Jádro Somno
 
 ## 3. Domácí PAP: prismaCLOUD (Löwenstein) a AirView (ResMed)
 
-**Přenos dat ze stroje na cloud:** přístroj (prisma, AirSense) má modem nebo SD kartu → data noc co noc do cloudu výrobce → lékař vidí v portálu. Dnes se report tiskne a přepisuje. SomnoFlow: konektor stáhne export (v produkci API/partner integrace výrobce, v demu import souboru nebo tlačítko „Synchronizovat cloud“ nad simulátorem).
+**Přenos dat ze stroje na cloud:** přístroj (prisma, AirSense) má modem nebo SD kartu → data noc co noc do cloudu výrobce → lékař vidí v portálu. Dnes se report tiskne a přepisuje. ClinicFlow: konektor stáhne export (v produkci API/partner integrace výrobce, v demu import souboru nebo tlačítko „Synchronizovat cloud“ nad simulátorem).
 
 | Zdroj | Vstup v demu | Data |
 |---|---|---|

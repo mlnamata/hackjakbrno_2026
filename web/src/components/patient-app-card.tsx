@@ -41,13 +41,13 @@ function Sheet({ patientId, display, onClose }: { patientId: string; display: st
   function print() {
     const w = window.open("", "_blank", "width=700,height=900");
     if (!w) return;
-    w.document.write(`<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>SomnoFlow: aplikace pro pacienta</title>
+    w.document.write(`<!doctype html><html lang="cs"><head><meta charset="utf-8"><title>ClinicFlow: aplikace pro pacienta</title>
 <style>body{font-family:system-ui,sans-serif;color:#0e1a33;margin:40px;max-width:560px}h1{font-size:26px}img{width:300px;height:300px}
 ol{font-size:17px;line-height:1.5}p{font-size:16px}.u{font-family:monospace;font-size:13px;word-break:break-all;color:#52607a}</style></head><body>
 <h1>Vaše aplikace spánkové ambulance</h1><p>Uvidíte v ní, jak používáte přístroj, své hodnoty a zprávy z ambulance. Můžete také požádat o nové pomůcky.</p>
 <img src="${qr}" alt="QR kód aplikace"><ol><li>Namiřte fotoaparát telefonu na QR kód a otevřete odkaz.</li>
 <li>iPhone: tlačítko Sdílet → <b>Přidat na plochu</b>. Android: nabídka ⋮ → <b>Přidat na plochu</b> / <b>Instalovat aplikaci</b>.</li>
-<li>Aplikaci pak otevírejte ikonou SomnoFlow na ploše. Nic dalšího nevyplňujete, přihlášení není potřeba.</li></ol>
+<li>Aplikaci pak otevírejte ikonou ClinicFlow na ploše. Nic dalšího nevyplňujete, přihlášení není potřeba.</li></ol>
 <p>Odkaz je jen pro vás, nikomu ho nedávejte. Při ztrátě telefonu zavolejte ambulanci, odkaz zneplatníme.</p>
 <p class="u">${full}</p><p>Označení: ${display.split(" · ")[0]}</p></body></html>`);
     w.document.close(); w.focus(); setTimeout(() => w.print(), 300);

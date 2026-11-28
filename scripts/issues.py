@@ -37,7 +37,7 @@ I = [
      "docs/12_PITCH_A_DEMO.md §1–2.\n\nHotovo: scénář projde 3× za sebou, video 2–3 min uložené, checklist techniky odškrtnutý."),
     ("claude-4", "M2", "P0", "[C4] Pitch deck (4 min) a odpovědi na otázky poroty",
      "pitch/, skill frontend-slides, čísla jen se zdrojem (docs/12 §3).\n\nHotovo: deck HTML + PDF, 3 zkoušky se stopkami, Q&A list."),
-    ("claude-4", "M2", "P1", "[C4] Změřit čas: papír + přepis vs. SomnoFlow",
+    ("claude-4", "M2", "P1", "[C4] Změřit čas: papír + přepis vs. ClinicFlow",
      "ESS + antropometrie, kopírování tabulky diagnostiky, kontrola PAP.\n\nHotovo: tabulka časů v docs/12 §3, číslo do pitche."),
     ("claude-4", "M3", "P1", "[C4] Offline demo build a technika na pitch",
      "`NEXT_PUBLIC_DEMO_OFFLINE=1`, docs/14 Technika.\n\nHotovo: demo funguje bez sítě na notebooku."),

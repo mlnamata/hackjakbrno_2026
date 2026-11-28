@@ -1,4 +1,4 @@
-# SomnoFlow: Digitální spánkové centrum
+# ClinicFlow: Digitální spánkové centrum
 
 **Hack jak Brno 2026 · výzva č. 3 · FN Brno, Spánkové centrum (MVDr. Michaela Pavlacká)**
 
@@ -20,7 +20,7 @@ Jeden datový tok pro spánkovou medicínu: **dotazník na tabletu → diagnosti
 
 ## Co ukážeme (4 povinné body zadání + bonusy)
 
-| # | Zadání (slide 5) | SomnoFlow |
+| # | Zadání (slide 5) | ClinicFlow |
 |---|---|---|
 | 1 | Dotazník na tabletu, ESS se skóre | Tablet/PWA přes QR, ESS + antropometrie, skóre a BMI okamžitě, zápis do FHIR |
 | 2 | Databáze a dashboard | FHIR R4 (InterSystems IRIS) jako jedna databáze, sjednocení REDCap/Excel, dashboard s varováními a grafy efektivity léčby |

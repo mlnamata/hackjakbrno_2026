@@ -6,7 +6,7 @@
  "name": "ProtokolPolysomnografickeVysetreni",
  "title": "Protokol o polysomnografickém vyšetření (noční protokol technika)",
  "status": "draft",
- "publisher": "SomnoFlow (Hack jak Brno 2026) dle papírového protokolu FN Brno, Všeobecná interní klinika (str. 14–15 podkladu)",
+ "publisher": "ClinicFlow (Hack jak Brno 2026) dle papírového protokolu FN Brno, Všeobecná interní klinika (str. 14–15 podkladu)",
  "description": "Digitální podoba papírového nočního protokolu spánkového technika. Pole 1:1 podle formuláře, zkratky pozic těla (BK, R, L, PR) a stage (W, 1, 2, 3, R) beze změny. Výklad zkratek ověřit s technikem.",
  "item": [
   {

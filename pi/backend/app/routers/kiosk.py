@@ -404,7 +404,7 @@ def _notifications(v: PatientView) -> list[dict]:
     out = []
     for cm in v.r.get("Communication", []):
         text = (cm.get("payload") or [{}])[0].get("contentString", "")
-        text = text.removeprefix("SomnoFlow: ").removeprefix("SomnoFlow:").strip()  # odesílatel SMS v aplikaci nepatří
+        text = text.removeprefix("ClinicFlow: ").removeprefix("ClinicFlow:").strip()  # bez odesílatele SMS
         out.append({"id": cm["id"], "created_at": cm.get("sent"), "kind": "non_use" if "nepoužíval" in text or
                     "méně než 4" in text else "info", "title": "Zpráva ze spánkové ambulance", "text": text,
                     "read": False})

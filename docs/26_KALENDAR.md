@@ -44,12 +44,12 @@ pacient podle RČ) přes aktivní konektor, takže výměna AMIS za jiný NIS zn
 
 | Směr | NIS-A (AMIS, HL7 v2.5.1) | NIS-B (FHIR R4) |
 |---|---|---|
-| SomnoFlow → NIS | `SIU^S12` nový, `S13` přesun, `S14` změna, `S15` zrušení (SCH, PID s RČ, AIL místo) | `Appointment`, podmíněný PUT podle `identifier` SomnoFlow |
-| NIS → SomnoFlow | `POST /api/v1/nis/appointments?nis=nis-a`, tělo zpráva SIU (S12–S15, S17, SCH-25 `Cancelled`) | totéž s `?nis=nis-b`, tělo `Appointment` |
+| ClinicFlow → NIS | `SIU^S12` nový, `S13` přesun, `S14` změna, `S15` zrušení (SCH, PID s RČ, AIL místo) | `Appointment`, podmíněný PUT podle `identifier` ClinicFlow |
+| NIS → ClinicFlow | `POST /api/v1/nis/appointments?nis=nis-a`, tělo zpráva SIU (S12–S15, S17, SCH-25 `Cancelled`) | totéž s `?nis=nis-b`, tělo `Appointment` |
 
 - **Odchozí:** objednání, přesun, zrušení i hromadné rušení pošlou zprávu do aktivního NIS. Odpověď API nese `nis`
   (`delivered` / `failed`). Výpadek NIS objednání nezastaví. V demu zprávy končí ve schránkách na stránce Integrace.
-- **Příchozí:** termín se páruje podle ID SomnoFlow (SCH-1 / `identifier`), jinak podle ID v NIS (`{pid}-nis-{id}`).
+- **Příchozí:** termín se páruje podle ID ClinicFlow (SCH-1 / `identifier`), jinak podle ID v NIS (`{pid}-nis-{id}`).
   Nový, přesun i zrušení se promítnou do kalendáře a FHIR. Zpět do NIS se **neposílají** (žádná smyčka).
   NIS je u svých termínů zdroj pravdy: kolize nebo čas mimo pravidla se uloží a vrátí ve `warnings`, aby je lékař
   vyřešil. Nic se potichu neopravuje. Neznámé RČ vrátí 404 `patient_unknown` (nejdřív načíst pacienta z NIS).
@@ -93,7 +93,7 @@ Vyšetření z jiných oddělení dodá **aktivní konektor NIS** (`NisConnector
 > Kód: `pi/backend/app/routers/visit_confirm.py`, tabulka `visit_confirmations`, kalendář (`confirmation` u termínu). Testy: `tests/test_visit_confirm.py`.
 
 - **Kdy:** `VISIT_CONFIRM_DAYS` dní před termínem (výchozí **4**; termín objednaný později dostane SMS hned, nejpozději den předem). Každý termín jednou, běží v rámci `POST /notifications/dispatch` (ručně `POST /visit-confirmations/dispatch`). Jen s telefonem a souhlasem pacienta (docs/19).
-- **Text:** „SomnoFlow: máte termín ve spánkové ambulanci 2. 12. 2026 v 9:30. Potvrďte prosím účast odpovědí OK na tuto SMS. Pokud nemůžete přijít, ozvěte se prosím na tel. …“ Bez klinických údajů.
+- **Text:** „ClinicFlow: máte termín ve spánkové ambulanci 2. 12. 2026 v 9:30. Potvrďte prosím účast odpovědí OK na tuto SMS. Pokud nemůžete přijít, ozvěte se prosím na tel. …“ Bez klinických údajů.
 - **Odpověď:** příchozí SMS posílá brána na `POST /sms/inbound` `{"from": "+420…", "text": "…"}` (s API tokenem). Pacient se pozná podle telefonu uloženého se souhlasem, odpověď patří k nejbližšímu termínu, který čeká na potvrzení.
   - **Platí jen „OK“** (velikost písmen, mezery a tečka/vykřičník na konci nevadí): stav `confirmed`, pacient dostane „děkujeme, účast je potvrzená“.
   - Cokoli jiného („přijdu“, „ano“, „NE“): stav `unclear`, pacient dostane „odpovězte prosím jen OK, nebo zavolejte“ a personál zprávu „Nejasná odpověď na potvrzení termínu“. Pozdější „OK“ termín ještě potvrdí.

@@ -166,7 +166,7 @@ def finalize(report_id: str, body: FinalizeIn, request: Request) -> dict:
                           "recorded": datetime.now(UTC).isoformat(timespec="seconds"),
                           "activity": {"text": "AI návrh potvrzen lékařem"},
                           "agent": [{"type": {"text": "verifier"}, "who": {"display": signer}},
-                                    {"type": {"text": "author"}, "who": {"display": "AI návrh textu (SomnoFlow)"}}]})
+                                    {"type": {"text": "author"}, "who": {"display": "AI návrh textu (ClinicFlow)"}}]})
     client = FhirClient()
     stored = "fhir"
     try:

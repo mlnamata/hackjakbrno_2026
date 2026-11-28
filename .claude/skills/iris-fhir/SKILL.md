@@ -3,7 +3,7 @@ name: iris-fhir
 description: Load, create, validate and query FHIR R4 data on the InterSystems IRIS for Health FHIR server from Python, using requests (REST), fhir.resources (building resources) and fhirpy (client). Covers posting Synthea bundles, creating Patient/DocumentReference resources, handling OperationOutcome validation errors, search parameters, paging, and generating synthetic data. Use for any FHIR task in this kit.
 ---
 
-> **V SomnoFlow (čti první, má přednost před textem kitu níže):**
+> **V ClinicFlow (čti první, má přednost před textem kitu níže):**
 >
 > - FHIR server běží na Raspberry Pi (`pi/deploy/docker-compose.yml`, služba `iris`, fallback `hapi`). Base URL ber z env `FHIR_BASE_URL` (v compose `http://iris:52773/fhir/r4`, z Pi `http://localhost:52773/fhir/r4`). Heslo **není** `SYS`: je v `pi/deploy/.env` (`IRIS_PASSWORD`).
 > - FHIR klient je `pi/backend/app/fhir/client.py` (httpx). Zápis vždy jako `transaction` s `PUT Type/id` (idempotentní), ID a kódy podle `docs/05_FHIR_MODEL.md` (`S001-...`).

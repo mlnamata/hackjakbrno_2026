@@ -74,7 +74,7 @@ Milníky viz [03_PLAN_PROJEKTU.md](03_PLAN_PROJEKTU.md) §3. Čísla v závorce 
 | Claude-1 | REDCap/Excel import (s C2), most do MDTcore, kohortová analytika + benchmark VoZP |
 | Claude-2 | PAP import + souhrny, pravidla varování, notifikace pacientovi, nároky, VZP kódy, AI extrakce (P2) |
 | Claude-3 | grafy efektivity léčby, worklist varování, pacientská aplikace (PWA), kontrola importu, offline režim |
-| Claude-4 | měření časů (papír vs. SomnoFlow), čísla do pitche, záložní video v1, Q&A, kontrola přístupnosti |
+| Claude-4 | měření časů (papír vs. ClinicFlow), čísla do pitche, záložní video v1, Q&A, kontrola přístupnosti |
 
 ### M3 · Polish a pitch (so večer → ne)
 

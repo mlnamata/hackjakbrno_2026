@@ -1,5 +1,5 @@
 [Unit]
-Description=SomnoFlow autodeploy každou minutu
+Description=ClinicFlow autodeploy každou minutu
 
 [Timer]
 OnBootSec=90

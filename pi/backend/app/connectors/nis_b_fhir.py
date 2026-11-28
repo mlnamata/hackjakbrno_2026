@@ -170,7 +170,7 @@ class NisBFhirConnector:
 
 
 # --- Termíny kalendáře (#72): FHIR R4 Appointment ------------------------------------------------------------------
-APPT_ID = f"{c.BASE}/sid/appointment"  # ID termínu v SomnoFlow (placer)
+APPT_ID = f"{c.BASE}/sid/appointment"  # ID termínu v ClinicFlow (placer)
 
 
 def build_appointment(appt: NisAppointment) -> dict:

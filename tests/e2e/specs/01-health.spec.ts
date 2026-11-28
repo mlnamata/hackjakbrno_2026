@@ -11,7 +11,7 @@ test("health backendu přes web: status ok", async ({ request }) => {
 test("přihlašovací stránka: rychlý vstup bez hesla a jméno s heslem, bez volby tabletu", async ({ page }) => {
   await page.goto("/prihlaseni");
   await expect(page.getByRole("heading", { name: "Přihlášení" })).toBeVisible();
-  await expect(page.getByText("SomnoFlow").first()).toBeVisible();
+  await expect(page.getByText("ClinicFlow").first()).toBeVisible();
   await expect(page.getByLabel("Přihlašovací jméno")).toBeVisible();
   await expect(page.getByText("Toto zařízení je tablet")).toHaveCount(0); // tablet je v menu profilu
   await expect(page.getByTestId("quick-pacient")).toBeVisible();

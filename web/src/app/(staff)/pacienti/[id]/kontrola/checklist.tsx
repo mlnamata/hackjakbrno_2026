@@ -146,7 +146,7 @@ export function VisitChecklist({ patientId }: { patientId: string }) {
       <Section title="Záznam z kontroly">
         <div className="h-32 rounded-md border border-dashed border-line" role="img" aria-label="Místo pro ruční poznámky" />
       </Section>
-      <p className="text-[0.8rem] text-muted">Vytvořeno {new Date().toLocaleString("cs-CZ")} ze SomnoFlow. Hodnoty počítá systém podle pravidel v dokumentaci, ne AI.</p>
+      <p className="text-[0.8rem] text-muted">Vytvořeno {new Date().toLocaleString("cs-CZ")} ze ClinicFlow. Hodnoty počítá systém podle pravidel v dokumentaci, ne AI.</p>
     </div>
   );
 }

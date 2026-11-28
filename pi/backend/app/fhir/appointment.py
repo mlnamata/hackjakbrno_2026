@@ -1,4 +1,4 @@
-"""FHIR Appointment z objednaného termínu (docs/05 §2: `{pid}-appt-{yyyymmdd}`). Z `Appointment` čte SomnoFlow
+"""FHIR Appointment z objednaného termínu (docs/05 §2: `{pid}-appt-{yyyymmdd}`). Z `Appointment` čte ClinicFlow
 příští kontrolu (`next_visit`), varování `visit_due` i předkontrolní dotazník, takže kalendář tyto funkce krmí sám."""
 
 from __future__ import annotations

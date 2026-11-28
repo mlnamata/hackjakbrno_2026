@@ -29,15 +29,15 @@ def is_ok_reply(text: str) -> bool:
 def request_text(a: dict) -> str:
     s = get_settings()
     contact = f" na tel. {s.ambulance_phone}" if s.ambulance_phone else ""
-    return (f"SomnoFlow: máte termín ve spánkové ambulanci {calendar._when_cs(a)}. Potvrďte prosím účast odpovědí "
+    return (f"ClinicFlow: máte termín ve spánkové ambulanci {calendar._when_cs(a)}. Potvrďte prosím účast odpovědí "
             f"OK na tuto SMS. Pokud nemůžete přijít, ozvěte se prosím{contact}.")
 
 
 def _reply_texts() -> tuple[str, str]:
     s = get_settings()
     contact = f" na tel. {s.ambulance_phone}" if s.ambulance_phone else " ambulanci"
-    return ("SomnoFlow: děkujeme, účast je potvrzená.",
-            f"SomnoFlow: odpověď jsme nerozpoznali. Pro potvrzení účasti odpovězte prosím jen OK. "
+    return ("ClinicFlow: děkujeme, účast je potvrzená.",
+            f"ClinicFlow: odpověď jsme nerozpoznali. Pro potvrzení účasti odpovězte prosím jen OK. "
             f"Pokud nemůžete přijít, zavolejte prosím{contact}.")
 
 

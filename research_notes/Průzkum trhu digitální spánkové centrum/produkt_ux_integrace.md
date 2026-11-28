@@ -1,4 +1,4 @@
-# Produkt, UX a integrace: osvědčené postupy pro platformu spánkového centra (SomnoFlow, stav k 11/2026)
+# Produkt, UX a integrace: osvědčené postupy pro platformu spánkového centra (ClinicFlow, stav k 11/2026)
 
 Poznámka k metodě: rešerše proběhla 28. 11. 2026 přes webové vyhledávání. Zdroje jsou primární studie, guideline a dokumentace dodavatelů. U starších zdrojů je uveden rok. Doména medinform.jmir.org nebyla z prostředí dostupná pro plné čtení, takže údaje z JMIR Med Inform pocházejí z abstraktů a výpisů vyhledávače. Kde je údaj jen ze sekundárního nebo dodavatelského zdroje, je to uvedeno. Pravidla pro tým jsou vždy v části „Inferences“ a jsou odvozena z citovaných zjištění.
 
@@ -137,7 +137,7 @@ Zpráva má vznikat ze strukturovaných dat podle jedné šablony. Kopírovaný 
 - **Pravidlo 4.4 (AI vizuálně odlišit a vynutit kontrolu):** AI text má jiné pozadí a štítek „Návrh AI, neověřeno“. Odstavce se přijímají po jednom (accept/edit/reject), ne jedním tlačítkem pro celek. Tlačítko „Kopírovat do NIS“ zůstane neaktivní, dokud nejsou všechny AI bloky potvrzené. Opora: chyby jsou těžko odhalitelné ve velkých blocích textu (Eye 2025) a 14,9 % zápisů zůstalo bez úprav při 5,3 % vážných chyb (UC Davis).
 - **Pravidlo 4.5 (měř editační vzdálenost):** U každého AI bloku ulož původní návrh i finální text a spočítej podíl změněných slov (Levenshtein nebo slovní diff), dobu revize a podíl neupravených bloků. Sleduj lékaře s trvale 0 % úprav jako možný signál automation bias. Metodika vychází z UC Davis.
 - **Pravidlo 4.6 (AI označení v datech):** Po potvrzení zapiš `Provenance` s agentem „AI model + verze“ a lékařem jako ověřovatelem a do `meta.security` dej `AIAST` podle konvence projektu (AGENTS.md §3). Když údaj chybí, LLM musí napsat „údaj chybí“ a nesmí si ho domyslet.
-- **Pravidlo 4.7 (kopírování do NIS bez chyb ze schránky):** Tlačítko „Kopírovat do NIS“ má kopírovat celou podepsanou verzi zprávy s hlavičkou pseudonymu nebo ID a s verzí dokumentu. Neumožňuj kopírovat výřezy bez kontextu. Do patičky přidej identifikátor zdroje (ID zprávy v SomnoFlow a datum podpisu), aby byl původ dohledatelný (Tsou: identifikovatelnost kopírovaného obsahu). Zároveň loguj, kdo a kdy kopíroval (audit).
+- **Pravidlo 4.7 (kopírování do NIS bez chyb ze schránky):** Tlačítko „Kopírovat do NIS“ má kopírovat celou podepsanou verzi zprávy s hlavičkou pseudonymu nebo ID a s verzí dokumentu. Neumožňuj kopírovat výřezy bez kontextu. Do patičky přidej identifikátor zdroje (ID zprávy v ClinicFlow a datum podpisu), aby byl původ dohledatelný (Tsou: identifikovatelnost kopírovaného obsahu). Zároveň loguj, kdo a kdy kopíroval (audit).
 
 ### Gaps
 - Nenašel jsem studii, která by přímo měřila, kolik chyb lékaři přehlédnou v LLM konceptech zpráv ze spánkových vyšetření, ani studii o konkrétním vizuálním odlišení AI textu (barva, štítek) a jeho vlivu na detekci chyb.
@@ -166,10 +166,10 @@ Pro odeslání zprávy do NIS existují dvě reálné cesty: HL7 v2 (MDM pro dok
 
 ### Inferences
 - **Pravidlo 5.1 (konektor jako adaptér se dvěma výstupy):** Interní model je FHIR (`DiagnosticReport` + `Observation` + `DocumentReference` s PDF/A). Konektor ho převádí buď na HL7 v2 MDM^T02 (dokument) s volitelnou ORU^R01 (diskrétní hodnoty), nebo na FHIR `DocumentReference` podle IHE MHD. Výběr je konfigurovatelný a natvrdo není nic (AGENTS.md §3). Do pitche: „AMIS dnes přes HL7 v2, zítra přes FHIR, bez změny aplikace.“
-- **Pravidlo 5.2 (integrační engine):** Pro produkci ve FN Brno počítej s enginem, který nemocnice už má, například InterSystems HealthShare nebo IRIS. SomnoFlow má být jen dobře zdokumentovaný endpoint. Pokud je potřeba open-source engine, je to Open Integration Engine nebo BridgeLink, ne Mirth 4.5.2, který už nedostává aktualizace, ani Mirth 4.6+, který vyžaduje komerční licenci.
+- **Pravidlo 5.2 (integrační engine):** Pro produkci ve FN Brno počítej s enginem, který nemocnice už má, například InterSystems HealthShare nebo IRIS. ClinicFlow má být jen dobře zdokumentovaný endpoint. Pokud je potřeba open-source engine, je to Open Integration Engine nebo BridgeLink, ne Mirth 4.5.2, který už nedostává aktualizace, ani Mirth 4.6+, který vyžaduje komerční licenci.
 - **Pravidlo 5.3 (párování pacientů s náhledem):** Import (Nox PDF, AirView CSV, prismaCLOUD) páruj deterministicky na interní ID nebo sériové číslo přístroje. Pravděpodobnostní shodu (jméno, datum narození) jen navrhni a vyžaduj potvrzení člověkem v náhledu, který zobrazí důvody shody. Nikdy nespojuj záznamy automaticky. Ukládej skóre shody a kdo ji potvrdil. Opora: 5–10 % duplicit, nerovnoměrná přesnost napříč skupinami.
 - **Pravidlo 5.4 (data z cloudů výrobců):** Stahuj data pravidelně, alespoň denně, a ukládej surová data lokálně, protože detailní data jsou v AirView dostupná jen 90 dní. Import musí být idempotentní (stejný soubor nebo noc nevytvoří duplicitu) a rozdílový. Respektuj limity API a vyhýbej se scrapingu webových portálů: pro produkci je potřeba partnerská smlouva (ResMed Data Exchange), pro hackathon stačí ruční CSV a PDF export.
-- **Pravidlo 5.5 (SMART on FHIR jako druhá vlna):** Až bude NIS umět SMART, spouštěj dashboard SomnoFlow z karty pacienta s kontextem (EHR launch). Lékař nebude mít další přihlášení, stejně jako u AirView v Epicu.
+- **Pravidlo 5.5 (SMART on FHIR jako druhá vlna):** Až bude NIS umět SMART, spouštěj dashboard ClinicFlow z karty pacienta s kontextem (EHR launch). Lékař nebude mít další přihlášení, stejně jako u AirView v Epicu.
 - **Pravidlo 5.6 (audit):** Každé čtení, export, kopírování do NIS a potvrzení AI zapiš jako `AuditEvent` podle vzorů BALP: kdo, co, kdy, pacient a odkud. Je to základ pro bezpečnostní posouzení (kap. 7).
 - **Pravidlo 5.7 (offline-first na Pi):** Backend na Raspberry Pi v nemocniční síti (on-prem) drží data u nemocnice a tablet funguje i při výpadku. Je to silný argument proti čistě cloudovým řešením výrobců, ale vyžaduje zálohy a správu (kap. 7).
 
@@ -193,7 +193,7 @@ Registrová kvalita znamená sbírat standardní proměnné, které používá e
 ### Inferences
 - **Pravidlo 6.1 (ESADA-kompatibilní minimum):** Datový model a validační pravidla nastav tak, aby u každého pacienta šlo vyplnit ESADA minimum: věk, pohlaví, BMI, obvod krku nebo pasu, komorbidity (ICD-10), léky (ATC), ESS, typ vyšetření (PSG/PG), AHI, ODI, T90 a při kontrole residuální AHI, hodiny užívání a zdroj (přístroj, PSG, PG). U každé hodnoty se ukládá i zdroj, což řeší zároveň provenance (kap. 4).
 - **Pravidlo 6.2 (dashboard úplnosti dat):** Ukazuj procento úplnosti pro každou proměnnou a pacienta a seznam „chybí pro registr“ jako informativní typ alertu ve worklistu (kap. 2, úroveň Informace). Nedoplňuj hodnoty odhadem (AGENTS.md: „údaj chybí“).
-- **Pravidlo 6.3 (výzkumný export):** Primární cestou je CSV nebo Excel s datovým slovníkem a stabilními pseudonymy (S001). REDCap import přes API nebo CSV podle datového slovníku projektu. OMOP zmiň jako budoucí cestu přes FHIR-to-OMOP IG. CDIS předpokládá EHR launch z NIS, takže pro SomnoFlow je realističtější, aby REDCap stahoval data ze SomnoFlow FHIR API nebo aby SomnoFlow exportoval do REDCapu. Ověřit, zda CDIS podporuje i jiné FHIR servery než EHR.
+- **Pravidlo 6.3 (výzkumný export):** Primární cestou je CSV nebo Excel s datovým slovníkem a stabilními pseudonymy (S001). REDCap import přes API nebo CSV podle datového slovníku projektu. OMOP zmiň jako budoucí cestu přes FHIR-to-OMOP IG. CDIS předpokládá EHR launch z NIS, takže pro ClinicFlow je realističtější, aby REDCap stahoval data ze ClinicFlow FHIR API nebo aby ClinicFlow exportoval do REDCapu. Ověřit, zda CDIS podporuje i jiné FHIR servery než EHR.
 
 ### Gaps
 - Nenašel jsem veřejný datový slovník ESADA (seznam proměnných a kódování). Uvedené proměnné jsou z metodik publikací.
@@ -228,7 +228,7 @@ Nemocnice posuzují dodavatele podle checklistů typu NHS DTAC: klinická bezpe�
 ### Gaps
 - Nezjistil jsem, zda konkrétně FN Brno spadá pod vyšší nebo nižší režim zákona 264/2025 Sb. ani jaké požadavky klade na dodavatele (interní IT politika FN Brno).
 - Plný text DTAC v2 jsem nečetl, údaje o C3 jsou ze sekundárních (dodavatelských) zdrojů.
-- Regulaci MDR (zda je SomnoFlow zdravotnický prostředek, tedy software počítající skóre a alerty) tato rešerše nepokrývá.
+- Regulaci MDR (zda je ClinicFlow zdravotnický prostředek, tedy software počítající skóre a alerty) tato rešerše nepokrývá.
 
 ## 8. Měření úspěchu: SUS, čas na úkol, time-motion studie (důkaz „20 min ušetřených na pacienta“)
 
@@ -245,7 +245,7 @@ SUS má benchmark 68 ± 12,5 a stejný benchmark platí i pro digitální zdravo
 
 ### Inferences
 - **Pravidlo 8.1 (cíl SUS):** Cíl je SUS ≥ 68 jako průměr a ≥ 80 jako „výborné“ u lékařů i sester, měřeno samostatně pro tablet (pacienti) a pro dashboard (personál). Kontrast oproti 45,9 u EHR je silný argument pro pitch. Na hackathonu stačí 5–8 testerů z porotců nebo týmu s jasnou poznámkou „orientační“.
-- **Pravidlo 8.2 (time-motion pro „20 min/pacient“):** Definuj úkoly: ruční přepis ESS, dohledání dat v AirView, přepis výsledků do zprávy, kopírování do AMIS a dohledání nepoužívajících pacientů. Pro každý úkol měř přímým pozorováním nebo videem baseline (n ≥ 10 pacientů na úkol) a stejný úkol se SomnoFlow. Reportuj podle STAMP: definice úkolů, kdo pozoroval, počet pozorování a medián s IQR. Bez měření tvrzení „20 min“ prezentuj jako odhad zadavatelky, ne jako výsledek.
+- **Pravidlo 8.2 (time-motion pro „20 min/pacient“):** Definuj úkoly: ruční přepis ESS, dohledání dat v AirView, přepis výsledků do zprávy, kopírování do AMIS a dohledání nepoužívajících pacientů. Pro každý úkol měř přímým pozorováním nebo videem baseline (n ≥ 10 pacientů na úkol) a stejný úkol se ClinicFlow. Reportuj podle STAMP: definice úkolů, kdo pozoroval, počet pozorování a medián s IQR. Bez měření tvrzení „20 min“ prezentuj jako odhad zadavatelky, ne jako výsledek.
 - **Pravidlo 8.3 (logy jako průběžné měření):** Aplikace automaticky loguje čas na úkol (otevření až podpis zprávy, import až potvrzení, doba vyplnění ESS na tabletu, podíl dokončených ESS a podíl s pomocí). Doplňuje to jednorázovou time-motion studii a dává data pro pilot.
 - **Pravidlo 8.4 (klinické KPI):** Adherence podle Medicare kritéria (≥ 4 h na ≥ 70 % nocí ve 30 dnech) v 90. dni, doba od zjištění nepoužívání do kontaktu, podíl úplných registrových záznamů a počet alertů na uživatele a den.
 

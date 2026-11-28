@@ -1,4 +1,4 @@
-"""#46: počítadlo roste po akcích v SomnoFlow (ESS z tabletu +5 min); syntetická historie se nepočítá."""
+"""#46: počítadlo roste po akcích v ClinicFlow (ESS z tabletu +5 min); syntetická historie se nepočítá."""
 
 from datetime import UTC, datetime
 

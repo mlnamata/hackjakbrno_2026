@@ -17,6 +17,6 @@ export function TimeSavedTile() {
   const n = Object.values(d.counts).reduce((a, b) => a + b, 0);
   return (
     <KpiCard label="Ušetřený čas dnes" value={`${d.minutes} min`}
-      hint={`${n} akcí v SomnoFlow. ${d.assumptions.base}.`} />
+      hint={`${n} akcí v ClinicFlow. ${d.assumptions.base}.`} />
   );
 }

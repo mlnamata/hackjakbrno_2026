@@ -26,7 +26,7 @@ from app.services.patient_view import PatientView
 router = APIRouter(tags=["notifications"])
 SMS = sms.SIM  # zpětná kompatibilita: schránka simulátoru
 
-PATIENT_TEXT = ("SomnoFlow: přístroj jste {n} po sobě nepoužil(a) nebo méně než 4 hodiny. Máte-li potíže s maskou "
+PATIENT_TEXT = ("ClinicFlow: přístroj jste {n} po sobě nepoužil(a) nebo méně než 4 hodiny. Máte-li potíže s maskou "
                 "nebo tlakem, ozvěte se prosím spánkové ambulanci{phone}.")
 DOCTOR_TITLE = "Pacient nepoužívá PAP {n}"
 DOCTOR_TEXT = ("{label}: přístroj nepoužívá {n} po sobě (od {start}). {sms} Doporučeno pacienta kontaktovat "
@@ -77,7 +77,7 @@ def dispatch_once() -> dict:
             text = DOCTOR_TEXT.format(label=v.display, n=nights_cs(streak), start=episode, sms=sms_note)
             mid = store.add_staff_message(pid, "non_use_escalation", "high", title, text)
             store.log_notification(pid, "doctor_msg", episode, f"message {mid}")
-            doc_sms = sms.send_to_doctor(f"SomnoFlow: {title}. {v.display}.", f"{pid}-{episode}-doctor")
+            doc_sms = sms.send_to_doctor(f"ClinicFlow: {title}. {v.display}.", f"{pid}-{episode}-doctor")
             out_doc.append({"patient_id": pid, "patient_display": v.display, "streak": streak, "episode": episode,
                             "message_id": mid, "doctor_sms": doc_sms.status if doc_sms else "not_configured"})
     precheck_sms = _precheck_sms(data, today, s)
@@ -118,7 +118,7 @@ def _precheck_sms(data: dict, today, s) -> list[dict]:
         link = f"{s.public_base_url.rstrip('/')}/pacient/{store.get_or_create_app_token(pid)}/pred-kontrolou"
         days = (datetime.fromisoformat(nv).date() - today).days
         when = "dnes" if days == 0 else "zítra" if days == 1 else f"za {days} dny"
-        text = (f"SomnoFlow: kontrola ve spánkové ambulanci je {when}. "
+        text = (f"ClinicFlow: kontrola ve spánkové ambulanci je {when}. "
                 f"Vyplňte prosím krátký dotazník (2 minuty): {link}")
         r = sms.send_to_patient(pid, v.display, text, f"{pid}-precheck-{nv}")
         if r.ok:
@@ -139,7 +139,7 @@ def visit_reminder_text(visit: str, days: int, phone: str, at: str | None = None
     when = "dnes" if days == 0 else "zítra" if days == 1 else f"za {days} dny" if days < 5 else f"za {days} dní"
     contact = f" na tel. {phone}" if phone else ""
     hour = f" v {at}" if at else ""  # čas z kalendáře (#72)
-    return (f"SomnoFlow: připomínáme kontrolu ve spánkové ambulanci {when}, {d.day}. {d.month}. {d.year}{hour}. "
+    return (f"ClinicFlow: připomínáme kontrolu ve spánkové ambulanci {when}, {d.day}. {d.month}. {d.year}{hour}. "
             f"Pokud nemůžete přijít, ozvěte se prosím{contact}.")
 
 

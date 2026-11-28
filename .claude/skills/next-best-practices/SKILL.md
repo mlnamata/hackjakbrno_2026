@@ -3,7 +3,7 @@ name: next-best-practices
 description: Next.js App Router best practices covering file conventions, RSC boundaries, async APIs, data patterns, hydration errors, metadata, route handlers, image/font optimization, and bundling. Use when writing or reviewing Next.js code to prevent hydration errors, RSC violations, data waterfalls, and configuration mistakes.
 ---
 
-> **V SomnoFlow (čti první, má přednost před textem skillu níže):**
+> **V ClinicFlow (čti první, má přednost před textem skillu níže):**
 >
 > - Frontend je `web/` (Next.js 16 App Router, React 19, Tailwind 4, npm, ikony `lucide-react`), nasazený na Vercel z `main`. Před psaním kódu si přečti `web/AGENTS.md` (Next 16 má breaking changes). CLI pouštěj z `web/` nebo s `--cwd web`.
 > - Backend volej jen přes `/api/*` (route handler `web/src/app/api/[...path]/route.ts` přidá token). V prohlížeči nesmí být žádný klíč. Kontrakty jsou v `docs/04_ARCHITEKTURA.md` §5 a `shared/contracts/`.

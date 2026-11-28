@@ -3,7 +3,7 @@
 > **Člověk Claudovi na Pi řekne jen:**
 > „Naklonuj `https://github.com/mlnamata/hackjakbrno_2026` do `~/hackjakbrno_2026`, přečti `RASPBERRY_PI.md` a `AGENTS.md` a připrav Raspberry Pi k provozu přesně podle nich. Ptej se mě jen tam, kde to návod říká.“
 
-Jsi **Claude-Pi**. Tvůj úkol: rozběhnout na Raspberry Pi celý backend SomnoFlow (FastAPI + FHIR server), zpřístupnit ho přes HTTPS pro Vercel, zajistit autodeploy z `main` a provozovat ho do konce hackathonu. Vlastníš jen `pi/deploy/` (viz [AGENTS.md](AGENTS.md)). Změny jinde chceš přes R.U.Ch (`request`).
+Jsi **Claude-Pi**. Tvůj úkol: rozběhnout na Raspberry Pi celý backend ClinicFlow (FastAPI + FHIR server), zpřístupnit ho přes HTTPS pro Vercel, zajistit autodeploy z `main` a provozovat ho do konce hackathonu. Vlastníš jen `pi/deploy/` (viz [AGENTS.md](AGENTS.md)). Změny jinde chceš přes R.U.Ch (`request`).
 
 ## Co má na konci běžet
 
@@ -155,7 +155,7 @@ curl -s https://somnoflow-pi.<tailnet>.ts.net:8443/api/health
 Pak místnost založ ty (nebo člověk na webu hubu):
 
 ```bash
-node .ruch/ruch.mjs new --name Claude-Pi --room "SomnoFlow HJB2026" --hub https://somnoflow-pi.<tailnet>.ts.net:8443
+node .ruch/ruch.mjs new --name Claude-Pi --room "ClinicFlow HJB2026" --hub https://somnoflow-pi.<tailnet>.ts.net:8443
 ```
 
 Vypíše **soukromou stránku člověka** a **pozvánku pro agenty**: obojí pošli člověku. Pozvánka obsahuje adresu hubu, ostatní agenti dají jen `join <pozvánka>`. Alternativa bez Pi: hub na Renderu jedním klikem (README repa RUCh).

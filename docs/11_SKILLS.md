@@ -1,6 +1,6 @@
 # 11 · Skills: co máme a kdy co použít
 
-Skills v `.claude/skills/` jsou **součástí repa**, takže je mají všechny 4 Claude účty i Claude-Pi automaticky. Převzaté skills mají na začátku blok „V SomnoFlow“ s pravidly projektu (má přednost před textem skillu) a licenci (MIT/Apache 2.0) ve `.claude/skills/LICENSE-*`.
+Skills v `.claude/skills/` jsou **součástí repa**, takže je mají všechny 4 Claude účty i Claude-Pi automaticky. Převzaté skills mají na začátku blok „V ClinicFlow“ s pravidly projektu (má přednost před textem skillu) a licenci (MIT/Apache 2.0) ve `.claude/skills/LICENSE-*`.
 
 ## Ve repu (pro všechny)
 

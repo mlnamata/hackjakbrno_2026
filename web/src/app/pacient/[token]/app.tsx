@@ -86,7 +86,7 @@ function InstallHint() {
       <p className="mt-1 text-[17px] leading-snug">
         {ios ? <>Klepněte dole na <strong>Sdílet</strong> (čtvereček se šipkou) a vyberte <strong>Přidat na plochu</strong>.</>
           : <>Klepněte nahoře na <strong>⋮</strong> a vyberte <strong>Přidat na plochu</strong> nebo <strong>Instalovat aplikaci</strong>.</>}
-        {" "}Pak ji otevírejte ikonou SomnoFlow, přihlašovat se nemusíte.
+        {" "}Pak ji otevírejte ikonou ClinicFlow, přihlašovat se nemusíte.
       </p>
       <button type="button" onClick={() => { setShow(false); try { localStorage.setItem("sf-install-hint", "0"); } catch { /* bez úložiště */ } }}
         className="mt-3 h-12 rounded-xl border-2 border-primary px-5 text-base font-semibold text-primary">Už mám, skrýt</button>

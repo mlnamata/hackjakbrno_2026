@@ -205,7 +205,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:py-5">
           <Link href="/" className="flex items-center gap-3 rounded-lg px-1 py-1">
             <Logo />
-            <span className="text-[1.1rem] font-bold leading-tight text-foreground">SomnoFlow</span>
+            <span className="text-[1.1rem] font-bold leading-tight text-foreground">ClinicFlow</span>
           </Link>
           <div className="order-last basis-full lg:order-none lg:basis-auto">
             <Suspense fallback={<Nav path={null} role={null} />}>

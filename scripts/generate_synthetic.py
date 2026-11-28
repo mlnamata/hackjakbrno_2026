@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generátor syntetické kohorty SomnoFlow → FHIR R4 transaction bundly (jen stdlib, deterministický).
+"""Generátor syntetické kohorty ClinicFlow → FHIR R4 transaction bundly (jen stdlib, deterministický).
 
     python3 scripts/generate_synthetic.py            # zapíše data/synthetic/bundles/*.json + summary.json
     python3 scripts/generate_synthetic.py --check    # jen vygeneruje do paměti a ověří strukturu (CI)

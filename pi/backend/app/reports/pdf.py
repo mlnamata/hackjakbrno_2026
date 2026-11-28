@@ -28,7 +28,7 @@ def render_pdf(title: str, text_mono: str) -> bytes:
         raise RuntimeError("Chybí font s českou diakritikou pro PDF (REPORT_PDF_FONT)")
     pdf = FPDF(format="A4")
     pdf.set_title(title)
-    pdf.set_creator("SomnoFlow")
+    pdf.set_creator("ClinicFlow")
     pdf.set_auto_page_break(True, margin=15)
     pdf.add_page()
     pdf.add_font("mono", fname=font)
@@ -49,7 +49,7 @@ def render_bundle(title: str, documents: list[tuple[str, str]]) -> bytes:
         raise RuntimeError("Chybí font s českou diakritikou pro PDF (REPORT_PDF_FONT)")
     pdf = FPDF(format="A4")
     pdf.set_title(title)
-    pdf.set_creator("SomnoFlow")
+    pdf.set_creator("ClinicFlow")
     pdf.set_auto_page_break(True, margin=15)
     pdf.add_font("mono", fname=font)
     for doc_title, text in documents:

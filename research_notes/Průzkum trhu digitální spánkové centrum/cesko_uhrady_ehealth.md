@@ -43,10 +43,10 @@ Výkon 25268 „Telemetrická kontrola nemocného s přetlakem“ existuje od no
 - Komise MZ v prosinci 2025: pokud se novela předloží na jaře 2026, může být vzhledem k délce legislativního procesu účinná nejdříve od 1. 1. 2027. — [zápis komise 4. 12. 2025 (PDF)](https://ppo.mzcr.cz/upload/files/jednani-komise-dne-4-12-2025-zapis-z-jednani-komise-dne-4-12-2025-6967525ad39b9.pdf)
 
 ### Inferences
-- 25268 přesně odpovídá tomu, co SomnoFlow automatizuje: zabezpečený přístup do cloudu (AirView/prismaCLOUD), vyhodnocení adherence, AHI a úniku, telefonát, zápis do dokumentace a případný předpis příslušenství nebo změna tlaku. Z registračního listu tak lze odvodit **povinný obsah záznamu**. Odpovídá i na otevřenou otázku v `docs/05_FHIR_MODEL.md` §4.9 („povinný obsah záznamu“). Frekvence ale zůstává neověřená.
+- 25268 přesně odpovídá tomu, co ClinicFlow automatizuje: zabezpečený přístup do cloudu (AirView/prismaCLOUD), vyhodnocení adherence, AHI a úniku, telefonát, zápis do dokumentace a případný předpis příslušenství nebo změna tlaku. Z registračního listu tak lze odvodit **povinný obsah záznamu**. Odpovídá i na otevřenou otázku v `docs/05_FHIR_MODEL.md` §4.9 („povinný obsah záznamu“). Frekvence ale zůstává neověřená.
 - Hrubý odhad hodnoty 25268: ~370 b × ~1,05–1,1 Kč ≈ **390–400 Kč za kontrolu**. Výkon je bez režie. Skutečná úhrada závisí na hodnotě bodu dané odbornosti a smlouvy s pojišťovnou (odbornost 25268 neověřena). Dodatečný příjem pro FN Brno je pak (počet PAP pacientů) × (vykazovaná frekvence) × ~400 Kč. VoZP data ukazují, že výkon dostane jen 32 % pacientů s přístrojem, takže mezera je hlavně v počtu vykázání, ne v ceně.
 - Nový režim „ověřovací/dočasné úhrady“ v reformě ZP by mohl časem nabídnout cestu i softwaru jako ZP. Reforma ale řeší ZP na poukaz a v listopadu 2026 nebyla schválená.
-- Zákon 288/2025 Sb. a ePoukaz mění formální kotvu „přílohy 3 zákona 48/1997“, na kterou odkazuje zadání. Formulář žádosti o CPAP v SomnoFlow by měl odkazovat na nový zákon a počítat s ePoukazem: 1 položka = 1 ePoukaz, takže přístroj, maska a filtr jdou každý zvlášť.
+- Zákon 288/2025 Sb. a ePoukaz mění formální kotvu „přílohy 3 zákona 48/1997“, na kterou odkazuje zadání. Formulář žádosti o CPAP v ClinicFlow by měl odkazovat na nový zákon a počítat s ePoukazem: 1 položka = 1 ePoukaz, takže přístroj, maska a filtr jdou každý zvlášť.
 
 ### Gaps
 - **Frekvenční omezení 25268** (kolikrát za rok či čtvrtletí) a jeho přesná odbornost: registrační list ani číselník FO VZP se nepodařilo stáhnout (szv.mzd.gov.cz byl blokovaný, rozpočet vyhledávání vyčerpán). Ověřit na [szv.mzcr.cz/vykon/detail/25268](https://szv.mzcr.cz/vykon/detail/25268) a ve [VZP číselníku FO](https://www.vzp.cz/poskytovatele/ciselniky/frekvencni-omezeni-vykonu).
@@ -71,7 +71,7 @@ Telemedicínu v ČR koordinuje **NCEZ** (MZ). Vydal závazná „Pravidla pro ro
 - Telemedicínské výkony v roce 2026: viz §1 (25268, 17228, 29283, ZP MV ČR 09821).
 
 ### Inferences
-- Rámec NCEZ s klinickými, úhradovými, právními a technickými kritérii a GRADE je fakticky checklist, podle kterého bude kdokoli z veřejné sféry posuzovat SomnoFlow. Pitch by měl explicitně ukázat, že telemonitoring PAP **už má úhradu** (25268), a nečeká tedy na novou metodiku.
+- Rámec NCEZ s klinickými, úhradovými, právními a technickými kritérii a GRADE je fakticky checklist, podle kterého bude kdokoli z veřejné sféry posuzovat ClinicFlow. Pitch by měl explicitně ukázat, že telemonitoring PAP **už má úhradu** (25268), a nečeká tedy na novou metodiku.
 - Spánková telemedicína je v ČR výjimečná tím, že má hrazený výkon. Většina telemedicíny (kardio, diabetes) teprve hledá úhradu.
 
 ### Gaps
@@ -93,7 +93,7 @@ K listopadu 2026 **Česko nemá zákonnou cestu typu DiGA** (katalog plus nárok
 - Přímo k novele 48/1997 Sb. o „digitálních zdravotnických prostředcích“ nebo „zdravotnických aplikacích“ jsem nenašel žádný schválený text.
 
 ### Inferences
-- SomnoFlow nepotřebuje pro svůj obchodní model DiGA. Je to nástroj pro poskytovatele, který zvyšuje vykazování existujících výkonů (25268, signální kódy, kontroly) a šetří čas. Program VZP je ale možná druhá cesta pro pacientskou část (ePRO/Epworth doma, koučink adherence), pokud prokáže úsporu, např. méně vrácených přístrojů a méně nevyužitých CPAP. Podmínkou je „ekonomická efektivita“.
+- ClinicFlow nepotřebuje pro svůj obchodní model DiGA. Je to nástroj pro poskytovatele, který zvyšuje vykazování existujících výkonů (25268, signální kódy, kontroly) a šetří čas. Program VZP je ale možná druhá cesta pro pacientskou část (ePRO/Epworth doma, koučink adherence), pokud prokáže úsporu, např. méně vrácených přístrojů a méně nevyužitých CPAP. Podmínkou je „ekonomická efektivita“.
 - Data VoZP (29,9 % pacientů s přístrojem bez aktivity ve 2. roce) jsou přesně ten typ argumentu, který program VZP vyžaduje.
 
 ### Gaps
@@ -120,7 +120,7 @@ Elektronizace je zatím převážně **dobrovolná**. Funguje portál eZdraví, 
 - NČLP (národní číselník laboratorních položek) se má používat i ve FHIR. Od 1. 6. 2026 nejsou v laboratorní komunikaci přes DASTA ani HL7 FHIR povoleny položky mimo NČLP. — [DASTA portál MZ](https://ciselniky.dasta.mzcr.cz/hypertext/202630/hypertext/MZAWH.htm); [NCEZ: aktualizace DS4, NČLP](https://ncez.mzcr.cz/cs/aktuality-konference/aktualizace-ds4-nclp-ciselniku-uzis-dalsi-krok-v-rozvoji-digitalnich-standardu)
 
 ### Inferences
-- Data **březen 2029** (patient summary) a **březen 2031** (další záznamy) v české novele odpovídají termínům aplikace nařízení EU o EHDS, nařízení (EU) 2025/327. Patient summary a eRecept patří do první prioritní skupiny od 26. 3. 2029, laboratorní výsledky, propouštěcí zprávy a snímky do druhé od 26. 3. 2031. *Tohle vychází z mých znalostí z tréninku, v této session jsem to neověřil.* Pro SomnoFlow z toho plyne, že spánková zpráva by měla jít exportovat jako FHIR Composition/DocumentReference kompatibilní s CZ PS/IPS a později s profilem pro propouštěcí či ambulantní zprávu.
+- Data **březen 2029** (patient summary) a **březen 2031** (další záznamy) v české novele odpovídají termínům aplikace nařízení EU o EHDS, nařízení (EU) 2025/327. Patient summary a eRecept patří do první prioritní skupiny od 26. 3. 2029, laboratorní výsledky, propouštěcí zprávy a snímky do druhé od 26. 3. 2031. *Tohle vychází z mých znalostí z tréninku, v této session jsem to neověřil.* Pro ClinicFlow z toho plyne, že spánková zpráva by měla jít exportovat jako FHIR Composition/DocumentReference kompatibilní s CZ PS/IPS a později s profilem pro propouštěcí či ambulantní zprávu.
 - Projekt v `docs/06_KONEKTORY.md` používá pro RČ identifikátor `https://ncez.mzcr.cz/fhir/sid/rcis`. CZ Core v úryvku ukazuje `.../sid/cpoj` (číslo pojištěnce). Doporučuji ověřit přesné URI pro RČ v CZ Core IG a sladit je.
 - eŽádanka povinná od 7/2027 pokryje i konziliární vyšetření, tedy pravděpodobně i žádanky do spánkové laboratoře. Příjem eŽádanky je dobrý kandidát na budoucí konektor.
 
@@ -148,7 +148,7 @@ FN Brno dnes provozuje **ICZ AMIS*H** (klinický NIS, výrobce ICZ a.s.) a nad n
 - Psychiatrická nemocnice Brno vyhlásila v roce 2026 zakázku na upgrade NIS, „i formou dodávky nového NIS“. Konkrétní číslo oznámení v TED jsem neověřil, kandidáti jsou mezi oznámeními TED 2026 ve výsledcích. — [TED/Publications Office (výsledek vyhledávání)](https://op.europa.eu/es/web/public-procurement/procurement-details/-/procurement/ac5c2bfa-6a5d-3a2e-b5c5-15117d19b4f8)
 
 ### Inferences
-- **FN Brno už má integrační platformu InterSystems (ESB + MPI).** Pro SomnoFlow to znamená dvě věci. Za prvé, preferovaná integrační cesta v nemocnici nevede přímo do AMIS, ale **přes ESB** (HL7 v2/FHIR do InterSystems), a právě to dělá řešení nezávislým na výměně NIS. Za druhé, volba IRIS for Health v projektu je s infrastrukturou FN Brno technologicky konzistentní. Silný argument do pitche.
+- **FN Brno už má integrační platformu InterSystems (ESB + MPI).** Pro ClinicFlow to znamená dvě věci. Za prvé, preferovaná integrační cesta v nemocnici nevede přímo do AMIS, ale **přes ESB** (HL7 v2/FHIR do InterSystems), a právě to dělá řešení nezávislým na výměně NIS. Za druhé, volba IRIS for Health v projektu je s infrastrukturou FN Brno technologicky konzistentní. Silný argument do pitche.
 - Konektor by měl prioritně podporovat **HL7 v2 (ORU/MDM) a FHIR R4 podle CZ Core**. **DASTA** má smysl jen jako volitelný exportní formát pro laboratorní či propouštěcí zprávy u nemocnic, které na ní stojí (FN Ostrava). Standard je na sestupné trajektorii (konec 2030–2031) a mimo laboratoř se téměř nepoužívá.
 - Nalezené tendry MPI/ESB naznačují, že FN Brno připravuje infrastrukturu pro výměnu NIS. To je jen dedukce, výslovné rozhodnutí jsem nenašel.
 
@@ -173,7 +173,7 @@ Hlavní aktuální zdroje jsou **IROP eHealth** (výzvy 78, 79 a 80, prodloužen
 - NÚKIB vydal v červnu 2026 metodiku „Zadávání veřejných zakázek v ICT“, která je relevantní pro požadavky na dodavatele. — [NÚKIB (PDF)](https://portal.nukib.gov.cz/storage/uploads/2026/06/09/zadavani-verejnych-zakazek-v-ict_v1_uid_6a2810b138c8d.pdf)
 
 ### Inferences
-- Fakultní nemocnice jako FN Brno budou téměř jistě regulovaným subjektem ve **vyšším režimu**: jsou velké, poskytují akutní péči a vedou je jako přímo řízenou organizaci MZ. Dodavatel softwaru tak nebude přímo regulován, ale nemocnice mu smluvně přenese bezpečnostní požadavky, např. řízení dodavatelského řetězce, logování, MFA, hlášení incidentů a umístění dat. SomnoFlow by měl mít připravený bezpečnostní list (viz `docs/13_BEZPECNOST_GDPR.md`).
+- Fakultní nemocnice jako FN Brno budou téměř jistě regulovaným subjektem ve **vyšším režimu**: jsou velké, poskytují akutní péči a vedou je jako přímo řízenou organizaci MZ. Dodavatel softwaru tak nebude přímo regulován, ale nemocnice mu smluvně přenese bezpečnostní požadavky, např. řízení dodavatelského řetězce, logování, MFA, hlášení incidentů a umístění dat. ClinicFlow by měl mít připravený bezpečnostní list (viz `docs/13_BEZPECNOST_GDPR.md`).
 - Cloud (Vercel) pro zdravotní data bude u nemocnice v režimu NIS2 problematický. Nasazení on-prem (Pi nebo VM v nemocnici) nebo v certifikovaném cloudu je pro adopci výhodou.
 
 ### Gaps
@@ -200,7 +200,7 @@ Hlavní aktuální zdroje jsou **IROP eHealth** (výzvy 78, 79 a 80, prodloužen
 ### Inferences
 - FNUSA a FN Brno jsou dvě fakultní spánková centra v jednom městě. Pokud FNUSA přibírá ~400 PAP pacientů ročně, lze u FN Brno čekat podobný řád. Každé centrum tak má ~1 500–3 000 dlouhodobě sledovaných PAP pacientů, pro které je 25268 relevantní.
 - Odhad počtu PAP uživatelů v ČR: při ~10 % dospělých s OSA a ~80 % nediagnostikovaných jde o desítky tisíc léčených. Přesné číslo nemám, viz Gaps.
-- Funkce SomnoFlow „posudek pro řidiče“ (AHI kategorie a ESS ↔ 277/2004) dává smysl jako deterministická kontrola. Prahy AHI 15/30 v kombinaci s denní spavostí odpovídají skóre ESS.
+- Funkce ClinicFlow „posudek pro řidiče“ (AHI kategorie a ESS ↔ 277/2004) dává smysl jako deterministická kontrola. Prahy AHI 15/30 v kombinaci s denní spavostí odpovídají skóre ESS.
 
 ### Gaps
 - **Celkový počet akreditovaných center ČSVSSM**, **počet PAP uživatelů v ČR** (VZP, ÚZIS), **aktuální verze doporučeného postupu ČSVSSM** (novější než 2016?), **hlavní značky a distributoři** (ResMed, Löwenstein, Philips po stažení 2021, homecare firmy). Rozpočet vyhledávání byl vyčerpán a tato data nemám ověřená.
@@ -209,7 +209,7 @@ Hlavní aktuální zdroje jsou **IROP eHealth** (výzvy 78, 79 a 80, prodloužen
 ## 8. Veřejné zakázky: jak fakultní nemocnice kupuje software
 
 ### Takeaway
-Od 3. 4. 2025 činí limit veřejné zakázky malého rozsahu (VZMR) na dodávky a služby **3 mil. Kč bez DPH** (stavby 9 mil.). Fakultní nemocnice (přímo řízená organizace MZ) přitom zadává přes vlastní elektronický nástroj, ve FN Brno E-ZAK (ezak.fnbrno.cz). Pilot SomnoFlow v hodnotě do 3 mil. Kč by tak šel zadat jako VZMR podle interních pravidel nemocnice. Větší nákup znamená zjednodušené podlimitní nebo nadlimitní řízení.
+Od 3. 4. 2025 činí limit veřejné zakázky malého rozsahu (VZMR) na dodávky a služby **3 mil. Kč bez DPH** (stavby 9 mil.). Fakultní nemocnice (přímo řízená organizace MZ) přitom zadává přes vlastní elektronický nástroj, ve FN Brno E-ZAK (ezak.fnbrno.cz). Pilot ClinicFlow v hodnotě do 3 mil. Kč by tak šel zadat jako VZMR podle interních pravidel nemocnice. Větší nákup znamená zjednodušené podlimitní nebo nadlimitní řízení.
 
 ### Cited Findings
 - Novela zákona 134/2016 Sb. je účinná od **3. 4. 2025**. Zvýšila limity VZMR pro dodávky a služby na **3 mil. Kč bez DPH** a pro stavební práce na **9 mil. Kč**. — [CRR: informace ke zvýšení limitů VZMR (PDF)](https://crr.gov.cz/wp-content/uploads/2025/05/Informace-Centra-ke-zvyseni-limitu-VZMR-po-novele-3.-4.-2025-a-zvyseni-limitu-pro-primy-nakup_FINAL.pdf); [MPSV, dokumentace programu](https://mpsv.gov.cz/web/cz/dokumentace-programu-prilohy-013-310)
@@ -228,7 +228,7 @@ Od 3. 4. 2025 činí limit veřejné zakázky malého rozsahu (VZMR) na dodávky
 ## 9. České firmy a nemocnice: telemonitoring, ePRO, strukturované zprávy, digitalizované spánkové laboratoře
 
 ### Takeaway
-V ČR působí telemedicínské firmy zaměřené na obecný telemonitoring a komunikaci s pacientem (Meddi, Dr. Digital, Medevio, Medicalc/ICONTIO SensCare, slovenská S-Case). **Firmu zaměřenou konkrétně na telemonitoring CPAP nebo digitalizaci spánkové laboratoře jsem nenašel.** Výrobci přístrojů mají vlastní cloudy (AirView, prismaCLOUD) a nemocnice si data z nich přepisují ručně. Pro SomnoFlow to znamená volnou nevendorovou niku.
+V ČR působí telemedicínské firmy zaměřené na obecný telemonitoring a komunikaci s pacientem (Meddi, Dr. Digital, Medevio, Medicalc/ICONTIO SensCare, slovenská S-Case). **Firmu zaměřenou konkrétně na telemonitoring CPAP nebo digitalizaci spánkové laboratoře jsem nenašel.** Výrobci přístrojů mají vlastní cloudy (AirView, prismaCLOUD) a nemocnice si data z nich přepisují ručně. Pro ClinicFlow to znamená volnou nevendorovou niku.
 
 ### Cited Findings
 - **Meddi** (Jiří Pecina): česká rodinná firma s obratem přes 600 mil. Kč. Od 1. 9. 2026 pokrývá celý slovenský trh a působí v dalších 16 zemích. Aplikaci používá mj. IKEM. — [Forbes.cz](https://forbes.cz/ceska-firma-meddi-resi-na-slovensku-problem-preplnenych-ordinaci/)
@@ -242,7 +242,7 @@ V ČR působí telemedicínské firmy zaměřené na obecný telemonitoring a ko
 - Nemocnice s telemetrií PAP v praxi: FNUSA Brno (velké PAP centrum), NEMCB (dálková kontrola tolerance a titrace). — [FNUSA](https://www.fnusa.cz/pribyva-pacientu-se-spankovou-apnoi-spravna-lecba-muze-zastavit-bezesne-noci/); [NEMCB](https://www.nemcb.cz/oddeleni/centrum-pro-poruchy-spanku-a-neinvazivni-ventilaci/metody-vysetreni/monitorace-ke-zjis-te-ni-tolerance-a-titraci-tlaku-pr-i-pr-etlakove-le-c-be-cpap-bipap-aj/)
 
 ### Inferences
-- Konkurence v ČR je nepřímá. Obecné telemedicínské platformy (Meddi, Dr. Digital) nemají import PSG/PG, logiku 25268, signální kódy ani nároky na komponenty. Cloudy výrobců jsou svázané s jednou značkou. Diferenciace SomnoFlow je tedy multi-vendor PAP, logika české úhrady a nezávislost na NIS.
+- Konkurence v ČR je nepřímá. Obecné telemedicínské platformy (Meddi, Dr. Digital) nemají import PSG/PG, logiku 25268, signální kódy ani nároky na komponenty. Cloudy výrobců jsou svázané s jednou značkou. Diferenciace ClinicFlow je tedy multi-vendor PAP, logika české úhrady a nezávislost na NIS.
 - Nejbližší přirozené místo pro rozšíření je FNUSA (stejné město, velké PAP centrum).
 
 ### Gaps

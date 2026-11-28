@@ -7,7 +7,7 @@
 
 ## 1. Proč
 
-Sestry dnes ručně vyplňují dlouhé žádosti a poukazy na pomůcky (maska, filtry, hadice, zvlhčovač, přístroj). Všechny údaje přitom systém má: diagnózu, přístroj a jeho nastavení, adherenci, datum výdeje a z něj nároky. SomnoFlow žádost předvyplní, zkontroluje a odešle; sestra jen vybere položky a potvrdí výstrahy.
+Sestry dnes ručně vyplňují dlouhé žádosti a poukazy na pomůcky (maska, filtry, hadice, zvlhčovač, přístroj). Všechny údaje přitom systém má: diagnózu, přístroj a jeho nastavení, adherenci, datum výdeje a z něj nároky. ClinicFlow žádost předvyplní, zkontroluje a odešle; sestra jen vybere položky a potvrdí výstrahy.
 
 **eRecept vs. ePoukaz:** pomůcky k PAP jsou zdravotnické prostředky a předepisují se poukazem. Elektronický poukaz (ePoukaz) jde do stejného centrálního úložiště SÚKL jako eRecept na léky. Konektor je proto jeden (`EPrescriptionConnector`) a jde rozšířit i o léky.
 
@@ -42,7 +42,7 @@ Výstraha neblokuje natrvalo: personál může mít důvod (rozbitá maska před
 - certifikát pro komunikaci se SÚKL a registrace pracoviště a předepisujících (`ERECEPT_CERT_PATH`, `ERECEPT_WORKPLACE_ID`, `ERECEPT_SUKL_URL`),
 - implementace klienta podle aktuální technické dokumentace SÚKL pro ePoukaz (záměrně neimplementováno bez ověřeného rozhraní: radši odmítnout, než poslat neplatný poukaz),
 - mapování položek na kódy číselníku zdravotnických prostředků (`kod_szp`, teď `null`),
-- identita pacienta a pojišťovna: SomnoFlow zná jen pseudonym, konektor je doplní z NIS (MPI) až při odeslání a nikam je neukládá.
+- identita pacienta a pojišťovna: ClinicFlow zná jen pseudonym, konektor je doplní z NIS (MPI) až při odeslání a nikam je neukládá.
 
 Dokud `sukl` není nastavený, odeslání vrátí 503 `erecept_not_configured` a nic neodejde.
 
@@ -56,11 +56,11 @@ Detail pacienta → **Export pro pojišťovnu (PDF)**: jedno PDF s titulní stra
 
 ## 7. ePoukaz podle modulu AMIS*HD (podklady od zadavatele, 28. 11.)
 
-Podklady: manuál ICZ „NIS AMIS*HD MODUL ePoukaz / ePoukaz Přehled“ a novější verze editoru. SomnoFlow se řídí jeho modelem, aby sestra z AMIS poznala všechna pole, stavy a akce. Kód: `app/domain/epoukaz.py` (pravidla, stavový automat), `app/routers/epoukaz.py`, web `/pacienti/[id]/epoukaz` (browser + editor) a `/epoukaz` (Přehled). Testy `tests/test_epoukaz.py`, E2E `26-epoukaz-amis`.
+Podklady: manuál ICZ „NIS AMIS*HD MODUL ePoukaz / ePoukaz Přehled“ a novější verze editoru. ClinicFlow se řídí jeho modelem, aby sestra z AMIS poznala všechna pole, stavy a akce. Kód: `app/domain/epoukaz.py` (pravidla, stavový automat), `app/routers/epoukaz.py`, web `/pacienti/[id]/epoukaz` (browser + editor) a `/epoukaz` (Přehled). Testy `tests/test_epoukaz.py`, E2E `26-epoukaz-amis`.
 
 **Co z manuálu platí a jak je to u nás**
 
-| AMIS*HD | SomnoFlow |
+| AMIS*HD | ClinicFlow |
 |---|---|
 | Na poukaz jde předepsat **jen jeden zdravotnický prostředek** | Objednávka s více položkami se rozpadne na **jeden ePoukaz na položku** (SMS pacientovi jen jedna za objednávku) |
 | 3 typy: léčebná/ortopedická, foniatrická, brýle | všechny tři v číselníku, pro PAP se používá léčebná |
@@ -79,7 +79,7 @@ Stavy poukazu: Rozpracovaný, Čeká na podklady z výdejny, Předepsaný, Přip
 
 **Zachováno z dřívější verze:** kontrola smysluplnosti a povinné „Beru na vědomí“ u každé výstrahy (server vystavení bez potvrzení odmítne, HTTP 409).
 
-**Návrh k ověření (docs/21):** které položky podléhají schválení (přístroj ano, komponenty ne), výchozí úhrada UHR1, odbornost a pracoviště předepisujícího. Maximální úhradu, cenu a doplatek doplní číselník ZP ze SÚKL, SomnoFlow je nevymýšlí.
+**Návrh k ověření (docs/21):** které položky podléhají schválení (přístroj ano, komponenty ne), výchozí úhrada UHR1, odbornost a pracoviště předepisujícího. Maximální úhradu, cenu a doplatek doplní číselník ZP ze SÚKL, ClinicFlow je nevymýšlí.
 
 ## 8. Objednávání podle historie
 

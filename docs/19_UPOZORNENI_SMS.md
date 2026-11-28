@@ -51,7 +51,7 @@ SMS pacientovi se zapisuje i do FHIR jako `Communication` (médium SMS, odkaz na
 Tělo požadavku na bránu:
 
 ```json
-{ "to": "+420601000111", "from": "SomnoFlow", "text": "SomnoFlow: přístroj jste 3 noci po sobě nepoužil(a) …", "reference": "S011-2026-11-08" }
+{ "to": "+420601000111", "from": "ClinicFlow", "text": "ClinicFlow: přístroj jste 3 noci po sobě nepoužil(a) …", "reference": "S011-2026-11-08" }
 ```
 
 `reference` je ID pacienta a epizody (nebo `…-doctor`), hodí se na dohledání doručenky u operátora. Konkrétní poskytovatel (SMS brána nemocnice, GoSMS, Twilio apod.) se připojí buď přímo, pokud umí tento tvar, nebo malým adaptérem, který ho převede. Mezi odesláním a doručením brána nic dalšího nevrací, doručenku řeší poskytovatel.
@@ -68,7 +68,7 @@ Do `deliveries` se zapisuje každý pokus (`sms-webhook`, stav `delivered` / `fa
 | `NOTIFY_INTERVAL_MIN` | 60 | jak často (minimum 1 minuta) |
 | `SMS_PROVIDER` | sim | `sim` nebo `webhook` |
 | `SMS_WEBHOOK_URL`, `SMS_WEBHOOK_TOKEN` | – | adresa a token SMS brány |
-| `SMS_SENDER` | SomnoFlow | odesílatel |
+| `SMS_SENDER` | ClinicFlow | odesílatel |
 | `AMBULANCE_PHONE` | – | uvede se v textu SMS (co zavolat) |
 | `DOCTOR_NOTIFY_PHONE` | – | volitelně SMS lékaři (E.164) |
 

@@ -143,7 +143,7 @@ def fhir_resources(p: dict, confirmed_by: str) -> list[dict]:
     prov = {"resourceType": "Provenance", "id": f"{pid}-papimp-{last}-prov",
             "target": [{"reference": f"Observation/{r['id']}"} for r in res],
             "recorded": datetime.now(UTC).isoformat(timespec="seconds"),
-            "agent": [{"type": {"text": "import"}, "who": {"display": f"SomnoFlow import ({p['kind']})"}},
+            "agent": [{"type": {"text": "import"}, "who": {"display": f"ClinicFlow import ({p['kind']})"}},
                       {"type": {"text": "verifier"}, "who": {"display": confirmed_by}}],
             "entity": [{"role": "source", "what": {"display": p["source"]["filename"]}}]}
     return [*res, prov]

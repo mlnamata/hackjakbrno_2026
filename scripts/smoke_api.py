@@ -92,7 +92,7 @@ def s4_worklist() -> str:
 
 
 def main() -> int:
-    print(f"SomnoFlow API smoke @ {BASE}")
+    print(f"ClinicFlow API smoke @ {BASE}")
     bad = 0
     for name, fn in [("1 health", s1_health), ("2 tablet ESS", s2_tablet), ("3 import → zpráva → NIS", s3_import_report_nis),
                      ("4 worklist + hledání", s4_worklist)]:

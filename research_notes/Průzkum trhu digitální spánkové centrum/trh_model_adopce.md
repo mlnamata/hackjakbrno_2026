@@ -94,7 +94,7 @@ Výrobci PAP (ResMed, Philips) mají cloud **zabudovaný do přístroje**: konek
 - MZd vydalo metodiku k výběru dodavatelů VZMR pro poskytovatele zdravotních služeb, kteří jsou veřejnými zadavateli (Věstník MZd 19/2025). Obsah nebyl přečten — [Věstník MZd 19/2025](https://mzd.gov.cz/wp-content/uploads/2025/11/Vestnik-MZD_19-2025.pdf)
 
 ### Inferences
-- **Cloud výrobce je pro centrum „zdarma“ jen pro jednu značku.** Hodnota nezávislého produktu typu SomnoFlow je ve sjednocení více značek, workflow nemocnice (dotazníky, zprávy, upozornění) a nezávislosti na NIS, ne v samotném přenosu dat. Ten výrobci dotují.
+- **Cloud výrobce je pro centrum „zdarma“ jen pro jednu značku.** Hodnota nezávislého produktu typu ClinicFlow je ve sjednocení více značek, workflow nemocnice (dotazníky, zprávy, upozornění) a nezávislosti na NIS, ne v samotném přenosu dat. Ten výrobci dotují.
 - Česká obdoba francouzského P4P neexistuje (alespoň jsem ji nenašel), takže v ČR za software zaplatí **nemocnice ze svého provozního rozpočtu**. Argument musí stát na úspoře času personálu, kapacitě a kontrole nároků na úhradu (signální kódy VZP), ne na nové úhradě.
 - Roční licence a podpora pro jedno centrum se snadno vejdou pod limit VZMR 3 mil. Kč, což zjednodušuje pilot i první nasazení. Pro více nemocnic je reálnější rámcová smlouva nebo dodávka přes integrátora.
 - Nejrealističtější model po hackathonu: **open-core (Apache 2.0 jádro + placené nasazení, podpora, certifikované konektory NIS)** po vzoru HAPI/Smile nebo EHRbase/vitagroup. Případně spin-off nemocnice nebo univerzity, který prodává podporu. Upozornění EHRbase („do provozu ne bez komerčních modulů“) ukazuje, že bezpečnost, audit a provoz jsou to, za co nemocnice platí.
@@ -133,7 +133,7 @@ Rizikový kapitál ve spánkové medicíně míří hlavně do **domácí diagno
 - Přístup v USA: Medicare Part D demonstrační program GLP-1 za **50 USD/měsíc od 1. 7. 2026**. Prior authorization často vyžaduje doložený pokus o CPAP nebo jeho nesnášenlivost — [Sleep Review](https://sleepreviewmag.com/sleep-treatments/therapy-devices/cpap-pap-devices/how-afford-cpap-glp-1-polytherapy/)
 
 ### Inferences
-- Investoři platí za **diagnostiku a kapacitu** (domácí testy, AI skórování), méně za software workflow v nemocnici. Konkurence pro SomnoFlow tedy nejsou tyto startupy. Naopak jejich data (HSAT, AI skóre) budou dalším zdrojem k importu, což podporuje návrh „vendor-neutral FHIR hub“.
+- Investoři platí za **diagnostiku a kapacitu** (domácí testy, AI skórování), méně za software workflow v nemocnici. Konkurence pro ClinicFlow tedy nejsou tyto startupy. Naopak jejich data (HSAT, AI skóre) budou dalším zdrojem k importu, což podporuje návrh „vendor-neutral FHIR hub“.
 - Pro spánková centra GLP-1 spíš **přidávají práci**: víc diagnostikovaných pacientů, kombinovaná léčba, přetitrace tlaku nebo ukončení PAP po úbytku hmotnosti. To posiluje potřebu sledovat v záznamu BMI, hmotnost a medikaci (FHIR `MedicationStatement`) a upozorňovat na pokles AHI nebo tlaku. V EU bez samostatné indikace a s omezenou úhradou bude vliv pomalejší než v USA.
 - Data ResMedu o GLP-1 jsou od strany se zájmem na výsledku a korelační. V pitchi je lze použít jen s touto výhradou.
 
@@ -162,7 +162,7 @@ Telemonitoring CPAP je dnes „základem sledování“ (Thorax 2024), ale **zpr
 - **Kapacita:** VA uvádí, že většina jejích spánkových programů je poddimenzovaná vůči zátěži a má dlouhé čekací doby. Právě to bylo motivací TeleSleep — [BMC Health Services Research 2020](https://bmchealthservres.biomedcentral.com/articles/10.1186/s12913-020-05164-y)
 
 ### Inferences
-- Pro SomnoFlow z NASSS plyne **snižovat složitost v co nejvíce doménách**: jedna jasná hodnota (méně administrativy, včasný záchyt neadherence), žádná nová úhrada, žádná změna NIS (konektor), on-prem data (kratší bezpečnostní posouzení), postupné zavádění po modulech.
+- Pro ClinicFlow z NASSS plyne **snižovat složitost v co nejvíce doménách**: jedna jasná hodnota (méně administrativy, včasný záchyt neadherence), žádná nová úhrada, žádná změna NIS (konektor), on-prem data (kratší bezpečnostní posouzení), postupné zavádění po modulech.
 - Alerty navrhnout jako **prioritizovaný seznam k řešení** s konfigurovatelnými prahy, agregací (jeden pacient = jeden úkol) a cílem „počet alertů na sestru a den“. Ne push notifikace na každou noc. Měřit podíl falešně pozitivních.
 - Telemonitoring cílit na nové pacienty (prvních 90 dní) a na pacienty s nízkou adherencí. Ti jsou podle francouzského P4P i Kaiser studie hlavním zdrojem přínosu (viz otázka 5).
 - Dopředu připravit balíček pro IT a bezpečnost (DPIA/GDPR, on-prem, logování, role), protože bezpečnostní posouzení je u nemocnic typická brzda (viz poznámka EHRbase o provozu bez komerčních modulů).
@@ -221,7 +221,7 @@ Nejsilnější důkazy: **Francie** (národní télésuivi s platbou podle adher
 - Tvrzení FN Brno (20 min administrativy na pacienta, 1 200 h/rok) je **řádově v souladu** s evropskými studiemi úspory času sester (19–34 min na pacienta). Ženevské RCT ale ukazuje, že úspora není automatická. Pilot ji proto musí změřit, ne předpokládat.
 - Realistické očekávání účinku na adherenci: **+0,5–0,7 h za noc** a cca +10–20 p. b. v podílu adherentních v prvních 90 dnech, pokud je zpětná vazba aktivní (Kaiser +12–20 p. b.). Bez pokračující intervence účinek slábne.
 - Francouzský model ukazuje, že telemonitoring se rozšíří, až když je **navázaný na financování**. V ČR to odpovídá vazbě na podmínky úhrady VZP (signální kódy, kontrola adherence pro nárok). To je silný argument pro modul, který automaticky připraví podklady k úhradě.
-- Tyto případy digitalizovaly převážně **telemonitoring a zpětnou vazbu pacientovi**. Komplexní digitalizace celého spánkového centra (dotazníky + import PSG + zprávy + více značek + nezávislost na NIS) jako publikovaná případová studie se nenašla, což je pro SomnoFlow mezera i příležitost.
+- Tyto případy digitalizovaly převážně **telemonitoring a zpětnou vazbu pacientovi**. Komplexní digitalizace celého spánkového centra (dotazníky + import PSG + zprávy + více značek + nezávislost na NIS) jako publikovaná případová studie se nenašla, což je pro ClinicFlow mezera i příležitost.
 
 ### Gaps
 - Nizozemí, Dánsko a severské země, Německo, Geisinger, Austrálie: v rámci rozpočtu nenalezeny konkrétní případové studie.
@@ -247,7 +247,7 @@ Publikované studie a programy měří **užívání v hodinách za noc, podíl 
 - Trvanlivost: 3měsíční program má krátkodobý efekt, 12měsíční trvalejší — [PubMed 35858100](https://pubmed.ncbi.nlm.nih.gov/35858100/)
 
 ### Inferences
-Doporučený návrh pilotu SomnoFlow ve FN Brno (odvozeno z výše uvedeného, ne z jednoho zdroje):
+Doporučený návrh pilotu ClinicFlow ve FN Brno (odvozeno z výše uvedeného, ne z jednoho zdroje):
 - **Baseline (2–4 týdny před nasazením):** time-motion měření (pozorovatel nebo sebezáznam se stopkami) pro typy kontaktů: vstupní vyšetření s dotazníky, popis PSG/PG a zpráva, kontrola adherence PAP (stažení dat z cloudů jednotlivých značek), příprava podkladů pro VZP. Cíl: ověřit tvrzení 20 min na pacienta. Současně retrospektivně vytáhnout z NIS dobu od vyšetření do odeslání zprávy.
 - **Délka:** 3 měsíce provozu stačí na časové KPI a 90denní adherenci u nových pacientů. Prodloužení na 6–12 měsíců zachytí slábnutí účinku. Velikost: ideálně všichni noví pacienti s PAP za období (při cca 3 600 kontaktech ročně stovky pacientů), s historickou kontrolou (před a po) místo RCT.
 - **Primární KPI:** (1) minuty administrativy na pacienta (před a po), (2) doba od vyšetření do finální zprávy (dny), (3) podíl neadherentních pacientů zachycených a kontaktovaných do X dní od prvního alertu, (4) adherence v 90 dnech (≥ 4 h, podíl nocí) u nových pacientů.

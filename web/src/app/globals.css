@@ -2,7 +2,7 @@
 
 /* Vzhled ve stylu Vercelu: bílá plocha, černá primární barva, tenké linky, Geist. Světlý je výchozí, tmavý přepíná
    třída .dark na <html> (components/theme-toggle.tsx). Sémantické barvy (tíže, adherence, AI) zůstávají oddělené. */
-/* Design SomnoFlow (docs/24_DESIGN.md): „noční modř“, chladně šedý podklad, Atkinson Hyperlegible.
+/* Design ClinicFlow (docs/24_DESIGN.md): „noční modř“, chladně šedý podklad, Atkinson Hyperlegible.
    Tři oddělené významové systémy: stav (ok/warn/bad = adherence, závažnost varování), tíže OSA (ukazatel ve
    barvě inkoustu, ne semafor) a AI (fialová, přerušovaný okraj). Paleta Tailwindu níže je přemapovaná na tyto
    rodiny, aby i starší stránky mluvily stejnými barvami. Tmavý režim: třída .dark na <html>. */

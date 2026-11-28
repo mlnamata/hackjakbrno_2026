@@ -4,7 +4,7 @@ description: Toolkit for interacting with and testing local web applications usi
 license: Complete terms in LICENSE.txt
 ---
 
-> **V SomnoFlow (čti první, má přednost před textem skillu níže):**
+> **V ClinicFlow (čti první, má přednost před textem skillu níže):**
 >
 > - E2E testy jsou v `tests/e2e/` (Playwright). Lokálně web `http://localhost:3000`, backend `http://localhost:8000`; smoke proti produkci přes `E2E_BASE_URL` (URL Vercelu).
 > - V cloudu Claude Code je Chromium předinstalované: `require('playwright')` funguje bez `playwright install`. Spouštěj s `--trace off`.

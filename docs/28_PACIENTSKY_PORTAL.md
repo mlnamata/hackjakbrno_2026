@@ -79,7 +79,7 @@ Priorita: **P1** = požadavek majitele, stavět hned · **P2** = navržené vyle
 
   | Událost | Výchozí | Text e-mailu (bez zdravotních údajů) |
   |---|---|---|
-  | odpověď v Zprávách (F2) | zapnuto | „Ve SomnoFlow máte odpověď ze spánkové ambulance.“ |
+  | odpověď v Zprávách (F2) | zapnuto | „Ve ClinicFlow máte odpověď ze spánkové ambulance.“ |
   | pomůcky připravené / nelze vyřídit (#69) | zapnuto | „Stav vaší žádosti se změnil.“ |
   | připomínka kontroly (2 dny předem, docs/19 §11) | zapnuto | „Blíží se kontrola ve spánkové ambulanci, otevřete aplikaci.“ |
   | dotazník před kontrolou | zapnuto | „Vyplňte prosím krátký dotazník před kontrolou.“ |
@@ -103,7 +103,7 @@ Priorita: **P1** = požadavek majitele, stavět hned · **P2** = navržené vyle
   3. Omluvit jde nejvýš **14 nocí v jedné epizodě**. Noci od 15. dne epizody se počítají normálně a personál dostane úkol **„Dlouhodobá nemoc, posoudit“** (zpráva pro lékaře jako v docs/19), lékař může omluvu prodloužit (záznam kdo a proč).
   4. Strop **30 omluvených nocí za 365 dní** (ochrana před zneužitím), nad něj jen se souhlasem lékaře.
   5. Když pacient přístroj v omluvenou noc **použil ≥ 4 h**, noc se počítá normálně (omluva nesmí uškodit).
-  6. Omluva se týká **jen interního plnění plánu** (adherence, varování, návrh signálního kódu VZP 99978/99979). Na nárok na komponenty (`component_entitlements`, podle data výdeje) nemá vliv. Pravidla pojišťovny SomnoFlow nemění; ve zprávě a v podkladu k signálnímu kódu se omluvené noci uvedou („z toho 5 nocí omluveno pro nemoc, 12.–16. 11.“), aby je lékař mohl doložit.
+  6. Omluva se týká **jen interního plnění plánu** (adherence, varování, návrh signálního kódu VZP 99978/99979). Na nárok na komponenty (`component_entitlements`, podle data výdeje) nemá vliv. Pravidla pojišťovny ClinicFlow nemění; ve zprávě a v podkladu k signálnímu kódu se omluvené noci uvedou („z toho 5 nocí omluveno pro nemoc, 12.–16. 11.“), aby je lékař mohl doložit.
 - **Výpočet:** nová funkce `adherence(usage_hours, excused: list[bool] | None = None)`; omluvené noci (podle bodů 2–5) se z okna vyřadí. Když okno po vyřazení obsahuje < 7 nocí, kategorie je `insufficient` („málo dat“), ne `poor`. Všechna volání (`PatientView.pap_summary`, alerts, reporty, `vzp`) berou `excused` z tabulky epizod.
 - **UI pacient:** v aplikaci výrazné tlačítko **„Jsem nemocný/á“** (hlavní obrazovka, a v upozornění na nepoužívání). Formulář: od kdy, do kdy (nevím), co vás trápí (rýma · horečka · kašel · operace/nemocnice · jiné), poznámka. Po uložení: „Rozumíme. Noci od 12. do 16. 11. se do plnění plánu nepočítají (nejvýš 14 dní). Až budete zdraví, dejte vědět tlačítkem Už jsem zdravý/á.“ Tlačítko **„Už jsem zdravý/á“** epizodu uzavře.
 - **UI personál:** ve složce pacienta u adherence štítek „5 nocí omluveno (nemoc)“, v grafu nocí omluvené noci šrafované; ve varováních text; úkol „Dlouhodobá nemoc“ s akcí **„Prodloužit omluvu“ / „Neprodlužovat“**.

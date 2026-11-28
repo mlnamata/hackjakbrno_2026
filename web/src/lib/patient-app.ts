@@ -7,7 +7,7 @@ export const forgetAppToken = () => { try { localStorage.removeItem(KEY); } catc
 /** Manifest PWA pacienta: ikona na ploše otevře přímo aplikaci (ne přihlášení personálu). */
 export function patientManifest(startUrl: string) {
   return {
-    name: "SomnoFlow – moje terapie", short_name: "SomnoFlow", description: "Vaše terapie spánkové apnoe, hodnoty a zprávy z ambulance",
+    name: "ClinicFlow – moje terapie", short_name: "ClinicFlow", description: "Vaše terapie spánkové apnoe, hodnoty a zprávy z ambulance",
     start_url: startUrl, scope: "/pacient", display: "standalone", orientation: "portrait", lang: "cs",
     background_color: "#f4f6f9", theme_color: "#1e4bb8",
     icons: [
