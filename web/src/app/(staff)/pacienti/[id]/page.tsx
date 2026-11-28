@@ -99,7 +99,6 @@ function PatientPage() {
           </div>
         </Card>
 
-        <PatientQuestionnaires patientId={id} />
         <PatientAppCard patientId={id} display={p.display} />
 
         <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -163,6 +162,8 @@ function PatientPage() {
       </div>
 
       {nights.length > 0 && <Card title="Užívání přístroje po nocích" description="posledních 90 nocí, čárkovaná linka = 4 hodiny"><UsageBars nights={nights} /></Card>}
+
+      <PatientQuestionnaires patientId={id} />
 
       <div className="grid gap-5 lg:grid-cols-2">
         <Card title="Časová osa">

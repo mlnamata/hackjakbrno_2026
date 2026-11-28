@@ -67,26 +67,76 @@ function Detail({ q, onClose }: { q: Q; onClose: () => void }) {
   );
 }
 
+const short = (iso: string) => new Date(iso).toLocaleDateString("cs-CZ", { day: "numeric", month: "numeric", year: "2-digit" });
+const cell = (v: number | null | undefined) => (v === null || v === undefined ? "–" : v);
+const heat = (v: number | null | undefined) => (v === 3 ? "bg-warn-soft font-semibold" : v === 2 ? "bg-surface" : "");
+
 export function PatientQuestionnaires({ patientId }: { patientId: string }) {
   const [rows, setRows] = useState<Q[] | null>(null);
   const [open, setOpen] = useState<Q | null>(null);
   useEffect(() => { api<Q[]>(`/patients/${patientId}/questionnaires`).then(setRows).catch(() => setRows([])); }, [patientId]);
+  const ess = (rows ?? []).filter((q) => q.kind === "ess").slice(0, 6);
+  const pre = (rows ?? []).filter((q) => q.kind === "precheck");
+  const items = ess[0]?.items ?? [];
 
   return (
-    <Card title={`Dotazníky${rows?.length ? ` (${rows.length})` : ""}`} description="kliknutím otevřete odpovědi">
+    <Card title={`Dotazníky${rows?.length ? ` (${rows.length})` : ""}`} description="body za každou otázku, nejnovější vlevo; kliknutím na datum otevřete detail">
       {rows === null ? <p className="text-muted">Načítám…</p> : rows.length === 0 ? <Empty>Pacient zatím nevyplnil žádný dotazník.</Empty> : (
-        <ul className="divide-y divide-line" data-testid="patient-questionnaires">
-          {rows.map((q) => (
-            <li key={q.id}>
-              <button type="button" onClick={() => setOpen(q)} className="flex min-h-12 w-full flex-wrap items-center gap-x-4 gap-y-1 py-2.5 text-left hover:bg-primary-soft">
-                <span className="w-36 shrink-0 text-[0.9rem] tabular-nums text-muted">{when(q.date)}</span>
-                <span className="flex-1 font-semibold">{q.kind === "ess" ? "ESS" : "Před kontrolou"}</span>
-                {q.total !== null && <Pill tone={tone(q.total)}>{q.total} b.{q.label ? ` · ${q.label}` : ""}</Pill>}
-                <span aria-hidden="true" className="text-primary">›</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-5" data-testid="patient-questionnaires">
+          {ess.length > 0 && (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[560px] text-[0.92rem]">
+                <thead>
+                  <tr className="border-b border-line">
+                    <th scope="col" className="py-2 pr-3 text-left text-[0.75rem] font-medium uppercase tracking-wide text-muted">Epworthská škála (ESS)</th>
+                    {ess.map((q) => (
+                      <th key={q.id} scope="col" className="px-2 py-1 text-center">
+                        <button type="button" onClick={() => setOpen(q)} className="min-h-9 rounded-md px-2 font-semibold tabular-nums text-primary underline underline-offset-2 hover:bg-primary-soft">{short(q.date)}</button>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((it, n) => (
+                    <tr key={it.link_id} className="border-b border-line">
+                      <th scope="row" className="py-1.5 pr-3 text-left font-normal">{n + 1}. {it.text}</th>
+                      {ess.map((q) => { const v = q.items?.find((x) => x.link_id === it.link_id)?.value; return <td key={q.id} className={`px-2 py-1.5 text-center tabular-nums ${heat(v)}`}>{cell(v)}</td>; })}
+                    </tr>
+                  ))}
+                  <tr className="border-b border-line">
+                    <th scope="row" className="py-2 pr-3 text-left font-semibold">Celkem (z 24)</th>
+                    {ess.map((q) => <td key={q.id} className="px-2 py-2 text-center"><Pill tone={tone(q.total)}>{cell(q.total)}</Pill></td>)}
+                  </tr>
+                  <tr className="border-b border-line">
+                    <th scope="row" className="py-1.5 pr-3 text-left font-normal text-muted">Hodnocení</th>
+                    {ess.map((q) => <td key={q.id} className="px-2 py-1.5 text-center text-[0.8rem] leading-tight text-muted">{q.label ?? "–"}</td>)}
+                  </tr>
+                  <tr>
+                    <th scope="row" className="py-1.5 pr-3 text-left font-normal text-muted">Výška / váha / BMI</th>
+                    {ess.map((q) => { const a = q.anthropometry; return <td key={q.id} className="px-2 py-1.5 text-center text-[0.8rem] tabular-nums text-muted">{a ? `${fmt(a.height_cm)} / ${fmt(a.weight_kg)} / ${fmt(a.bmi)}` : "–"}</td>; })}
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          )}
+          {pre.length > 0 && (
+            <div>
+              <h3 className="mb-1 text-[0.75rem] font-medium uppercase tracking-wide text-muted">Dotazník před kontrolou</h3>
+              <ul className="divide-y divide-line">
+                {pre.map((q) => (
+                  <li key={q.id} className="grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[7rem_5rem_1fr]">
+                    <button type="button" onClick={() => setOpen(q)} className="w-fit font-semibold tabular-nums text-primary underline underline-offset-2">{short(q.date)}</button>
+                    <span>{q.total !== null ? <Pill tone={tone(q.total)}>ESS {q.total}</Pill> : "–"}</span>
+                    <span className="text-[0.9rem]">
+                      <span className="text-muted">Potíže:</span> {q.problems?.length ? q.problems.join(", ") : "žádné"} · <span className="text-muted">Komponenty:</span> {q.components?.length ? q.components.join(", ") : "nic"}
+                      {q.note && <> · „{q.note}“</>}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
       )}
       {open && <Detail q={open} onClose={() => setOpen(null)} />}
     </Card>

@@ -1,13 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { newPageAs } from "./helpers";
 
-// Složka pacienta: seznam vyplněných dotazníků, kliknutím detail s odpovědí na každou otázku.
+// Složka pacienta: tabulka dotazníků s body za každou otázku na první pohled, klik na datum otevře detail.
 test("dotazníky ve složce pacienta jdou rozkliknout", async ({ browser }) => {
   const page = await newPageAs(await browser.newContext(), "nurse");
   await page.goto("/pacienti/S011");
   const list = page.getByTestId("patient-questionnaires");
-  await expect(list.locator("li").first()).toBeVisible({ timeout: 20_000 });
-  await list.locator("li").filter({ hasText: "ESS" }).last().getByRole("button").click();
+  await expect(list).toContainText("Četba vsedě", { timeout: 20_000 }); // body na první pohled, bez klikání
+  await expect(list).toContainText("Celkem (z 24)");
+  await page.waitForLoadState("networkidle");
+  await list.locator("thead button").first().click();
   const d = page.getByTestId("questionnaire-detail");
   await expect(d).toContainText("Epworthská škála spavosti");
   await expect(d).toContainText("Četba vsedě");
