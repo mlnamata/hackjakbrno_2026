@@ -2,6 +2,7 @@
 // token k backendu zná jen server (BACKEND_TOKEN), nikdy klient.
 // Kontrakt API: docs/04_ARCHITEKTURA.md §5.
 import type { NextRequest } from "next/server";
+import { describeFetchError } from "@/lib/backend-errors";
 
 const HOP_BY_HOP = new Set([
   "connection",
@@ -63,10 +64,8 @@ async function forward(request: NextRequest, path: string[]): Promise<Response> 
     });
     return new Response(upstream.body, { status: upstream.status, headers: respHeaders });
   } catch (err) {
-    return Response.json(
-      { error: "backend_unreachable", detail: err instanceof Error ? err.message : String(err) },
-      { status: 503 },
-    );
+    const d = describeFetchError(err);
+    return Response.json({ error: "backend_unreachable", code: d.code, detail: d.detail }, { status: 503 });
   }
 }
 

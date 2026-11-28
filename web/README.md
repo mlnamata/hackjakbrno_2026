@@ -42,3 +42,10 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 - **Stálé tablety na pobočce:** sestra se přihlásí, otevře Dotazník (QR, tablet), vybere pacienta a dá „Předat tablet pacientovi“. Tablet se zamkne na dotazníku (tlačítko Zpět nikam nevede), po odeslání se výsledek za 12 s skryje a odemkne ho jen heslo sestry. Odpovědi se objeví v Přehledu lékaře. Při výpadku Wi-Fi se uloží v tabletu a odešlou se samy.
 - **iPad:** v Safari „Sdílet → Přidat na plochu“ (aplikace pak běží na celou obrazovku), pro stálý provoz zapnout Řízený přístup (Nastavení → Zpřístupnění).
 - **Lokální zkouška s backendem:** `python3 scripts/generate_synthetic.py`, v `pi/backend`: `DATA_SOURCE=bundles BUNDLES_DIR=../../data/synthetic/bundles DB_PATH=/tmp/somno.db API_TOKEN=devtoken uvicorn app.main:app`, ve `web`: `BACKEND_URL=http://localhost:8000 BACKEND_TOKEN=devtoken DOCTOR_PASSWORD=x NURSE_PASSWORD=y npm run dev`.
+
+## Diagnostika spojení Vercel → Raspberry Pi
+
+- Proxy `/api/*` při výpadku vrací `503 {"error":"backend_unreachable","code":…,"detail":…}` s českým popisem příčiny (adresa se nenašla, spojení odmítnuto, časový limit).
+- Lékař vidí stejnou zkoušku v **Nastavení → Přístupy** (řádek „Raspberry Pi“, zelená = odpovídá, FHIR připojen).
+- Postup oprav: [RASPBERRY_PI.md](../RASPBERRY_PI.md), tabulka „Vercel hlásí `backend_unreachable`“ (`tailscale funnel status`, shoda `BACKEND_URL` na Vercelu s adresou Funnelu, `BACKEND_TOKEN` = `API_TOKEN` v `pi/deploy/.env`).
+- Bez dosažitelného Pi web zobrazuje vzorová data a hlásí „offline data“; ukládání (dotazníky, import, zprávy) nefunguje, dotazník na tabletu se ukládá do paměti zařízení a odešle se po obnovení spojení.

@@ -7,7 +7,7 @@ import { Button, Card, ErrorBox } from "@/components/ui";
 import { ApiError, api } from "@/lib/api";
 import { getDevice, setDevice } from "@/lib/device";
 
-type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean };
+type Cfg = { auth: boolean; doctorPassword: boolean; nursePassword: boolean; sessionSecret: boolean; backendUrl: boolean; backendToken: boolean; offlineDemo: boolean; backendProbe?: { ok: boolean; status?: number; ms?: number; fhir?: string | null; code?: string; detail?: string } };
 type NotifyCfg = { provider: string; patient_days: number; doctor_days: number; autorun: boolean; interval_min: number; webhook_configured: boolean; doctor_sms_configured: boolean; ambulance_phone_set: boolean };
 type Dispatch = { sent: number; doctor_messages: unknown[]; failed: unknown[]; skipped: { reason: string }[] };
 type Health = { status: string; fhir: string; version?: string; nis_active?: string };
@@ -105,6 +105,9 @@ export default function SettingsPage() {
               <li><Dot ok={cfg.nursePassword} />Heslo sestry {cfg.nursePassword ? "nastaveno" : "chybí, sestra se nepřihlásí"} <span className="text-sm text-muted">(NURSE_PASSWORD)</span></li>
               <li><Dot ok={cfg.sessionSecret} />Klíč relací {cfg.sessionSecret ? "nastaven" : "odvozen z hesel, doporučeno nastavit"} <span className="text-sm text-muted">(SESSION_SECRET)</span></li>
               <li><Dot ok={cfg.backendUrl && cfg.backendToken} />Spojení s Raspberry Pi {cfg.backendUrl && cfg.backendToken ? "nastaveno" : "chybí BACKEND_URL nebo BACKEND_TOKEN"}</li>
+              {cfg.backendProbe && (
+                <li><Dot ok={cfg.backendProbe.ok} />{cfg.backendProbe.ok ? `Raspberry Pi odpovídá (${cfg.backendProbe.ms} ms${cfg.backendProbe.fhir ? `, FHIR ${cfg.backendProbe.fhir === "ok" ? "připojen" : "nedostupný"}` : ""})` : <>Raspberry Pi z Vercelu <strong>nedosažitelné</strong>: {cfg.backendProbe.detail}</>}</li>
+              )}
               {cfg.offlineDemo && <li className="text-amber-800">Zapnut offline demo režim (NEXT_PUBLIC_DEMO_OFFLINE).</li>}
             </ul>
           ) : <p className="text-muted">Načítám…</p>}
