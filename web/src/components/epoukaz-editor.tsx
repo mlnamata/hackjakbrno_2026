@@ -85,7 +85,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
       const data = e.data as { errors?: string[]; warnings?: Warning[] } | undefined;
       if (data?.errors) { setErrors(data.errors); return; }
       if (e.status === 409 && data?.warnings) { setWarnings(data.warnings); setError("Nejdřív potvrďte všechny výstrahy („Beru na vědomí“)."); return; }
-      setError(ERROR_CS[e.message] ?? (e.status === 503 ? "Napojení na ePoukaz (SÚKL) není nastavené, poukaz nebyl vystaven." : e.message));
+      setError(ERROR_CS[e.message] ?? (e.status === 503 ? "Odeslání poukazu do centrálního úložiště (SÚKL) zatím není zapnuté, poukaz nebyl vystaven." : e.message));
     } else setError((e as Error).message);
   }
 
@@ -260,7 +260,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
                       {Object.entries(REIMBURSEMENT).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                     </select>
                   </Lab>
-                  <p className="text-sm text-muted">Maximální úhradu, konečnou cenu a doplatek doplní číselník zdravotnických prostředků (SÚKL), SomnoFlow je nevymýšlí{doc.max_price !== null ? `: ${doc.max_price} Kč` : "."}</p>
+                  <p className="text-sm text-muted">Maximální úhradu, konečnou cenu a doplatek doplní až napojení na číselník zdravotnických prostředků (SÚKL), které připravujeme{doc.max_price !== null ? `: ${doc.max_price} Kč` : "."}</p>
                 </Panel>
 
                 <Panel title="Údaje pro zdravotní pojišťovnu" hint="Podléhá-li poukaz schválení, předá se pojišťovně ke schválení. Pak jsou povinné specifikace a zdůvodnění.">
@@ -289,7 +289,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <Lab label="Notifikace">
                       <select data-testid="epk-notify" value={doc.patient.notify ?? ""} onChange={(e) => set({ patient: { ...doc.patient, notify: e.target.value || null } })} className={field}>
-                        <option value="">bez notifikace</option><option value="SMS">SMS</option><option value="EMAIL">E-mail (zatím nenastaveno)</option>
+                        <option value="">bez notifikace</option><option value="SMS">SMS</option><option value="EMAIL" disabled>E-mail (připravujeme)</option>
                       </select>
                     </Lab>
                     <Lab label="Druh pojištění">
@@ -317,7 +317,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
                 </Panel>
               </fieldset>
 
-              <Panel title="Souborové přílohy" hint="Přílohy (např. cenová kalkulace) se podle AMIS*HD nahrávají přímo do centrálního úložiště (CÚeP), ne na server nemocničního systému.">
+              <Panel title="Souborové přílohy" hint="Nahrávání příloh (např. cenové kalkulace) do centrálního úložiště CÚeP připravujeme.">
                 <p className="text-muted">Nejsou vloženy žádné dokumenty.</p>
               </Panel>
 

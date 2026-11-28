@@ -7,6 +7,7 @@ Detail a mapování: docs/06_KONEKTORY.md.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Protocol
 
 
@@ -48,6 +49,18 @@ class PatientDemographics:
     exchange: str = ""  # surová výměna s NIS (HL7 dotaz a odpověď / FHIR search), jen pro ukázku přenositelnosti
 
 
+@dataclass
+class ScheduledItem:
+    """Plánované nebo proběhlé vyšetření pacienta na jiném oddělení nemocnice (z NIS), pro kalendář objednávek."""
+
+    start: str  # YYYY-MM-DDTHH:MM
+    end: str
+    department: str  # např. Kardiologie
+    title: str  # např. Echokardiografie
+    category: str  # exam | visit | hospitalization | surgery
+    source: str = ""  # id konektoru
+
+
 class NisConnector(Protocol):
     id: str
     name: str
@@ -56,3 +69,7 @@ class NisConnector(Protocol):
     def send_report(self, report: ClinicalReport) -> Delivery: ...
 
     def fetch_patient(self, rc: str) -> PatientDemographics | None: ...
+
+    def fetch_schedule(self, rc: str, today: date) -> tuple[list[ScheduledItem], str]:
+        """Vyšetření pacienta na jiných odděleních (−30 až +90 dní) a surová výměna s NIS pro ukázku."""
+        ...

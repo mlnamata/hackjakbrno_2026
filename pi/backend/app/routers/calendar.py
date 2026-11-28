@@ -13,7 +13,9 @@ from pydantic import BaseModel, Field
 
 from app import store
 from app.config import get_settings
+from app.connectors import registry
 from app.domain import calendar as cal
+from app.fhir import codes as c
 from app.fhir.appointment import build
 from app.fhir.client import FhirClient, FhirError
 from app.services import datastore, sms
@@ -166,6 +168,39 @@ def list_(date_from: str = Query(alias="from"), date_to: str = Query(alias="to")
     rows = [a for a in _all() if a["end"] >= date_from and a["start"] < date_to
             and (not patient_id or a["patient_id"] == patient_id) and (include_cancelled or a["status"] != "cancelled")]
     return [_out(a) for a in sorted(rows, key=lambda a: (a["start"], a["id"]))]
+
+
+@router.get("/appointments/context")
+def context(patient_id: str, start: str = Query(pattern=r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$"),
+            kind: KindCode = "kontrola-pap", ignore_id: str | None = None) -> dict:
+    """Co dalšího pacient má kolem zvoleného času, aby to lékař viděl při objednání: termíny spánkového centra,
+    vyšetření na jiných odděleních z aktivního NIS (konektor), nemoc nahlášená v aplikaci. Jen upozornění."""
+    data = datastore.snapshot()
+    if patient_id not in data:
+        raise HTTPException(404, "patient_not_found")
+    today = _today()
+    when = cal.parse(start)
+    lo, hi = (when - timedelta(days=30)).isoformat(), (when + timedelta(days=90)).isoformat()
+    items = [{"start": a["start"], "end": a["end"], "title": cal.KINDS.get(a["kind"], (a["kind"],))[0],
+              "department": "Spánkové centrum", "category": "lab" if a["kind"] in ("psg", "titrace") else "visit",
+              "kind": a["kind"], "source": "somnoflow", "id": a["id"]}
+             for a in _all() if a["patient_id"] == patient_id and a["status"] != "cancelled"
+             and a["id"] != ignore_id and lo <= a["start"] <= hi]
+    nis, exchange, nis_error = registry.get(), "", None
+    rc = next((i["value"] for i in data[patient_id]["Patient"][0].get("identifier", []) if i.get("system") == c.RCIS),
+              None)
+    if rc:
+        try:
+            found, exchange = nis.fetch_schedule(rc, today)
+            items += [{"start": x.start, "end": x.end, "title": x.title, "department": x.department,
+                       "category": x.category, "kind": None, "source": x.source} for x in found
+                      if lo <= x.start <= hi]
+        except Exception as e:  # NIS nedostupný: kalendář funguje dál, lékař uvidí, že rozvrh z NIS chybí
+            nis_error = str(e)[:200]
+    sick = [{"date_from": d["date_from"], "date_to": d["date_to"]} for d in store.list_diary(patient_id, 20)
+            if d["kind"] == "nemoc"]
+    return {"patient_id": patient_id, "start": start, "nis": nis.id, "nis_error": nis_error, "exchange": exchange,
+            "items": sorted(items, key=lambda x: x["start"]), "hints": cal.context_hints(when, kind, items, sick)}
 
 
 @router.get("/appointments/slots")

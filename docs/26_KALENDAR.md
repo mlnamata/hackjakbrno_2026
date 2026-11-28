@@ -28,7 +28,7 @@ Využívá stejnou službu jako upozornění na nepoužívání PAP: poskytovate
 - API: `POST /appointments` a `PUT /appointments/{id}` berou `notify` (výchozí `true`), `DELETE /appointments/{id}?notify=false`; odpověď nese `sms.status` (`delivered`, `no_contact`, `not_requested`, `already_sent`, `not_needed`).
 
 ## Co zbývá
-Napojení na kalendář v AMIS (obousměrně) přes konektor NIS, hromadné rušení. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
+Zatím jen plánujeme (nepotvrzujeme jako hotové): napojení kalendáře na AMIS (obousměrně) přes konektor NIS a hromadné rušení termínů. Test: `pi/backend/tests/test_calendar.py`, E2E `tests/e2e/specs/23-kalendar.spec.ts`.
 
 ## 6. Demo data: kalendář jako v ostrém provozu
 Aby demo nevypadalo prázdně, **kalendář se při startu backendu sám naplní** (`app/seed/demo_calendar.py`, vypnutí `CALENDAR_DEMO_SEED=0`), ale jen když v něm nejsou žádné lokální termíny. Vychází z „dneška“ aplikace a zaplní tento a příští týden:
@@ -39,3 +39,19 @@ Aby demo nevypadalo prázdně, **kalendář se při startu backendu sám naplní
 - Pacienti se střídají (nikdo nemá dva termíny v rozmezí 7 dní), bez kolizí na zdrojích; stejný seed dává pokaždé stejný kalendář.
 - Na přehledu je karta **Dnes v ambulanci** s dnešními termíny.
 - Nové naplnění na požádání: `POST /api/v1/sim/calendar/seed` (smaže lokální termíny a vytvoří je znovu). Termíny jsou jen ve stavové SQLite, do FHIR se nezapisují (start nezatěžuje FHIR server); termíny z FHIR seedu (příští kontroly) zůstávají vedle nich.
+
+
+## Další vyšetření pacienta při objednání (28. 11.)
+
+V dialogu **Nová objednávka / Změnit termín** se po výběru pacienta a času ukáže panel **Další vyšetření pacienta**: termíny ve spánkovém centru a vyšetření na jiných odděleních nemocnice (−30 až +90 dní) a upozornění pro lékaře. Objednávku **neblokuje** (tvrdé kolize řeší dál `conflicts`, 409).
+
+| Upozornění (`domain/calendar.context_hints`) | Kdy |
+|---|---|
+| `same_day` | pacient má ten den jiné vyšetření (i noc v laboratoři končící ráno) |
+| `after_lab_night` | noc předtím je ve spánkové laboratoři (PSG, titrace) |
+| `duplicate` | stejný druh termínu už má objednaný v příštích 60 dnech |
+| `hospital_near` | plánovaná hospitalizace / operace ±7 dní |
+| `near` (info) | jiné vyšetření ±3 dny |
+| `patient_sick` (info) | pacient v aplikaci hlásí nemoc (deník) |
+
+Vyšetření z jiných oddělení dodá **aktivní konektor NIS** (`NisConnector.fetch_schedule`): NIS-A dotazem HL7 `SQM^S25` → `SRR^S26` (segmenty SCH), NIS-B FHIR `Appointment?patient.identifier=…`. Zatím simulované (`connectors/nis_directory.schedule_for`, stabilní podle RČ), v UI červená tečka. API `GET /appointments/context?patient_id&start&kind&ignore_id`. Prahy (60 dní, ±7, ±3) jsou NÁVRH, ověřit se zadavatelkou. Testy `tests/test_calendar_context.py`, E2E `24-kalendar-souvislosti`.
