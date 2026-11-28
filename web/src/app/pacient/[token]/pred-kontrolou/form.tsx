@@ -61,7 +61,7 @@ export function PrecheckForm({ token }: { token: string }) {
         <h1 className="text-3xl font-bold">Děkujeme</h1>
         <p className="text-xl">Dotazník jsme odeslali ambulanci. Lékař ho uvidí před kontrolou{st.visit_date ? ` ${fmt(st.visit_date)}` : ""}.</p>
         {done.components.length > 0 && <p className="text-lg text-muted">Požadované komponenty: {st.components.filter((c) => done.components.includes(c.code)).map((c) => c.label).join(", ")}.</p>}
-        <Link href={`/aplikace/${token}`} className="mt-4 flex min-h-14 items-center justify-center rounded-lg bg-primary px-4 text-lg font-semibold text-white">Zpět do aplikace</Link>
+        <Link href={`/pacient/${token}`} className="mt-4 flex min-h-14 items-center justify-center rounded-lg bg-primary px-4 text-lg font-semibold text-white">Zpět do aplikace</Link>
       </div>
     </main>
   );
@@ -69,7 +69,7 @@ export function PrecheckForm({ token }: { token: string }) {
     <main className={shell}>
       <h1 className="text-3xl font-bold">Dotazník před kontrolou</h1>
       <p className="text-xl">Zatím není potřeba. Zobrazí se týden před kontrolou{st.visit_date ? ` (${fmt(st.visit_date)})` : ""}.</p>
-      <Link href={`/aplikace/${token}`} className="flex min-h-14 items-center justify-center rounded-lg border-2 border-primary px-4 text-lg font-semibold text-primary">Zpět do aplikace</Link>
+      <Link href={`/pacient/${token}`} className="flex min-h-14 items-center justify-center rounded-lg border-2 border-primary px-4 text-lg font-semibold text-primary">Zpět do aplikace</Link>
     </main>
   );
 

@@ -24,7 +24,7 @@ function Sheet({ patientId, display, onClose }: { patientId: string; display: st
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", esc);
     api<Link>(`/patients/${patientId}/app`).then(setLink).catch((e) => {
-      if (e instanceof ApiError && e.status === 403) setLink({ token: `demo-${patientId}`, url: `/aplikace/demo-${patientId}`, created_at: null, demo: true });
+      if (e instanceof ApiError && e.status === 403) setLink({ token: `demo-${patientId}`, url: `/pacient/demo-${patientId}`, created_at: null, demo: true });
       else setErr("Odkaz se nepodařilo vydat, zkontrolujte spojení.");
     });
     return () => window.removeEventListener("keydown", esc);

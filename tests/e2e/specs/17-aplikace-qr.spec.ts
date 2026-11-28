@@ -10,7 +10,7 @@ test("QR kód aplikace pro pacienta: odkaz funguje, vydání nového ho zneplatn
   const sheet = nurse.getByTestId("patient-app-sheet");
   await expect(sheet.getByRole("img", { name: /QR kód aplikace/ })).toBeVisible({ timeout: 15_000 });
   const url = (await nurse.getByTestId("patient-app-url").innerText()).trim();
-  expect(url).toMatch(/\/aplikace\/[A-Za-z0-9_-]{10,}$/);
+  expect(url).toMatch(/\/pacient\/[A-Za-z0-9_-]{10,}$/);
 
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
   await phone.goto(url);

@@ -28,12 +28,12 @@ test("tablet umí přečíst otázku nahlas (čeština)", async ({ browser }) =>
 
 test("pacient s vysokým únikem dostane poradce a může požádat o konzultaci masky", async ({ browser }) => {
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true })).newPage();
-  await phone.goto("/aplikace/demo-S016/hodnoty");  // únik 30 l/min nad cílem
+  await phone.goto("/pacient/demo-S016/hodnoty");  // únik 30 l/min nad cílem
   await expect(phone.getByTestId("leak-advisor")).toContainText("Maska vám uniká");
   await phone.getByTestId("leak-consult").click();
   await expect(phone.getByTestId("leak-advisor")).toContainText("Sestra se vám ozve");
   const ok = await (await browser.newContext()).newPage();
-  await ok.goto("/aplikace/demo-S012/hodnoty");  // únik v normě: poradce se neukáže
+  await ok.goto("/pacient/demo-S012/hodnoty");  // únik v normě: poradce se neukáže
   await expect(ok.getByRole("heading", { name: "Moje hodnoty" })).toBeVisible();
   await expect(ok.getByTestId("leak-advisor")).toHaveCount(0);
 });

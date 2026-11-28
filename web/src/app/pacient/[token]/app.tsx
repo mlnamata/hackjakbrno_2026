@@ -61,7 +61,7 @@ function SickCard({ token }: { token: string }) {
     </section>
   );
   return (
-    <Link href={`/aplikace/${token}/denik?nemoc=1`} data-testid="app-sick" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-line bg-white px-4 text-[17px] font-semibold text-primary">
+    <Link href={`/pacient/${token}/denik?nemoc=1`} data-testid="app-sick" className="flex min-h-14 items-center justify-center rounded-2xl border-2 border-line bg-white px-4 text-[17px] font-semibold text-primary">
       Jsem nemocný/á, přístroj teď nepoužívám
     </Link>
   );
@@ -142,7 +142,7 @@ export function PatientApp({ token }: { token: string }) {
   if (state === "error" || !data) return (
     <main className="mx-auto flex max-w-md flex-col gap-4 p-8 text-xl">
       <p role="alert">Odkaz není platný. Požádejte ambulanci o nový.</p>
-      <Link href="/aplikace/nia" className="flex min-h-14 items-center justify-center rounded-xl bg-primary px-4 text-[17px] font-semibold text-white">Přihlásit se přes Identitu občana</Link>
+      <Link href="/pacient/nia" className="flex min-h-14 items-center justify-center rounded-xl bg-primary px-4 text-[17px] font-semibold text-white">Přihlásit se přes Identitu občana</Link>
     </main>
   );
 
@@ -168,9 +168,9 @@ export function PatientApp({ token }: { token: string }) {
           <p className="mt-1 text-[17px] leading-relaxed text-amber-900">{n.text}</p>
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={() => setRead((s) => new Set(s).add(n.id))} className="h-12 rounded-xl bg-amber-900 px-5 text-base font-semibold text-white">Rozumím</button>
-            {n.kind === "aids" && <Link href={`/aplikace/${token}/pomucky`} className="flex h-12 items-center rounded-xl border-2 border-slate-800 px-4 text-base font-semibold text-slate-900">Moje žádosti o pomůcky</Link>}
-            {n.kind === "message" && <Link href={`/aplikace/${token}/zpravy`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Otevřít zprávy</Link>}
-            {n.kind === "non_use" && <Link href={`/aplikace/${token}/denik`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Zapsat důvod do deníku</Link>}
+            {n.kind === "aids" && <Link href={`/pacient/${token}/pomucky`} className="flex h-12 items-center rounded-xl border-2 border-slate-800 px-4 text-base font-semibold text-slate-900">Moje žádosti o pomůcky</Link>}
+            {n.kind === "message" && <Link href={`/pacient/${token}/zpravy`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Otevřít zprávy</Link>}
+            {n.kind === "non_use" && <Link href={`/pacient/${token}/denik`} className="flex h-12 items-center rounded-xl border-2 border-amber-900 px-4 text-base font-semibold text-amber-900">Zapsat důvod do deníku</Link>}
           </div>
         </section>
       ))}
@@ -199,19 +199,19 @@ export function PatientApp({ token }: { token: string }) {
       </section>
 
       <nav aria-label="Další možnosti" className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-3">
-        <Link href={`/aplikace/${token}/hodnoty`} data-testid="app-values" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/hodnoty`} data-testid="app-values" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Moje hodnoty</span><span className="text-[15px] text-muted">noci, AHI, únik, spavost</span>
         </Link>
-        <Link href={`/aplikace/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Pomůcky</span><span className="text-[15px] text-muted">požádat o masku, filtry</span>
         </Link>
-        <Link href={`/aplikace/${token}/zpravy`} data-testid="app-messages" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/zpravy`} data-testid="app-messages" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Zprávy</span><span className="text-[15px] text-muted">napsat lékaři a sestře</span>
         </Link>
-        <Link href={`/aplikace/${token}/poznamky`} data-testid="app-notes" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/poznamky`} data-testid="app-notes" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Poznámky</span><span className="text-[15px] text-muted">jako notes, i pro lékaře</span>
         </Link>
-        <Link href={`/aplikace/${token}/denik`} data-testid="app-diary" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/denik`} data-testid="app-diary" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
           <span className="text-lg font-bold text-primary">Můj deník</span><span className="text-[15px] text-muted">nemoc, potíže s maskou</span>
         </Link>
       </nav>
@@ -222,12 +222,12 @@ export function PatientApp({ token }: { token: string }) {
         {pre?.due ? (
           <>
         {pre?.due && !pre.already_submitted && (
-          <Link href={`/aplikace/${token}/pred-kontrolou`} className="mt-3 flex min-h-14 items-center justify-center rounded-lg bg-primary px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník před kontrolou (2 minuty)</Link>
+          <Link href={`/pacient/${token}/pred-kontrolou`} className="mt-3 flex min-h-14 items-center justify-center rounded-lg bg-primary px-4 py-2 text-center text-[17px] font-semibold text-white">Vyplnit dotazník před kontrolou (2 minuty)</Link>
         )}
         {pre?.already_submitted && (
           <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-[17px] text-emerald-800">
             Dotazník před kontrolou jste odeslal(a), děkujeme.{" "}
-            <Link href={`/aplikace/${token}/pred-kontrolou`} className="font-semibold underline">Změnit odpovědi</Link>
+            <Link href={`/pacient/${token}/pred-kontrolou`} className="font-semibold underline">Změnit odpovědi</Link>
           </p>
         )}
           </>
@@ -257,7 +257,7 @@ export function PatientApp({ token }: { token: string }) {
         </section>
       )}
 
-      <button type="button" onClick={() => { forgetAppToken(); router.replace("/aplikace?odhlaseno=1"); }} className="mt-auto min-h-11 text-[15px] font-semibold text-primary">Odhlásit z tohoto telefonu</button>
+      <button type="button" onClick={() => { forgetAppToken(); router.replace("/pacient?odhlaseno=1"); }} className="mt-auto min-h-11 text-[15px] font-semibold text-primary">Odhlásit z tohoto telefonu</button>
       <p className="text-center text-xs text-muted">Při zdravotních potížích volejte ambulanci nebo linku 155. Aplikace nenahrazuje lékaře.</p>
     </main>
     </div>

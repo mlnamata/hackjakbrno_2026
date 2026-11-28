@@ -234,7 +234,7 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | `/import` | lékař/sestra | nahrání souboru → kontrola → potvrzení |
 | `/kiosk` | sestra | vytvoření QR pro pacienta |
 | `/dotaznik/[token]` | pacient (tablet) | ESS krokovaně + antropometrie |
-| `/aplikace/[token]` | pacient (telefon) | pacientská aplikace (PWA) |
+| `/pacient/[token]` | pacient (telefon) | pacientská aplikace (PWA) |
 | `/integrace` | demo | přepínač NIS, schránky NIS-A/NIS-B vedle sebe |
 | `/vyzkum` | lékař | kohorty, benchmark VoZP, export |
 

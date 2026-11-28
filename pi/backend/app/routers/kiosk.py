@@ -325,7 +325,7 @@ class AppTokenIn(BaseModel):
 def create_app_token(body: AppTokenIn) -> dict:
     token = secrets.token_urlsafe(12)
     store.create_app_token(token, body.patient_id)
-    return {"token": token, "url": f"/aplikace/{token}"}
+    return {"token": token, "url": f"/pacient/{token}"}
 
 
 def _app_view(token: str) -> PatientView:

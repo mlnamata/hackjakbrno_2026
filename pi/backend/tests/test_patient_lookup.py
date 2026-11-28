@@ -48,7 +48,7 @@ def test_questionnaires_in_patient_folder():
 
 def test_patient_app_link_stable_and_rotate():
     a = client.get("/api/v1/patients/S002/app", headers=AUTH).json()
-    assert a["url"] == f"/aplikace/{a['token']}" and a["patient_id"] == "S002"
+    assert a["url"] == f"/pacient/{a['token']}" and a["patient_id"] == "S002"
     assert client.get("/api/v1/patients/S002/app", headers=AUTH).json()["token"] == a["token"]  # stále stejný
     assert client.get(f"/api/v1/patient-app/{a['token']}/summary", headers=AUTH).status_code == 200
     b = client.post("/api/v1/patients/S002/app/rotate", headers=AUTH).json()

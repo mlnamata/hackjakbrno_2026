@@ -12,17 +12,17 @@
 
 | Funkce | Kde | Stav |
 |---|---|---|
-| Vstup do aplikace: QR kód od sestry, přihlášení přes Identitu občana (simulace), zapamatování v telefonu | `/aplikace`, `/aplikace/nia`, `patient_portal.nia_login` | ✅ |
-| Přehled terapie: poslední noc, adherence 7/30 dní, další kontrola | `/aplikace/[token]`, `GET /patient-app/{token}/summary` | ✅ |
-| Moje hodnoty: noci 30 dní, AHI, únik, tlak, ESS, BMI | `/aplikace/[token]/hodnoty`, `GET …/values` | ✅ |
-| Žádost o pomůcky a stav žádosti | `/aplikace/[token]/pomucky`, `…/components`, `…/component-requests` | ✅ |
-| Deník (nemoc, maska, špatný spánek, cesta) | `/aplikace/[token]/denik`, `…/diary` | ✅ jen zápis; **nemoc zatím nemění výpočty**, jen se připíše k varování |
+| Vstup do aplikace: QR kód od sestry, přihlášení přes Identitu občana (simulace), zapamatování v telefonu | `/pacient`, `/pacient/nia`, `patient_portal.nia_login` | ✅ |
+| Přehled terapie: poslední noc, adherence 7/30 dní, další kontrola | `/pacient/[token]`, `GET /patient-app/{token}/summary` | ✅ |
+| Moje hodnoty: noci 30 dní, AHI, únik, tlak, ESS, BMI | `/pacient/[token]/hodnoty`, `GET …/values` | ✅ |
+| Žádost o pomůcky a stav žádosti | `/pacient/[token]/pomucky`, `…/components`, `…/component-requests` | ✅ |
+| Deník (nemoc, maska, špatný spánek, cesta) | `/pacient/[token]/denik`, `…/diary` | ✅ jen zápis; **nemoc zatím nemění výpočty**, jen se připíše k varování |
 | Upozornění v aplikaci (nepoužívání, kontrola, dotazník) | `GET …/notifications` | ✅ |
-| Dotazník před kontrolou a ESS z aplikace | `/aplikace/[token]/pred-kontrolou`, `…/ess-session` | ✅ |
-| **Zprávy lékaři / sestře** | `/aplikace/[token]/zpravy`, personál `/zpravy-pacientu` | ✅ F2 (bez AI návrhu odpovědi) |
-| **Poznámky („notes“)** | `/aplikace/[token]/poznamky`, `…/notes`, složka „Poznámky pacienta“ | ✅ (#78) |
+| Dotazník před kontrolou a ESS z aplikace | `/pacient/[token]/pred-kontrolou`, `…/ess-session` | ✅ |
+| **Zprávy lékaři / sestře** | `/pacient/[token]/zpravy`, personál `/zpravy-pacientu` | ✅ F2 (bez AI návrhu odpovědi) |
+| **Poznámky („notes“)** | `/pacient/[token]/poznamky`, `…/notes`, složka „Poznámky pacienta“ | ✅ (#78) |
 | **E-mailová upozornění** | | ❌ chybí (F3), existuje jen SMS (docs/19) |
-| **Omluvené noci při nemoci** (nepočítají se do adherence) | `/aplikace/[token]` „Jsem nemocný/á“, `…/sick`, docs/05 §4.3b | ✅ (#75); epizody = deník `nemoc` + tabulka `sick_extensions` |
+| **Omluvené noci při nemoci** (nepočítají se do adherence) | `/pacient/[token]` „Jsem nemocný/á“, `…/sick`, docs/05 §4.3b | ✅ (#75); epizody = deník `nemoc` + tabulka `sick_extensions` |
 
 ## 1. Společná pravidla (platí pro všechny funkce)
 
@@ -44,7 +44,7 @@ Priorita: **P1** = požadavek majitele, stavět hned · **P2** = navržené vyle
 
 **Proč:** pacient si chce zapsat cokoli (jak se vyspal, otázky na kontrolu, vedlejší účinky), ne jen pevné kategorie deníku.
 
-- **UI pacient:** `/aplikace/[token]/poznamky`. Seznam poznámek (nejnovější nahoře), tlačítko „Nová poznámka“ (text do 2 000 znaků, datum výchozí dnes). Přepínač **„Ukázat lékaři“** (výchozí vypnuto = soukromá). Štítek „Na kontrolu“ (poznámka se objeví v kontrolním listu před návštěvou, #65). Úprava a smazání vlastní poznámky.
+- **UI pacient:** `/pacient/[token]/poznamky`. Seznam poznámek (nejnovější nahoře), tlačítko „Nová poznámka“ (text do 2 000 znaků, datum výchozí dnes). Přepínač **„Ukázat lékaři“** (výchozí vypnuto = soukromá). Štítek „Na kontrolu“ (poznámka se objeví v kontrolním listu před návštěvou, #65). Úprava a smazání vlastní poznámky.
 - **UI personál:** ve složce pacienta karta „Poznámky pacienta“, jen sdílené (`shared=1`). Soukromé poznámky personál **nevidí**.
 - **Data:** tabulka `patient_notes(id, patient_id, created_at, updated_at, note_date, text, shared INTEGER, for_visit INTEGER, deleted_at)`.
 - **API:**
@@ -60,7 +60,7 @@ Priorita: **P1** = požadavek majitele, stavět hned · **P2** = navržené vyle
 
 **Proč:** pacient se chce zeptat (maska tlačí, může přístroj na dovolenou, nedostal pomůcky), bez telefonování.
 
-- **UI pacient:** `/aplikace/[token]/zpravy`. Vlákna (konverzace). „Nová zpráva“: výběr **tématu** (Maska a pomůcky · Přístroj a tlak · Termín · Vyšetření a výsledky · Jiné), text do 2 000 znaků, volitelně **1 fotka** (např. otlak od masky; PNG/JPEG/WEBP do 2 MB, kontrola podle obsahu jako `routers/products.upload_image`). Nad formulářem trvalé upozornění: „Zprávy čteme v pracovní dny, odpovídáme do 2 pracovních dnů. Při zhoršení zdraví volejte 155.“ Stav zprávy: odesláno → přečteno → odpovězeno.
+- **UI pacient:** `/pacient/[token]/zpravy`. Vlákna (konverzace). „Nová zpráva“: výběr **tématu** (Maska a pomůcky · Přístroj a tlak · Termín · Vyšetření a výsledky · Jiné), text do 2 000 znaků, volitelně **1 fotka** (např. otlak od masky; PNG/JPEG/WEBP do 2 MB, kontrola podle obsahu jako `routers/products.upload_image`). Nad formulářem trvalé upozornění: „Zprávy čteme v pracovní dny, odpovídáme do 2 pracovních dnů. Při zhoršení zdraví volejte 155.“ Stav zprávy: odesláno → přečteno → odpovězeno.
 - **UI personál:** nová položka menu **„Zprávy od pacientů“** (`/zpravy-pacientu`) s počtem nepřečtených (jako odznak u Přehledu). Seznam vláken: pacient (pseudonym), téma, stáří; filtr „čeká na odpověď“, „moje“. Detail vlákna s historií, odpověď, **„Převzít“** (přiřadí si vlákno), **„Uzavřít“**. Odkaz na složku pacienta. Volitelně **„Návrh odpovědi (AI)“**: návrh vložený do pole, vizuálně AI (fialová, `AiBadge`), odešle se až po kliknutí člověka; v datech `ai_suggested=1`.
 - **Data:** `message_threads(id, patient_id, topic, status: open|answered|closed, assigned_to, created_at, updated_at)`, `messages(id, thread_id, author: patient|staff, author_label, text, image, created_at, read_at, ai_suggested INTEGER)`.
 - **API (pacient):** `GET /patient-app/{token}/threads`, `POST /patient-app/{token}/threads` `{topic, text}` (+ multipart foto `POST …/threads/{id}/image`), `GET /patient-app/{token}/threads/{id}` (označí odpovědi personálu jako přečtené), `POST /patient-app/{token}/threads/{id}/messages` `{text}`.
@@ -74,7 +74,7 @@ Priorita: **P1** = požadavek majitele, stavět hned · **P2** = navržené vyle
 
 **Proč:** pacient nemusí aplikaci otevírat, dozví se o odpovědi, připravených pomůckách, kontrole.
 
-- **Souhlas a ověření (double opt-in):** v aplikaci `/aplikace/[token]/nastaveni` pole e-mail + zaškrtnutí souhlasu → backend pošle ověřovací e-mail s odkazem `/aplikace/email/overit?k=<token>` (platnost 48 h). Do ověření se nic jiného neposílá. Každý e-mail má odkaz **„Odhlásit upozornění“** (`/aplikace/email/odhlasit?k=…`, bez přihlášení).
+- **Souhlas a ověření (double opt-in):** v aplikaci `/pacient/[token]/nastaveni` pole e-mail + zaškrtnutí souhlasu → backend pošle ověřovací e-mail s odkazem `/pacient/email/overit?k=<token>` (platnost 48 h). Do ověření se nic jiného neposílá. Každý e-mail má odkaz **„Odhlásit upozornění“** (`/pacient/email/odhlasit?k=…`, bez přihlášení).
 - **Kdy se posílá** (každé zvlášť vypínatelné v nastavení pacienta):
 
   | Událost | Výchozí | Text e-mailu (bez zdravotních údajů) |

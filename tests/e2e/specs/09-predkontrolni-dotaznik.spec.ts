@@ -3,7 +3,7 @@ import { newPageAs } from "./helpers";
 
 test("pacient vyplní dotazník před kontrolou, vybere komponenty, lékař ho vidí", async ({ browser }) => {
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true })).newPage();
-  await phone.goto("/aplikace/demo-S002");
+  await phone.goto("/pacient/demo-S002");
   await phone.getByRole("link", { name: /Vyplnit dotazník před kontrolou|Změnit odpovědi/ }).click();
   await phone.waitForURL(/pred-kontrolou/);
 

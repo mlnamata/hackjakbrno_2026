@@ -14,7 +14,7 @@ export function AppEntry() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     const t = rememberedAppToken();
-    if (t && !out) { router.replace(`/aplikace/${t}`); return; }
+    if (t && !out) { router.replace(`/pacient/${t}`); return; }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- úložiště je jen v prohlížeči
     setReady(true);
   }, [router, out]);
@@ -26,7 +26,7 @@ export function AppEntry() {
         <h1 className="mt-4 text-3xl font-bold leading-tight">Vaše terapie v mobilu</h1>
         {out && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-[17px] text-emerald-800">Z tohoto telefonu jste odhlášen(a).</p>}
         <p className="text-[17px] leading-snug text-muted">Uvidíte, jak používáte přístroj, své hodnoty, zprávy z ambulance a můžete požádat o nové pomůcky.</p>
-        <Link href="/aplikace/nia" data-testid="app-nia" className="flex min-h-16 items-center justify-center rounded-xl bg-primary px-4 text-center text-[18px] font-semibold text-white">
+        <Link href="/pacient/nia" data-testid="app-nia" className="flex min-h-16 items-center justify-center rounded-xl bg-primary px-4 text-center text-[18px] font-semibold text-white">
           Přihlásit se přes Identitu občana
         </Link>
         <p className="text-[15px] text-muted">Nebo naskenujte QR kód, který vám dala sestra v ambulanci. Telefon si přihlášení zapamatuje.</p>

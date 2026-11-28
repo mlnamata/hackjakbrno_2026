@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { PatientApp } from "./app";
 
-async function Inner({ params }: PageProps<"/aplikace/[token]">) {
+async function Inner({ params }: PageProps<"/pacient/[token]">) {
   const { token } = await params;
   return <PatientApp token={token} />;
 }
 
-export default function Page(props: PageProps<"/aplikace/[token]">) {
+export default function Page(props: PageProps<"/pacient/[token]">) {
   return (
     <Suspense fallback={<main className="p-8 text-xl text-muted">Načítám…</main>}>
       <Inner {...props} />

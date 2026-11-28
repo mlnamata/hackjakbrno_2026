@@ -1,12 +1,12 @@
 import { Suspense } from "react";
-import { MyValues } from "./view";
+import { MyDiary } from "./view";
 
-async function Inner({ params }: PageProps<"/aplikace/[token]/hodnoty">) {
+async function Inner({ params }: PageProps<"/pacient/[token]/denik">) {
   const { token } = await params;
-  return <MyValues token={token} />;
+  return <MyDiary token={token} />;
 }
 
-export default function Page(props: PageProps<"/aplikace/[token]/hodnoty">) {
+export default function Page(props: PageProps<"/pacient/[token]/denik">) {
   return (
     <Suspense fallback={<main className="mx-auto max-w-md p-8 text-xl text-muted">Načítám…</main>}>
       <Inner {...props} />

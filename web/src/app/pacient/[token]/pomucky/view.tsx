@@ -48,7 +48,7 @@ export function MyAids({ token }: { token: string }) {
     <div className="min-h-dvh bg-surface">
       <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-4 pb-6 pt-[max(1.5rem,env(safe-area-inset-top))] text-foreground">
         <header>
-          <Link href={`/aplikace/${token}`} className="mb-2 flex min-h-11 w-fit items-center text-[17px] font-semibold text-primary">‹ Zpět</Link>
+          <Link href={`/pacient/${token}`} className="mb-2 flex min-h-11 w-fit items-center text-[17px] font-semibold text-primary">‹ Zpět</Link>
           <Brand sub="Spánková ambulance" />
           <h1 className="mt-4 text-3xl font-bold">Pomůcky a komponenty</h1>
           <p className="mt-1 text-[17px] text-muted">Vyberte, co potřebujete. Sestra žádost připraví a dá vám vědět.</p>

@@ -61,7 +61,7 @@ export default function NiaSim() {
           )}
           {err && <p role="alert" className="text-[16px] font-medium text-red-700">{err}</p>}
         </form>
-        <Link href="/aplikace" className="text-center text-[16px] font-semibold text-[#2362a2]">Zpět</Link>
+        <Link href="/pacient" className="text-center text-[16px] font-semibold text-[#2362a2]">Zpět</Link>
       </main>
     </div>
   );

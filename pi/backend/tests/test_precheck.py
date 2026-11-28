@@ -65,7 +65,7 @@ def test_notification_in_app_and_sms_two_days_before_visit(monkeypatch):
     first = client.post("/api/v1/notifications/dispatch", headers=AUTH).json()
     sms = first["precheck_sms"]
     assert sms
-    assert all("/aplikace/" in x["text"] and x["text"].endswith("/pred-kontrolou") for x in sms)
+    assert all("/pacient/" in x["text"] and x["text"].endswith("/pred-kontrolou") for x in sms)
     assert store.notification_sent(sms[0]["patient_id"], "precheck", sms[0]["visit"])
     again = client.post("/api/v1/notifications/dispatch", headers=AUTH).json()
     assert again["precheck_sms"] == []  # jednou za kontrolu

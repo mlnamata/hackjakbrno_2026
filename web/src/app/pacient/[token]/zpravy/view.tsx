@@ -103,7 +103,7 @@ export function MyMessages({ token }: { token: string }) {
         <header>
           {open || creating
             ? <button type="button" onClick={() => { setOpen(null); setCreating(false); setErr(null); }} className="mb-2 flex min-h-11 w-fit items-center text-[17px] font-semibold text-primary">‹ Všechny zprávy</button>
-            : <Link href={`/aplikace/${token}`} className="mb-2 flex min-h-11 w-fit items-center text-[17px] font-semibold text-primary">‹ Zpět</Link>}
+            : <Link href={`/pacient/${token}`} className="mb-2 flex min-h-11 w-fit items-center text-[17px] font-semibold text-primary">‹ Zpět</Link>}
           <Brand sub="Spánková ambulance" />
           <h1 className="mt-4 text-3xl font-bold">{open ? open.topic_label : "Zprávy"}</h1>
           <p className="mt-2 rounded-xl bg-amber-50 p-3 text-base text-amber-900" data-testid="msg-notice">

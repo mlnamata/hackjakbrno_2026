@@ -110,7 +110,7 @@ def _precheck_sms(data: dict, today, s) -> list[dict]:
             continue
         if store.notification_sent(pid, "precheck", nv) or store.latest_precheck(pid, nv[:4] + "-01-01"):
             continue
-        link = f"{s.public_base_url.rstrip('/')}/aplikace/{store.get_or_create_app_token(pid)}/pred-kontrolou"
+        link = f"{s.public_base_url.rstrip('/')}/pacient/{store.get_or_create_app_token(pid)}/pred-kontrolou"
         days = (datetime.fromisoformat(nv).date() - today).days
         when = "dnes" if days == 0 else "zítra" if days == 1 else f"za {days} dny"
         text = (f"SomnoFlow: kontrola ve spánkové ambulanci je {when}. "
