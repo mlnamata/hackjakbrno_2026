@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SomnoFlow: pitch 3 min</title>
+<style>
+:root{--bg:#F4F6F9;--ink:#14213D;--muted:#52607A;--blue:#1E4BB8;--line:#D5DCE8;--ok:#1F7A4D;--warn:#9A5B00}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--bg);color:var(--ink);font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.slide{display:none;min-height:100vh;padding:5vh 6vw;flex-direction:column;justify-content:center;gap:2.4vh}
+.slide.on{display:flex}
+h1{font-size:clamp(2rem,5.2vw,4.2rem);line-height:1.08;letter-spacing:-.01em}
+h2{font-size:clamp(1.1rem,1.9vw,1.6rem);font-weight:600;color:var(--blue)}
+p,li{font-size:clamp(1.05rem,2vw,1.7rem);line-height:1.35}
+.muted{color:var(--muted)}
+.row{display:flex;gap:4vw;align-items:center;flex-wrap:wrap}
+.grow{flex:1 1 380px}
+.qr{width:min(26vw,300px);min-width:180px;background:#fff;padding:14px;border:1px solid var(--line);border-radius:10px}
+.qr svg{display:block;width:100%;height:auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2vw}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.6vh 1.4vw}
+.stat b{display:block;font-size:clamp(1.8rem,3.6vw,3rem);color:var(--blue);line-height:1.1}
+.stat span{font-size:clamp(.9rem,1.4vw,1.15rem);color:var(--muted)}
+.flow{display:flex;gap:1.2vw;align-items:stretch;flex-wrap:wrap}
+.node{flex:1 1 170px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:1.4vh 1.2vw;font-size:clamp(1rem,1.7vw,1.4rem)}
+.node small{display:block;color:var(--muted);font-size:.78em;margin-top:.4em}
+.arrow{align-self:center;color:var(--blue);font-size:2rem}
+.check li{list-style:none;padding-left:1.7em;position:relative;margin:.35em 0}
+.check li::before{content:"\2713";position:absolute;left:0;color:var(--ok);font-weight:700}
+.tag{display:inline-block;font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:var(--blue);padding:.25em .7em;border-radius:6px;width:fit-content}
+.cue{background:#fff;border-left:5px solid var(--blue);border-radius:6px;padding:1.4vh 1.6vw}
+.cue li{margin:.25em 0 .25em 1.1em}
+.warn{color:var(--warn);font-weight:700}
+.foot{position:fixed;left:6vw;right:6vw;bottom:2vh;display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted)}
+.notes{display:none;position:fixed;inset:auto 0 0 0;background:#14213D;color:#fff;padding:2vh 6vw 5vh;z-index:9}
+.notes.on{display:block}.notes p{font-size:clamp(1rem,1.7vw,1.4rem)}
+@media print{.slide{display:flex!important;min-height:auto;height:100vh;page-break-after:always}.foot,.notes{display:none!important}}
+</style>
+</head>
+<body>
+
+<section class="slide on" data-notes="Dotazník na papír a přepis. Výsledky vyšetření kopírované jako text. Data z přístroje vytištěná a přepsaná. 20 minut na pacienta, 1 200 hodin ročně (údaje FN Brno). Přístroj za 35 až 100 tisíc často leží ve skříni: u VoZP nemá ve 2. roce žádnou aktivitu až 29,9 % pacientů (ukazatel, ne přesné číslo). Porotci mezitím vyplňují dotazník na telefonu.">
+  <span class="tag">Výzva 3 · Digitální spánkové centrum</span>
+  <h1>Vyplňte si dotazník spavosti.<br>Za 2 minuty uvidíte, kam míří.</h1>
+  <div class="row">
+    <div class="qr" aria-label="QR kód na demo"> <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" shape-rendering="crispEdges"><path fill="#FFFFFF" d="M0 0h29v29H0z"/><path stroke="#1E4BB8" d="M0 0.5h7m1 0h1m1 0h3m2 0h2m1 0h1m3 0h7M0 1.5h1m5 0h1m1 0h1m2 0h1m4 0h1m1 0h2m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h2m5 0h2m1 0h1m3 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m2 0h1m1 0h2m3 0h2m2 0h1m1 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h5m1 0h3m1 0h2m2 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m5 0h1m2 0h2m3 0h1m1 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M10 7.5h1m2 0h1m1 0h2m2 0h2M0 8.5h1m2 0h6m1 0h4m2 0h2m1 0h1m1 0h1m2 0h1m1 0h3M0 9.5h2m1 0h3m6 0h2m2 0h1m2 0h1m3 0h2m1 0h2M0 10.5h3m1 0h4m1 0h3m1 0h1m1 0h3m4 0h2m2 0h1M3 11.5h2m3 0h1m2 0h1m1 0h1m1 0h1m1 0h1m2 0h2m3 0h1m2 0h1M1 12.5h2m3 0h5m1 0h2m2 0h1m2 0h2m1 0h2m4 0h1M0 13.5h4m4 0h3m2 0h4m5 0h7M0 14.5h3m3 0h2m5 0h1m1 0h1m3 0h1m2 0h3m1 0h1m1 0h1M1 15.5h2m1 0h1m2 0h2m1 0h3m5 0h3m2 0h1m2 0h1m1 0h1M2 16.5h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m3 0h1m4 0h1m1 0h1M0 17.5h1m2 0h3m1 0h1m1 0h1m2 0h4m2 0h3m3 0h1m1 0h2M0 18.5h2m1 0h10m2 0h1m3 0h2m4 0h1m2 0h1M0 19.5h4m1 0h1m3 0h3m2 0h1m1 0h1m1 0h1m4 0h1m1 0h2M0 20.5h2m2 0h4m1 0h3m1 0h5m2 0h8M8 21.5h1m1 0h1m1 0h1m1 0h2m2 0h1m1 0h1m3 0h2M0 22.5h7m1 0h2m2 0h1m1 0h2m2 0h3m1 0h1m1 0h2M0 23.5h1m5 0h1m1 0h1m1 0h3m1 0h1m2 0h1m2 0h1m3 0h1M0 24.5h1m1 0h3m1 0h1m1 0h3m1 0h5m2 0h7m1 0h2M0 25.5h1m1 0h3m1 0h1m1 0h1m1 0h1m2 0h1m1 0h3m3 0h1m6 0h1M0 26.5h1m1 0h3m1 0h1m2 0h1m2 0h1m2 0h1m1 0h2m2 0h1m1 0h2m1 0h3M0 27.5h1m5 0h1m4 0h1m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m1 0h2m1 0h1M0 28.5h7m1 0h2m1 0h1m1 0h1m4 0h3m1 0h4"/></svg> </div>
+    <div class="grow">
+      <div class="stats">
+        <div class="stat"><b>20 min</b><span>administrativy na jednoho pacienta</span></div>
+        <div class="stat"><b>1 200 h</b><span>ročně ve spánkovém centru</span></div>
+        <div class="stat"><b>až 29,9 %</b><span>přístrojů bez aktivity ve 2. roce (proxy, data VoZP)</span></div>
+      </div>
+      <p class="muted" style="margin-top:1.4vh">Údaje o 20 min a 1 200 h: FN Brno, konzultace 27. 11. 2026. Přístroj 35 až 100 tisíc Kč.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-notes="SomnoFlow: jeden datový tok, nezávislý na nemocničním systému, postavený na standardu FHIR. Systém připraví, lékař potvrdí. Všechny čtyři body ze zadání dnes ukážeme živě.">
+  <span class="tag">Řešení</span>
+  <h1>SomnoFlow: jeden datový tok od pacienta po zprávu</h1>
+  <div class="flow">
+    <div class="node">Pacient<small>dotazník na tabletu nebo telefonu</small></div><div class="arrow">&rarr;</div>
+    <div class="node">Diagnostika a PAP<small>Nox, prismaCLOUD, AirView</small></div><div class="arrow">&rarr;</div>
+    <div class="node">Klinická zpráva<small>včetně celých tabulek</small></div><div class="arrow">&rarr;</div>
+    <div class="node">Databáze a dashboard<small>FHIR R4, varování, výzkum</small></div>
+  </div>
+  <ul class="check">
+    <li>Dotazník na tabletu se skóre (ESS, BMI)</li>
+    <li>Propojená data a přehled pacienta</li>
+    <li>Automatická zpráva s kompletní tabulkou</li>
+    <li>Přenositelnost: dva simulované NIS, vyměnitelné konektory</li>
+  </ul>
+</section>
+
+<section class="slide" data-notes="Dashboard: odpovědi z vašich telefonů, skóre a BMI spočítané. iPad v ruce je stejný dotazník pro pacienta v čekárně. Tablet se přihlásí do režimu tablet, personál na něj dotazník pošle jedním klikem. Neříkat, že AI diagnostikuje.">
+  <span class="tag">Demo 1 · 0:35</span>
+  <h1>Dotazník: vaše odpovědi jsou už v systému</h1>
+  <div class="cue"><ul>
+    <li>Přehled lékaře: nové dotazníky z telefonů porotců</li>
+    <li>Skóre ESS a BMI spočítá deterministický kód, ne AI</li>
+    <li>iPad: Dotazník pro pacienta &rarr; vybrat tablet &rarr; otevře se sám</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-notes="Nahrát report z Noxu (soubor na ploše). Pacient je přiřazen podle rodného čísla. Systém ukáže varování: celkový čas spánku nesedí se součtem stadií. Neopravuje ho potichu, ukáže ho lékaři. Zpráva podle šablony s celou tabulkou, potom Kopírovat do AMIS. Lékař potvrzuje.">
+  <span class="tag">Demo 2 · 1:05</span>
+  <h1>Report z Noxu &rarr; zpráva s celou tabulkou</h1>
+  <div class="cue"><ul>
+    <li>Import <b>nox_S001_psg.json</b>, pacient přiřazen podle RČ</li>
+    <li class="warn">Varování: TST 353 min nesedí se součtem stadií 313,4 min (neopravujeme potichu)</li>
+    <li>Zpráva ze šablony, tabulka respiračních událostí 1:1, potvrzení lékařem</li>
+    <li>Kopírovat do AMIS</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-notes="Odeslat do NIS-A, to je HL7 v2, dnešní AMIS. Přepnout. Stejná zpráva do NIS-B, to je FHIR, budoucí NIS. Výměna NIS znamená výměnu jednoho konektoru.">
+  <span class="tag">Demo 3 · 1:45</span>
+  <h1>Výměna NIS = výměna jednoho konektoru</h1>
+  <div class="flow">
+    <div class="node">Zpráva<small>jedna, ověřená lékařem</small></div><div class="arrow">&rarr;</div>
+    <div class="node">NIS-A<small>HL7 v2 (dnešní AMIS)</small></div>
+    <div class="node">NIS-B<small>FHIR (budoucí NIS)</small></div>
+  </div>
+  <p class="muted">Integrace NIS: dvě schránky vedle sebe, co přišlo do které.</p>
+</section>
+
+<section class="slide" data-notes="Worklist: 3 noci bez přístroje, pacient už má upozornění v aplikaci. Telemetrie 25268 připravena k vykázání, to jsou peníze pro nemocnici. Pacientská aplikace podrobně jen v Q&A.">
+  <span class="tag">Přehled · 2:15</span>
+  <h1>Kdo potřebuje zásah, vidí lékař na první pohled</h1>
+  <div class="cue"><ul>
+    <li>Varování seřazená podle závažnosti, každé s důvodem a odkazem na pacienta</li>
+    <li>3 noci pod 4 hodiny: pacient dostane upozornění, lékař zprávu</li>
+    <li>Telemetrická kontrola 25268 připravená k vykázání</li>
+  </ul></div>
+</section>
+
+<section class="slide" data-notes="Raspberry Pi nad hlavou: celé spánkové centrum on-prem, data neopustí nemocnici, FHIR na InterSystems IRIS. Připraveno k pilotnímu ověření ve FN Brno v Q1 2027. Zlaté pravidlo: systém připraví, lékař potvrdí a podepíše.">
+  <span class="tag">Dopad · 2:35</span>
+  <h1>Hotovo k pilotu, bez vazby na jeden NIS</h1>
+  <ul class="check">
+    <li>On-prem: celé centrum běží na Raspberry Pi, FHIR na InterSystems IRIS</li>
+    <li>V UI jen pseudonymy, klinické výpočty dělá testovaný kód</li>
+    <li>AI jen navrhuje, do záznamu jde až po potvrzení lékařem</li>
+    <li>Další krok: pilotní ověření ve FN Brno</li>
+  </ul>
+</section>
+
+<div class="foot"><span>SomnoFlow · Hack jak Brno 2026</span><span id="n"></span><span>&larr; &rarr; listovat · N poznámky · F celá obrazovka</span></div>
+<div class="notes" id="notes"><p id="nt"></p></div>
+
+<script>
+const S=[...document.querySelectorAll(".slide")];let i=0;
+function go(k){i=Math.max(0,Math.min(S.length-1,k));S.forEach((s,j)=>s.classList.toggle("on",j===i));
+ document.getElementById("n").textContent=(i+1)+" / "+S.length;document.getElementById("nt").textContent=S[i].dataset.notes||"";history.replaceState(null,"","#"+(i+1));}
+addEventListener("keydown",e=>{
+ if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();go(i+1)}
+ else if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(i-1)}
+ else if(e.key==="Home")go(0);else if(e.key==="End")go(S.length-1);
+ else if(e.key==="n"||e.key==="N")document.getElementById("notes").classList.toggle("on");
+ else if(e.key==="f"||e.key==="F"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+addEventListener("click",e=>{if(e.clientX>innerWidth/2)go(i+1);else go(i-1)});
+go((parseInt(location.hash.slice(1))||1)-1);
+</script>
+</body>
+</html>
