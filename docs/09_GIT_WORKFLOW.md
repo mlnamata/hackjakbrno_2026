@@ -49,6 +49,8 @@ git push origin main
 
 **Vercel Ignored Build Step** (Project Settings → Git → Ignored Build Step → Custom): `[ "$VERCEL_GIT_COMMIT_REF" != "main" ] || git diff --quiet "${VERCEL_GIT_PREVIOUS_SHA:-HEAD^}" HEAD -- . ../shared 2>/dev/null` (exit 0 = build přeskočit: pracovní větve `claude/*` se nestaví vůbec, `main` jen když se změnil `web/` nebo `shared/`; denní limit bezplatného tarifu je 100 nasazení, #57) (Root Directory je `web`; `VERCEL_GIT_PREVIOUS_SHA` zachytí i push více commitů najednou). Šetří build minuty a frontu deployů.
 
+**Od 28. 11. je to v kódu: `web/vercel.json`** (přebíjí nastavení v dashboardu): stejný `ignoreCommand` a navíc `git.deploymentEnabled` vypnuté pro `claude/**` a `backup/**`. Pozor: podle dokumentace Vercelu se **zrušený build (ignoreCommand) stále počítá do limitu nasazení**; limit šetří až `deploymentEnabled: false`, kdy nasazení vůbec nevznikne. Zálohy `backup/*` (každé 2 h) a pracovní větve agentů proto nasazení nespouští. Ověřit po prvním pushi v Deployments (#57).
+
 ## Tagy milníků
 
 ```bash
