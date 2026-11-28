@@ -34,3 +34,11 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Role, kiosk a iPad
+
+- **Přihlášení:** dvě role, lékař (`DOCTOR_PASSWORD`) a sestra (`NURSE_PASSWORD`), oprávnění v `src/lib/auth.ts`, vynucuje je `src/proxy.ts`. Bez hesel v prostředí je web otevřený (jen lokální vývoj).
+- **Nastavení** (`/nastaveni`, jen lékař): stav backendu, kontrola nastavení přístupů, název tabletu, matice oprávnění.
+- **Stálé tablety na pobočce:** sestra se přihlásí, otevře Dotazník (QR, tablet), vybere pacienta a dá „Předat tablet pacientovi“. Tablet se zamkne na dotazníku (tlačítko Zpět nikam nevede), po odeslání se výsledek za 12 s skryje a odemkne ho jen heslo sestry. Odpovědi se objeví v Přehledu lékaře. Při výpadku Wi-Fi se uloží v tabletu a odešlou se samy.
+- **iPad:** v Safari „Sdílet → Přidat na plochu“ (aplikace pak běží na celou obrazovku), pro stálý provoz zapnout Řízený přístup (Nastavení → Zpřístupnění).
+- **Lokální zkouška s backendem:** `python3 scripts/generate_synthetic.py`, v `pi/backend`: `DATA_SOURCE=bundles BUNDLES_DIR=../../data/synthetic/bundles DB_PATH=/tmp/somno.db API_TOKEN=devtoken uvicorn app.main:app`, ve `web`: `BACKEND_URL=http://localhost:8000 BACKEND_TOKEN=devtoken DOCTOR_PASSWORD=x NURSE_PASSWORD=y npm run dev`.
