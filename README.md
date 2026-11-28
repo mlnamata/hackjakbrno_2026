@@ -4,6 +4,8 @@
 
 Jeden datový tok pro spánkovou medicínu: **dotazník na tabletu → diagnostika (Nox) → domácí PAP terapie (prismaCLOUD, AirView) → automatická klinická zpráva → databáze, dashboard a výzkum**. Nezávisle na nemocničním systému: k AMIS i k jeho nástupci se připojujeme vyměnitelnými konektory nad **HL7 FHIR R4**.
 
+**Produkce:** <https://somnoflow.reachout.cz> (personál) · porota bez hesla: tlačítko „Přihlásit do dema“ nebo [/demo](https://somnoflow.reachout.cz/demo) · pacientský portál [/pacient](https://somnoflow.reachout.cz/pacient). Všechna data jsou syntetická.
+
 > **Pro AI agenty:** začni v [AGENTS.md](AGENTS.md). Povinně používáš **R.U.Ch** ([docs/10_RUCH.md](docs/10_RUCH.md)) a pushuješ na `main` ([docs/09_GIT_WORKFLOW.md](docs/09_GIT_WORKFLOW.md)).
 > **Pro Claude na Raspberry Pi:** postupuj podle [RASPBERRY_PI.md](RASPBERRY_PI.md).
 
@@ -52,7 +54,7 @@ Detail: [docs/04_ARCHITEKTURA.md](docs/04_ARCHITEKTURA.md). Datový model: [docs
 | Výzkum a provoz | `/analytics/*`, `/telemetry/*`, `/notifications/dispatch` | benchmark VoZP, kohorty, ušetřený čas, telemetrie 25268 (návrh), SMS při nepoužívání |
 | Most do MDTcore | `/connectors/mdtcore/send` | souhrn spánku jako FHIR komorbidita |
 
-Web (Next.js) se dodělává (dashboard, detail pacienta). Otevřené úkoly: GitHub issues.
+Web (Next.js 16, `web/src/app`) běží na produkci: přehled s varováními, pacienti a složka pacienta, kalendář objednávek, import, editor zpráv a tvorba dokumentu, ePoukaz, pomůcky, zprávy pacientů, integrace NIS, správa uživatelů, tablet/kiosk pro dotazník a pacientský portál `/pacient`. E2E testy (Playwright): `tests/e2e`. Otevřené úkoly: GitHub issues, stav předávky: [docs/HANDOFF.md](docs/HANDOFF.md).
 
 ## Rychlý start
 
@@ -113,3 +115,12 @@ Raspberry Pi (celý backend + FHIR server): [RASPBERRY_PI.md](RASPBERRY_PI.md).
 | [docs/16_VYLEPSENI.md](docs/16_VYLEPSENI.md) | Vylepšení nad rámec zadání (rychlé výhry, bonusy, roadmapa) |
 | [docs/17_OVERENI.md](docs/17_OVERENI.md) | Ověření přípravy: pokrytí konzultace, testy, opravy |
 | [docs/18_ZJISTENO.md](docs/18_ZJISTENO.md) | Exporty Nox/prisma/AirView, prahy varování se zdroji, datový slovník REDCap |
+| [docs/23_NOCNI_PROTOKOL.md](docs/23_NOCNI_PROTOKOL.md) | Digitální noční protokol spánkového technika |
+| [docs/24_DESIGN.md](docs/24_DESIGN.md) | Design: zdůvodnění a pravidla |
+| [docs/25_ERECEPT_EPOUKAZ.md](docs/25_ERECEPT_EPOUKAZ.md) | eRecept / ePoukaz, kontrola objednávek, export pro pojišťovnu |
+| [docs/26_KALENDAR.md](docs/26_KALENDAR.md) | Kalendář objednávání pacientů |
+| [docs/27_SPRAVCE_UZIVATELE.md](docs/27_SPRAVCE_UZIVATELE.md) | Správce a uživatelské účty personálu |
+| [docs/28_PACIENTSKY_PORTAL.md](docs/28_PACIENTSKY_PORTAL.md) | Pacientský portál: poznámky, zprávy, e-mail, omluvené noci |
+| [docs/29_DOTAZNIKY_MEZI_KONTROLAMI.md](docs/29_DOTAZNIKY_MEZI_KONTROLAMI.md) | Dotazníky mezi kontrolami (ESS každých 90 dní) |
+| [docs/30_MODULY.md](docs/30_MODULY.md) | Moduly dlouhodobého sledování (spánek, domácí ventilace) |
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Předávka: co je hotové, co zbývá, co je neověřené |
