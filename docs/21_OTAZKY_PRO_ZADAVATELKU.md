@@ -125,6 +125,14 @@ Tyto otázky mění nejvíc. Jsou v tabulkách níže označené ⭐.
 | J3 | Co po soutěži: je zájem o **pilot** ve FN Brno? S kým se domluvit (vedení, IT, DPO) a jaký je realistický termín? | Plán po soutěži | pilot Q1 2027 | docs/03 | |
 | J4 | Komu patří **kód a výsledky** (autoři, nemocnice, licence)? | Otevřený zdroj, nebo uzavřený | otevřeně, licence dohodnout | README | |
 
+## K. Kalendář objednávání (docs/26)
+1. Jaká je ordinační doba ambulance (dnes 7:00 až 16:00 po až pá) a jsou dvě ambulance, nebo víc?
+2. Jak dlouho trvá kontrola PAP, první vyšetření, nasazení polygrafu a výdej komponent? Používáme 30, 45, 30 a 20 minut.
+3. Jak se objednává noc v laboratoři (nástup 19:00 až 23:00, lůžka 1 až 5)? Smí být víc nocí za sebou?
+4. Má se pacient při objednání upozornit SMS hned a den předem? Jak se mají řešit pacienti bez telefonu?
+5. Kdo smí termíny rušit a přesouvat (jen lékař, i sestra)? Má se zrušení zdůvodňovat?
+6. Má se kalendář synchronizovat s AMIS, nebo ho nahradí a AMIS ho jen čte?
+
 ## Jak odpovědi použít
 
 1. Odškrtnout odpovědi sem a **nahradit „náš výchozí předpoklad“** tím, co řekla.

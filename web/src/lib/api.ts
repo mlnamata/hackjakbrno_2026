@@ -16,7 +16,7 @@ const MOCK: [RegExp, (m: RegExpMatchArray) => string][] = [
 ];
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public data?: unknown) {
     super(message);
   }
 }
@@ -49,7 +49,8 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
         return mock<T>(path);
       }
       const detail = typeof body === "object" && body ? (body.detail ?? body.error) : body;
-      throw new ApiError(r.status, typeof detail === "string" ? detail : `HTTP ${r.status}`);
+      const code = typeof detail === "string" ? detail : (detail && typeof detail === "object" && "error" in detail ? String(detail.error) : `HTTP ${r.status}`);
+      throw new ApiError(r.status, code, detail);
     }
     lastSource = "live";
     return body as T;
