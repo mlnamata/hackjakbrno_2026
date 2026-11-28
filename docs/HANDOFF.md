@@ -52,3 +52,31 @@ Rezervace: komentář „Beru (Claude-3)“ u issue. Vše je na `main`, každé 
 
 - **#74 ePoukaz podle AMIS*HD:** hotovo (docs/25 §7, §8). Zbývá napojení na SÚKL/CÚeP (certifikát), příloh do CÚeP, e-mailová notifikace.
 - **Kalendář (#70):** demo data při startu (`CALENDAR_DEMO_SEED`), karta „Dnes v ambulanci“ na přehledu, docs/26 §6.
+
+## Předání od Claude-3 (28. 11. večer): co je hotové, co zbývá, jak to spustit
+
+**Hotové a na `main` (každé s testy a docs):** kalendář objednávání + SMS (docs/26, #70), ePoukaz podle AMIS*HD + objednávání z historie (docs/25 §7–9, #74), pomůcky připravené → upozornění pacienta (#69), pomocníci pro starší pacienty: předčítání, poradce při úniku, souhlas jako FHIR Consent (docs/19, docs/28, #66), demo data kalendáře při startu (`CALENDAR_DEMO_SEED`), tlačítko „Přihlásit do dema“. Jiný agent dokončil #75 (Jsem nemocný) a #78 (poznámky), pracuje na dalších bodech docs/28.
+
+**Co zbývá (vezmi si, napiš do issue „Beru“):**
+- **#65** (nikdo nezačal): kontrolní list před návštěvou (1 stránka na pacienta, tisk/PDF: adherence, únik, AHI, ESS, nároky, předkontrolní dotazník, poznámky „Na kontrolu“ z #78), stav tabletu v reálném čase („pacient vyplňuje“ / „hotovo“, zrušení omylem odeslaného), předvyplněný poukaz na komponenty při vzniku nároku (využít `GET /patients/{id}/epoukaz-draft?code=` a `order-history`).
+- **#76** (zprávy pacientů) pravděpodobně řeší druhý agent; zeptej se v issue, než začneš.
+- **#77** e-mail: rozhodnuto „zatím jen slibujeme“ (docs/25 §9). Stavět jen na výslovný pokyn.
+- **#72** zbytek kalendáře: hromadné rušení, hodina v připomínce (`_visit_reminders`), termíny v aplikaci pacienta. Synchronizace s AMIS jen plánujeme.
+- **#67** čeká na zadavatelku (klinické prahy), **#71** zkontroluj, zda ho nepokryl správce účtů (`routers/accounts.py`).
+- Lidské: #56 (Vercel limit nasazení, produkce stojí na starší verzi), #60, #61 (iPad), #62, #43, #48.
+
+**Pravidla, na která se narazilo:** na webu se nepíše slovo „simulace“ (jen červená tečka `SimDot`); co není napojené, píšeme „připravujeme“ (docs/25 §9); jeden ePoukaz = jeden prostředek; UI personálu smí ukazovat jméno a RČ, do AI/SMS/logů jen pseudonym; klinickou logiku počítá deterministický kód s testy. Před zahájením `git pull --rebase`: dva agenti spolu už jednou udělali totéž (#75), proto nejdřív komentář „Beru“ v issue.
+
+**Jak spustit lokálně (a čím se to rozbije):**
+```bash
+# backend (čistá databáze, jinak zůstanou termíny z minula a demo seed se přeskočí; proměnná je DB_PATH, ne SQLITE_PATH)
+cd pi/backend && API_TOKEN=t DATA_SOURCE=bundles CLOCK_TODAY=2026-11-27 DB_PATH=/tmp/sf.db python3 -m uvicorn app.main:app --port 8000
+# web (po npm run build; starý „next start“ je třeba zabít: pkill -f next-server)
+cd web && BACKEND_URL=http://localhost:8000 BACKEND_TOKEN=t DOCTOR_PASSWORD=x NURSE_PASSWORD=x SESSION_SECRET=s npx next start -p 3111
+# E2E (přihlášení jménem: lekar / sestra, heslo x)
+cd tests/e2e && npm install && E2E_BASE_URL=http://localhost:3111 E2E_DEMO=1 npx playwright test --trace off
+```
+- Zastaralá syntetická data (jiný počet pacientů, než čekají testy): `python3 scripts/generate_synthetic.py`.
+- Testy `02-role` a `24-spravce-uzivatele` potřebují účet správce v prostředí (`ADMIN_PASSWORD`), bez něj selžou, i když kód je v pořádku.
+- Číslování E2E specifikací se kolizí s jinými agenty (dvě `24-…`, `27-…`, `28-…`); soubory mají různé názvy, takže běží všechny.
+- Při velkém E2E běhu nespouštět v popředí (limit 2 min), použít `nohup … > /tmp/e2e.log &`.
