@@ -243,7 +243,7 @@ kal.cam = [
 ];
 
 // ------------------------------------------------ Nový dotazník → karta pacienta → porovnání dotazníků (10 s)
-const DQ_SCROLL = 2470; // karta Dotazníky celá na obrazovce
+const DQ_SCROLL = 2380; // karta Dotazníky celá na obrazovce
 const dq: SceneCfg = {
   devs: [desk('m', [{ id: 'deck/dq-1', at: 0 }, { id: 'deck/dq-2', at: 46 }, { id: 'deck/dq-3', at: 124 }],
     { scroll: [{ f: 134, y: 0 }, { f: 186, y: DQ_SCROLL }] })],
