@@ -34,6 +34,7 @@
 | 16 | 2:08–2:18 | Shrnutí: spánková apnoe + diabetes | „Spánková apnoe a diabetes jdou ruku v ruce: u pacientů po spánkové diagnostice má diabetes 26,5 % a vysoký tlak 63,5 % (data VoZP).“ (obecně „diabetes“, data jsou 2. typ) | 2 velká čísla |
 | 17 | 2:18–2:24 | „Tím to ale nekončí.“ Rychlá montáž (po 2 s): **Pomůcky a ePoukazy** → **Složka pacienta** → **Výzkum a kohorty**, přes ni schéma modulů: spánek → diabetes → další chronická onemocnění | „Tím to ale nekončí. Pomůcky, složka pacienta, výzkum. Stejné jádro, jiný modul, jiný nemocniční systém.“ | **klip F6** (montáž) + schéma |
 | 18 | 2:24–2:36 | **V číslech** (3–4 čísla max) | „20 minut na pacienta. 1 200 hodin ročně. Přístroj za 35 až 100 tisíc, který u 29,9 % pacientů ve 2. roce leží ve skříni.“ | velká čísla se zdrojem v rohu |
+| 18b | 2:36–2:42 | **„Skoro ready to use.“ Pilot? Můžeme.** Čtyři zdroje dat: AMIS, AirView, prismaCLOUD, Noxturnal | „Jsme skoro ready to use. Aplikace běží, data jsou ve FHIR, konektory jsou připravené. Chybí jen přístupy k databázím, kde data dnes leží. Dejte nám je a můžeme do pilotu.“ | text + 4 dlaždice |
 | 19 | 2:36–2:44 | **Náš tým** (fotky, jména, role; „onemocnění“) | (dodá člověk) | fotky týmu |
 | 20 | 2:44–2:52 | „Je čas na změnu.“ → „Mám to.“ | „Je čas na změnu. … Mám to.“ | text, 2 kroky |
 | 21 | 2:52–3:00 | „Tohle byl ClinicFlow.“ + logo + QR na YouTube video a `/demo` | „Tohle byl ClinicFlow. Vyzkoušejte si ho, QR je na plátně.“ | logo + 2 QR |
