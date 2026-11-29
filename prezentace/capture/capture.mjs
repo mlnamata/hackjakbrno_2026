@@ -320,6 +320,45 @@ const chapters = {
     await snap(d, "deck", "pom-5", { done, prev: d.getByText("Dřívější předpisy").first().locator("xpath=..") }, { fullPage: true, ms: 800 });
   },
 
+  // Nový dotazník: Přehled → toast „Pacient odeslal dotazník“ → karta pacientky S001 → karta Dotazníky (porovnání odpovědí)
+  async ddotaz() {
+    const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(d);
+    await d.goto(`${BASE}/`);
+    await d.waitForFunction(() => !document.body.innerText.includes("Načítám"), null, { timeout: 90_000 });
+    await snap(d, "deck", "dq-1", {}, { ms: 2500 });
+    // pacientka vyplní ESS na tabletu (stejné API jako tlačítko Předat tablet)
+    const nurse = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(nurse, "quick-sestra");
+    await nurse.goto(`${BASE}/kiosk`);
+    const r = await nurse.evaluate(async () => { // fetch ze stránky: jde přes proxy prohlížeče a s cookie přihlášení
+      const res = await fetch("/api/v1/kiosk/sessions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ patient_id: "S001", questionnaire: "ess" }) });
+      return { ok: res.ok, status: res.status, body: res.ok ? await res.json() : null };
+    });
+    if (!r.ok) throw new Error(`kiosk session ${r.status}`);
+    const { url } = r.body;
+    const tab = await (await ctx({ width: 1180, height: 820 }, 1, { hasTouch: true })).newPage();
+    await tab.goto(`${BASE}${url}`);
+    await tab.getByRole("button", { name: "Začít" }).click();
+    for (const a of [2, 1, 1, 1, 2, 0, 0, 1]) { await tab.getByRole("button", { name: /^\d/ }).nth(a).click(); await tab.waitForTimeout(350); }
+    await tab.getByLabel("Výška (cm)").fill("168");
+    await tab.getByLabel("Váha (kg)").fill("83");
+    await tab.getByRole("button", { name: /Dál/ }).click();
+    await tab.getByRole("button", { name: "Odeslat" }).click();
+    await tab.getByRole("status").filter({ hasText: /Děkujeme|Skóre/ }).first().waitFor({ timeout: 20_000 });
+    const toast = d.locator("[data-testid=submission-toast], [role=status]").filter({ hasText: /odeslal dotazník/i }).first();
+    await toast.waitFor({ timeout: 30_000 });
+    const link = toast.getByRole("link").first();
+    await snap(d, "deck", "dq-2", { toast, link }, { ms: 1500 });
+    await link.click();
+    await d.waitForURL(/pacienti\/S001/, { timeout: 20_000 });
+    const qs = d.getByTestId("patient-questionnaires");
+    await qs.waitFor({ timeout: 60_000 });
+    await d.waitForFunction(() => !document.body.innerText.includes("Načítám"), null, { timeout: 60_000 }).catch(() => {});
+    const card = qs.locator("xpath=ancestor::*[contains(@class,'rounded')][1]");
+    await snap(d, "deck", "dq-3", { card, table: qs.locator("table").first(), head: d.getByRole("heading", { name: /Dotazníky/ }).first() }, { fullPage: true, ms: 2500 });
+  },
+
   // Upozornění: worklist na Přehledu → S011 „Nepoužívá přístroj“ → detail pacientky
   async dworklist() {
     const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
