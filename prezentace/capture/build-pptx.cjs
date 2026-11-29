@@ -148,7 +148,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   await video(s, "media/intro.mp4", "media/intro-poster.png", 0, 0, 1920, 1080, "úvodní video");
 
   // 4b: pokračování intra, začíná jeho posledním snímkem (přehled bez notifikace)
-  s = add("CF video", null, "A lékaři v tu chvíli vyskočí upozornění. Jedním klikem je v kartě pacientky a vidí všechny její dotazníky vedle sebe, otázku po otázce. Dnes 15 bodů, minule 8: změnu pozná na první pohled.");
+  s = add("CF video", null, "A lékaři v tu chvíli vyskočí upozornění. Jedním klikem je v kartě pacientky a vidí všechny její dotazníky vedle sebe, otázku po otázce. Dnes 14 bodů, minule 8: změnu pozná na první pohled.");
   await video(s, "media/intro2.mp4", "media/intro2-poster.png", 0, 0, 1920, 1080, "pokračování úvodního videa");
 
   // 5: údaj vznikne jednou
