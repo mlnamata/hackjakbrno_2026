@@ -273,6 +273,30 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
     src(s, "zdroje: apnoe odhad odborníků (TN.cz) · diabetes ÚZIS/ČSÚ 2024 · hypertenze ÚZIS/NRHZS 2023 · člověk s více nemocemi je v součtu vícekrát");
   }
 
+  // ---------- lékaři: ≈ 6 000 → × 2 (Morph), pak citace prof. Ludky ----------
+  const DOCS = [["52", "spánkových laboratoří"], ["≈ 500", "diabetologických ambulancí"], ["5 378", "praktických lékařů"]];
+  for (let st = 0; st <= 1; st++) {
+    s = add("CF bílá", null, st === 0
+      ? "Kdo ty pacienty léčí? Spánkové laboratoře, diabetologové a praktičtí lékaři, kteří vedou vysoký tlak: dohromady zhruba 6 000 lékařů. A víc jich nepřibude. [klik]"
+      : "ClinicFlow jim ale vrátí čas. Lékařů bude pořád stejně, ale času na pacienty dvakrát tolik. Jako by jich bylo 12 000.");
+    if (st === 1) morph.push(total);
+    center(s, "Kdo je léčí?", 110, 150, 58, { objectName: "!!lekari-nadpis" });
+    lab(s, st === 0 ? "lékařů v Česku" : "času, jako by jich bylo", 100, 290, 1720, { align: "center", color: C.text2, objectName: "!!lekari-popisek" });
+    center(s, st === 0 ? "≈ 6 000" : "≈ 12 000", 340, 220, 105, { color: C.accent1, objectName: "!!lekari-pocet" });
+    DOCS.forEach(([n, t], i) => {
+      const w = [420, 560, 430][i], x = [235, 685, 1275][i];
+      T(s, [{ text: n + " ", options: { bold: true, color: C.text1 } }, { text: t, options: { color: C.text2 } }], { x: px(x), y: px(600), w: px(w), h: px(76), fontSize: 16, align: "center", valign: "middle",
+        shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: px(12), fill: { color: HEX.surface }, line: { color: HEX.line, width: 1.5 }, objectName: `!!lekari-${i}` });
+    });
+    center(s, st === 1 ? [{ text: "× 2", options: { color: C.accent1 } }, { text: " času na pacienty · lékařů pořád stejně" }] : "", 720, 110, 32, { objectName: "!!lekari-x2" });
+    src(s, "zdroje: Deník.cz · ÚZIS · ČSÚ/ÚZIS 2024 (ordinace PL pro dospělé) · počet pracovišť ≈ nejméně tolik lékařů");
+  }
+  s = add("CF plocha", null, "A nejsou to jen naše čísla. (přečíst citaci) Prof. Ondřej Ludka. Lékařů bude pořád stejně, času na pacienty dvakrát tolik.");
+  pill(s, "odhad odborníka", 230);
+  center(s, [{ text: "„Podle mého odhadu dokáže tato aplikace ušetřit " }, { text: "až 60 % času", options: { color: C.accent1 } }, { text: " lékaře.“" }], 300, 260, 42);
+  center(s, "prof. MUDr. Ondřej Ludka, Ph.D., FESC", 580, 60, 18);
+  center(s, [{ text: "Stejně lékařů. " }, { text: "2× víc času na pacienty.", options: { color: C.accent1 } }], 680, 100, 30);
+
   // nasazení
   s = add("CF plocha", null, "A jak rychle to nasadíte? Celý systém je jeden server v nemocnici: databáze FHIR a náš backend, spuštěné jedním příkazem. Personál i pacienti nic neinstalují, stačí prohlížeč na tabletu, počítači nebo telefonu. A na nemocniční systém se napojíme přes konektor, umíme HL7 verze 2 i FHIR. Demo běží už teď.");
   pill(s, "rychle nasaditelní", 130);
@@ -308,23 +332,27 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   src(s, "zdroj: konzultace FN Brno, 27. 11. 2026 · data VoZP (proxy přerušení terapie)");
 
   // pilot
-  s = add("CF bílá", "Pilot", "Nejsme jen nápad. Jsme skoro ready to use. Aplikace běží, data jsou ve FHIR, konektory jsou připravené. Chybí jen přístupy k databázím, kde data dnes leží: nemocniční systém, cloudy přístrojů a Noxturnal. Dejte nám přístupy a můžeme se vrhnout do pilotu.");
-  pill(s, "skoro ready to use", 110);
-  center(s, [{ text: "Pilot? " }, { text: "Můžeme.", options: { color: C.accent1 } }], 160, 190, 86);
+  s = add("CF bílá", "Pilot", "Nejsme jen nápad. Aplikace je ready na pilot: běží, data ukládá ve FHIR a konektory jsou připravené. Chybí nám už jen to nejdůležitější, a to jsou data. Ta dnes leží v systémech nemocnic, tady AMIS, a u firem, které dodávají přístroje: cloud ResMed, cloud Löwenstein a Noxturnal. Proto potřebujeme přístupy do jejich databází a systémů. Dejte nám je a jdeme do pilotu.");
+  pill(s, "ready na pilot", 90);
+  center(s, [{ text: "Pilot? " }, { text: "Můžeme.", options: { color: C.accent1 } }], 130, 140, 66);
   ["aplikace běží", "data ve FHIR", "konektory připravené"].forEach((t, i) => {
-    const x = 360 + i * 410;
-    T(s, "✓  " + t, { x: px(x), y: px(390), w: px(380), h: px(64), fontSize: 16, bold: true, align: "center", valign: "middle", color: C.accent3,
+    const x = 300 + i * 450;
+    T(s, "✓  " + t, { x: px(x), y: px(290), w: px(420), h: px(60), fontSize: 16, bold: true, align: "center", valign: "middle", color: C.accent3,
       shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: px(10), fill: { color: HEX.okSoft }, line: { color: HEX.okSoft } });
   });
+  center(s, [{ text: "Chybí jen to nejdůležitější: " }, { text: "data.", options: { color: C.accent1 } }], 370, 90, 32);
+  lab(s, "nemocnice", 195, 480, 360);
+  lab(s, "firmy s přístroji", 587, 480, 700);
   [["hospital", "AMIS", "nemocniční systém"], ["cloud", "AirView", "cloud ResMed"], ["cloud", "prismaCLOUD", "cloud Löwenstein"], ["pulse", "Noxturnal", "diagnostika Nox"]].forEach(([ic, b, d], i) => {
     const x = 195 + i * 392;
-    card(s, x, 510, 360, 360);
-    iconBox(s, ic, x + 36, 546);
-    T(s, b, { x: px(x + 36), y: px(630), w: px(310), h: px(64), fontSize: b.length > 10 ? 20 : 23, bold: true });
-    T(s, d, { x: px(x + 36), y: px(694), w: px(300), h: px(50), fontSize: 14, color: C.text2 });
-    T(s, "čeká na přístup", { x: px(x + 36), y: px(780), w: px(230), h: px(44), fontFace: MONO, fontSize: 11, align: "center", valign: "middle", color: C.accent4,
+    card(s, x, 525, 360, 300);
+    iconBox(s, ic, x + 36, 555, 56);
+    T(s, b, { x: px(x + 36), y: px(625), w: px(310), h: px(60), fontSize: b.length > 10 ? 20 : 23, bold: true });
+    T(s, d, { x: px(x + 36), y: px(685), w: px(300), h: px(44), fontSize: 14, color: C.text2 });
+    T(s, "potřebujeme přístup", { x: px(x + 36), y: px(752), w: px(280), h: px(44), fontFace: MONO, fontSize: 11, align: "center", valign: "middle", color: C.accent4,
       shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: px(8), fill: { color: HEX.warnSoft }, line: { color: HEX.warnSoft } });
   });
+  center(s, [{ text: "Potřebujeme " }, { text: "přístupy do databází a systémů", options: { color: C.accent1 } }, { text: " nemocnic i firem s přístroji." }], 860, 70, 22);
 
   // tým
   s = add("CF plocha", null, "(dodá člověk)");

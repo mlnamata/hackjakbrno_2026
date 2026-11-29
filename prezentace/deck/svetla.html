@@ -118,6 +118,13 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 .ready { display: flex; gap: 22px; }
 .ready span { font-size: 30px; font-weight: 700; padding: 14px 26px; border-radius: 10px; background: var(--ok-soft); color: var(--ok); }
 .ready span::before { content: "✓  "; }
+.groups { display: flex; gap: 56px; align-items: flex-end; }
+.grp { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
+.pilot .card { padding: 26px 32px; gap: 6px; }
+.pilot .card .ic { margin-bottom: 6px; }
+.pilot .card b { font-size: 40px; }
+.pilot .ask { font-size: 38px; color: var(--ink); max-width: 1600px; }
+.pilot .ask b { color: var(--primary); }
 
 /* AI */
 .ai-grid { display: grid; grid-template-columns: repeat(4, 360px); gap: 26px; }
@@ -151,6 +158,14 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 
 /* počítadlo pacientů: každý krok přičte další obor */
 .counter { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.docs .n12 { display: none; } .docs:has(.x2.show) .n6 { display: none; } .docs:has(.x2.show) .n12 { display: block; }
+.docrow { display: flex; gap: 22px; }
+.docrow span { font-size: 32px; color: var(--muted); padding: 16px 28px; border-radius: 12px; background: var(--surface); border: 2px solid var(--line); }
+.docrow b { color: var(--ink); }
+.docs .src { left: 150px; right: 150px; text-align: center; }
+.quote blockquote { font-size: 84px; font-weight: 700; line-height: 1.12; letter-spacing: -0.015em; max-width: 1500px; }
+.quote .who { font-size: 36px; color: var(--muted); }
+.quote .who b { color: var(--ink); }
 .counter b { font-size: 210px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
 .lane { position: relative; width: 1920px; height: 170px; margin: 0 -150px; overflow: hidden; }
 .lane i.step { display: none; }
@@ -215,6 +230,7 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   #stage { position: static; transform: none !important; width: 1920px; height: auto; }
   .slide { position: relative; display: flex !important; width: 1920px; height: 1080px; page-break-after: always; break-after: page; }
   .step, .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .docs .n6 { display: none !important; } .docs .n12 { display: block !important; }
   .ekg .draw { stroke-dashoffset: 0 !important; animation: none !important; }
     .lane-print { display: block; }
   #foot, #notes { display: none; }
@@ -387,6 +403,21 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   <p class="sub" style="font-size:38px">Jedno jádro, jiný modul, jakýkoli NIS.</p>
   <span class="src">zdroje: apnoe odhad odborníků (TN.cz) · diabetes ÚZIS/ČSÚ 2024 · hypertenze ÚZIS/NRHZS 2023 · člověk s více nemocemi je v součtu vícekrát</span>
 </section>
+<section class="slide center docs" style="gap:40px" data-notes="Kdo ty pacienty léčí? Spánkové laboratoře, diabetologové a praktičtí lékaři, kteří vedou vysoký tlak: dohromady zhruba 6 000 lékařů. A víc jich nepřibude. [klik] ClinicFlow jim ale vrátí čas. Lékařů bude pořád stejně, ale času na pacienty dvakrát tolik. Jako by jich bylo 12 000.">
+  <h2>Kdo je léčí?</h2>
+  <div class="counter"><span class="lab n6" style="color:var(--muted)">lékařů v Česku</span><span class="lab n12" style="color:var(--muted)">času, jako by jich bylo</span><b class="n6">≈ 6 000</b><b class="n12">≈ 12 000</b></div>
+  <div class="docrow rise d1"><span><b>52</b> spánkových laboratoří</span><span><b>≈ 500</b> diabetologických ambulancí</span><span><b>5 378</b> praktických lékařů</span></div>
+  <h3 class="x2 step"><span class="blue">× 2</span> času na pacienty · lékařů pořád stejně</h3>
+  <span class="src">zdroje: Deník.cz · ÚZIS · ČSÚ/ÚZIS 2024 (ordinace PL pro dospělé) · počet pracovišť ≈ nejméně tolik lékařů</span>
+</section>
+
+<section class="slide surf center quote" style="gap:44px" data-notes="A nejsou to jen naše čísla. (přečíst citaci) Prof. Ondřej Ludka. Lékařů bude pořád stejně, času na pacienty dvakrát tolik.">
+  <span class="lab pill">odhad odborníka</span>
+  <blockquote class="rise">„Podle mého odhadu dokáže tato aplikace ušetřit <span class="blue">až 60 % času</span> lékaře.“</blockquote>
+  <p class="who rise d1"><b>prof. MUDr. Ondřej Ludka, Ph.D., FESC</b></p>
+  <h3 class="step">Stejně lékařů. <span class="blue">2× víc času na pacienty.</span></h3>
+</section>
+
 <section class="slide surf center" style="gap:40px;padding-top:80px" data-notes="A jak rychle to nasadíte? Celý systém je jeden server v nemocnici: databáze FHIR a náš backend, spuštěné jedním příkazem. Personál i pacienti nic neinstalují, stačí prohlížeč na tabletu, počítači nebo telefonu. A na nemocniční systém se napojíme přes konektor, umíme HL7 verze 2 i FHIR. Demo běží už teď.">
   <span class="lab pill">rychle nasaditelní</span>
   <h2>Nasadíme <span class="blue">rychle.</span></h2>
@@ -409,16 +440,22 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   <span class="src">zdroj: konzultace FN Brno, 27. 11. 2026 · data VoZP (proxy přerušení terapie)</span>
 </section>
 
-<section class="slide center" style="gap:48px" data-notes="Nejsme jen nápad. Jsme skoro ready to use. Aplikace běží, data jsou ve FHIR, konektory jsou připravené. Chybí jen přístupy k databázím, kde data dnes leží: nemocniční systém, cloudy přístrojů a Noxturnal. Dejte nám přístupy a můžeme se vrhnout do pilotu.">
-  <span class="lab pill">skoro ready to use</span>
-  <h1>Pilot? <span class="blue">Můžeme.</span></h1>
+<section class="slide center pilot" style="gap:34px;padding-top:90px" data-notes="Nejsme jen nápad. Aplikace je ready na pilot: běží, data ukládá ve FHIR a konektory jsou připravené. Chybí nám už jen to nejdůležitější, a to jsou data. [klik] Ta dnes leží v systémech nemocnic, tady AMIS, a u firem, které dodávají přístroje: cloud ResMed, cloud Löwenstein a Noxturnal. [klik] Proto potřebujeme přístupy do jejich databází a systémů. Dejte nám je a jdeme do pilotu.">
+  <span class="lab pill">ready na pilot</span>
+  <h2>Pilot? <span class="blue">Můžeme.</span></h2>
   <div class="ready rise"><span>aplikace běží</span><span>data ve FHIR</span><span>konektory připravené</span></div>
-  <div class="cards step">
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M10 9h4M12 7v4"/></svg></div><b>AMIS</b><span>nemocniční systém</span><span class="st">čeká na přístup</span></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9Z"/></svg></div><b>AirView</b><span>cloud ResMed</span><span class="st">čeká na přístup</span></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9Z"/></svg></div><b>prismaCLOUD</b><span>cloud Löwenstein</span><span class="st">čeká na přístup</span></div>
-    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div><b>Noxturnal</b><span>diagnostika Nox</span><span class="st">čeká na přístup</span></div>
+  <h3 class="rise d1">Chybí jen to nejdůležitější: <span class="blue">data.</span></h3>
+  <div class="groups step">
+    <div class="grp"><span class="lab">nemocnice</span><div class="cards">
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M10 9h4M12 7v4"/></svg></div><b>AMIS</b><span>nemocniční systém</span><span class="st">potřebujeme přístup</span></div>
+    </div></div>
+    <div class="grp"><span class="lab">firmy s přístroji</span><div class="cards">
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9Z"/></svg></div><b>AirView</b><span>cloud ResMed</span><span class="st">potřebujeme přístup</span></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9Z"/></svg></div><b>prismaCLOUD</b><span>cloud Löwenstein</span><span class="st">potřebujeme přístup</span></div>
+      <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div><b>Noxturnal</b><span>diagnostika Nox</span><span class="st">potřebujeme přístup</span></div>
+    </div></div>
   </div>
+  <p class="sub step ask">Potřebujeme <b>přístupy do databází a systémů</b> nemocnic i firem s přístroji.</p>
 </section>
 
 <section class="slide surf center" data-notes="(dodá člověk)">
