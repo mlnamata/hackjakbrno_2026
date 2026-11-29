@@ -152,16 +152,24 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 /* počítadlo pacientů: každý krok přičte další obor */
 .counter { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .counter b { font-size: 210px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
-.flow.add { font-size: 46px; gap: 22px; }
-.flow.add .box { width: 500px; padding: 28px 34px; text-align: left; white-space: nowrap; }
-.flow.add .box > span { display: flex; flex-direction: column; gap: 6px; }
-.flow.add em { font-style: normal; }
-.flow.add small { font-family: "Atkinson Mono", monospace; font-size: 24px; font-weight: 400; color: var(--muted); }
-.flow.add .box.show.last { background: var(--primary); border-color: var(--primary); color: #fff; }
-.flow.add .box.show.last small { color: #D7E2FF; }
-.flow.add .plus { font-size: 60px; opacity: 0; transition: opacity .3s; }
-.flow.add .plus.show { opacity: 1; }
+.lane { position: relative; width: 1920px; height: 170px; margin: 0 -150px; overflow: hidden; }
+.lane i.step { display: none; }
+.lane-print { display: none; font-size: 64px; font-weight: 700; text-align: center; line-height: 170px; }
+.lane-print b { color: var(--primary); }
+.fly { position: absolute; left: 0; top: 0; white-space: nowrap; display: flex; align-items: baseline; gap: 36px;
+  font-size: 128px; font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; color: var(--ink); will-change: transform; }
+.fly small { font-family: "Atkinson Mono", monospace; font-size: 64px; font-weight: 700; color: var(--primary); }
 [data-count] .src { right: 150px; bottom: 108px; }
+
+/* rychlé nasazení */
+.deploy { display: grid; grid-template-columns: repeat(3, 500px); gap: 36px; }
+.dep { background: var(--white); border: 2px solid var(--line); border-radius: 16px; padding: 40px 44px; text-align: left; display: flex; flex-direction: column; gap: 14px; }
+.dep .ic { width: 76px; height: 76px; border-radius: 14px; background: var(--soft); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+.dep .ic svg { width: 42px; height: 42px; stroke: var(--primary); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.dep b { font-size: 92px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; color: var(--primary); }
+.dep strong { font-size: 40px; }
+.dep span { font-size: 28px; color: var(--muted); line-height: 1.35; }
+.dep code { font-family: "Atkinson Mono", monospace; font-size: 24px; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-radius: 8px; padding: 8px 14px; align-self: flex-start; margin-top: 6px; }
 /* před a po */
 .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 1620px; }
 .vs > div { border-radius: 16px; padding: 44px 50px; text-align: left; display: flex; flex-direction: column; gap: 20px; }
@@ -208,7 +216,7 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   .slide { position: relative; display: flex !important; width: 1920px; height: 1080px; page-break-after: always; break-after: page; }
   .step, .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
   .ekg .draw { stroke-dashoffset: 0 !important; animation: none !important; }
-  .flow.add .plus { opacity: 1 !important; }
+    .lane-print { display: block; }
   #foot, #notes { display: none; }
   @page { size: 1920px 1080px; margin: 0; }
 }
@@ -370,16 +378,26 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 <section class="slide center" style="gap:46px" data-count data-notes="Tím to ale nekončí. Začínáme spánkovou apnoí: zhruba 200 tisíc diagnostikovaných pacientů v Česku. [klik] Stejné jádro unese diabetes: dalších 884 tisíc léčených. [klik] A další chronická onemocnění, třeba vysoký tlak: 2,2 milionu léčených. Jedno jádro, jiný modul, jakýkoli nemocniční systém. (Součet počítá člověka s více nemocemi vícekrát, proto říkat ‚až‘.)">
   <h2>Tím to nekončí.</h2>
   <div class="counter"><span class="lab" style="color:var(--muted)">pacientů v Česku</span><b id="cnt">0</b></div>
-  <div class="flow add">
-    <span class="box step" data-add="200000"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span><em>Apnoe</em><small>+ 200 000 s diagnózou</small></span></span>
-    <span class="arr plus">+</span>
-    <span class="box step" data-add="884503"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg><span><em>Diabetes</em><small>+ 884 503 léčených</small></span></span>
-    <span class="arr plus">+</span>
-    <span class="box step" data-add="2200000"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span><em>Další chronická</em><small>+ 2 200 000 vysoký tlak</small></span></span>
+  <div class="lane" aria-live="polite">
+    <i class="step" data-add="200000" data-label="Spánková apnoe" data-num="+ 200 000"></i>
+    <i class="step" data-add="884503" data-label="Diabetes" data-num="+ 884 503"></i>
+    <i class="step" data-add="2200000" data-label="Další chronická onemocnění" data-num="+ 2 200 000"></i>
+    <p class="lane-print">Spánková apnoe <b>+</b> Diabetes <b>+</b> Další chronická onemocnění</p>
   </div>
   <p class="sub" style="font-size:38px">Jedno jádro, jiný modul, jakýkoli NIS.</p>
   <span class="src">zdroje: apnoe odhad odborníků (TN.cz) · diabetes ÚZIS/ČSÚ 2024 · hypertenze ÚZIS/NRHZS 2023 · člověk s více nemocemi je v součtu vícekrát</span>
 </section>
+<section class="slide surf center" style="gap:40px;padding-top:80px" data-notes="A jak rychle to nasadíte? Celý systém je jeden server v nemocnici: databáze FHIR a náš backend, spuštěné jedním příkazem. Personál i pacienti nic neinstalují, stačí prohlížeč na tabletu, počítači nebo telefonu. A na nemocniční systém se napojíme přes konektor, umíme HL7 verze 2 i FHIR. Demo běží už teď.">
+  <span class="lab pill">rychle nasaditelní</span>
+  <h2>Nasadíme <span class="blue">rychle.</span></h2>
+  <div class="deploy">
+    <div class="dep rise"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg></div><b>1</b><strong>server v nemocnici</strong><span>databáze FHIR + backend, data zůstávají u vás</span><code>docker compose up</code></div>
+    <div class="dep rise d1"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div><b>0</b><strong>instalací</strong><span>tablet, počítač i telefon pacienta jen v prohlížeči</span></div>
+    <div class="dep rise d2"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0V7ZM12 16v5"/></svg></div><b>1</b><strong>konektor na NIS</strong><span>HL7 v2 i FHIR, výměna systému = výměna konektoru</span></div>
+  </div>
+  <p class="sub step"><b style="color:var(--ok)">✓ Demo běží už teď</b> · somnoflow.reachout.cz</p>
+</section>
+
 
 <section class="slide surf center" data-notes="20 minut na pacienta. 1 200 hodin ročně. Přístroj za 35 až 100 tisíc, který u 29,9 % pacientů ve 2. roce leží ve skříni.">
   <div class="nums">
@@ -456,8 +474,21 @@ function show() {
   const cnt = slides[i].querySelector("#cnt");
   if (cnt) {
     const shown = steps(slides[i]).filter((e) => e.classList.contains("show"));
-    shown.forEach((e, n) => e.classList.toggle("last", n === shown.length - 1));
-    slides[i].querySelectorAll(".plus").forEach((p) => { const nx = p.nextElementSibling; p.classList.toggle("show", nx.classList.contains("show")); });
+    const lane = slides[i].querySelector(".lane");
+    if (shown.length > (lane._n || 0)) { // krok dopředu: nápis projede přes stránku a zmizí
+      const st = shown[shown.length - 1], f = document.createElement("div");
+      lane.querySelectorAll(".fly").forEach((o) => o.remove()); // rychlý dvojklik: starý nápis hned zmizí
+      f.className = "fly"; f.innerHTML = `<span></span><small></small>`;
+      f.firstChild.textContent = st.dataset.label; f.lastChild.textContent = st.dataset.num;
+      lane.appendChild(f);
+      const w = f.offsetWidth;
+      const mid = (1920 - w) / 2; // přilétne zprava, chvíli se pomalu sune uprostřed, odletí doleva
+      f.animate([{ transform: "translateX(1920px)", easing: "cubic-bezier(.2,.7,.3,1)" },
+        { transform: `translateX(${mid + 40}px)`, offset: .3, easing: "linear" },
+        { transform: `translateX(${mid - 40}px)`, offset: .7, easing: "cubic-bezier(.6,0,.8,.3)" },
+        { transform: `translateX(${-w}px)` }], { duration: 3400, fill: "both" }).finished.then(() => f.remove());
+    }
+    lane._n = shown.length;
     const target = shown.reduce((a, e) => a + Number(e.dataset.add || 0), 0);
     const from = Number(cnt.dataset.v || 0), t0 = performance.now(), dur = 1400;
     cancelAnimationFrame(cnt._raf);
