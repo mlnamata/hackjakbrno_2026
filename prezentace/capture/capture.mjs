@@ -247,6 +247,47 @@ const chapters = {
     await snap(d, "home", "calendar", {}, { ms: 1500 });
   },
 
+  // Intro do decku (strana 4): poslední dvě otázky, souhrn s tlačítkem Odeslat, poděkování, přehled lékaře s toastem
+  async intro() {
+    const doc = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(doc);
+    await doc.goto(`${BASE}/`);
+    await doc.getByText(/Zprávy pro lékaře|Varování k vyřízení/).first().waitFor({ timeout: 60_000 });
+    await doc.waitForFunction(() => !document.body.innerText.includes("Načítám"), null, { timeout: 90_000 });
+    await snap(doc, "intro", "doc-before", {}, { ms: 3000 });
+
+    const nurse = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(nurse, "quick-sestra");
+    const r = await nurse.request.post(`${BASE}/api/v1/kiosk/sessions`, { data: { patient_id: "S001", questionnaire: "ess" } });
+    const { url } = await r.json();
+    const tab = await (await ctx({ width: 1180, height: 820 }, 2, { hasTouch: true })).newPage();
+    await tab.goto(`${BASE}${url}`);
+    await tab.getByRole("button", { name: "Začít" }).click({ timeout: 20_000 });
+    const answers = [3, 2, 1, 2, 3, 1, 0, 2]; // ESS 14
+    for (let i = 0; i < 8; i++) {
+      await tab.getByText(`Otázka ${i + 1} z 8`).waitFor();
+      const btn = tab.getByRole("button", { name: /^\d/ }).nth(answers[i]);
+      if (i >= 6) await snap(tab, "intro", `q${i + 1}`, { answer: btn }, { ms: 500 });
+      await btn.click();
+      await tab.waitForTimeout(400);
+    }
+    await tab.getByLabel("Výška (cm)").fill("168");
+    await tab.getByLabel("Váha (kg)").fill("85");
+    await tab.getByRole("button", { name: /Dál/ }).click();
+    const send = tab.getByRole("button", { name: "Odeslat" });
+    await send.waitFor();
+    await send.scrollIntoViewIfNeeded();
+    await tab.evaluate(() => scrollBy(0, 120));
+    await snap(tab, "intro", "summary", { send }, { ms: 600 });
+    await send.click();
+    await tab.getByRole("status").filter({ hasText: /Děkujeme|Skóre/ }).first().waitFor({ timeout: 20_000 });
+    await snap(tab, "intro", "done", { status: tab.getByRole("status").first() }, { ms: 800 });
+
+    const toast = doc.locator("[data-testid=submission-toast], [role=status]").filter({ hasText: /odeslal dotazník/i }).first();
+    await toast.waitFor({ timeout: 90_000 });
+    await snap(doc, "intro", "doc-toast", { toast }, { ms: 1500 });
+  },
+
   // jen domovská obrazovka telefonu S011 s boxem upozornění „Přístroj jste nepoužíval(a)“
   async phone() {
     const ph = await (await ctx({ width: 390, height: 844 }, 3, { hasTouch: true, isMobile: true })).newPage();
