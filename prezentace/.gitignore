@@ -1,0 +1,5 @@
+# vyrenderovaná videa a titulky (velké soubory, do gitu ne)
+out/
+
+# průzkumné snímky z produkce (jen pro návrh, do gitu ne)
+capture/explore/

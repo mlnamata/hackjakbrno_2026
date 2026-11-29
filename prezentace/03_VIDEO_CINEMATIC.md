@@ -1,6 +1,7 @@
 # 03 · Cinematic video pro YouTube (2:50)
 
 > Stand-alone video: musí dávat smysl **bez řečníka** i člověku, který o hackathonu nic neví. Nahraje se na YouTube (neveřejné/veřejné rozhodne člověk), odkaz a QR jsou na straně 21 decku a v odevzdání.
+> **Stav 29. 11.: vyrobeno.** Projekt `prezentace/video/` (spec a postup v [video/DESIGN.md](video/DESIGN.md), podklady k YouTube v [video/YOUTUBE.md](video/YOUTUBE.md)), render do `prezentace/out/`.
 > Technika: stejné Playwright nahrávky jako klipy v [02](02_VIDEA_DO_PITCHE.md) + skill `video-shotcraft` (2.5D kamera, střih do rytmu, zvuk). Titulky CZ vypálené, EN jako `.srt` na YouTube.
 
 ## Hlavní myšlenka
@@ -21,7 +22,7 @@ Pacienti jsou vymyšlení (S001 Alena Hrubá pro diagnostiku, S011 pro léčbu d
 | 5 | 1:30–1:45 | **4 · Nezávislost na NIS** | Integrace NIS: stejná zpráva odeslaná do NIS-A (HL7 v2, dnešní AMIS) a NIS-B (FHIR, budoucí systém), dvě schránky vedle sebe | „Nemocnice mění systém? Vymění se jeden konektor. Data zůstávají v otevřeném standardu FHIR.“ | dvě schránky, synchronní příchod zprávy, střih na úder |
 | 6 | 1:45–2:10 | **5 · Léčba doma** | Přehled: varování „3 noci bez přístroje“ (S011) → telefon pacienta: upozornění v aplikaci → pacient píše sestře a pošle fotku masky → sestra odpoví s PDF návodem, obojí ve složce pacienta → kalendář: kontrola → pomůcky a ePoukaz | „Přístroj za 35 až 100 tisíc nemá ležet ve skříni. Systém si všimne, pacient dostane upozornění, sestra domluví kontrolu.“ | přechody monitor ↔ telefon, noční pás pacienta se plní |
 | 7 | 2:10–2:25 | **6 · Data pro výzkum** | Výzkum a kohorty: filtr kohorty, srovnání s populací VoZP; detail pacienta: Podobní pacienti (IRIS Vector Search) | „Stejná data, bez dalšího přepisu, slouží výzkumu.“ | graf se vykreslí, zoom na srovnání |
-| 8 | 2:25–2:38 | **7 · Bezpečně** | Raspberry Pi na stole, schéma: tablet / web → Pi (FHIR na InterSystems IRIS) → konektory NIS | „Celé centrum běží v nemocnici. Data ji neopustí. Klinické výpočty dělá ověřený kód, ne AI.“ | reálné foto Pi + jednoduché schéma v barvách aplikace |
+| 8 | 2:25–2:38 | **7 · Bezpečně** | schéma: tablet / web → server v nemocnici (InterSystems IRIS, FHIR R4) → konektory NIS; konkrétní hardware se nezmiňuje (rozhodnutí 29. 11.) | „Celé centrum běží v nemocnici. Data ji neopustí. Klinické výpočty dělá ověřený kód, ne AI.“ | jednoduché schéma v barvách aplikace |
 | 9 | 2:38–2:50 | **Závěr** | plný noční pás → logo → URL a „Hack jak Brno 2026 · výzva Digitální spánkové centrum (FN Brno)“ | „ClinicFlow. Jeden datový tok pro spánkovou medicínu.“ | dojezd, ticho, logo |
 
 Celkem **2:50**. Při nutnosti zkrátit na ~2:15 vypadnou kapitoly 6 a 7 (obsah jde do popisu na YouTube).
