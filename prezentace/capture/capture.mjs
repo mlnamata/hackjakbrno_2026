@@ -259,8 +259,11 @@ const chapters = {
 
     const nurse = await (await ctx({ width: 1920, height: 1080 })).newPage();
     await login(nurse, "quick-sestra");
-    const r = await nurse.request.post(`${BASE}/api/v1/kiosk/sessions`, { data: { patient_id: "S001", questionnaire: "ess" } });
-    const { url } = await r.json();
+    await nurse.goto(`${BASE}/kiosk`);
+    const { url } = await nurse.evaluate(async () => { // fetch ze stránky: jde přes proxy prohlížeče a s cookie přihlášení
+      const res = await fetch("/api/v1/kiosk/sessions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ patient_id: "S001", questionnaire: "ess" }) });
+      return res.json();
+    });
     const tab = await (await ctx({ width: 1180, height: 820 }, 2, { hasTouch: true })).newPage();
     await tab.goto(`${BASE}${url}`);
     await tab.getByRole("button", { name: "Začít" }).click({ timeout: 20_000 });
@@ -284,9 +287,17 @@ const chapters = {
     await tab.getByRole("status").filter({ hasText: /Děkujeme|Skóre/ }).first().waitFor({ timeout: 20_000 });
     await snap(tab, "intro", "done", { status: tab.getByRole("status").first() }, { ms: 800 });
 
-    const toast = doc.locator("[data-testid=submission-toast], [role=status]").filter({ hasText: /odeslal dotazník/i }).first();
-    await toast.waitFor({ timeout: 90_000 });
-    await snap(doc, "intro", "doc-toast", { toast }, { ms: 1500 });
+    await doc.bringToFront();
+    const toast = doc.getByTestId("submission-toast").first();
+    await toast.waitFor({ timeout: 120_000 });
+    const link = toast.getByRole("link").first();
+    await snap(doc, "intro", "doc-toast", { toast, link }, { ms: 1500 });
+    // druhé video: klik na jméno v toastu → karta pacientky → karta Dotazníky (porovnání odpovědí)
+    await link.click();
+    await doc.waitForURL(/pacienti\/S001/, { timeout: 20_000 });
+    const qs = doc.getByTestId("patient-questionnaires");
+    await qs.waitFor({ timeout: 60_000 });
+    await snap(doc, "intro", "card", { table: qs.locator("table").first() }, { fullPage: true, ms: 3000 });
   },
 
   // ---- klipy do decku (prezentace/02 §2) -----------------------------------------------
