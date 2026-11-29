@@ -19,6 +19,7 @@
 :root {
   --ink: #0E1A33; --muted: #5B6782; --line: #DDE3EC; --surface: #F4F6F9; --white: #FFFFFF;
   --primary: #1E4BB8; --primary-soft: #E8EEF9; --dark: #111A2A; --primary-dark: #7EA2FF;
+  --ai: #6B3FC4; --ai-soft: #F3EEFC;
   --ok: #15703F; --warn: #9A5300; --bad: #B42318; --night-short: #A7B9DF; --night-none: #E9EDF3;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -65,6 +66,11 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 .qr { display: flex; flex-direction: column; align-items: center; gap: 18px; font-size: 34px; font-weight: 700; }
 .qr img, .qr .ph { width: 330px; height: 330px; border-radius: 10px; border: 2px solid var(--line); }
 .qr .ph { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 28px; background: var(--surface); }
+.ai-grid { display: grid; grid-template-columns: repeat(2, 720px); gap: 32px 40px; }
+.ai-grid div { border: 3px dashed var(--ai); background: var(--ai-soft); border-radius: 10px; padding: 30px 38px; text-align: left; }
+.ai-grid b { display: block; font-size: 52px; font-weight: 800; color: var(--ai); }
+.ai-grid span { font-size: 32px; color: var(--ink); }
+.ai-c { color: var(--ai); }
 .todo { border: 4px dashed var(--warn); color: var(--warn); border-radius: 10px; padding: 18px 30px; font-size: 32px; font-weight: 700; }
 .team { display: grid; grid-template-columns: repeat(4, 300px); gap: 50px; }
 .team div { display: flex; flex-direction: column; align-items: center; gap: 18px; font-size: 34px; font-weight: 700; }
@@ -149,6 +155,17 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 <section class="slide split" data-notes="Složka pacienta: všechno na jednom místě. PDF, fotka, sken, všechno se uloží do našeho FHIR a text se z toho vytáhne.">
   <div class="txt"><span class="kicker">Co dalšího umí</span><h2>Složka<br><span class="accent">pacienta</span></h2><p class="sub">PDF, fotka, sken → FHIR.</p></div>
   <div class="vis"><img class="shot" src="img/slozka.png" alt="Složka pacienta"></div>
+</section>
+
+<section class="slide center" data-notes="A AI? Ano, ale jen tam, kde šetří čas: navrhne text zprávy a odpověď pacientovi, přečte sken nebo fotku a najde podobné pacienty. Pokaždé rozhoduje lékař. Skóre, AHI ani adherenci AI nepočítá, to dělá ověřený kód. A do AI nejde jméno ani rodné číslo.">
+  <h2><span class="ai-c">AI</span> navrhuje.<br>Lékař rozhoduje.</h2>
+  <div class="ai-grid">
+    <div><b>Zpráva</b><span>návrh textu v editoru zprávy</span></div>
+    <div><b>Chat</b><span>návrh odpovědi pacientovi</span></div>
+    <div><b>Skeny a fotky</b><span>přečte text, připraví data k potvrzení</span></div>
+    <div><b>Vyhledávání</b><span>podobní pacienti, hledání ve zprávách</span></div>
+  </div>
+  <p class="sub">Výpočty dělá ověřený kód. Do AI nejde jméno ani RČ.</p>
 </section>
 
 <!-- 12–16: akt 3 -->
