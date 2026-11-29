@@ -3,7 +3,7 @@
 import React from 'react';
 import { AbsoluteFill, Img, staticFile, useCurrentFrame } from 'remotion';
 import { EASE_OUT, useFonts } from './theme';
-import { box, ramp } from './kit';
+import { box, ramp, setView } from './kit';
 import { AppScene, P, SceneCfg, aim } from './scenes/AppScene';
 
 export const INTRO_FRAMES = 240;
@@ -60,6 +60,7 @@ cfg.cam = [
 ];
 
 export const DeckIntro: React.FC = () => {
+  setView(1920, 1080);
   useFonts();
   const f = useCurrentFrame();
   return (

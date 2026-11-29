@@ -5,7 +5,7 @@ import React from 'react';
 import { AbsoluteFill, interpolate } from 'remotion';
 import { C, EASE } from '../theme';
 import {
-  Box, Brackets, Cam, CamKey, Cursor, Device, Frame, ScrollKey, Screens, State, Touches, World, box, camAt, devScale, pageH, scrollAt, toScreen,
+  Box, Brackets, Cam, CamKey, Cursor, Device, Frame, ScrollKey, Screens, State, Touches, World, box, camAt, devScale, pageH, scrollAt, toScreen, VIEW,
 } from '../kit';
 
 export type RectKey = { f: number; x: number; y: number; w: number; o?: number };
@@ -85,7 +85,7 @@ export const AppScene: React.FC<{ cfg: SceneCfg; f: number; children?: React.Rea
           if (dv.o <= 0.001) return null;
           // zařízení úplně mimo záběr se nevykresluje (šetří paměť renderu: textury mají až 3840×4600 px)
           const a = toScreen(cam, dv.x - 40, dv.y - 40), b = toScreen(cam, dv.x + dv.w + 40, dv.y + dv.cssH * devScale(dv) + 40);
-          if (b.x < 0 || a.x > 1920 || b.y < 0 || a.y > 1080) return null;
+          if (b.x < 0 || a.x > VIEW.w || b.y < 0 || a.y > VIEW.h) return null;
           return (
             <Frame key={d.id} d={dv} kind={d.kind} opacity={dv.o}>
               <Screens states={d.states} f={f} cssH={d.cssH} scroll={d.scroll} />

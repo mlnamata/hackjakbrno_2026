@@ -48,6 +48,8 @@ h3 { font-size: 92px; font-weight: 800; line-height: 1; letter-spacing: -2px; }
 .phone { height: 900px; border-radius: 54px; border: 16px solid var(--ink); background: var(--white); }
 .phones { display: flex; gap: 40px; }
 .phones .phone { height: 880px; }
+/* klipy funkcí (prezentace/video, kompozice Deck-*): přesně plocha .vis vpravo */
+.clip { width: 1120px; height: 940px; border-radius: 10px; background: var(--primary-soft); }
 video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: var(--white); }
 .logo { height: 150px; } .logo.small { height: 80px; }
 .strip { display: flex; gap: 10px; } .strip i { width: 26px; height: 42px; border-radius: 6px; background: var(--primary); }
@@ -129,32 +131,32 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 <!-- 6–11: akt 2, co dalšího umí -->
 <section class="slide split" data-notes="Pomůcky a ePoukaz: sestra vybere masku nebo filtry, vystaví ePoukaz a pacient dostane zprávu, že jsou připravené.">
   <div class="txt"><span class="kicker">Co dalšího umí</span><h2>Pomůcky<br><span class="accent">&amp; ePoukaz</span></h2><p class="sub">Maska, filtry, hadice. Jedním klikem.</p></div>
-  <div class="vis"><img class="shot" src="img/pomucky.png" alt="Pomůcky a ePoukazy"></div>
+  <div class="vis"><video class="clip" src="media/clips/pomucky.mp4" poster="media/clips/pomucky-poster.png" muted playsinline preload="auto" aria-label="Pomůcky a ePoukazy"></video></div>
 </section>
 
 <section class="slide split" data-notes="Upozornění: tři noci bez přístroje a lékař to má ve worklistu, pacient v telefonu.">
   <div class="txt"><span class="kicker">Co dalšího umí</span><h2>Upozornění</h2><p class="sub">3 noci bez přístroje → lékař ví.</p></div>
-  <div class="vis"><img class="shot" src="img/prehled.png" alt="Přehled s varováními"></div>
+  <div class="vis"><video class="clip" src="media/clips/upozorneni.mp4" poster="media/clips/upozorneni-poster.png" muted playsinline preload="auto" aria-label="Přehled s varováními"></video></div>
 </section>
 
 <section class="slide split" data-notes="Aplikace pacienta: svoje hodnoty, upozornění, pomůcky a zprávy sestře na jednom místě.">
   <div class="txt"><span class="kicker">Co dalšího umí</span><h2>Aplikace<br><span class="accent">pacienta</span></h2><p class="sub">Hodnoty. Upozornění. Zprávy.</p></div>
-  <div class="vis phones"><img class="phone" src="img/app-pacient.png" alt="Aplikace pacienta"><img class="phone" src="img/app-hodnoty.png" alt="Moje hodnoty"></div>
+  <div class="vis"><video class="clip" src="media/clips/aplikace.mp4" poster="media/clips/aplikace-poster.png" muted playsinline preload="auto" aria-label="Aplikace pacienta"></video></div>
 </section>
 
 <section class="slide split" data-notes="Výsledky vyšetření se nepřepisují. Nahrajete export z přístroje, systém najde pacienta podle rodného čísla a vznikne kompletní výsledkový list, stejný jako váš formulář.">
   <div class="txt"><span class="kicker">Co dalšího umí</span><h2>Výsledky<br><span class="accent">bez přepisu</span></h2><p class="sub">Export z přístroje → váš formulář.</p></div>
-  <div class="vis"><img class="shot" src="img/vysledkovy-list.png" alt="Výsledkový list polysomnografie"></div>
+  <div class="vis"><video class="clip" src="media/clips/vysledky.mp4" poster="media/clips/vysledky-poster.png" muted playsinline preload="auto" aria-label="Výsledkový list polysomnografie"></video></div>
 </section>
 
 <section class="slide split" data-notes="Jedna zpráva odejde do dnešního AMIS i do budoucího systému. Výměna nemocničního systému je výměna jednoho konektoru.">
   <div class="txt"><span class="kicker">Co dalšího umí</span><h2>1 zpráva<br><span class="accent">2 systémy</span></h2><p class="sub">AMIS dnes. Nový NIS zítra.</p></div>
-  <div class="vis"><img class="shot" src="img/integrace.png" alt="Integrace NIS-A a NIS-B"></div>
+  <div class="vis"><video class="clip" src="media/clips/nis.mp4" poster="media/clips/nis-poster.png" muted playsinline preload="auto" aria-label="Integrace NIS-A a NIS-B"></video></div>
 </section>
 
 <section class="slide split" data-notes="Složka pacienta: všechno na jednom místě. PDF, fotka, sken, všechno se uloží do našeho FHIR a text se z toho vytáhne.">
   <div class="txt"><span class="kicker">Co dalšího umí</span><h2>Složka<br><span class="accent">pacienta</span></h2><p class="sub">PDF, fotka, sken → FHIR.</p></div>
-  <div class="vis"><img class="shot" src="img/slozka.png" alt="Složka pacienta"></div>
+  <div class="vis"><video class="clip" src="media/clips/slozka.mp4" poster="media/clips/slozka-poster.png" muted playsinline preload="auto" aria-label="Složka pacienta"></video></div>
 </section>
 
 <section class="slide center" data-notes="A AI? Ano, ale jen tam, kde šetří čas: navrhne text zprávy a odpověď pacientovi, přečte sken nebo fotku a najde podobné pacienty. Pokaždé rozhoduje lékař. Skóre, AHI ani adherenci AI nepočítá, to dělá ověřený kód. A do AI nejde jméno ani rodné číslo.">
@@ -190,12 +192,12 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 
 <section class="slide split" data-notes="(dodá člověk) V ClinicFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.">
   <div class="txt"><h2><s style="color:var(--muted);text-decoration-thickness:10px">WhatsApp</s><br><span class="accent">Zprávy</span></h2><p class="sub">Fotka od pacienta. PDF od sestry. Ověřená identita.</p></div>
-  <div class="vis phones"><img class="phone" src="img/app-zpravy.png" alt="Zprávy v aplikaci pacienta"></div>
+  <div class="vis"><video class="clip" src="media/clips/zpravy.mp4" poster="media/clips/zpravy-poster.png" muted playsinline preload="auto" aria-label="Zprávy s pacientem"></video></div>
 </section>
 
 <section class="slide split" data-notes="Domluvit kontrolu? Kalendář s výběrem pacienta, bez telefonování.">
   <div class="txt"><h2>Kalendář</h2><p class="sub">Kontrola bez telefonování.</p></div>
-  <div class="vis"><img class="shot" src="img/kalendar.png" alt="Kalendář objednávek"></div>
+  <div class="vis"><video class="clip" src="media/clips/kalendar.mp4" poster="media/clips/kalendar-poster.png" muted playsinline preload="auto" aria-label="Kalendář objednávek"></video></div>
 </section>
 
 <section class="slide dark center" data-notes="Spánková apnoe a diabetes jdou ruku v ruce: po spánkové diagnostice má diabetes 26,5 % a vysoký tlak 63,5 % pacientů.">

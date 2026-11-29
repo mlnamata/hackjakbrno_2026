@@ -31,17 +31,20 @@ export const camAt = (keys: CamKey[], f: number): Cam => {
   const z = Math.exp(l(Math.log(a.z), Math.log(b.z)));
   return { x: l(a.x, b.x), y: l(a.y, b.y), z, rx: l(a.rx ?? 0, b.rx ?? 0), ry: l(a.ry ?? 0, b.ry ?? 0) };
 };
-export const toScreen = (c: Cam, wx: number, wy: number) => ({ x: 960 + (wx - c.x) * c.z, y: 540 + (wy - c.y) * c.z });
+/** Velikost výstupu: 1920×1080 pro video, 1120×940 pro klipy do decku (nastaví kompozice před vykreslením). */
+export const VIEW = { w: 1920, h: 1080 };
+export const setView = (w: number, h: number) => { VIEW.w = w; VIEW.h = h; };
+export const toScreen = (c: Cam, wx: number, wy: number) => ({ x: VIEW.w / 2 + (wx - c.x) * c.z, y: VIEW.h / 2 + (wy - c.y) * c.z });
 
 export const World: React.FC<{ cam: Cam; bg?: string; children: React.ReactNode }> = ({ cam, bg = C.primarySoft, children }) => {
   const tilt = Math.abs(cam.rx) > 0.01 || Math.abs(cam.ry) > 0.01;
   return (
     <AbsoluteFill style={{ background: bg, overflow: 'hidden', perspective: tilt ? 2400 : undefined }}>
       {/* náklon kolem středu obrazu, zoom a posun od levého horního rohu (toScreen počítá stejně) */}
-      <div style={{ position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: '960px 540px',
+      <div style={{ position: 'absolute', left: 0, top: 0, width: VIEW.w, height: VIEW.h, transformOrigin: `${VIEW.w / 2}px ${VIEW.h / 2}px`,
         transform: tilt ? `rotateX(${cam.rx}deg) rotateY(${cam.ry}deg)` : undefined }}>
-        <div style={{ position: 'absolute', left: 0, top: 0, width: 1920, height: 1080, transformOrigin: '0 0',
-          transform: `translate(${960 - cam.x * cam.z}px, ${540 - cam.y * cam.z}px) scale(${cam.z})` }}>{children}</div>
+        <div style={{ position: 'absolute', left: 0, top: 0, width: VIEW.w, height: VIEW.h, transformOrigin: '0 0',
+          transform: `translate(${VIEW.w / 2 - cam.x * cam.z}px, ${VIEW.h / 2 - cam.y * cam.z}px) scale(${cam.z})` }}>{children}</div>
       </div>
     </AbsoluteFill>
   );

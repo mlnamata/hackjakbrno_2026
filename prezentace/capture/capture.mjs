@@ -44,6 +44,7 @@ async function settle(page, ms = 700) {
 /** Snímek stavu. targets: {jméno: Locator}; boxy v CSS px vůči snímku (fullPage = souřadnice stránky). */
 async function snap(page, chapter, id, targets = {}, { fullPage = false, ms } = {}) {
   await settle(page, ms);
+  if (fullPage) { await page.evaluate(() => scrollTo(0, 0)); await page.waitForTimeout(300); } // fixní sidebar jinak ujede
   const dir = path.join(OUT, chapter);
   fs.mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, `${id}.png`), fullPage });
@@ -286,6 +287,145 @@ const chapters = {
     const toast = doc.locator("[data-testid=submission-toast], [role=status]").filter({ hasText: /odeslal dotazník/i }).first();
     await toast.waitFor({ timeout: 90_000 });
     await snap(doc, "intro", "doc-toast", { toast }, { ms: 1500 });
+  },
+
+  // ---- klipy do decku (prezentace/02 §2) -----------------------------------------------
+  // Pomůcky: pacientka si v aplikaci řekne o masku, sestra vybere velikost, přidá do košíku a předepíše
+  async dpomucky() {
+    const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(d, "quick-sestra");
+    const req = await (await d.request.post(`${BASE}/api/v1/patient-app/demo-S011/component-requests`, { data: { components: ["maska"], note: "Maska mi tlačí na nose." } })).json();
+    await d.goto(`${BASE}/pomucky?pacient=S011&zadost=${req.id}`);
+    await d.getByTestId("aids-patient").waitFor({ timeout: 30_000 });
+    const card = d.getByTestId("aids-catalog").locator("li").filter({ hasText: "Nosní maska" }).first();
+    await card.waitFor({ timeout: 20_000 });
+    const size = card.getByRole("button", { name: "M", exact: true });
+    const add = card.getByRole("button", { name: "Přidat" });
+    await snap(d, "deck", "pom-1", { patient: d.getByTestId("aids-patient"), card, size, add }, { fullPage: true, ms: 1500 });
+    await size.click();
+    await add.click();
+    await d.getByTestId("aids-cart").getByText(/Nosní maska/).first().waitFor({ timeout: 10_000 });
+    const rx = d.getByRole("button", { name: /Předepsat/ }).first();
+    await snap(d, "deck", "pom-2", { cart: d.getByTestId("aids-cart"), rx, card }, { fullPage: true, ms: 800 });
+    await rx.click();
+    const warn = d.getByTestId("rx-warnings");
+    await warn.waitFor({ timeout: 15_000 });
+    const confirm = d.getByRole("button", { name: "Potvrdit výstrahy a předepsat" });
+    await snap(d, "deck", "pom-3", { warn, cart: d.getByTestId("aids-cart") }, { fullPage: true, ms: 800 });
+    for (const b of await warn.getByRole("checkbox").all()) await b.check();
+    await snap(d, "deck", "pom-4", { warn, confirm }, { fullPage: true, ms: 500 });
+    await confirm.click();
+    await d.waitForTimeout(3000);
+    const done = d.getByText(/Předepsáno|připraveno k vyzvednutí/i).first();
+    await snap(d, "deck", "pom-5", { done, prev: d.getByText("Dřívější předpisy").first().locator("xpath=..") }, { fullPage: true, ms: 800 });
+  },
+
+  // Upozornění: worklist na Přehledu → S011 „Nepoužívá přístroj“ → detail pacientky
+  async dworklist() {
+    const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(d);
+    await d.goto(`${BASE}/`);
+    await d.waitForFunction(() => !document.body.innerText.includes("Načítám"), null, { timeout: 90_000 });
+    const head = d.getByRole("heading", { name: /Varování k vyřízení/ });
+    await head.scrollIntoViewIfNeeded();
+    const row = d.getByRole("button").filter({ hasText: /Kateřina Pokorná|S011/ }).filter({ hasText: /Nepoužívá/ }).first();
+    const rowAlt = d.getByText(/Kateřina Pokorná/).first();
+    await snap(d, "deck", "wl-1", { head, row, rowAlt, list: head.locator("xpath=ancestor::section[1]") }, { fullPage: true, ms: 1500 });
+  },
+
+  // Výsledky bez přepisu: po importu menu pacienta Vyšetření → Výsledkový list PSG
+  async dvysledky() {
+    const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(d);
+    await d.goto(`${BASE}/pacienti/S001`);
+    const nav = d.getByTestId("patient-nav");
+    await nav.waitFor({ timeout: 60_000 });
+    await nav.getByRole("link", { name: "Vyšetření" }).click();
+    const list = d.getByTestId("study-list");
+    await list.getByText(/Polysomnografie/).first().waitFor({ timeout: 30_000 });
+    const link = list.getByRole("listitem").filter({ hasText: "PSG" }).first().getByRole("link", { name: "Výsledkový list" });
+    await snap(d, "deck", "vys-1", { link, list }, { ms: 1500 });
+    await link.click();
+    const psg = d.getByTestId("study-sheet-psg");
+    await psg.getByText("Architektura spánku").first().waitFor({ timeout: 30_000 });
+    await snap(d, "deck", "vys-2", {
+      sheet: psg, arch: psg.getByText("Architektura spánku").first().locator("xpath=ancestor::*[self::table or self::section or self::div][2]"),
+      title: psg.getByText(/Zpráva z polysomnografie/).first(),
+    }, { fullPage: true, ms: 1500 });
+  },
+
+  // Složka pacienta: dokumenty z chatu i z přístrojů na jednom místě, text vytažený z PDF/skenu
+  async dslozka() {
+    const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(d);
+    await d.goto(`${BASE}/pacienti/S011/slozka`);
+    const items = d.getByTestId("folder-items");
+    await items.waitFor({ timeout: 60_000 });
+    await items.getByText("navod-maska.pdf").first().waitFor({ timeout: 30_000 });
+    const pdf = items.getByRole("listitem").filter({ hasText: "navod-maska.pdf" }).first();
+    const photo = items.getByRole("listitem").filter({ hasText: /\.png|\.jpe?g|fotka/i }).first();
+    await snap(d, "deck", "slo-1", { items, pdf, photo, head: d.getByRole("heading", { level: 1 }) }, { fullPage: true, ms: 1500 });
+  },
+
+  // Zprávy: pacientka pošle fotku masky, sestra odpoví s PDF návodem
+  async dzpravy() {
+    const ph = await (await ctx({ width: 390, height: 844 }, 3, { hasTouch: true, isMobile: true })).newPage();
+    await ph.goto(`${BASE}/pacient/demo-S011`);
+    await ph.getByRole("button", { name: /Už mám, skrýt/ }).click({ timeout: 8000 }).catch(() => {});
+    await ph.getByTestId("app-messages").click();
+    await ph.getByTestId("msg-new").click();
+    await ph.getByTestId("msg-topic-maska").click();
+    await ph.getByTestId("msg-text").fill("Maska mi tlačí na nose, posílám fotku.");
+    await snap(ph, "deck", "zp-1", { send: ph.getByTestId("msg-send"), text: ph.getByTestId("msg-text") }, { ms: 800 });
+    await ph.getByTestId("msg-send").click();
+    await ph.getByTestId("msg-thread").waitFor({ timeout: 20_000 });
+    await ph.getByTestId("msg-photo").setInputFiles(path.join(HERE, "../../tests/e2e/specs/fixtures-maska.png"));
+    await ph.getByAltText("Poslaná fotka").first().waitFor({ timeout: 20_000 });
+    await snap(ph, "deck", "zp-2", { photo: ph.getByAltText("Poslaná fotka").last(), thread: ph.getByTestId("msg-thread") }, { fullPage: true, ms: 1200 });
+
+    const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(d, "quick-sestra");
+    await d.goto(`${BASE}/zpravy-pacientu?patient=S011`);
+    const th = d.getByTestId("staff-threads").getByRole("button").filter({ hasText: "Maska a pomůcky" }).first();
+    await th.waitFor({ timeout: 30_000 });
+    await th.click();
+    const photo = d.getByAltText("Fotka od pacienta").last();
+    await photo.waitFor({ timeout: 20_000 });
+    await photo.scrollIntoViewIfNeeded();
+    await snap(d, "deck", "zp-3", { thread: d.getByTestId("staff-thread"), photo, reply: d.getByTestId("staff-reply") }, { ms: 1500 });
+    await d.getByTestId("staff-reply").fill("Dobrý den, posílám návod, jak masku nastavit. Na kontrole ji vyměníme.");
+    await d.getByTestId("staff-attach").setInputFiles({ name: "navod-maska.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n") });
+    const pdf = d.getByTestId("staff-thread").getByText("navod-maska.pdf").last();
+    await pdf.waitFor({ timeout: 20_000 });
+    await pdf.scrollIntoViewIfNeeded();
+    await snap(d, "deck", "zp-4", { thread: d.getByTestId("staff-thread"), pdf, photo }, { ms: 1500 });
+  },
+
+  // Kalendář: nová objednávka pro S011 → volný čas → Objednat → termín v kalendáři
+  async dkalendar() {
+    const d = await (await ctx({ width: 1920, height: 1080 })).newPage();
+    await login(d, "quick-sestra");
+    const meta = await (await d.request.get(`${BASE}/api/v1/appointments/meta`)).json();
+    const t = new Date(meta.today); t.setDate(t.getDate() + 3);
+    while (t.getDay() === 0 || t.getDay() === 6) t.setDate(t.getDate() + 1);
+    const day = t.toISOString().slice(0, 10);
+    await d.goto(`${BASE}/kalendar?novy=S011`);
+    const dlg = d.getByRole("dialog", { name: "Nová objednávka" });
+    await dlg.waitFor({ timeout: 30_000 });
+    await dlg.getByLabel("Datum").fill(day);
+    const times = dlg.getByRole("group", { name: "Volné časy" });
+    await times.getByRole("button").first().waitFor({ timeout: 20_000 });
+    const slot = times.getByRole("button").nth(2);
+    await snap(d, "deck", "kal-1", { dlg, slot, times }, { ms: 1200 });
+    await slot.click();
+    const go = dlg.getByRole("button", { name: "Objednat", exact: true });
+    await go.scrollIntoViewIfNeeded();
+    await snap(d, "deck", "kal-2", { dlg, go, slot }, { ms: 600 });
+    await go.click();
+    const ok = d.getByRole("status").filter({ hasText: /objednán/i }).first();
+    await ok.waitFor({ timeout: 20_000 });
+    const appt = d.getByRole("region", { name: "Kalendář ambulance" }).getByRole("button", { name: /Kateřina Pokorná|S011/ }).first();
+    await snap(d, "deck", "kal-3", { ok, appt }, { ms: 1500 });
   },
 
   // jen domovská obrazovka telefonu S011 s boxem upozornění „Přístroj jste nepoužíval(a)“

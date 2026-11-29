@@ -50,6 +50,8 @@ Pozor na data: F1 zapisuje import do FHIR (S001), F4 přidává zprávy. Nahráv
 
 ## Výstupy
 
+> **Stav 29. 11.:** úvodní video a 8 klipů podle skutečných slidů decku jsou hotové v `prezentace/deck/media/` (kompozice `DeckIntro` a `Deck-*` v `prezentace/video`, postup v [deck/README.md](deck/README.md)). Klipy F1–F5 výše odpovídají slidům Výsledky, 1 zpráva 2 systémy, Upozornění + Aplikace pacienta, Zprávy a Kalendář; navíc Pomůcky a Složka. Montáž F6 nahrazuje schéma modulů přímo v decku.
+
 - `prezentace/out/intro.mp4`, `f1-vysledky.mp4`, `f2-zprava-nis.mp4`, `f3-lecba-doma.mp4`, `f4-zpravy.mp4`, `f5-kalendar.mp4`, `f6-montaz.mp4`.
 - Ke každému `*-poster.png` (poslední snímek) jako záloha do decku.
 - Délky musí sedět na časování v [01_PITCH_STRUKTURA.md](01_PITCH_STRUKTURA.md). Při změně časování se v Remotion změní jen `durationInFrames`, nahrávka se neopakuje.

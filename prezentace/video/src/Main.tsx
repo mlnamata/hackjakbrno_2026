@@ -1,7 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, Sequence, useCurrentFrame } from 'remotion';
 import { C, FONT, useFonts } from './theme';
-import { CaptionBox } from './kit';
+import { CaptionBox, setView } from './kit';
 import { CAPTIONS, CHAPTERS, SHOTS, ShotKey, capFrom, capTo } from './timeline';
 import { ChapterCard, ColdOpen, Outro, Title } from './scenes/Brand';
 import { SoundTrack } from './Sound';
@@ -17,6 +17,7 @@ const Placeholder: React.FC<{ label: string }> = ({ label }) => (
 );
 
 export const Main: React.FC<{ bgm: boolean; captions: boolean }> = ({ bgm, captions }) => {
+  setView(1920, 1080);
   useFonts();
   const frame = useCurrentFrame();
   return (
