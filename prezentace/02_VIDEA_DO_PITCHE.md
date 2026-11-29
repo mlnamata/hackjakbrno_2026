@@ -48,6 +48,24 @@ F3 a F4 kombinují monitor a telefon: telefon je kreslený rámeček v Remotion,
 
 Pozor na data: F1 zapisuje import do FHIR (S001), F4 přidává zprávy. Nahrávat proti lokálnímu backendu nebo na Pi se zapnutým `FREEZE` a po natáčení data nemazat (demo je počítá jako běžný provoz). Natáčet až z nasazené verze webu (menu pacienta, složka, výsledkový list a přílohy v chatu jsou na `main`, Vercel je musí nasadit).
 
+## §3 Video na iPad u stolu (Dotazník spavosti → velké Odeslat)
+
+**Účel:** iPad 11 leží na stole u řečníka, porota sedí asi 2 m daleko. Na tabletu se sám vyplní dotazník a zůstane velké tlačítko **Odeslat**, na které řečník klepne (pak deck přepne na přehled lékaře).
+
+**Proč se nefotí aplikace:** text na skutečné obrazovce tabletu má asi 4 mm, na 2 m to porota nepřečte. Obrazovky se proto kreslí přímo v Remotion (kompozice `IpadForm`, `prezentace/video/src/Ipad.tsx`) ve vzhledu tabletu (Atkinson Hyperlegible, barvy aplikace, dlaždice odpovědí 0–3, texty otázek z `web/src/lib/ess.ts`), jen s obřím písmem (výška velkých písmen na displeji 264 ppi): nadpis formuláře 1,4 cm na úvodu a 0,8 cm v hlavičce, otázky 0,9 cm, čísla odpovědí 2 cm, „Odeslat“ 2,8 cm.
+
+| Čas | Obraz |
+|---|---|
+| 0,0–2,5 s | **Dotazník spavosti** uprostřed (logo, „8 otázek · asi 1 minuta“), klepnutí na Začít. První snímek videa je tato obrazovka, takže ji iPad ukazuje i před spuštěním |
+| 2,5–12,1 s | nadpis odjede do hlavičky a zůstane tam po celé video; vpravo „Otázka 1/8“, pod ním pruh z 8 dílků. 8 otázek ESS (první dvě pomaleji), klepnutí prstem (kroužek) a modře vybraná odpověď, ESS 14 jako v ostatních videích |
+| 12,1–14,9 s | **Výška a váha**: 168 cm, 85 kg se píše po číslicích, objeví se **BMI 30,1** (stejný výpočet jako `bmi()` ve webu) |
+| 15,0 s → | **velké Odeslat** přes šířku obrazovky, nad ním „✓ Vyplněno: 8 otázek · 168 cm · 85 kg“, pod ním „Odpovědi hned uvidí lékař“; od tlačítka každé 2 s odbíhá modrý obrys („klepni sem“) až do konce souboru (5 min) |
+
+Formát: 2360×1640 (nativní rozlišení iPadu 11 na šířku, bez černých pruhů), 60 fps, H.264, bez zvuku.
+Render: `cd prezentace/video && bash scripts/ipad.sh [minuty]` (asi 2 min) → `prezentace/out/ipad/`. Hotové soubory jsou v `prezentace/deck/media/ipad/`: `clinicflow-ipad-dotaznik.mp4` (5:00, 25 MB) a poster `clinicflow-ipad-dotaznik-poster.png` (záloha: fotka „Odeslat“, kdyby video nešlo pustit).
+
+**Na iPadu:** soubor přes AirDrop nebo z Files uložit do Fotek, pustit na celou obrazovku a jedním klepnutím schovat ovládání. Zapnout režim Nerušit a jas na maximum. Když je potřeba, aby klepnutí nic nevypnulo, zapnout Řízený přístup (Zpřístupnění → Řízený přístup) a zakázat v něm dotyky.
+
 ## Výstupy
 
 > **Stav 29. 11.:** úvodní video a 8 klipů podle skutečných slidů decku jsou hotové v `prezentace/deck/media/` (kompozice `DeckIntro` a `Deck-*` v `prezentace/video`, postup v [deck/README.md](deck/README.md)). Klipy F1–F5 výše odpovídají slidům Výsledky, 1 zpráva 2 systémy, Upozornění + Aplikace pacienta, Zprávy a Kalendář; navíc Pomůcky a Složka. Montáž F6 nahrazuje schéma modulů přímo v decku.

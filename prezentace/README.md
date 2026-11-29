@@ -11,6 +11,7 @@
 | 2 | **Úvodní video „Ode dnes“** (dotazník → Odeslat → Přehled → notifikace) | 5–10 s | strana 4 | [02_VIDEA_DO_PITCHE.md](02_VIDEA_DO_PITCHE.md) §1 |
 | 3 | **Klipy funkcí** (Přehled → klik v sidebaru → zoom na funkci) | 8–12 s každý | strany 6, 7, 8, 14, 15 | [02_VIDEA_DO_PITCHE.md](02_VIDEA_DO_PITCHE.md) §2 |
 | 4 | **Cinematic video** pro YouTube (stand-alone vysvětlení aplikace) | 2:00–3:00 | YouTube, porotci, odkaz v odevzdání | [03_VIDEO_CINEMATIC.md](03_VIDEO_CINEMATIC.md) |
+| 5 | **Video na iPad u stolu** (Dotazník spavosti se vyplní → velké Odeslat, obří písmo pro porotu na 2 m) | 18 s + podržení do 5 min | iPad 11 na stole řečníka | [02_VIDEA_DO_PITCHE.md](02_VIDEA_DO_PITCHE.md) §3 |
 
 Technika (Playwright nahrávání, Remotion střih, branding, adresáře) je níže v tomto souboru.
 
