@@ -6,5 +6,6 @@
 - **Kontrola a PDF:** `node prezentace/capture/deck-check.mjs` (snímky slidů s klipy), `node prezentace/capture/deck-check.mjs pdf` (PDF, místo videí postery).
 - **Obrazovky** v `img/` jsou z naší aplikace (`prezentace/capture/screens.cjs`), jen vymyšlení pacienti; po nahrazení klipy jsou záloha.
 - **PDF** `ClinicFlow-deck.pdf`: místo každého videa jeho poslední snímek (záloha, když nejde HTML).
-- Písmo Atkinson Hyperlegible Next (`fonts/`, licence SIL OFL 1.1), barvy a styl z `web/src/app/globals.css`.
+- **Design** (revize 29. 11.) stejný jako cinematic video (`prezentace/video/DESIGN.md` §2): tmavá plocha `#111A2A` pro výroky a čísla (jako kapitolní karty), modrošedá scéna `#E8EEF9` pro aplikaci (stejné pozadí jako klipy, klip je „okno“ do ní), Atkinson Hyperlegible Next 700 + Mono pro popisky a zdroje, noční pás 30 nocí jako průběh prezentace dole, tmavé karty jako schéma Bezpečně ve videu. Bez stínů, gradientů, glow a bez různobarevných ploch.
+- Písmo Atkinson Hyperlegible Next a Mono (`fonts/`, licence SIL OFL 1.1), barvy z `web/src/app/globals.css`.
 - Doplní tým: slidy „Řeším svoje problémy“, „2 roky s diabetem“, „Náš tým“, QR na YouTube video (oranžové čárkované rámečky).

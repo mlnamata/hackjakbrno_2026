@@ -238,9 +238,24 @@ kal.cam = [
   aim(kal, 108, P('m', 'deck/kal-2', 'go'), 1.6, -150, -60),
   aim(kal, 122, P('m', 'deck/kal-2', 'go'), 1.6, -150, -60),
   { f: 136, ...FULL },
-  aim(kal, 152, P('m', 'deck/kal-3', 'ok'), 1.3),
-  aim(kal, 210, P('m', 'deck/kal-3', 'ok'), 1.33),
+  aim(kal, 152, P('m', 'deck/kal-3', 'ok'), 1.3, 0, 170), // pás potvrzení nahoře, pod ním kalendář (bez prázdna nad monitorem)
+  aim(kal, 210, P('m', 'deck/kal-3', 'ok'), 1.33, 0, 170),
 ];
+
+/** Okno decku (1120×940) je skoro čtvercové, monitor 16:9: po úvodním celku (prvních 40 snímků) kamera drží
+ *  přiblížení, při kterém monitor vyplní okno, a nevyjede mimo něj, takže ořez padne na rám okna, ne do prázdna. */
+const fillMonitor = (cfg: SceneCfg) => {
+  const h = MON.w * (1080 / 1920);
+  const zMin = CLIP_H / h + 0.02;
+  cfg.cam = cfg.cam.map((k) => {
+    if (k.f < 40) return k;
+    const z = Math.max(k.z, zMin);
+    const hw = CLIP_W / 2 / z, hh = CLIP_H / 2 / z;
+    const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
+    return { ...k, z, x: clamp(k.x, MON.x + hw, MON.x + MON.w - hw), y: clamp(k.y, MON.y + hh, MON.y + h - hh) };
+  });
+};
+[pom, wl, vys, nis, slo, kal].forEach(fillMonitor);
 
 export const CLIPS: Record<string, { cfg: SceneCfg; frames: number; slide: string }> = {
   pomucky: { cfg: pom, frames: 270, slide: 'Pomůcky & ePoukaz' },
