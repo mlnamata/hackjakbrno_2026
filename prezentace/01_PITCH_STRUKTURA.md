@@ -27,6 +27,7 @@
 | 8b | po slidech funkcí | **„AI navrhuje. Lékař rozhoduje.“** 4 dlaždice: Zpráva (návrh textu v editoru), Chat (návrh odpovědi pacientovi), Skeny a fotky (OCR, data k potvrzení), Vyhledávání (podobní pacienti, IRIS Vector Search) | „AI jen tam, kde šetří čas, pokaždé rozhoduje lékař. Výpočty dělá ověřený kód a do AI nejde jméno ani rodné číslo.“ | text, AI fialová |
 | 9 | 1:15–1:20 | Velká otázka: „**Je to dost?**“ | „Ta pravěká otázka: je to dost?“ | text |
 | 10 | 1:20–1:25 | „Time is clicking.“ (tikající kurzor/hodiny, klikání myší) | „Time is clicking.“ | text + krátká animace (volitelně) |
+| 4b | — | **Kdy varovat, určíte vy.** Nastavitelné prahy: SMS pacientovi po 3 nocích, zpráva lékaři po 5 nocích, adherence < 70 %, reziduální AHI > 10/h, únik masky > 24 l/min | „A kdy má systém varovat? To určíte vy. Výchozí hodnoty máme podle výrobců a AASM, každé pracoviště si je nastaví podle sebe. Systém hlídá, lékař rozhoduje.“ | seznam prahů s editovatelnými hodnotami (za slidem Upozornění) |
 | 11 | 1:25–1:30 | **Procitnutí.** Tmavá strana | „Procitnutí.“ | text |
 | 12 | 1:30–1:38 | „Řeším svoje problémy.“ | (dodá člověk) | foto / text |
 | 13 | 1:38–1:46 | „2 roky s diabetem 1. typu.“ | (dodá člověk) | foto / text |

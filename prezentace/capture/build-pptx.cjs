@@ -204,7 +204,26 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
     s.addShape(pres.shapes.LINE, { x: px(X), y: px(Y + 50), w: px(WW), h: 0, line: { color: C.accent6, width: 1.5 } });
     await video(s, `media/clips/${clip}.mp4`, `media/clips/${clip}-poster.png`, X + 2, Y + 52, 1040, 873, title);
   };
-  for (let i = 0; i < 6; i++) await feat(i, i === 0 ? "Co dalšího umí" : null);
+  for (let i = 0; i < 6; i++) {
+    await feat(i, i === 0 ? "Co dalšího umí" : null);
+    if (i === 1) { // prahy varování si nastaví pracoviště
+      s = add("CF plocha", null, "A kdy má systém varovat? To určíte vy. Po kolika nocích bez přístroje dostane pacient SMS, kdy přijde zpráva lékaři, jaká adherence nebo zbytkové AHI je už problém. Výchozí hodnoty máme podle výrobců a doporučení AASM, každé pracoviště si je nastaví podle sebe. Systém hlídá, lékař rozhoduje.");
+      pill(s, "nastavíte si sami", 100);
+      center(s, [{ text: "Kdy varovat, " }, { text: "určíte vy.", options: { color: C.accent1 } }], 140, 140, 58);
+      card(s, 280, 300, 1360, 560, { name: "prahy varování" });
+      [["SMS pacientovi", "po", "3 nocích", "bez přístroje"], ["Zpráva lékaři", "po", "5 nocích", "bez přístroje"], ["Nízká adherence", "pod", "70 %", "nocí ≥ 4 h za 30 dní"],
+        ["Reziduální AHI", "nad", "10 /h", "3 noci po sobě"], ["Únik masky", "nad", "24 l/min", "3 noci po sobě"]].forEach(([a, pre, v, post], k) => {
+        const y = 312 + k * 108;
+        if (k) s.addShape(pres.shapes.LINE, { x: px(324), y: px(y), w: px(1272), h: 0, line: { color: HEX.line, width: 1.5 } });
+        T(s, a, { x: px(324), y: px(y + 14), w: px(520), h: px(80), fontSize: 20, bold: true, valign: "middle" });
+        T(s, post, { x: px(1290), y: px(y + 14), w: px(306), h: px(80), fontSize: 16, color: C.text2, valign: "middle" });
+        T(s, v + "  ✎", { x: px(1036), y: px(y + 24), w: px(236), h: px(60), fontSize: 18, bold: true, color: C.accent1, align: "center", valign: "middle",
+          shape: pres.shapes.ROUNDED_RECTANGLE, rectRadius: px(10), fill: { color: C.accent5 }, line: { color: HEX.soft2, width: 1.5 } });
+        T(s, pre, { x: px(912), y: px(y + 14), w: px(108), h: px(80), fontSize: 16, color: C.text2, align: "right", valign: "middle" });
+      });
+      center(s, [{ text: "Výchozí prahy podle výrobců a AASM. ", options: { bold: false, color: C.text2 } }, { text: "Systém hlídá, lékař rozhoduje." }], 885, 70, 19);
+    }
+  }
 
   // 13: AI
   s = add("CF bílá", null, "A AI? Ano, ale jen tam, kde šetří čas: navrhne text zprávy a odpověď pacientovi, přečte sken nebo fotku a najde podobné pacienty. Pokaždé rozhoduje lékař. Skóre, AHI ani adherenci AI nepočítá, to dělá ověřený kód. A do AI nejde jméno ani rodné číslo.");

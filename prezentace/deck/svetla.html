@@ -118,6 +118,14 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 .ready { display: flex; gap: 22px; }
 .ready span { font-size: 30px; font-weight: 700; padding: 14px 26px; border-radius: 10px; background: var(--ok-soft); color: var(--ok); }
 .ready span::before { content: "✓  "; }
+.rules .sub { font-size: 36px; }
+.rulelist { width: 1360px; background: var(--white); border: 2px solid var(--line); border-radius: 16px; padding: 8px 44px; text-align: left; }
+.rule { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 17px 0; border-bottom: 2px solid var(--line); }
+.rule:last-child { border-bottom: 0; }
+.rule b { font-size: 40px; font-weight: 700; }
+.rule span { font-size: 34px; color: var(--muted); display: flex; align-items: center; gap: 14px; }
+.rule i { font-style: normal; font-weight: 700; color: var(--primary); background: var(--soft); border: 2px solid var(--soft2); border-radius: 10px; padding: 6px 18px; display: inline-flex; align-items: center; gap: 12px; }
+.rule i svg { width: 26px; height: 26px; stroke: var(--primary); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .groups { display: flex; gap: 56px; align-items: flex-end; }
 .grp { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; }
 .pilot .card { padding: 26px 32px; gap: 6px; }
@@ -311,6 +319,19 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   <div class="txt"><span class="num-big"><b>02</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Upozornění</h2><p class="sub">3 noci bez přístroje a&nbsp;lékař to ví.</p><div class="tags"><span class="">worklist</span><span class="">adherence PAP</span><span class="">telefon pacienta</span></div></div>
   <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · přehled</span></div>
     <div class="scr"><video src="media/clips/upozorneni.mp4" poster="media/clips/upozorneni-poster.png" muted playsinline preload="auto" aria-label="Přehled s varováními"></video></div></div>
+</section>
+
+<section class="slide surf center rules" style="gap:30px;padding-top:80px;padding-bottom:170px" data-notes="A kdy má systém varovat? To určíte vy. Po kolika nocích bez přístroje dostane pacient SMS, kdy přijde zpráva lékaři, jaká adherence nebo zbytkové AHI je už problém. Výchozí hodnoty máme podle výrobců a doporučení AASM, každé pracoviště si je nastaví podle sebe. Systém hlídá, lékař rozhoduje.">
+  <span class="lab pill">nastavíte si sami</span>
+  <h2>Kdy varovat, <span class="blue">určíte vy.</span></h2>
+  <div class="rulelist rise">
+    <div class="rule"><b>SMS pacientovi</b><span>po <i>3 nocích<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg></i> bez přístroje</span></div>
+    <div class="rule"><b>Zpráva lékaři</b><span>po <i>5 nocích<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg></i> bez přístroje</span></div>
+    <div class="rule"><b>Nízká adherence</b><span>pod <i>70 %<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg></i> nocí ≥ 4 h za 30 dní</span></div>
+    <div class="rule"><b>Reziduální AHI</b><span>nad <i>10 /h<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg></i> 3 noci po sobě</span></div>
+    <div class="rule"><b>Únik masky</b><span>nad <i>24 l/min<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4ZM14 6l4 4"/></svg></i> 3 noci po sobě</span></div>
+  </div>
+  <p class="sub step">Výchozí prahy podle výrobců a AASM. <b style="color:var(--ink)">Systém hlídá, lékař rozhoduje.</b></p>
 </section>
 <section class="slide soft feat" data-notes="Aplikace pacienta: svoje hodnoty, upozornění, pomůcky a zprávy sestře na jednom místě.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
