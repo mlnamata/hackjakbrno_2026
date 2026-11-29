@@ -148,6 +148,20 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 .core { font-family: "Atkinson Mono", monospace; font-size: 28px; color: var(--muted); display: flex; gap: 18px; }
 .core span { padding: 10px 20px; border-radius: 8px; background: var(--surface); border: 2px solid var(--line); }
 
+
+/* počítadlo pacientů: každý krok přičte další obor */
+.counter { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.counter b { font-size: 210px; font-weight: 700; letter-spacing: -0.035em; line-height: 1; color: var(--primary); font-variant-numeric: tabular-nums; }
+.flow.add { font-size: 46px; gap: 22px; }
+.flow.add .box { width: 500px; padding: 28px 34px; text-align: left; white-space: nowrap; }
+.flow.add .box > span { display: flex; flex-direction: column; gap: 6px; }
+.flow.add em { font-style: normal; }
+.flow.add small { font-family: "Atkinson Mono", monospace; font-size: 24px; font-weight: 400; color: var(--muted); }
+.flow.add .box.show.last { background: var(--primary); border-color: var(--primary); color: #fff; }
+.flow.add .box.show.last small { color: #D7E2FF; }
+.flow.add .plus { font-size: 60px; opacity: 0; transition: opacity .3s; }
+.flow.add .plus.show { opacity: 1; }
+[data-count] .src { right: 150px; bottom: 108px; }
 /* před a po */
 .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 1620px; }
 .vs > div { border-radius: 16px; padding: 44px 50px; text-align: left; display: flex; flex-direction: column; gap: 20px; }
@@ -194,6 +208,7 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   .slide { position: relative; display: flex !important; width: 1920px; height: 1080px; page-break-after: always; break-after: page; }
   .step, .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
   .ekg .draw { stroke-dashoffset: 0 !important; animation: none !important; }
+  .flow.add .plus { opacity: 1 !important; }
   #foot, #notes { display: none; }
   @page { size: 1920px 1080px; margin: 0; }
 }
@@ -352,24 +367,18 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 </section>
 
 
-<section class="slide surf center" style="gap:50px" data-notes="Spánková apnoe a diabetes jdou ruku v ruce: po spánkové diagnostice má diabetes 26,5 % a vysoký tlak 63,5 % pacientů.">
-  <h2>Apnoe a <span class="blue">diabetes</span></h2>
-  <div class="nums">
-    <div class="num rise"><b class="blue">26,5 %</b><span>má diabetes</span><div class="bar"><i style="width:26.5%"></i></div></div>
-    <div class="num rise d1"><b>63,5 %</b><span>má vysoký tlak</span><div class="bar"><i style="width:63.5%;background:var(--ink)"></i></div></div>
-  </div>
-  <span class="src">zdroj: data VoZP, pacienti po spánkové diagnostice</span>
-</section>
-
-<!-- akt 4 -->
-<section class="slide center" style="gap:56px" data-notes="Tím to ale nekončí. Stejné jádro, jiný modul, jiný nemocniční systém.">
+<section class="slide center" style="gap:46px" data-count data-notes="Tím to ale nekončí. Začínáme spánkovou apnoí: zhruba 200 tisíc diagnostikovaných pacientů v Česku. [klik] Stejné jádro unese diabetes: dalších 884 tisíc léčených. [klik] A další chronická onemocnění, třeba vysoký tlak: 2,2 milionu léčených. Jedno jádro, jiný modul, jakýkoli nemocniční systém. (Součet počítá člověka s více nemocemi vícekrát, proto říkat ‚až‘.)">
   <h2>Tím to nekončí.</h2>
-  <div class="flow">
-    <span class="box on"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>Spánek</span><span class="arr">→</span>
-    <span class="box step"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>Diabetes</span><span class="arr step">→</span>
-    <span class="box dash step"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Další chronická</span>
+  <div class="counter"><span class="lab" style="color:var(--muted)">pacientů v Česku</span><b id="cnt">0</b></div>
+  <div class="flow add">
+    <span class="box step" data-add="200000"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg><span><em>Apnoe</em><small>+ 200 000 s diagnózou</small></span></span>
+    <span class="arr plus">+</span>
+    <span class="box step" data-add="884503"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg><span><em>Diabetes</em><small>+ 884 503 léčených</small></span></span>
+    <span class="arr plus">+</span>
+    <span class="box step" data-add="2200000"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span><em>Další chronická</em><small>+ 2 200 000 vysoký tlak</small></span></span>
   </div>
-  <div class="core"><span>FHIR R4</span><span>konektory NIS</span><span>aplikace pacienta</span><span>jakýkoli NIS</span></div>
+  <p class="sub" style="font-size:38px">Jedno jádro, jiný modul, jakýkoli NIS.</p>
+  <span class="src">zdroje: apnoe odhad odborníků (TN.cz) · diabetes ÚZIS/ČSÚ 2024 · hypertenze ÚZIS/NRHZS 2023 · člověk s více nemocemi je v součtu vícekrát</span>
 </section>
 
 <section class="slide surf center" data-notes="20 minut na pacienta. 1 200 hodin ročně. Přístroj za 35 až 100 tisíc, který u 29,9 % pacientů ve 2. roce leží ve skříni.">
@@ -443,6 +452,20 @@ function show() {
   steps(slides[i]).forEach((e, n) => e.classList.toggle("show", n < s));
   document.querySelectorAll("video").forEach((v) => { if (!slides[i].contains(v)) { v.pause(); v.currentTime = 0; } });
   const v = slides[i].querySelector("video"); if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+  // počítadlo: součet data-add u ukázaných kroků, číslo doběhne z předchozí hodnoty
+  const cnt = slides[i].querySelector("#cnt");
+  if (cnt) {
+    const shown = steps(slides[i]).filter((e) => e.classList.contains("show"));
+    shown.forEach((e, n) => e.classList.toggle("last", n === shown.length - 1));
+    slides[i].querySelectorAll(".plus").forEach((p) => { const nx = p.nextElementSibling; p.classList.toggle("show", nx.classList.contains("show")); });
+    const target = shown.reduce((a, e) => a + Number(e.dataset.add || 0), 0);
+    const from = Number(cnt.dataset.v || 0), t0 = performance.now(), dur = 1400;
+    cancelAnimationFrame(cnt._raf);
+    const fmt = (x) => x.toLocaleString("cs-CZ").replace(/\s/g, "\u2009");
+    const tickc = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3), v = Math.round(from + (target - from) * e);
+      cnt.textContent = fmt(v); cnt.dataset.v = v; if (k < 1) cnt._raf = requestAnimationFrame(tickc); };
+    cnt._raf = requestAnimationFrame(tickc);
+  }
   const lit = Math.round(((i + 1) / slides.length) * 30);
   night.forEach((c, n) => c.classList.toggle("on", n < lit));
   const foot = document.getElementById("foot");
