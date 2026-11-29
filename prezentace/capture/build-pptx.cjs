@@ -169,6 +169,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   // ---------- funkce s klipy ----------
   const FEAT = [
     ["Pomůcky a\u00A0ePoukaz", "Maska, filtry, hadice. Nárok pohlídá systém.", "pomucky", "pomůcky", ["ePoukaz", "nárok VZP", "SMS pacientovi"], "Pomůcky a ePoukaz: sestra vybere masku nebo filtry, vystaví ePoukaz a pacient dostane zprávu, že jsou připravené."],
+    ["Nový dotazník", "Pacient odešle, lékař vidí změnu otázku po otázce.", "dotaznik", "přehled", ["notifikace", "karta pacienta", "porovnání dotazníků"], "Pacient vyplní dotazník na tabletu a lékaři na Přehledu hned vyskočí upozornění. Jedním klikem je v kartě pacienta a vidí všechny dotazníky vedle sebe, otázku po otázce, takže změnu pozná na první pohled."],
     ["Upozornění", "3 noci bez přístroje a lékař to ví.", "upozorneni", "přehled", ["worklist", "adherence PAP", "telefon pacienta"], "Upozornění: tři noci bez přístroje a lékař to má ve worklistu, pacient v telefonu."],
     ["Aplikace pacienta", "Hodnoty, upozornění a zprávy v telefonu.", "aplikace", "aplikace pacienta", ["bez instalace", "moje noci", "pomůcky"], "Aplikace pacienta: svoje hodnoty, upozornění, pomůcky a zprávy sestře na jednom místě."],
     ["Výsledky bez přepisu", "Export z přístroje rovnou do vašeho formuláře.", "vysledky", "vyšetření", ["Nox · PSG · PG", "pacient podle RČ", "list FN Brno"], "Výsledky vyšetření se nepřepisují. Nahrajete export z přístroje, systém najde pacienta podle rodného čísla a vznikne kompletní výsledkový list, stejný jako váš formulář."],
@@ -181,7 +182,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
     const [title, sub, clip, url, tags, notes, label] = FEAT[i];
     const s = add("CF aplikace", section, notes);
     stars(s, 60, 60, 110, "starsL");
-    T(s, [{ text: String(i + 1).padStart(2, "0"), options: { fontSize: 30, bold: true, color: C.accent1 } }, { text: "  / 08", options: { fontSize: 15, color: C.text2 } }],
+    T(s, [{ text: String(i + 1).padStart(2, "0"), options: { fontSize: 30, bold: true, color: C.accent1 } }, { text: "  / 09", options: { fontSize: 15, color: C.text2 } }],
       { x: px(150), y: px(250), w: px(520), h: px(70), fontFace: MONO, valign: "bottom" });
     lab(s, label || "co dalšího umí", 150, 340, 600);
     T(s, title, { x: px(150), y: px(390), w: px(560), h: px(250), fontSize: 46, bold: true, valign: "top", lineSpacingMultiple: 0.95, fit: "none" });
@@ -204,9 +205,9 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
     s.addShape(pres.shapes.LINE, { x: px(X), y: px(Y + 50), w: px(WW), h: 0, line: { color: C.accent6, width: 1.5 } });
     await video(s, `media/clips/${clip}.mp4`, `media/clips/${clip}-poster.png`, X + 2, Y + 52, 1040, 873, title);
   };
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     await feat(i, i === 0 ? "Co dalšího umí" : null);
-    if (i === 1) { // prahy varování si nastaví pracoviště
+    if (i === 2) { // prahy varování si nastaví pracoviště
       s = add("CF plocha", null, "A kdy má systém varovat? To určíte vy. Po kolika nocích bez přístroje dostane pacient SMS, kdy přijde zpráva lékaři, jaká adherence nebo zbytkové AHI je už problém. Výchozí hodnoty máme podle výrobců a doporučení AASM, každé pracoviště si je nastaví podle sebe. Systém hlídá, lékař rozhoduje.");
       pill(s, "nastavíte si sami", 100);
       center(s, [{ text: "Kdy varovat, " }, { text: "určíte vy.", options: { color: C.accent1 } }], 140, 140, 58);
@@ -264,7 +265,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   center(s, "s diabetem 1. typu", 520, 90, 32);
   todo(s, "ověřit a doplnit příběh (tým)", 680);
 
-  for (let i = 6; i < 8; i++) await feat(i, null);
+  for (let i = 7; i < 9; i++) await feat(i, null);
 
   // ---------- počítadlo pacientů: 5 slidů, přechod Morph ----------
   const LABELS = [["Spánková apnoe", "+ 200 000", 200000], ["Diabetes", "+ 884 503", 884503], ["Další chronická onemocnění", "+ 2 200 000", 2200000]];

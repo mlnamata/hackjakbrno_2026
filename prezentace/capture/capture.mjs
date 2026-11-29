@@ -340,14 +340,15 @@ const chapters = {
     const tab = await (await ctx({ width: 1180, height: 820 }, 1, { hasTouch: true })).newPage();
     await tab.goto(`${BASE}${url}`);
     await tab.getByRole("button", { name: "Začít" }).click();
-    for (const a of [2, 1, 1, 1, 2, 0, 0, 1]) { await tab.getByRole("button", { name: /^\d/ }).nth(a).click(); await tab.waitForTimeout(350); }
+    for (const a of [3, 2, 2, 2, 3, 1, 0, 2]) { await tab.getByRole("button", { name: /^\d/ }).nth(a).click(); await tab.waitForTimeout(350); }
     await tab.getByLabel("Výška (cm)").fill("168");
     await tab.getByLabel("Váha (kg)").fill("83");
     await tab.getByRole("button", { name: /Dál/ }).click();
     await tab.getByRole("button", { name: "Odeslat" }).click();
     await tab.getByRole("status").filter({ hasText: /Děkujeme|Skóre/ }).first().waitFor({ timeout: 20_000 });
-    const toast = d.locator("[data-testid=submission-toast], [role=status]").filter({ hasText: /odeslal dotazník/i }).first();
-    await toast.waitFor({ timeout: 30_000 });
+    const toast = d.getByTestId("submission-toast").first();
+    await d.bringToFront();
+    await toast.waitFor({ timeout: 120_000 });
     const link = toast.getByRole("link").first();
     await snap(d, "deck", "dq-2", { toast, link }, { ms: 1500 });
     await link.click();

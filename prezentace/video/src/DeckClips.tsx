@@ -242,6 +242,32 @@ kal.cam = [
   aim(kal, 210, P('m', 'deck/kal-3', 'ok'), 1.33, 0, 170),
 ];
 
+// ------------------------------------------------ Nový dotazník → karta pacienta → porovnání dotazníků (10 s)
+const DQ_SCROLL = 2470; // karta Dotazníky celá na obrazovce
+const dq: SceneCfg = {
+  devs: [desk('m', [{ id: 'deck/dq-1', at: 0 }, { id: 'deck/dq-2', at: 46 }, { id: 'deck/dq-3', at: 124 }],
+    { scroll: [{ f: 134, y: 0 }, { f: 186, y: DQ_SCROLL }] })],
+  cam: [],
+  cursorShow: [[66, 128]],
+  cursor: [
+    { f: 66, at: P('m', 'deck/dq-2', 'toast', 0.2, -1.5) },
+    { f: 104, at: P('m', 'deck/dq-2', 'link'), click: true },
+  ],
+  brackets: [
+    { at: P('m', 'deck/dq-2', 'toast'), from: 54, to: 100 },
+    { at: P('m', 'deck/dq-3', 'table'), from: 196, to: 300 },
+  ],
+};
+dq.cam = [
+  ...ENTER, { f: 40, ...FULL },
+  aim(dq, 66, P('m', 'deck/dq-2', 'toast'), 1.9, -60, -40),
+  aim(dq, 108, P('m', 'deck/dq-2', 'toast'), 1.95, -60, -40),
+  { f: 132, ...FULL },
+  { f: 186, ...FULL },
+  aim(dq, 204, P('m', 'deck/dq-3', 'table'), 1.25),
+  aim(dq, 290, P('m', 'deck/dq-3', 'table'), 1.3),
+];
+
 /** Okno decku (1120×940) je skoro čtvercové, monitor 16:9: po úvodním celku (prvních 40 snímků) kamera drží
  *  přiblížení, při kterém monitor vyplní okno, a nevyjede mimo něj, takže ořez padne na rám okna, ne do prázdna. */
 const fillMonitor = (cfg: SceneCfg) => {
@@ -255,7 +281,7 @@ const fillMonitor = (cfg: SceneCfg) => {
     return { ...k, z, x: clamp(k.x, MON.x + hw, MON.x + MON.w - hw), y: clamp(k.y, MON.y + hh, MON.y + h - hh) };
   });
 };
-[pom, wl, vys, nis, slo, kal].forEach(fillMonitor);
+[pom, wl, vys, nis, slo, kal, dq].forEach(fillMonitor);
 
 export const CLIPS: Record<string, { cfg: SceneCfg; frames: number; slide: string }> = {
   pomucky: { cfg: pom, frames: 270, slide: 'Pomůcky & ePoukaz' },
@@ -266,6 +292,7 @@ export const CLIPS: Record<string, { cfg: SceneCfg; frames: number; slide: strin
   slozka: { cfg: slo, frames: 210, slide: 'Složka pacienta' },
   zpravy: { cfg: zp, frames: 270, slide: 'Zprávy (WhatsApp → ClinicFlow)' },
   kalendar: { cfg: kal, frames: 210, slide: 'Kalendář' },
+  dotaznik: { cfg: dq, frames: 300, slide: 'Nový dotazník a porovnání' },
 };
 
 export const DeckClip: React.FC<{ clip: string }> = ({ clip }) => {
