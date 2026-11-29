@@ -1,7 +1,9 @@
 "use client";
 
-// Přihlášení: rychlý vstup bez hesla (Lékař, Sestra, Pacient) pro předvedení, pod ním jméno a heslo (správce,
-// účty od správce). Rychlý vstup jde vypnout DEMO_MODE=0 (ostrý provoz s reálnými daty).
+// Přihlášení: nahoře přepínač účelu Spánek / Cukr (Cukr = náhled modulu diabetologie, lib/purpose.ts), pod ním
+// rychlý vstup bez hesla (Lékař, Sestra, Pacient) pro předvedení a jméno s heslem (správce, účty od správce).
+// Po přihlášení vede volba účelu na jeho úvodní stránku (Spánek „/“, Cukr „/diabetes“).
+// Rychlý vstup jde vypnout DEMO_MODE=0 (ostrý provoz s reálnými daty).
 // - Pacient nemá účet personálu: tlačítko otevře aplikaci pacienta s ukázkovým pacientem (odkaz demo-S001).
 // - Tablet se nastavuje v menu profilu (Toto zařízení je tablet). Když už zařízení tabletem je, přihlášení
 //   ho vrátí rovnou do čekání na dotazník.
@@ -9,6 +11,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Stethoscope, UserRound, Syringe } from "lucide-react";
 import { TABLET_KEY } from "@/lib/device";
+import { PURPOSES, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
+import { PurposeSwitch } from "@/components/diabetes-ui";
 
 const USER_KEY = "sf-login-user";
 const DEMO_PATIENT = "/pacient/demo-S001";
@@ -20,9 +24,17 @@ const QUICK = [
   { username: "sestra", label: "Sestra", hint: "práce sestry, bez uzavírání zpráv", icon: Syringe },
 ] as const;
 
-export function LoginForm() {
+const safeNext = (n: string | null) => (n && n.startsWith("/") && !n.startsWith("//") ? n : null);
+
+export function LoginForm({ initialPurpose = "sleep" }: { initialPurpose?: Purpose }) {
   const router = useRouter();
   const params = useSearchParams();
+  // přišel z konkrétní stránky (vypršelé přihlášení) → účet té stránky, jinak poslední volba na zařízení
+  const [purpose, setPurposeState] = useState<Purpose>(() => {
+    const n = safeNext(params.get("next"));
+    return n && n !== "/" ? purposeFromPath(n) : initialPurpose;
+  });
+  const setPurpose = (p: Purpose) => { setPurposeState(p); rememberPurpose(p); };
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -38,8 +50,9 @@ export function LoginForm() {
   }, [router, params]);
 
   function goNext() {
-    const next = params.get("next");
-    router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/");
+    const next = safeNext(params.get("next"));
+    rememberPurpose(purpose);
+    router.push(next && purposeFromPath(next) === purpose ? next : PURPOSES[purpose].home);
   }
 
   async function quick(user: string) {
@@ -69,8 +82,10 @@ export function LoginForm() {
 
   const tile = "flex min-h-16 w-full items-center gap-3 rounded-md border border-line bg-white px-4 text-left hover:border-primary hover:bg-primary-soft disabled:opacity-60";
   return (
-    <div className="mt-6 flex flex-col gap-3">
-      <p className="text-sm font-semibold">Vstoupit jako</p>
+    <div className="mt-4 flex flex-col gap-3">
+      <PurposeSwitch value={purpose} onChange={setPurpose} />
+      <p className="text-muted" data-testid="purpose-intro">{PURPOSES[purpose].intro}</p>
+      <p className="mt-2 text-sm font-semibold">Vstoupit jako</p>
       <div className="flex flex-col gap-2" data-testid="quick-login">
         {QUICK.map((q) => (
           <button key={q.username} type="button" disabled={busy !== null} onClick={() => void quick(q.username)} className={tile} data-testid={`quick-${q.username}`}>
@@ -79,11 +94,13 @@ export function LoginForm() {
               <span className="block text-sm text-muted">{q.hint}</span></span>
           </button>
         ))}
-        <button type="button" disabled={busy !== null} onClick={() => router.push(DEMO_PATIENT)} className={tile} data-testid="quick-pacient">
-          <UserRound className="size-6 shrink-0 text-primary" aria-hidden="true" />
-          <span className="min-w-0"><span className="block text-[16px] font-semibold">Pacient</span>
-            <span className="block text-sm text-muted">aplikace pacienta (ukázkový pacient S001)</span></span>
-        </button>
+        {purpose === "sleep" && ( // aplikace pacienta zatím jen pro spánek
+          <button type="button" disabled={busy !== null} onClick={() => router.push(DEMO_PATIENT)} className={tile} data-testid="quick-pacient">
+            <UserRound className="size-6 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0"><span className="block text-[16px] font-semibold">Pacient</span>
+              <span className="block text-sm text-muted">aplikace pacienta (ukázkový pacient S001)</span></span>
+          </button>
+        )}
       </div>
       <p className="text-sm text-muted">Bez hesla, na syntetických datech.</p>
 

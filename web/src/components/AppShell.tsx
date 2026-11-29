@@ -9,6 +9,8 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { SubmissionToasts } from "@/components/submission-toast";
 import { Logo } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
+import { PURPOSES, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
+import { PurposeSwitch } from "@/components/diabetes-ui";
 import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
@@ -29,6 +31,14 @@ const NAV: Item[][] = [
     { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["admin", "doctor", "nurse", "demo"] },
   ],
 ];
+// Cukr (náhled modulu diabetologie, /diabetes): zatím jen přehled a pacienti, zbytek jádra sdílí se Spánkem.
+const NAV_SUGAR: Item[][] = [
+  [
+    { href: "/diabetes", label: "Přehled", icon: LayoutGrid, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/diabetes/pacienti", label: "Pacienti", icon: Users, roles: ["admin", "doctor", "nurse", "demo"] },
+  ],
+];
+const HOMES = ["/", "/diabetes"];
 const SYSTEM: Item[] = [
   { href: "/integrace", label: "Integrace NIS", icon: ArrowLeftRight, roles: ["admin", "doctor", "demo"] },
   { href: "/nastaveni", label: "Nastavení", icon: Settings, roles: ["admin", "doctor"] },
@@ -135,12 +145,13 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
 }
 
 function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; role: Role | null; unread?: number; threads?: number }) {
+  const nav = purposeFromPath(path) === "sugar" ? NAV_SUGAR : NAV;
   return (
     <nav aria-label="Hlavní navigace" className="flex flex-wrap gap-1 lg:flex-col lg:gap-4">
-      {NAV.map((group, gi) => (
+      {nav.map((group, gi) => (
         <ul key={gi} className={`flex flex-wrap gap-1 lg:flex-col ${gi ? "lg:border-t lg:border-line lg:pt-4" : ""}`}>
           {group.filter((n) => role === null || n.roles.includes(role)).map((n) => {
-            const active = path !== null && (n.href === "/" ? path === "/" : [n.href, ...(n.also ?? [])].some((h) => path.startsWith(h)));
+            const active = path !== null && (HOMES.includes(n.href) ? path === n.href : [n.href, ...(n.also ?? [])].some((h) => path.startsWith(h)));
             return (
               <li key={n.href}>
                 <Link href={n.href} aria-current={active ? "page" : undefined}
@@ -166,16 +177,44 @@ function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; rol
 function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
   const path = usePathname();
   const [threads, setThreads] = useState(0);
+  const sugar = purposeFromPath(path) === "sugar";
   useEffect(() => { // počet zpráv od pacientů čekajících na odpověď (při změně stránky a každou minutu)
-    if (!role) return;
+    if (!role || sugar) return; // v Cukru položka Zprávy pacientů není
     let on = true;
     const tick = () => fetch("/api/v1/threads/unread-count", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (on && d) setThreads(d.open ?? 0); }).catch(() => undefined);
     void tick();
     const t = setInterval(tick, 60_000);
     return () => { on = false; clearInterval(t); };
-  }, [role, path]);
+  }, [role, path, sugar]);
   return <Nav path={path} role={role} unread={unread} threads={threads} />;
+}
+
+/** Logo vede na úvod právě zvoleného účelu. */
+function HomeLink({ purpose }: { purpose: Purpose }) {
+  return (
+    <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-lg px-1 py-1">
+      <Logo />
+      <span className="text-[1.1rem] font-bold leading-tight text-foreground">ClinicFlow</span>
+    </Link>
+  );
+}
+function ActiveHomeLink() {
+  return <HomeLink purpose={purposeFromPath(usePathname())} />;
+}
+
+/** Přepínač Spánek / Cukr v menu: přejde na úvod druhého účelu a zapamatuje volbu pro příští přihlášení. */
+function ActivePurposeSwitch() {
+  const path = usePathname();
+  const router = useRouter();
+  const current = purposeFromPath(path);
+  return (
+    <div className="min-w-44 lg:min-w-0">
+      <PurposeSwitch size="sm" value={current} label="Účel aplikace: Spánek nebo Cukr"
+        onChange={(p) => { if (p === current) return; rememberPurpose(p); router.push(PURPOSES[p].home); }} />
+      {current === "sugar" && <p className="mt-1.5 hidden px-1 text-[0.8rem] text-muted lg:block">Cukr je náhled na syntetických datech.</p>}
+    </div>
+  );
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -204,10 +243,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       <a href="#obsah" className="sr-only z-[60] rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Přeskočit na obsah</a>
       <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:border-b-0 lg:border-r">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:py-5">
-          <Link href="/" className="flex items-center gap-3 rounded-lg px-1 py-1">
-            <Logo />
-            <span className="text-[1.1rem] font-bold leading-tight text-foreground">ClinicFlow</span>
-          </Link>
+          <Suspense fallback={<HomeLink purpose="sleep" />}>
+            <ActiveHomeLink />
+          </Suspense>
+          <Suspense fallback={<div className="h-11" />}>
+            <ActivePurposeSwitch />
+          </Suspense>
           <div className="order-last basis-full lg:order-none lg:basis-auto">
             <Suspense fallback={<Nav path={null} role={null} />}>
               <ActiveNav role={me?.role ?? null} unread={unread} />
