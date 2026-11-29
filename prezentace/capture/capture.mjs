@@ -260,10 +260,15 @@ const chapters = {
     const nurse = await (await ctx({ width: 1920, height: 1080 })).newPage();
     await login(nurse, "quick-sestra");
     await nurse.goto(`${BASE}/kiosk`);
-    const { url } = await nurse.evaluate(async () => { // fetch ze stránky: jde přes proxy prohlížeče a s cookie přihlášení
-      const res = await fetch("/api/v1/kiosk/sessions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ patient_id: "S001", questionnaire: "ess" }) });
-      return res.json();
-    });
+    let url;
+    for (let k = 0; k < 12 && !url; k++) { // fetch ze stránky: jde přes proxy prohlížeče a s cookie přihlášení; backend se může ještě rozjíždět
+      ({ url } = await nurse.evaluate(async () => {
+        const res = await fetch("/api/v1/kiosk/sessions", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ patient_id: "S001", questionnaire: "ess" }) });
+        return res.ok ? res.json() : {};
+      }));
+      if (!url) await nurse.waitForTimeout(5000);
+    }
+    if (!url) throw new Error("kiosk session se nepodařilo založit");
     const tab = await (await ctx({ width: 1180, height: 820 }, 2, { hasTouch: true })).newPage();
     await tab.goto(`${BASE}${url}`);
     await tab.getByRole("button", { name: "Začít" }).click({ timeout: 20_000 });
