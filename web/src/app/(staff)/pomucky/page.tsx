@@ -10,6 +10,7 @@ import { ImagePlus, Minus, Package, Plus, Search, Trash2 } from "lucide-react";
 import { Button, Card, Empty, ErrorBox, PageHeader, Pill } from "@/components/ui";
 import { PatientSearch, type Picked } from "@/components/patient-search";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
+import { noteOwnAidChange } from "@/lib/aid-own-changes";
 
 type Product = { id: string; category: string; category_label: string; name: string; manufacturer: string | null; sizes: string[];
   note: string | null; active: boolean; image_url: string | null };
@@ -93,6 +94,7 @@ function Prescribe({ products }: { products: Product[] }) {
   async function submit() {
     if (!patient || !cart.length) return;
     setBusy(true); setErr(null);
+    noteOwnAidChange(requestId, "ready"); // předpis k žádosti ji označí „připraveno“, toast to tu nehlásí
     try {
       const res = await fetch(`/api/v1/patients/${encodeURIComponent(patient.id)}/prescriptions`, {
         method: "POST", headers: { "content-type": "application/json" },

@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, TriangleAlert } from "lucide-react";
 import { Button, Card, ErrorBox, Loading, PageHeader, StatusDot } from "@/components/ui";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
+import { noteOwnAidChange } from "@/lib/aid-own-changes";
 import { SimDot } from "@/components/sim-dot";
 import { PatientName } from "@/lib/patient-names";
 
@@ -81,6 +82,7 @@ export function OrderForm({ patientId }: { patientId: string }) {
 
   async function send() {
     setBusy(true); setError(null);
+    noteOwnAidChange(requestId, "ready"); // objednávka k žádosti ji označí „připraveno“, toast to tu nehlásí
     try {
       const o = await postJson<Order>("/orders", { patient_id: patientId, items, acknowledged: [...acked], justification, signed_by: role, request_id: requestId });
       setSent(o);

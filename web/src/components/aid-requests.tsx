@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Empty, Pill } from "@/components/ui";
 import { api, czDate, postJson } from "@/lib/api";
+import { noteOwnAidChange } from "@/lib/aid-own-changes";
 import { nameOr, usePatientNames } from "@/lib/patient-names";
 
 type Last = { date: string; size: string | null; product: string | null; number: string | null } | null;
@@ -33,6 +34,7 @@ export function AidRequests() {
   const [reason, setReason] = useState("");
   async function set(id: number, status: string, why?: string) {
     setBusy(id);
+    noteOwnAidChange(id, status); // toast „změna stavu žádosti“ ji v tomto okně nehlásí
     try { await postJson(`/component-requests/${id}/status`, { status, ...(why ? { reason: why } : {}) }); } catch { /* další načtení ukáže skutečný stav */ }
     setBusy(null); setRejecting(null); setReason(""); load();
   }
