@@ -30,3 +30,6 @@ graphify-out/
 
 # syntetická data se generují (scripts/generate_synthetic.py), do gitu jen summary
 data/synthetic/bundles/
+
+# vyrenderovaná videa a mezivýstupy prezentace (velké soubory, nevracet do gitu)
+prezentace/out/
