@@ -297,6 +297,9 @@ const chapters = {
     await doc.waitForURL(/pacienti\/S001/, { timeout: 20_000 });
     const qs = doc.getByTestId("patient-questionnaires");
     await qs.waitFor({ timeout: 60_000 });
+    for (let k = 0; k < 20 && (await qs.locator("table").first().locator("thead a, thead button").count()) < 2; k++) { // nový dotazník se propíše se zpožděním
+      await doc.waitForTimeout(5000); await doc.reload(); await qs.waitFor({ timeout: 60_000 }); await doc.waitForTimeout(1500);
+    }
     await snap(doc, "intro", "card", { table: qs.locator("table").first() }, { fullPage: true, ms: 3000 });
   },
 
