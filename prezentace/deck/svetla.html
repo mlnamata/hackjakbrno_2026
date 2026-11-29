@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClinicFlow · světlá prezentace · Hack jak Brno 2026</title>
+<!--
+  Světlá verze decku ClinicFlow (obsah a pořadí jako deck/index.html, prezentace/01_PITCH_STRUKTURA.md).
+  Barvy a písmo z aplikace (web/src/app/globals.css): bílá, plocha #F4F6F9, jemná #E8EEF9, primární #1E4BB8,
+  AI #6B3FC4 čárkovaně. Grafika značky: EKG vlna, hvězdy, noční pás 30 nocí. Bez stínů a glow.
+  Klipy jsou z naší aplikace (media/clips, jen vymyšlení pacienti). Ovládání: → / mezerník / klik, ← zpět, F, N poznámky.
+-->
+<style>
+@font-face { font-family: "Atkinson"; font-weight: 200 800; font-display: block;
+  src: url(fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Atkinson"; font-weight: 200 800; font-display: block;
+  src: url(fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Atkinson Mono"; font-weight: 200 800; font-display: block;
+  src: url(fonts/atkinson-hyperlegible-mono-latin-ext-wght-normal.woff2) format("woff2");
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Atkinson Mono"; font-weight: 200 800; font-display: block;
+  src: url(fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2) format("woff2");
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2190-2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+:root {
+  --ink: #0E1A33; --muted: #5B6782; --line: #DDE3EC; --white: #FFFFFF; --surface: #F4F6F9;
+  --primary: #1E4BB8; --soft: #E8EEF9; --soft2: #D3DCEC; --ai: #6B3FC4; --ai-soft: #F1ECFA;
+  --ok: #15703F; --ok-soft: #E7F4EC; --warn: #9A5300; --warn-soft: #FBF1E4;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; background: #E9EDF3; overflow: hidden; }
+body { font-family: "Atkinson", system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; }
+#stage { position: absolute; width: 1920px; height: 1080px; left: 50%; top: 50%; transform-origin: center; }
+
+/* plochy: bílá = výrok, plocha #F4F6F9 = čísla, jemná modrá #E8EEF9 = aplikace (jako klipy) */
+.slide { position: absolute; inset: 0; display: none; overflow: hidden; background: var(--white); padding: 120px 150px 150px; }
+.slide.on { display: flex; }
+.surf { background: var(--surface); }
+.soft { background: var(--soft); }
+.blueslide { background: var(--primary); color: var(--white); }
+.center { flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 44px; }
+.slide > * { position: relative; z-index: 1; }
+
+h1 { font-size: 180px; font-weight: 700; line-height: .98; letter-spacing: -0.03em; }
+h2 { font-size: 116px; font-weight: 700; line-height: 1.02; letter-spacing: -0.022em; }
+h3 { font-size: 64px; font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+.sub { font-size: 44px; font-weight: 500; line-height: 1.3; color: var(--muted); max-width: 1400px; }
+.blue { color: var(--primary); }
+.blueslide .blue { color: #C9D8FF; } .blueslide .sub { color: #D7E2FF; }
+.mark { background: linear-gradient(transparent 62%, #CFDDFB 62%); padding: 0 .08em; } /* zvýraznění fixem: plná barva, ne efekt */
+.lab { font-family: "Atkinson Mono", monospace; font-size: 30px; letter-spacing: 0.06em; color: var(--primary); text-transform: uppercase; }
+.blueslide .lab { color: #C9D8FF; }
+.pill { display: inline-flex; align-items: center; gap: 14px; padding: 12px 26px; border-radius: 999px; background: var(--soft); }
+.pill::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); }
+.src { position: absolute; left: 150px; bottom: 112px; font-family: "Atkinson Mono", monospace; font-size: 22px; color: var(--muted); }
+
+/* grafika značky na pozadí: EKG vlna přes celý slide, hvězdy, velký symbol */
+.ekg { position: absolute; left: 0; width: 1920px; height: 300px; z-index: 0; pointer-events: none; }
+.ekg path { fill: none; stroke: var(--soft2); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.ekg.b path { stroke: var(--primary); stroke-width: 7; }
+.ekg.w path { stroke: rgba(255,255,255,.28); }
+.ekg .draw { stroke-dasharray: 3200; stroke-dashoffset: 3200; }
+.slide.on .ekg .draw { animation: draw 2.2s cubic-bezier(.45,0,.2,1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+.stars { position: absolute; z-index: 0; pointer-events: none; }
+.stars { fill: var(--primary); }
+.stars.l { fill: #B9C8E6; }
+.stars.w { fill: #fff; }
+.bigsym { position: absolute; width: 900px; height: 900px; right: -180px; top: 90px; z-index: 0; opacity: .07; }
+.corner { position: absolute; width: 56px; height: 56px; border: 4px solid var(--primary); z-index: 0; }
+.corner.tl { left: 70px; top: 70px; border-right: 0; border-bottom: 0; border-radius: 8px 0 0 0; }
+.corner.br { right: 70px; bottom: 70px; border-left: 0; border-top: 0; border-radius: 0 0 8px 0; }
+
+/* logo */
+.logo { display: inline-flex; align-items: center; gap: 30px; font-size: 140px; font-weight: 700; letter-spacing: -0.025em; line-height: 1; }
+.logo svg { width: 1.15em; height: 1.15em; flex: none; }
+.logo.sm { font-size: 72px; gap: 18px; }
+.logo.xs { font-size: 34px; gap: 12px; }
+
+/* slidy funkcí: text vlevo, klip vpravo v okně aplikace */
+.feat { align-items: center; gap: 70px; padding: 0 90px 40px 150px; }
+.feat .txt { flex: 1 1 auto; display: flex; flex-direction: column; gap: 30px; }
+.feat h2 { font-size: 96px; }
+.feat .sub { font-size: 40px; }
+.feat .num-big { font-family: "Atkinson Mono", monospace; font-size: 30px; color: var(--muted); }
+.feat .num-big b { color: var(--primary); font-size: 60px; font-weight: 700; margin-right: 8px; }
+.win { flex: none; width: 1044px; background: var(--white); border: 2px solid var(--soft2); border-radius: 18px; overflow: hidden; }
+.win .bar { height: 50px; display: flex; align-items: center; gap: 12px; padding: 0 22px; border-bottom: 2px solid var(--line); background: var(--white); }
+.win .bar i { width: 14px; height: 14px; border-radius: 50%; background: var(--line); }
+.win .bar .url { margin-left: 18px; flex: 1; height: 30px; border-radius: 8px; background: var(--surface); display: flex; align-items: center; gap: 10px; padding: 0 14px;
+  font-family: "Atkinson Mono", monospace; font-size: 17px; color: var(--muted); }
+.win .bar .url svg { width: 20px; height: 20px; }
+.win .scr { width: 1040px; height: 873px; background: center / cover no-repeat; }
+.win video { width: 100%; height: 100%; display: block; object-fit: cover; }
+.tags { display: flex; flex-wrap: wrap; gap: 14px; }
+.tags span { font-size: 28px; font-weight: 700; padding: 10px 22px; border-radius: 8px; background: var(--white); border: 2px solid var(--soft2); color: var(--ink); }
+.tags span.ai { border: 2px dashed var(--ai); color: var(--ai); background: var(--ai-soft); }
+
+video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 2; }
+
+/* noční pás */
+.strip { display: flex; gap: 8px; }
+.strip i { width: 22px; height: 48px; border-radius: 5px; background: var(--soft2); transition: background .3s; }
+.strip i.on { background: var(--primary); }
+.blueslide .strip i { background: rgba(255,255,255,.25); } .blueslide .strip i.on { background: #fff; }
+.strip.big { gap: 12px; } .strip.big i { width: 38px; height: 92px; border-radius: 8px; }
+.strip.big i.miss { background: var(--white); border: 3px dashed var(--warn); }
+
+/* karty */
+.cards { display: flex; gap: 28px; }
+.card { width: 330px; background: var(--white); border: 2px solid var(--line); border-radius: 14px; padding: 34px 36px; text-align: left; display: flex; flex-direction: column; gap: 10px; }
+.card .ic { width: 64px; height: 64px; border-radius: 12px; background: var(--soft); display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+.card .ic svg { width: 36px; height: 36px; stroke: var(--primary); fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.card b { font-size: 44px; font-weight: 700; }
+.card span { font-size: 28px; color: var(--muted); }
+.card .st { margin-top: 14px; align-self: flex-start; font-family: "Atkinson Mono", monospace; font-size: 22px; padding: 8px 14px; border-radius: 8px; color: var(--warn); background: var(--warn-soft); }
+.ready { display: flex; gap: 22px; }
+.ready span { font-size: 30px; font-weight: 700; padding: 14px 26px; border-radius: 10px; background: var(--ok-soft); color: var(--ok); }
+.ready span::before { content: "✓  "; }
+
+/* AI */
+.ai-grid { display: grid; grid-template-columns: repeat(4, 360px); gap: 26px; }
+.ai-card { border: 3px dashed var(--ai); background: var(--ai-soft); border-radius: 14px; padding: 30px 32px; text-align: left; display: flex; flex-direction: column; gap: 14px; }
+.ai-card .k { font-family: "Atkinson Mono", monospace; font-size: 22px; color: var(--ai); letter-spacing: .06em; text-transform: uppercase; }
+.ai-card b { font-size: 46px; }
+.ai-card span { font-size: 28px; color: var(--ink); }
+.ai-card em { font-style: normal; margin-top: 8px; padding-top: 14px; border-top: 2px solid #D9CDF2; font-size: 26px; font-weight: 700; color: var(--primary); }
+.badge { border-radius: 14px; padding: 24px 34px; font-size: 32px; text-align: left; background: var(--ok-soft); color: var(--ink); border: 2px solid #BFE0CC; }
+.badge b { color: var(--ok); }
+.ai-word { color: var(--ai); }
+
+/* čísla */
+.nums { display: grid; grid-template-columns: repeat(2, 700px); gap: 30px 40px; text-align: left; }
+.num { background: var(--white); border: 2px solid var(--line); border-radius: 16px; padding: 38px 46px; }
+.num b { display: block; white-space: nowrap; font-size: 124px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.num span { display: block; margin-top: 14px; font-size: 34px; color: var(--muted); }
+.num .bar { margin-top: 22px; height: 14px; border-radius: 7px; background: var(--soft); overflow: hidden; }
+.num .bar i { display: block; height: 100%; background: var(--primary); border-radius: 7px; }
+
+/* tok modulů */
+.flow { display: flex; align-items: center; gap: 30px; font-size: 56px; font-weight: 700; }
+.flow .box { padding: 34px 50px; border-radius: 14px; border: 3px solid var(--soft2); background: var(--white); display: flex; align-items: center; gap: 20px; }
+.flow .box svg { width: 56px; height: 56px; stroke: currentColor; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.flow .box.on { background: var(--primary); border-color: var(--primary); color: var(--white); }
+.flow .box.dash { border-style: dashed; color: var(--muted); }
+.flow .arr { color: var(--primary); font-weight: 500; }
+.core { font-family: "Atkinson Mono", monospace; font-size: 28px; color: var(--muted); display: flex; gap: 18px; }
+.core span { padding: 10px 20px; border-radius: 8px; background: var(--surface); border: 2px solid var(--line); }
+
+/* před a po */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; width: 1620px; }
+.vs > div { border-radius: 16px; padding: 44px 50px; text-align: left; display: flex; flex-direction: column; gap: 20px; }
+.vs .before { background: var(--surface); border: 2px solid var(--line); }
+.vs .after { background: var(--primary); color: #fff; }
+.vs .lab { font-size: 26px; }
+.vs .after .lab { color: #C9D8FF; }
+.vs p { font-size: 46px; font-weight: 700; display: flex; align-items: center; gap: 22px; }
+.vs .before p { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 4px; text-decoration-color: #B9C2D3; }
+.vs p i { flex: none; width: 46px; height: 46px; border-radius: 10px; background: var(--white); border: 2px solid var(--line); }
+.vs .after p i { background: rgba(255,255,255,.18); border: 0; }
+
+.qrs { display: flex; gap: 80px; }
+.qr { display: flex; flex-direction: column; align-items: center; gap: 18px; font-family: "Atkinson Mono", monospace; font-size: 28px; color: var(--muted); }
+.qr img, .qr .ph { width: 300px; height: 300px; border-radius: 14px; background: var(--white); padding: 18px; border: 2px solid var(--line); }
+.qr .ph { display: flex; align-items: center; justify-content: center; color: var(--warn); font-size: 26px; text-align: center; border: 3px dashed var(--warn); background: transparent; }
+
+.todo { border: 3px dashed var(--warn); color: var(--warn); background: var(--warn-soft); border-radius: 12px; padding: 16px 28px; font-family: "Atkinson Mono", monospace; font-size: 28px; }
+.team { display: flex; gap: 40px; }
+.team div { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; font-size: 36px; font-weight: 700; }
+.team i { width: 300px; height: 360px; border-radius: 14px; background: var(--soft); border: 2px solid var(--soft2); }
+.team span { font-family: "Atkinson Mono", monospace; font-size: 24px; font-weight: 400; color: var(--muted); }
+
+.step { opacity: 0; transform: translateY(18px); transition: opacity .45s cubic-bezier(.45,0,.2,1), transform .45s cubic-bezier(.45,0,.2,1); }
+.step.show { opacity: 1; transform: none; }
+.slide.on .rise { animation: rise .7s cubic-bezier(.45,0,.2,1) both; }
+.slide.on .rise.d1 { animation-delay: .12s; } .slide.on .rise.d2 { animation-delay: .24s; } .slide.on .rise.d3 { animation-delay: .36s; }
+@keyframes rise { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+
+/* pata: logo + noční pás jako průběh + číslo slidu */
+#foot { position: fixed; left: 150px; right: 150px; bottom: 50px; display: flex; align-items: center; gap: 26px; z-index: 5; }
+#foot .strip i { width: 12px; height: 26px; border-radius: 3px; }
+#foot .logo { margin-right: 14px; color: var(--ink); }
+#count { font-family: "Atkinson Mono", monospace; font-size: 20px; color: var(--muted); }
+#foot.inv .logo, #foot.inv #count { color: #fff; } #foot.inv .logo svg { outline: 2px solid #fff; border-radius: 12px; }
+#foot.inv .strip i { background: rgba(255,255,255,.25); } #foot.inv .strip i.on { background: #fff; }
+#foot.hide { display: none; }
+#notes { position: fixed; left: 0; right: 0; bottom: 0; max-height: 34vh; overflow: auto; background: rgba(14,26,51,.95); color: #fff;
+  font: 22px/1.4 "Atkinson", sans-serif; padding: 18px 28px; display: none; z-index: 6; }
+#notes.on { display: block; }
+@media print {
+  html, body { background: #fff; overflow: visible; height: auto; }
+  #stage { position: static; transform: none !important; width: 1920px; height: auto; }
+  .slide { position: relative; display: flex !important; width: 1920px; height: 1080px; page-break-after: always; break-after: page; }
+  .step, .rise { opacity: 1 !important; transform: none !important; animation: none !important; }
+  .ekg .draw { stroke-dashoffset: 0 !important; animation: none !important; }
+  #foot, #notes { display: none; }
+  @page { size: 1920px 1080px; margin: 0; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="cf" viewBox="0 0 512 512">
+    <rect width="512" height="512" rx="104" fill="#1E4BB8"/>
+    <path d="M 68 286 L 116 286 L 144 220 L 172 286 L 216 140 L 260 378 L 298 286 L 444 286" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+    <path d="M344 153Q349 173 369 178Q349 183 344 203Q339 183 319 178Q339 173 344 153Z" fill="#fff"/>
+    <path d="M388 131Q391.5 144.5 405 148Q391.5 151.5 388 165Q384.5 151.5 371 148Q384.5 144.5 388 131Z" fill="#fff"/>
+    <path d="M388 192Q391 203 402 206Q391 209 388 220Q385 209 374 206Q385 203 388 192Z" fill="#fff"/>
+  </symbol>
+</svg>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="star4" viewBox="0 0 40 40"><path d="M20 0Q24 16 40 20Q24 24 20 40Q16 24 0 20Q16 16 20 0Z"/></symbol>
+  <symbol id="wave" viewBox="0 0 1920 300"><path d="M0 170 L640 170 L690 170 L720 110 L752 170 L800 20 L852 280 L892 170 L1920 170"/></symbol>
+</svg>
+<div id="stage">
+
+<!-- 1: titul -->
+<section class="slide center" data-notes="(ticho, nádech)">
+  <svg class="ekg" style="top:700px"><path class="draw" d="M0 170 L640 170 L690 170 L720 110 L752 170 L800 20 L852 280 L892 170 L1920 170"/></svg>
+  <svg class="stars" style="left:1480px;top:150px;width:240px;height:200px" viewBox="0 0 240 200"><use href="#star4" x="0" y="40" width="90" height="90"/><use href="#star4" x="120" y="0" width="54" height="54"/><use href="#star4" x="130" y="110" width="44" height="44"/></svg>
+  <span class="logo rise"><svg><use href="#cf"/></svg>ClinicFlow</span>
+  <p class="sub rise d1" style="color:var(--primary);font-weight:700">Digitální spánkové centrum</p>
+  <span class="lab rise d2" style="color:var(--muted);position:absolute;top:90px">tým Korex · Hack jak Brno 2026 · výzva FN Brno</span>
+</section>
+
+<!-- 2: dnes -->
+<section class="slide surf center" data-notes="Dnes pacient vyplní dotazník na papír. Sestra ho přepíše. Výsledky z přístroje se vytisknou a přepíšou znovu. A pak to celé pošlete pojišťovně. 20 minut na pacienta, 1 200 hodin ročně.">
+  <span class="lab pill">dnes</span>
+  <h1>Papír. <span style="color:var(--muted)">Přepis.</span><br><span class="mark">Pojišťovna.</span></h1>
+  <p class="sub step"><b style="color:var(--ink)">20 minut</b> na pacienta · <b style="color:var(--ink)">1 200 hodin</b> ročně</p>
+  <span class="src">zdroj: konzultace FN Brno, 27. 11. 2026</span>
+</section>
+
+<!-- 3 -->
+<section class="slide center" data-notes="Jsme tým Korex. Tohle je ClinicFlow. Co tedy měníme?">
+  <span class="corner tl"></span><span class="corner br"></span>
+  <h2>Jsme Korex.</h2>
+  <span class="logo sm step"><svg><use href="#cf"/></svg>ClinicFlow</span>
+  <h3 class="step blue">Co tedy měníme?</h3>
+</section>
+
+<!-- 4: úvodní video -->
+<section class="slide soft" data-video data-notes="Ode dnes to začne s námi. Pacient vyplní dotazník na tabletu, odešle, a lékař ho má v přehledu dřív, než si sedne.">
+  <video class="full" src="media/intro.mp4" poster="media/intro-poster.png" muted playsinline preload="auto"></video>
+</section>
+
+<!-- 5: před/po -->
+<section class="slide surf center" style="gap:56px" data-notes="Shrnu to: místo papíru tablet, místo přepisu import, místo ručního hlídání upozornění.">
+  <h2>Údaj vznikne <span class="blue">jednou.</span></h2>
+  <div class="vs">
+    <div class="before"><span class="lab">dnes</span><p><i></i>papírový dotazník</p><p><i></i>přepis výsledků</p><p><i></i>telefonování</p></div>
+    <div class="after step"><span class="lab">s ClinicFlow</span><p><i></i>tablet a skóre hned</p><p><i></i>import z přístroje</p><p><i></i>upozornění samo</p></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide blueslide center" data-notes="Děkuji za pozornost. … Nebo ještě chvilku?">
+  <svg class="ekg w" style="top:720px"><path class="draw" d="M0 170 L640 170 L690 170 L720 110 L752 170 L800 20 L852 280 L892 170 L1920 170"/></svg>
+  <h2>Děkuji za pozornost.</h2>
+  <h3 class="step blue">…nebo ještě chvilku?</h3>
+</section>
+
+<section class="slide soft feat" data-notes="Pomůcky a ePoukaz: sestra vybere masku nebo filtry, vystaví ePoukaz a pacient dostane zprávu, že jsou připravené.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>01</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Pomůcky a&nbsp;ePoukaz</h2><p class="sub">Maska, filtry, hadice. Nárok pohlídá systém.</p><div class="tags"><span class="">ePoukaz</span><span class="">nárok VZP</span><span class="">SMS pacientovi</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · pomůcky</span></div>
+    <div class="scr"><video src="media/clips/pomucky.mp4" poster="media/clips/pomucky-poster.png" muted playsinline preload="auto" aria-label="Pomůcky a ePoukazy"></video></div></div>
+</section>
+<section class="slide soft feat" data-notes="Upozornění: tři noci bez přístroje a lékař to má ve worklistu, pacient v telefonu.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>02</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Upozornění</h2><p class="sub">3 noci bez přístroje a&nbsp;lékař to ví.</p><div class="tags"><span class="">worklist</span><span class="">adherence PAP</span><span class="">telefon pacienta</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · přehled</span></div>
+    <div class="scr"><video src="media/clips/upozorneni.mp4" poster="media/clips/upozorneni-poster.png" muted playsinline preload="auto" aria-label="Přehled s varováními"></video></div></div>
+</section>
+<section class="slide soft feat" data-notes="Aplikace pacienta: svoje hodnoty, upozornění, pomůcky a zprávy sestře na jednom místě.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>03</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Aplikace pacienta</h2><p class="sub">Hodnoty, upozornění a&nbsp;zprávy v&nbsp;telefonu.</p><div class="tags"><span class="">bez instalace</span><span class="">moje noci</span><span class="">pomůcky</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · aplikace pacienta</span></div>
+    <div class="scr"><video src="media/clips/aplikace.mp4" poster="media/clips/aplikace-poster.png" muted playsinline preload="auto" aria-label="Aplikace pacienta"></video></div></div>
+</section>
+<section class="slide soft feat" data-notes="Výsledky vyšetření se nepřepisují. Nahrajete export z přístroje, systém najde pacienta podle rodného čísla a vznikne kompletní výsledkový list, stejný jako váš formulář.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>04</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Výsledky bez přepisu</h2><p class="sub">Export z přístroje rovnou do vašeho formuláře.</p><div class="tags"><span class="">Nox · PSG · PG</span><span class="">pacient podle RČ</span><span class="">list FN Brno</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · vyšetření</span></div>
+    <div class="scr"><video src="media/clips/vysledky.mp4" poster="media/clips/vysledky-poster.png" muted playsinline preload="auto" aria-label="Výsledkový list polysomnografie"></video></div></div>
+</section>
+<section class="slide soft feat" data-notes="Jedna zpráva odejde do dnešního AMIS i do budoucího systému. Výměna nemocničního systému je výměna jednoho konektoru.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>05</b>/ 08</span><span class="lab">co dalšího umí</span><h2>1 zpráva, 2&nbsp;systémy</h2><p class="sub">AMIS dnes, nový NIS zítra. Mění se jen konektor.</p><div class="tags"><span class="ai">AI návrh textu</span><span class="">podpis lékaře</span><span class="">konektor NIS</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · zprávy</span></div>
+    <div class="scr"><video src="media/clips/nis.mp4" poster="media/clips/nis-poster.png" muted playsinline preload="auto" aria-label="Integrace NIS-A a NIS-B"></video></div></div>
+</section>
+<section class="slide soft feat" data-notes="Složka pacienta: všechno na jednom místě. PDF, fotka, sken, všechno se uloží do našeho FHIR a text se z toho vytáhne.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>06</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Složka pacienta</h2><p class="sub">PDF, fotka i&nbsp;sken na jednom místě, uložené ve FHIR.</p><div class="tags"><span class="">FHIR DocumentReference</span><span class="ai">AI čtení skenu</span><span class="">převod na data</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · složka</span></div>
+    <div class="scr"><video src="media/clips/slozka.mp4" poster="media/clips/slozka-poster.png" muted playsinline preload="auto" aria-label="Složka pacienta"></video></div></div>
+</section>
+
+
+<!-- AI -->
+<section class="slide center" style="gap:50px" data-notes="A AI? Ano, ale jen tam, kde šetří čas: navrhne text zprávy a odpověď pacientovi, přečte sken nebo fotku a najde podobné pacienty. Pokaždé rozhoduje lékař. Skóre, AHI ani adherenci AI nepočítá, to dělá ověřený kód. A do AI nejde jméno ani rodné číslo.">
+  <h2><span class="ai-word">AI navrhuje.</span> Lékař rozhoduje.</h2>
+  <div class="ai-grid">
+    <div class="ai-card rise"><span class="k">zpráva</span><b>Text zprávy</b><span>návrh z dat pacienta</span><em>lékař potvrdí</em></div>
+    <div class="ai-card rise d1"><span class="k">chat</span><b>Odpověď</b><span>návrh odpovědi pacientovi</span><em>sestra odešle</em></div>
+    <div class="ai-card rise d2"><span class="k">skeny a fotky</span><b>Přečte text</b><span>připraví data ze skenu</span><em>lékař ověří</em></div>
+    <div class="ai-card rise d3"><span class="k">vyhledávání</span><b>Podobní</b><span>pacienti a zprávy</span><em>lékař vybere</em></div>
+  </div>
+  <div class="badge step"><b>Skóre, AHI, adherence</b> počítá ověřený kód s testy. Do AI nejde jméno ani RČ.</div>
+</section>
+
+<!-- akt 3 -->
+<section class="slide surf center" data-notes="Ta pravěká otázka: je to dost?">
+  <svg class="bigsym" viewBox="0 0 512 512" style="right:auto;left:510px;top:90px"><use href="#cf"/></svg>
+  <h1>Je to dost?</h1>
+</section>
+
+<section class="slide center" data-notes="Time is clicking.">
+  <h1>Time is <span class="blue">clicking.</span></h1>
+  <div class="strip big" id="tick"></div>
+  <span class="lab" style="color:var(--muted)">30 nocí · každá prázdná buňka je noc bez přístroje</span>
+</section>
+
+<section class="slide blueslide center" data-notes="Procitnutí.">
+  <svg class="stars w" style="left:1380px;top:180px;width:240px;height:200px;opacity:.9" viewBox="0 0 240 200"><use href="#star4" x="0" y="40" width="90" height="90"/><use href="#star4" x="120" y="0" width="54" height="54"/><use href="#star4" x="130" y="110" width="44" height="44"/></svg>
+  <h1>Procitnutí.</h1>
+</section>
+
+<section class="slide center" data-notes="(dodá člověk)">
+  <h2>Řeším svoje problémy.</h2>
+  <p class="todo">text / foto dodá tým</p>
+</section>
+
+<section class="slide surf center" data-notes="(dodá člověk)">
+  <h1 class="blue" style="font-size:260px">2 roky</h1><h3>s diabetem 1. typu</h3>
+  <p class="todo">ověřit a doplnit příběh (tým)</p>
+</section>
+
+<section class="slide soft feat" data-notes="(dodá člověk) V ClinicFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>07</b>/ 08</span><span class="lab">místo WhatsAppu</span><h2>Zprávy s&nbsp;pacientem</h2><p class="sub">Fotka od pacienta, PDF od sestry, ověřená identita.</p><div class="tags"><span class="">místo WhatsAppu</span><span class="">přílohy</span><span class="ai">AI návrh odpovědi</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · zprávy s pacientem</span></div>
+    <div class="scr"><video src="media/clips/zpravy.mp4" poster="media/clips/zpravy-poster.png" muted playsinline preload="auto" aria-label="Zprávy s pacientem"></video></div></div>
+</section>
+<section class="slide soft feat" data-notes="Domluvit kontrolu? Kalendář s výběrem pacienta, bez telefonování.">
+  <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
+  <div class="txt"><span class="num-big"><b>08</b>/ 08</span><span class="lab">bez telefonování</span><h2>Kalendář</h2><p class="sub">Kontrola domluvená na pár kliků, pacient dostane SMS.</p><div class="tags"><span class="">výběr pacienta</span><span class="">SMS připomínka</span><span class="">bez telefonování</span></div></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · kalendář</span></div>
+    <div class="scr"><video src="media/clips/kalendar.mp4" poster="media/clips/kalendar-poster.png" muted playsinline preload="auto" aria-label="Kalendář objednávek"></video></div></div>
+</section>
+
+
+<section class="slide surf center" style="gap:50px" data-notes="Spánková apnoe a diabetes jdou ruku v ruce: po spánkové diagnostice má diabetes 26,5 % a vysoký tlak 63,5 % pacientů.">
+  <h2>Apnoe a <span class="blue">diabetes</span></h2>
+  <div class="nums">
+    <div class="num rise"><b class="blue">26,5 %</b><span>má diabetes</span><div class="bar"><i style="width:26.5%"></i></div></div>
+    <div class="num rise d1"><b>63,5 %</b><span>má vysoký tlak</span><div class="bar"><i style="width:63.5%;background:var(--ink)"></i></div></div>
+  </div>
+  <span class="src">zdroj: data VoZP, pacienti po spánkové diagnostice</span>
+</section>
+
+<!-- akt 4 -->
+<section class="slide center" style="gap:56px" data-notes="Tím to ale nekončí. Stejné jádro, jiný modul, jiný nemocniční systém.">
+  <h2>Tím to nekončí.</h2>
+  <div class="flow">
+    <span class="box on"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>Spánek</span><span class="arr">→</span>
+    <span class="box step"><svg viewBox="0 0 24 24"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11Z"/></svg>Diabetes</span><span class="arr step">→</span>
+    <span class="box dash step"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Další chronická</span>
+  </div>
+  <div class="core"><span>FHIR R4</span><span>konektory NIS</span><span>aplikace pacienta</span><span>jakýkoli NIS</span></div>
+</section>
+
+<section class="slide surf center" data-notes="20 minut na pacienta. 1 200 hodin ročně. Přístroj za 35 až 100 tisíc, který u 29,9 % pacientů ve 2. roce leží ve skříni.">
+  <div class="nums">
+    <div class="num rise"><b>20 min</b><span>administrativy na pacienta</span></div>
+    <div class="num rise d1"><b class="blue">1 200 h</b><span>ročně</span></div>
+    <div class="num rise d2"><b>35–100 tis.</b><span>Kč za přístroj</span></div>
+    <div class="num rise d3"><b class="blue">29,9 %</b><span>bez aktivity ve 2. roce</span><div class="bar"><i style="width:29.9%"></i></div></div>
+  </div>
+  <span class="src">zdroj: konzultace FN Brno, 27. 11. 2026 · data VoZP (proxy přerušení terapie)</span>
+</section>
+
+<section class="slide center" style="gap:48px" data-notes="Nejsme jen nápad. Jsme skoro ready to use. Aplikace běží, data jsou ve FHIR, konektory jsou připravené. Chybí jen přístupy k databázím, kde data dnes leží: nemocniční systém, cloudy přístrojů a Noxturnal. Dejte nám přístupy a můžeme se vrhnout do pilotu.">
+  <span class="lab pill">skoro ready to use</span>
+  <h1>Pilot? <span class="blue">Můžeme.</span></h1>
+  <div class="ready rise"><span>aplikace běží</span><span>data ve FHIR</span><span>konektory připravené</span></div>
+  <div class="cards step">
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6M10 9h4M12 7v4"/></svg></div><b>AMIS</b><span>nemocniční systém</span><span class="st">čeká na přístup</span></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9Z"/></svg></div><b>AirView</b><span>cloud ResMed</span><span class="st">čeká na přístup</span></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4.5 4.5 0 0 1-1 9Z"/></svg></div><b>prismaCLOUD</b><span>cloud Löwenstein</span><span class="st">čeká na přístup</span></div>
+    <div class="card"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg></div><b>Noxturnal</b><span>diagnostika Nox</span><span class="st">čeká na přístup</span></div>
+  </div>
+</section>
+
+<section class="slide surf center" data-notes="(dodá člověk)">
+  <h2>Náš tým</h2>
+  <div class="team">
+    <div><i></i>Jméno<span>role</span></div><div><i></i>Jméno<span>role</span></div>
+    <div><i></i>Jméno<span>role</span></div><div><i></i>Jméno<span>role</span></div>
+  </div>
+  <p class="todo">fotky, jména a role dodá tým</p>
+</section>
+
+<section class="slide blueslide center" data-notes="Je čas na změnu. … Mám to.">
+  <svg class="ekg w" style="top:690px"><path class="draw" d="M0 170 L640 170 L690 170 L720 110 L752 170 L800 20 L852 280 L892 170 L1920 170"/></svg>
+  <h1>Je čas na změnu.</h1>
+  <h2 class="step" style="color:#C9D8FF">Mám to.</h2>
+</section>
+
+<!-- závěr -->
+<section class="slide center" style="gap:46px" data-notes="Tohle byl ClinicFlow. Vyzkoušejte si ho, QR je na plátně.">
+  <svg class="ekg" style="top:20px"><path d="M0 170 L640 170 L690 170 L720 110 L752 170 L800 20 L852 280 L892 170 L1920 170"/></svg>
+  <span class="logo sm" style="margin-top:120px"><svg><use href="#cf"/></svg>ClinicFlow</span>
+  <h3>Jeden datový tok pro <span class="blue">spánkovou medicínu.</span></h3>
+  <div class="qrs">
+    <div class="qr"><img src="media/qr-demo.png" alt="QR na demo">somnoflow.reachout.cz/demo</div>
+    <div class="qr"><div class="ph">QR na YouTube video doplníme</div>video na YouTube</div>
+  </div>
+</section>
+
+</div>
+<div id="foot"><span class="logo xs"><svg><use href="#cf"/></svg>ClinicFlow</span><div class="strip" id="night"></div><span id="count" style="margin-left:auto"></span></div>
+<div id="notes"></div>
+<script>
+const slides = [...document.querySelectorAll(".slide")];
+let i = 0, s = 0;
+const steps = (el) => [...el.querySelectorAll(".step")];
+const cells = (el, n) => { el.innerHTML = "<i></i>".repeat(n); return [...el.children]; };
+const night = cells(document.getElementById("night"), 30);
+const tick = cells(document.getElementById("tick"), 30);
+// prázdné noci na slidu „Time is clicking“: 3 noci v řadě bez přístroje (stejné pravidlo jako upozornění v aplikaci)
+const MISS = [6, 13, 14, 15, 22];
+tick.forEach((c, n) => { c.classList.toggle("on", !MISS.includes(n)); c.classList.toggle("miss", MISS.includes(n)); });
+document.querySelectorAll(".win .scr").forEach((d) => { const v = d.querySelector("video"); d.style.backgroundImage = `url(${v.getAttribute("poster")})`; });
+function fit() {
+  const k = Math.min(innerWidth / 1920, innerHeight / 1080);
+  document.getElementById("stage").style.transform = `translate(-50%,-50%) scale(${k})`;
+}
+function show() {
+  slides.forEach((el, n) => el.classList.toggle("on", n === i));
+  steps(slides[i]).forEach((e, n) => e.classList.toggle("show", n < s));
+  document.querySelectorAll("video").forEach((v) => { if (!slides[i].contains(v)) { v.pause(); v.currentTime = 0; } });
+  const v = slides[i].querySelector("video"); if (v) { v.currentTime = 0; v.play().catch(() => {}); }
+  const lit = Math.round(((i + 1) / slides.length) * 30);
+  night.forEach((c, n) => c.classList.toggle("on", n < lit));
+  const foot = document.getElementById("foot");
+  foot.classList.toggle("inv", slides[i].classList.contains("blueslide"));
+  foot.classList.toggle("hide", slides[i].hasAttribute("data-video") || i === 0);
+  document.getElementById("count").textContent = `${String(i + 1).padStart(2, "0")} / ${slides.length}`;
+  document.getElementById("notes").textContent = slides[i].dataset.notes || "";
+  history.replaceState(null, "", `#${i + 1}`);
+}
+function next() { const st = steps(slides[i]); if (s < st.length) s++; else if (i < slides.length - 1) { i++; s = 0; } show(); }
+function prev() { if (s > 0) s--; else if (i > 0) { i--; s = steps(slides[i]).length; } show(); }
+addEventListener("keydown", (e) => {
+  if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); prev(); }
+  else if (e.key === "Home") { i = 0; s = 0; show(); }
+  else if (e.key === "End") { i = slides.length - 1; s = 0; show(); }
+  else if (e.key.toLowerCase() === "f") (document.documentElement.requestFullscreen && !document.fullscreenElement ? document.documentElement.requestFullscreen() : document.exitFullscreen());
+  else if (e.key.toLowerCase() === "n") document.getElementById("notes").classList.toggle("on");
+});
+addEventListener("click", (e) => { if (e.clientX < innerWidth / 4) prev(); else next(); });
+addEventListener("resize", fit);
+const start = parseInt(location.hash.slice(1), 10); if (start > 0 && start <= slides.length) i = start - 1;
+fit(); show();
+</script>
+</body>
+</html>

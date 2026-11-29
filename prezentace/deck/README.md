@@ -9,3 +9,10 @@
 - **Design** (revize 29. 11.) stejný jako cinematic video (`prezentace/video/DESIGN.md` §2): tmavá plocha `#111A2A` pro výroky a čísla (jako kapitolní karty), modrošedá scéna `#E8EEF9` pro aplikaci (stejné pozadí jako klipy, klip je „okno“ do ní), Atkinson Hyperlegible Next 700 + Mono pro popisky a zdroje, noční pás 30 nocí jako průběh prezentace dole, tmavé karty jako schéma Bezpečně ve videu. Bez stínů, gradientů, glow a bez různobarevných ploch.
 - Písmo Atkinson Hyperlegible Next a Mono (`fonts/`, licence SIL OFL 1.1), barvy z `web/src/app/globals.css`.
 - Doplní tým: slidy „Řeším svoje problémy“, „2 roky s diabetem“, „Náš tým“, QR na YouTube video (oranžové čárkované rámečky).
+
+## Světlá verze (`svetla.html`)
+
+Stejný obsah, pořadí a poznámky jako `index.html`, ve světlých barvách aplikace (bílá, `#F4F6F9`, `#E8EEF9`, primární `#1E4BB8`)
+a s grafikou značky: EKG vlna, hvězdy, noční pás 30 nocí jako průběh, klipy v okně aplikace, AI karty fialově čárkovaně.
+Otevřít v Chrome: `prezentace/deck/svetla.html` (→ další, ← zpět, F celá obrazovka, N poznámky).
+PDF záloha bez videí (místo klipů jejich náhled): `ClinicFlow-deck-svetla.pdf`.
