@@ -19,7 +19,13 @@ PDF záloha bez videí (místo klipů jejich náhled): `ClinicFlow-deck-svetla.p
 
 ## PowerPoint (`ClinicFlow-prezentace.pptx`)
 
-Stejný obsah jako `svetla.html`, 36 slidů, nativní text v motivu ClinicFlow (barvy a písmo se mění na jednom místě: Návrh → Varianty).
+Stejný obsah jako `svetla.html`, 37 slidů, nativní text v motivu ClinicFlow (barvy a písmo se mění na jednom místě: Návrh → Varianty).
 Videa jsou vložená a spouští se sama; počítadlo pacientů je 5 slidů s přechodem **Morph** (nápis oboru projede přes slide).
 Písmo Atkinson Hyperlegible Next + Mono musí být na počítači nainstalované (OFL, Google Fonts), jinak PowerPoint dosadí náhradní.
 Sestavení: `node prezentace/capture/build-pptx.cjs <node_modules s pptxgenjs a sharp>` a pak `python3 prezentace/capture/pptx-post.py prezentace/deck/ClinicFlow-prezentace.pptx`.
+
+## Intro ve dvou dílech (slidy 4 a 5)
+
+`media/intro.mp4` (kompozice `DeckIntro`) končí na přehledu lékaře bez notifikace. `media/intro2.mp4` (`DeckIntro2`) začíná přesně tímto snímkem
+(jedna scéna v `prezentace/video/src/Intro.tsx`, rozdělená na dvě videa), pak vyjede notifikace, klik na pacientku a karta Dotazníky.
+Společný snímek: `media/intro-dashboard.png` (= poster intra). Natočení: `node prezentace/capture/capture.mjs intro` (lokální stack nebo produkce).
