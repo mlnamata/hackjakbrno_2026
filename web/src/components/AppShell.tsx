@@ -6,6 +6,7 @@ import { Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { KIOSK_SEARCH_EVENT, PatientSearch } from "@/components/patient-search";
 import { useUnreadMessages } from "@/components/doctor-messages";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { SubmissionToasts } from "@/components/submission-toast";
 import { Logo } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
 import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
@@ -221,6 +222,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
       <PatientSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <SubmissionToasts />
     </div>
   );
 }
