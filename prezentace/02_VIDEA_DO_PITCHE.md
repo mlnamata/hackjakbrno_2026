@@ -24,7 +24,7 @@ Pravidla: max 2 zoomy na klip, žádné rychlé švihy, žádné rozmazání poz
 | Čas | Obraz | Playwright akce | Kamera |
 |---|---|---|---|
 | 0,0–0,6 s | Tablet `/dotaznik` (demo token), otázka 1 ESS, velká tlačítka 0–3 | otevřít stránku | rámeček tabletu (iPad, kreslený v Remotion), 100 % |
-| 0,6–4,0 s | **Zrychlené vyplnění**: 10 otázek ESS, po každé klik na odpověď a „Dál →“ | `ess-answer-N` + „Dál →“, poté výška/váha | nahrávka běží normálně, Remotion ji **zrychlí 4–6×** (`playbackRate`), vpravo nahoře počítadlo „1/10 … 10/10“ |
+| 0,6–4,0 s | **Zrychlené vyplnění**: 8 otázek ESS, po každé klik na odpověď a „Dál →“, potom krok výška a váha | `ess-answer-N` + „Dál →“, poté výška/váha | nahrávka běží normálně, Remotion ji **zrychlí 4–6×** (`playbackRate`), vpravo nahoře počítadlo „1/8 … 8/8“ a pak „Výška a váha“ |
 | 4,0–5,0 s | Souhrn, kurzor na **Odeslat** | `tablet-submit` | zpomalení na 1×, zoom 150 % na tlačítko, klik |
 | 5,0–5,6 s | „Děkujeme, máte hotovo“ | čekat na `tablet-done` | krátký záblesk, přechod: tablet odjede doleva, zprava najede monitor |
 | 5,6–8,0 s | **Přehled** lékaře, v pravém horním rohu vyjede **notifikace** „Nový dotazník: Alena Hrubá · ESS 14“, karta „Nové dotazníky od pacientů“ má nový řádek | druhá stránka (kontext lékaře) otevřená na `/` | celý snímek → zoom 140 % na notifikaci a kartu |
@@ -33,21 +33,24 @@ Data: pacient s fiktivní identitou (demo token `demo` → S900, nebo předvypln
 
 Kontext lékaře: Playwright pustí dva `browserContext` (tablet 1180×820 pro iPad na šířku, lékař 1920×1080). Remotion je sestřihá za sebe, nahrávají se zvlášť.
 
-## §2 Klipy funkcí
+## §2 Klipy funkcí (revize 29. 11.: akt 2 podle zadání FN Brno)
 
-| Klip | Strana | Délka | Sidebar → stránka | Zoom D (klíčové prvky, selektory) | Výsledek E |
+| Klip | Strana | Délka | Menu → stránka | Zoom D (klíčové prvky) | Výsledek E |
 |---|---|---|---|---|---|
-| **F1 Objednávky a pomůcky** | 6 | 12 s | „Pomůcky a ePoukazy“ `/pomucky` | výběr pacienta `aids-pick` → katalog `aids-catalog` (maska, hadice) → košík `aids-cart` → vystavit ePoukaz; pak krátce „Objednávky“ `/objednavky` | řádek v „Poslední objednávky pomůcek přes ePoukaz“ |
-| **F2 Notifikační systém** | 7 | 12 s | zůstává na Přehledu | worklist „Varování k vyřízení“ (filtr `aria-label="Filtr závažnosti"`) → pacient S011 „3 noci bez přístroje“ → detail, karta kontaktu „SMS upozornění pacientovi“ | potvrzení odeslané SMS / upozornění, „Vyřízeno“ |
-| **F3 Pacientský portál** | 8 | 12 s | (mimo sidebar) telefonní rámeček s `/pacient/demo-S011` | notifikace nahoře („Přístroj jste 3 noci nepoužil“) → `/hodnoty` (noční pás) → `/pomucky` (`aid-send`) | žádost o pomůcku odeslaná sestře |
-| **F4 Zprávy pacientů** | 14 | 8 s | „Zprávy pacientů“ `/zpravy-pacientu` | vlákno `staff-threads` → odpověď `staff-reply` | odeslaná odpověď s označením ověřeného pacienta |
-| **F5 Kalendář** | 15 | 8 s | „Kalendář“ `/kalendar` | „Vybrat pacienta k objednání“ → volný termín | termín v kalendáři |
+| **F1 Výsledky bez přepisu** | 6 | 12 s | „Import dat“ `/import` | typ Nox → nahrát `nox_S001_psg.json` → pacient S001 přiřazen podle RČ → žlutý řádek „TST nesedí se součtem stadií“ → Potvrdit; pak menu pacienta „Vyšetření“ → Výsledkový list | výsledkový list PSG ve formě FN Brno (architektura spánku, respirační události, saturace), zoom na tabulku |
+| **F2 Zpráva a dva NIS** | 7 | 12 s | „Tvorba dokumentu“ → S001 | předvolba „Výsledky diagnostiky“ (tabulky se vloží samy) → Náhled a uložení; pak „Integrace NIS“ `/integrace` → odeslat do NIS-A a NIS-B | dvě schránky vedle sebe: HL7 v2 zpráva a FHIR zpráva se stejným obsahem |
+| **F3 Léčba doma** | 8 | 12 s | zůstává na Přehledu | worklist „Varování k vyřízení“ → S011 „3 noci bez přístroje“ → střih do rámečku telefonu `/pacient/demo-S011`: upozornění nahoře → Moje hodnoty (noční pás) | upozornění v telefonu a noční pás s prázdnými nocemi |
+| **F4 Zprávy s pacientem** | 14 | 8 s | telefon `/pacient/demo-S011/zpravy` → monitor „Zprávy pacientů“ | pacient: nová zpráva + „Přidat fotku nebo soubor“ (`msg-photo`) → sestra: konverzace (`staff-threads`), odpověď + „Přiložit soubor“ (`staff-attach`, PDF návod) | ve vlákně fotka od pacienta a PDF od ambulance |
+| **F5 Kalendář** | 15 | 8 s | „Kalendář“ `/kalendar` | „Nová objednávka“ → pacient → volný termín | termín v kalendáři |
+| **F6 Montáž „Tím to nekončí“** | 17 | 6 s | po 2 s: „Pomůcky a ePoukazy“ `/pomucky`, menu pacienta „Složka“ `/pacienti/S001/slozka`, „Výzkum a kohorty“ `/vyzkum` | bez zoomu, jen přejezd, přes ni schéma modulů (dělá deck) | poslední snímek: graf kohorty |
 
-F3 je výjimka ze vzoru (začíná v telefonu, ne na Přehledu): fáze A–C nahradí 1 s Přehledu s kartou pacienta a přechodem „do telefonu pacienta“.
+F3 a F4 kombinují monitor a telefon: telefon je kreslený rámeček v Remotion, nahrává se zvlášť (390×844, `deviceScaleFactor: 3`).
+
+Pozor na data: F1 zapisuje import do FHIR (S001), F4 přidává zprávy. Nahrávat proti lokálnímu backendu nebo na Pi se zapnutým `FREEZE` a po natáčení data nemazat (demo je počítá jako běžný provoz). Natáčet až z nasazené verze webu (menu pacienta, složka, výsledkový list a přílohy v chatu jsou na `main`, Vercel je musí nasadit).
 
 ## Výstupy
 
-- `prezentace/out/intro.mp4`, `f1-objednavky.mp4` … `f5-kalendar.mp4`.
+- `prezentace/out/intro.mp4`, `f1-vysledky.mp4`, `f2-zprava-nis.mp4`, `f3-lecba-doma.mp4`, `f4-zpravy.mp4`, `f5-kalendar.mp4`, `f6-montaz.mp4`.
 - Ke každému `*-poster.png` (poslední snímek) jako záloha do decku.
 - Délky musí sedět na časování v [01_PITCH_STRUKTURA.md](01_PITCH_STRUKTURA.md). Při změně časování se v Remotion změní jen `durationInFrames`, nahrávka se neopakuje.
 
