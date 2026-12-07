@@ -92,10 +92,10 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
   const sysActive = items.some((n) => path?.startsWith(n.href));
   const initials = (me?.label ?? "?").replace(/^(MUDr|MVDr|Mgr|Bc)\.\s*/i, "").replace(/\([^)]*\)/g, "").split(/\s+/).map((w) => w.match(/\p{L}/u)?.[0] ?? "").join("").slice(0, 2).toUpperCase() || "?";
   return (
-    <div ref={ref} className="relative shrink-0 px-4 py-3 lg:border-t lg:border-line lg:px-3 lg:pb-4">
+    <div ref={ref} className="relative shrink-0 px-4 py-3 lg:px-3 lg:pb-3">
       {open && (
         <div id="profile-menu" data-testid="profile-menu"
-          className="absolute right-4 top-full z-50 mt-1 w-64 rounded-lg border border-line bg-background p-2 shadow-lg lg:inset-x-3 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0 lg:w-auto">
+          className="absolute right-4 top-full z-50 mt-2 w-64 rounded-3xl border border-line bg-background p-2 shadow-[var(--shadow-lift)] lg:inset-x-3 lg:bottom-full lg:top-auto lg:mb-2 lg:mt-0 lg:w-auto">
           {items.length > 0 && (
             <nav aria-label="Systém">
               <ul className="flex flex-col gap-0.5">
@@ -104,7 +104,7 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
                   return (
                     <li key={n.href}>
                       <Link href={n.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
-                        className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
+                        className={`flex min-h-11 items-center gap-3 rounded-full px-3 text-[0.95rem] ${active ? "bg-foreground font-medium text-background" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
                         <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
                         <span className="truncate">{n.label}</span>
                       </Link>
@@ -131,10 +131,10 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="profile-menu"
         data-testid="profile-button"
-        className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-md px-2 text-left hover:bg-surface ${open || sysActive ? "bg-surface" : ""}`}>
-        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-[0.85rem] font-bold text-primary">{initials}</span>
+        className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-full bg-white/70 py-1.5 pl-1.5 pr-3 text-left ring-1 ring-inset ring-[var(--glass-line)] hover:bg-white dark:bg-white/5 dark:hover:bg-white/10 ${open || sysActive ? "bg-white dark:bg-white/10" : ""}`}>
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-[image:var(--grad-brand)] text-[0.85rem] font-semibold text-white">{initials}</span>
         <span className="hidden min-w-0 flex-1 lg:block">
-          <span className="block truncate text-[0.95rem] font-semibold text-foreground">{me?.label ?? "Přihlašuji…"}</span>
+          <span className="block truncate text-[0.95rem] font-medium text-foreground">{me?.label ?? "Přihlašuji…"}</span>
           {me && me.label !== ROLE_CS[me.role] && <span className="block truncate text-[0.82rem] text-muted">{ROLE_CS[me.role]}</span>}
         </span>
         {/* název tlačítka = viditelný text + popis pro čtečky (WCAG 2.5.3 Label in Name) */}
@@ -157,14 +157,14 @@ function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; rol
             return (
               <li key={n.href}>
                 <Link href={n.href} aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
-                  <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                  className={`relative flex min-h-11 items-center gap-3 rounded-full px-4 text-[0.95rem] transition ${active ? "bg-foreground font-medium text-background shadow-[0_8px_20px_-8px_rgba(21,23,28,0.55)]" : "text-foreground/75 hover:bg-white/70 hover:text-foreground dark:hover:bg-white/5"}`}>
+                  <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={1.75} />
                   <span className="truncate">{n.label}</span>
                   {n.href === "/zpravy-pacientu" && threads > 0 && (
-                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
+                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-orange px-1.5 text-[0.8rem] font-semibold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
                   )}
                   {n.href === "/" && unread > 0 && (
-                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-bad px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
+                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-bad px-1.5 text-[0.8rem] font-semibold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
                   )}
                 </Link>
               </li>
@@ -195,9 +195,9 @@ function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
 /** Logo vede na úvod právě zvoleného účelu. */
 function HomeLink({ purpose }: { purpose: Purpose }) {
   return (
-    <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-lg px-1 py-1">
-      <Logo />
-      <span className="text-[1.1rem] font-bold leading-tight text-foreground">ClinicFlow</span>
+    <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-full py-1 pl-1 pr-3">
+      <span className="grid size-11 place-items-center rounded-full bg-[var(--logo-bg)] shadow-[0_8px_20px_-8px_rgba(21,23,28,0.6)]"><Logo size={30} /></span>
+      <span className="text-[1.25rem] font-light leading-tight tracking-[-0.02em] text-foreground">ClinicFlow</span>
     </Link>
   );
 }
@@ -243,7 +243,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-canvas min-h-dvh lg:flex">
       <a href="#obsah" className="sr-only z-[60] rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Přeskočit na obsah</a>
-      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:border-b-0 lg:border-r">
+      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-[var(--glass-line)] bg-[var(--glass)] backdrop-blur-xl lg:sticky lg:top-3 lg:m-3 lg:mr-0 lg:h-[calc(100dvh-1.5rem)] lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:rounded-[28px] lg:border lg:shadow-[var(--shadow-card)]">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:py-5">
           <Suspense fallback={<HomeLink purpose="sleep" />}>
             <ActiveHomeLink />
@@ -259,11 +259,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Suspense>
           </div>
         </div>
-        <Suspense fallback={<div className="min-h-[4.5rem] shrink-0 lg:border-t lg:border-line" />}>
+        <Suspense fallback={<div className="min-h-[4.5rem] shrink-0" />}>
           <ProfileMenu me={me} />
         </Suspense>
       </aside>
-      <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-9">
+      <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-10">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
       <PatientSearch open={searchOpen} onClose={() => setSearchOpen(false)} />

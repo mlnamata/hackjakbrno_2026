@@ -53,7 +53,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Vzhled a tmavý režim
 
-Vzhled podle docs/24_DESIGN.md: písmo Atkinson Hyperlegible (balíček `@fontsource-variable`, funguje offline), klinická modrá `#1E4BB8`, plochý světlý podklad, tenké rámečky bez stínů. Tíže OSA, adherence a AI mají oddělené barevné systémy. Světlý je výchozí, tmavý a „podle systému“ se přepíná v postranním panelu (`components/theme-toggle.tsx`). Barvy jsou tokeny v `src/app/globals.css`, tmavý režim přepisuje i paletu Tailwindu (`.dark`). Pacientský tablet (`/dotaznik`, `/tablet`) a aplikace (`/pacient`) zůstávají vždy světlé.
+Vzhled „soft glass“ (prosinec 2026, navazuje na docs/24_DESIGN.md): mlhavý modrošedý přechod v pozadí, bílé karty s velkým zaoblením a jemným stínem, plovoucí skleněný postranní panel, akce a aktivní položky jako černé pilulky, doplňková barvínková a oranžová. Písmo Outfit (`@fontsource-variable/outfit`, funguje offline), čísla a titulky tenkým řezem; Atkinson Hyperlegible zůstává jako záloha a pro mono. Tíže OSA, adherence a AI mají dál oddělené barevné systémy. Barvy, zaoblení a stíny jsou tokeny v `src/app/globals.css` (tam jsou i globální úpravy karet, pilulek a polí pro všechny stránky), tmavý režim přepisuje i paletu Tailwindu (`.dark`). Pacientský tablet (`/dotaznik`, `/tablet`) a aplikace (`/pacient`) zůstávají vždy světlé.
 
 ### Účty personálu (produkce)
 

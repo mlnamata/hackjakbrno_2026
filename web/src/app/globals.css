@@ -1,121 +1,133 @@
 @import "tailwindcss";
 
-/* Vzhled ve stylu Vercelu: bílá plocha, černá primární barva, tenké linky, Geist. Světlý je výchozí, tmavý přepíná
-   třída .dark na <html> (components/theme-toggle.tsx). Sémantické barvy (tíže, adherence, AI) zůstávají oddělené. */
-/* Design ClinicFlow (docs/24_DESIGN.md): „noční modř“, chladně šedý podklad, Atkinson Hyperlegible.
-   Tři oddělené významové systémy: stav (ok/warn/bad = adherence, závažnost varování), tíže OSA (ukazatel ve
-   barvě inkoustu, ne semafor) a AI (fialová, přerušovaný okraj). Paleta Tailwindu níže je přemapovaná na tyto
-   rodiny, aby i starší stránky mluvily stejnými barvami. Tmavý režim: třída .dark na <html>. */
+/* Design ClinicFlow 2 („soft glass“): mlhavě modrošedý podklad s přechodem, bílé karty s velkým poloměrem a jemným
+   stínem, tenké geometrické písmo (Outfit), akce jako černé „pilulky“, doplňková barva barvínková (periwinkle)
+   a oranžová pro živé/urgentní věci. Tři oddělené významové systémy zůstávají: stav (ok/warn/bad = adherence,
+   závažnost varování), tíže OSA (ukazatel v barvě inkoustu, ne semafor) a AI (fialová, přerušovaný okraj).
+   Paleta Tailwindu níže je přemapovaná na tyto rodiny, aby i starší stránky mluvily stejnými barvami.
+   Tmavý režim: třída .dark na <html>. */
 :root {
   color-scheme: light;
   --background: #ffffff;   /* plochy: menu, karty, tablet */
-  --foreground: #0e1a33;   /* inkoust */
-  --muted: #5b6782;        /* vedlejší text, 5,7 : 1 na bílé */
-  --line: #dde3ec;
-  --surface: #f4f6f9;      /* podklad pracovní plochy, plochý */
-  --primary: #1e4bb8;      /* klinická modrá, 7,6 : 1 s bílou */
-  --logo-bg: #1e4bb8; --logo-fg: #ffffff; /* značka (brand assets) */
-  --primary-soft: #e8eef9;
-  --accent: #1e4bb8;       /* fokus */
+  --foreground: #15171c;   /* inkoust: téměř černá */
+  --muted: #646b7a;        /* vedlejší text, 5,3 : 1 na bílé */
+  --line: #e3e7ee;
+  --surface: #eef1f6;      /* vnitřní výplně (záložky, pole), podklad bez přechodu */
+  --primary: #15171c;      /* primární akce = černá pilulka */
+  --logo-bg: #15171c; --logo-fg: #ffffff; /* značka */
+  --primary-soft: #e6ebfb; /* barvínková výplň: aktivní a hover stavy */
+  --accent: #6f86e8;       /* fokus, barvínková */
+  --periwinkle: #8fa3f0;
+  --periwinkle-deep: #4b5fc4;
+  --orange: #ee6a33;
   /* stav */
-  --ok: #15703f;  --ok-soft: #e7f4ec;
-  --warn: #9a5300; --warn-soft: #fdf0dc;
-  --bad: #b42318; --bad-soft: #fdecea;
-  --info: #1e4bb8; --info-soft: #e8eef9;
+  --ok: #1b7446;  --ok-soft: #e5f3ea;
+  --warn: #b84e12; --warn-soft: #fdeee4;
+  --bad: #c0262d; --bad-soft: #fdeaea;
+  --info: #4b5fc4; --info-soft: #e6ebfb;
   /* tíže OSA: intenzita inkoustu */
-  --sev-1: #9aabcf; --sev-2: #57709f; --sev-3: #1f3560; --sev-off: #dde3ec;
+  --sev-1: #aab6e6; --sev-2: #6c7fc9; --sev-3: #262c45; --sev-off: #e3e7ee;
   /* AI */
-  --ai: #6b3fc4;
-  --ai-soft: #f3eefc;
+  --ai: #6a48d6;
+  --ai-soft: #f1edfd;
   /* graf: noc s přístrojem */
-  --night-full: #1e4bb8; --night-short: #a7b9df; --night-none: #e9edf3;
+  --night-full: #6f86e8; --night-short: #c3cdf6; --night-none: #e8ebf1;
 
-  /* docs/24 §7: ploché plochy, tenké linky, žádné záře ani přechody */
-  --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
-  --shadow-card: none;
-  --shadow-lift: none;
-  --shadow-brand: none;
+  /* podklad pracovní plochy: mlhavá modrošedá nahoře, světlá dole */
+  --canvas: linear-gradient(180deg, #a7b6ca 0%, #c3cedc 280px, #dfe5ed 640px, #eceff4 1100px) no-repeat, #eceff4;
+  --grad-brand: linear-gradient(160deg, #7f97ea 0%, #a5b5f1 55%, #e9b9c4 100%); /* hero karta */
+  --glass: rgba(255, 255, 255, 0.55);
+  --glass-line: rgba(255, 255, 255, 0.7);
+  --shadow-card: 0 1px 2px rgba(23, 32, 56, 0.04), 0 10px 30px -12px rgba(30, 44, 82, 0.18);
+  --shadow-lift: 0 2px 4px rgba(23, 32, 56, 0.05), 0 18px 40px -14px rgba(30, 44, 82, 0.28);
+  --shadow-brand: 0 12px 30px -10px rgba(95, 118, 214, 0.55);
   --color-white: #ffffff;
-  --color-slate-50: #f6f8fb;
+  --color-slate-50: #f5f7fa;
   --color-slate-100: #eef1f6;
-  --color-slate-200: #dce2eb;
-  --color-slate-500: #6b768c;
-  --color-slate-600: #56617a;
-  --color-slate-700: #3a4559;
-  --color-slate-900: #101a2c;
-  --color-red-50: #fdecea;
-  --color-red-200: #f5c2bd;
-  --color-red-600: #c8321f;
-  --color-red-700: #b42318;
-  --color-red-800: #8f1c13;
-  --color-amber-50: #fdf0dc;
-  --color-amber-200: #f1d2a0;
-  --color-amber-500: #d98a16;
-  --color-amber-800: #8a4b00;
-  --color-amber-900: #6e3c00;
-  --color-emerald-50: #e7f4ec;
-  --color-emerald-200: #b6dcc4;
-  --color-emerald-600: #1f8a4f;
-  --color-emerald-700: #15703f;
-  --color-emerald-800: #105a32;
-  --color-sky-50: #eaf0ff;
-  --color-sky-200: #c7d5ff;
-  --color-sky-500: #5b7cf0;
-  --color-sky-800: #1e3fd9;
-  --color-violet-200: #d9c9f6;
+  --color-slate-200: #e0e5ed;
+  --color-slate-500: #6e7585;
+  --color-slate-600: #5a6170;
+  --color-slate-700: #3a3f4b;
+  --color-slate-900: #15171c;
+  --color-red-50: #fdeaea;
+  --color-red-200: #f5c4c4;
+  --color-red-600: #d0333a;
+  --color-red-700: #c0262d;
+  --color-red-800: #951c22;
+  --color-amber-50: #fdeee4;
+  --color-amber-200: #f7cdb2;
+  --color-amber-500: #ee6a33;
+  --color-amber-800: #9c4210;
+  --color-amber-900: #7a330c;
+  --color-emerald-50: #e5f3ea;
+  --color-emerald-200: #b5dcc3;
+  --color-emerald-600: #23905a;
+  --color-emerald-700: #1b7446;
+  --color-emerald-800: #135a35;
+  --color-sky-50: #eef1fd;
+  --color-sky-200: #ccd5f8;
+  --color-sky-500: #6f86e8;
+  --color-sky-800: #3a4ca8;
+  --color-violet-200: #d9cdf8;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #111a2a;
-  --foreground: #e8edf5;
-  --muted: #9da9bc;
-  --line: #243149;
-  --surface: #0a101c;
-  --primary: #7ea2ff;
-  --logo-bg: #1a2438; --logo-fg: #a7b9df; /* tmavá varianta značky; dlaždice o odstín světlejší než podklad, aby nesplynula */
-  --primary-soft: #16233a;
-  --accent: #7aa7ff;
-  --ok: #5fd08f;  --ok-soft: #0f2a1c;
-  --warn: #f2b45c; --warn-soft: #2e1f08;
-  --bad: #ff8f86; --bad-soft: #2e1213;
-  --info: #7ea2ff; --info-soft: #16233a;
-  --sev-1: #5c6d8c; --sev-2: #8aa3cf; --sev-3: #c9d8f5; --sev-off: #243149;
-  --ai: #c4a8ff;
-  --ai-soft: #1f1633;
-  --night-full: #7ea2ff; --night-short: #3b4f8c; --night-none: #1a2438;
-  --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
-  --shadow-card: none;
-  --shadow-lift: none;
-  --shadow-brand: none;
+  --background: #171c27;
+  --foreground: #eceff5;
+  --muted: #9aa3b5;
+  --line: #262e3e;
+  --surface: #11151e;
+  --primary: #eceff5;      /* v tmavém režimu je akce světlá pilulka */
+  --logo-bg: #eceff5; --logo-fg: #11151e;
+  --primary-soft: #222a44;
+  --accent: #8fa3f0;
+  --periwinkle: #8fa3f0;
+  --periwinkle-deep: #aab9f5;
+  --orange: #f2834f;
+  --ok: #5fd08f;  --ok-soft: #10291c;
+  --warn: #f3a26b; --warn-soft: #2e1c10;
+  --bad: #ff8f8a; --bad-soft: #2e1315;
+  --info: #a5b4f5; --info-soft: #1e2540;
+  --sev-1: #56608a; --sev-2: #8a99d6; --sev-3: #d4dbf7; --sev-off: #262e3e;
+  --ai: #c2a8ff;
+  --ai-soft: #201838;
+  --night-full: #8fa3f0; --night-short: #3d4a80; --night-none: #1e2433;
+  --canvas: linear-gradient(180deg, #2a3346 0%, #1b2130 300px, #12161f 760px) no-repeat, #12161f;
+  --grad-brand: linear-gradient(160deg, #4d61b8 0%, #6a79c4 55%, #a77789 100%);
+  --glass: rgba(23, 28, 39, 0.55);
+  --glass-line: rgba(255, 255, 255, 0.06);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -14px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 18px 40px -14px rgba(0, 0, 0, 0.7);
+  --shadow-brand: 0 12px 30px -12px rgba(0, 0, 0, 0.7);
   /* paleta Tailwindu pro tmavé plochy: bg-white = karta, text-white = text na světlém tlačítku */
-  --color-white: #111a2a;
-  --color-slate-50: #0f1726;
-  --color-slate-100: #18233a;
-  --color-slate-200: #243149;
-  --color-slate-500: #9da9bc;
-  --color-slate-600: #9da9bc;
-  --color-slate-700: #cfd8e6;
-  --color-slate-900: #e8edf5;
-  --color-red-50: #2e1213;
-  --color-red-200: #5c1f24;
-  --color-red-600: #ff6b61;
-  --color-red-700: #ff8f86;
-  --color-red-800: #ffb0a9;
-  --color-amber-50: #2e1f08;
-  --color-amber-200: #5c3d0a;
-  --color-amber-500: #f5a524;
-  --color-amber-800: #f2b45c;
-  --color-amber-900: #fbd38d;
-  --color-emerald-50: #0f2a1c;
+  --color-white: #171c27;
+  --color-slate-50: #141924;
+  --color-slate-100: #1d2331;
+  --color-slate-200: #262e3e;
+  --color-slate-500: #9aa3b5;
+  --color-slate-600: #9aa3b5;
+  --color-slate-700: #d0d5e0;
+  --color-slate-900: #eceff5;
+  --color-red-50: #2e1315;
+  --color-red-200: #5c2126;
+  --color-red-600: #ff6b66;
+  --color-red-700: #ff8f8a;
+  --color-red-800: #ffb2ae;
+  --color-amber-50: #2e1c10;
+  --color-amber-200: #5c3618;
+  --color-amber-500: #f2834f;
+  --color-amber-800: #f3a26b;
+  --color-amber-900: #f9c9a3;
+  --color-emerald-50: #10291c;
   --color-emerald-200: #1b4a31;
   --color-emerald-600: #3fb877;
   --color-emerald-700: #5fd08f;
   --color-emerald-800: #8ee3b0;
-  --color-sky-50: #16233a;
-  --color-sky-200: #2a3d63;
-  --color-sky-500: #8aa3cf;
-  --color-sky-800: #9dbbf2;
+  --color-sky-50: #1e2540;
+  --color-sky-200: #2e3966;
+  --color-sky-500: #8fa3f0;
+  --color-sky-800: #b5c2f7;
   --color-violet-200: #3b2a66;
 }
 
@@ -138,9 +150,21 @@
   --color-info-soft: var(--info-soft);
   --color-ai: var(--ai);
   --color-ai-soft: var(--ai-soft);
-  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-periwinkle: var(--periwinkle);
+  --color-periwinkle-deep: var(--periwinkle-deep);
+  --color-orange: var(--orange);
+  --font-sans: "Outfit Variable", "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --radius-card: 10px;
+  --radius-card: 26px;
+  /* větší, měkčí zaoblení v celé aplikaci */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 26px;
+  /* Outfit je opticky těžší: tučné = 600, polotučné = 500 */
+  --font-weight-bold: 600;
+  --font-weight-semibold: 500;
 }
 
 html {
@@ -151,7 +175,7 @@ html {
 }
 
 body {
-  background: var(--surface);
+  background: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums; /* sloupce hodnot lícují */
@@ -160,10 +184,16 @@ body {
 }
 
 h1, h2, h3 {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   line-height: 1.2;
   text-wrap: balance;
 }
+/* Mimo vrstvy Tailwindu, aby přebilo i font-bold na stránkách: titulky jsou velké a tenké. */
+h1 {
+  font-weight: 300;
+  letter-spacing: -0.035em;
+}
+h2 { font-weight: 500; }
 
 ::selection {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
@@ -207,10 +237,45 @@ button, a, select, summary {
   -webkit-touch-callout: none;
 }
 
-/* pracovní plocha: plochý podklad bez přechodů (docs/24 §7) */
+/* pracovní plocha: mlhavý přechod */
 .app-canvas {
-  background: var(--surface);
+  background: var(--canvas);
 }
+
+/* ---- Soft glass: globální úpravy pro všechny stránky (mimo vrstvy, přebíjí utility) ---- */
+/* karty: bílé plochy s rámečkem dostanou jemný stín a průsvitnější linku */
+:is(section, article, div, form, aside, details, fieldset).bg-white.border,
+:is(section, article, div, form, aside, details, fieldset).bg-background.border,
+.rounded-\[var\(--radius-card\)\].bg-white {
+  box-shadow: var(--shadow-card);
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+/* karta bez vnitřního okraje (tabulky): obsah se ořízne do zaoblení */
+.rounded-\[var\(--radius-card\)\].\!p-0 { overflow: clip; }
+/* tlačítka a odkazy-tlačítka jako pilulky */
+:is(button, a).rounded-md:not([role="checkbox"]),
+:is(button, a).rounded-lg:is(.min-h-9, .min-h-10, .min-h-11, .min-h-12),
+button.rounded-lg.bg-primary, a.rounded-lg.bg-primary {
+  border-radius: 999px;
+}
+/* segmentové přepínače (záložky, filtry): kapsle */
+[role="group"].rounded-lg, [role="tablist"].rounded-lg, [role="radiogroup"].rounded-lg,
+.rounded-lg.bg-surface.p-1 {
+  border-radius: 999px;
+}
+/* pole formulářů: měkčí, bez tvrdé linky */
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea).border {
+  border-color: color-mix(in srgb, var(--line) 90%, var(--muted) 10%);
+}
+:is(input, select, textarea).rounded-md { border-radius: 14px; }
+/* celoplošné stránky (přihlášení, pacient, tablet) dostanou stejný mlhavý podklad jako aplikace */
+.min-h-dvh.bg-surface { background: var(--canvas); }
+/* zaškrtávátka a přepínače v barvě inkoustu */
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--foreground); }
+/* štítky (Pill) a odznaky */
+span.rounded-md.px-2 { border-radius: 999px; }
+/* tabulky: hlavička tlumeně, řádky vzdušně */
+thead th { font-weight: 500; color: var(--muted); }
 
 /* Tisk (kontrolní list před návštěvou, #65): bez navigace a ovládacích prvků, černá na bílé */
 @media print {
