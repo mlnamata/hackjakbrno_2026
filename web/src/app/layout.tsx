@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
-// Outfit: tenké geometrické písmo nového vzhledu. Atkinson Hyperlegible zůstává jako záloha a pro čísla (mono).
-import "@fontsource-variable/outfit";
+// Plus Jakarta Sans: výrazné, dobře čitelné písmo nového vzhledu. Atkinson Hyperlegible zůstává jako záloha a pro čísla (mono).
+import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "./globals.css";
@@ -20,8 +20,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover", // využije celou plochu iPadu, okraje řeší safe-area v CSS
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#a7b6ca" },
-    { media: "(prefers-color-scheme: dark)", color: "#2a3346" },
+    { media: "(prefers-color-scheme: light)", color: "#e8edf4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1422" },
   ],
 };
 

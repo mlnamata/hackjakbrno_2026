@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { AdherenceCategory, Severity } from "@/lib/types";
 
-// Základní stavebnice rozhraní (docs/24_DESIGN.md, vzhled „soft glass“: karty s velkým zaoblením, pilulky, tenká čísla). Tři oddělené významové systémy, barvu vždy určuje kód z dat:
+// Základní stavebnice rozhraní (docs/24_DESIGN.md). Tři oddělené významové systémy, barvu vždy určuje kód z dat:
 //   stav (adherence, závažnost varování) = semafor ok/warn/bad,
 //   tíže OSA = ukazatel se třemi dílky v barvě inkoustu (fakt o nemoci, ne poplach),
 //   AI = fialová s přerušovaným okrajem (návrh, zatím nepotvrzený).
@@ -19,7 +19,7 @@ const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad",
 
 export function Pill({ children, className = "", tone }: { children: ReactNode; className?: string; tone?: Tone }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.85rem] font-medium ${tone ? TONE[tone] : ""} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.85rem] font-semibold ${tone ? TONE[tone] : ""} ${className}`}>
       {children}
     </span>
   );
@@ -95,7 +95,7 @@ export function Card({ title, children, actions, className = "", description }: 
       {(title || actions) && (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            {title && <h2 className="text-[1.2rem] font-medium tracking-tight text-foreground">{title}</h2>}
+            {title && <h2 className="text-[1.15rem] font-bold tracking-tight text-foreground">{title}</h2>}
             {description && <p className="mt-0.5 text-[0.92rem] text-muted">{description}</p>}
           </div>
           {actions}
@@ -113,7 +113,7 @@ export function PageHeader({ title, sub, actions, back, crumb }: { title: ReactN
       <div className="min-w-0">
         {back}
         {crumb && <p className="mb-1 text-[0.85rem] text-muted">{crumb}</p>}
-        <h1 className="text-[2.4rem] font-light leading-[1.1] tracking-[-0.035em] text-foreground md:text-[2.75rem]">{title}</h1>
+        <h1 className="text-[2rem] font-extrabold tracking-[-0.025em] text-foreground">{title}</h1>
         {sub && <p className="mt-1 max-w-3xl text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -126,7 +126,7 @@ export function Kpi({ label, value, hint, tone = "default" }: { label: string; v
   return (
     <div className="rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-[var(--shadow-card)]">
       <p className="text-[0.92rem] text-muted">{label}</p>
-      <p className={`mt-1 text-[2.4rem] font-light leading-tight tracking-[-0.03em] tabular-nums ${toneCls}`}>{value}</p>
+      <p className={`mt-1 text-3xl font-bold tabular-nums ${toneCls}`}>{value}</p>
       {hint && <p className="mt-1 text-[0.88rem] text-muted">{hint}</p>}
     </div>
   );
@@ -140,7 +140,7 @@ export function StatStrip({ items, label }: { label: string; items: { label: str
       {items.map((it) => (
         <div key={it.label} className="border-b border-r border-line px-5 py-4 [margin:0_-1px_-1px_0]">
           <p className="text-[0.9rem] text-muted">{it.label}</p>
-          <p className={`mt-0.5 text-[2.4rem] font-light leading-tight tracking-[-0.03em] tabular-nums ${it.tone ? toneCls[it.tone] ?? "" : "text-foreground"}`}>{it.value}</p>
+          <p className={`mt-0.5 text-[2rem] font-bold leading-tight tabular-nums ${it.tone ? toneCls[it.tone] ?? "" : "text-foreground"}`}>{it.value}</p>
           {it.hint && <p className="text-[0.85rem] text-muted">{it.hint}</p>}
         </div>
       ))}
@@ -152,15 +152,15 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
   children: ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost" | "danger"; disabled?: boolean; type?: "button" | "submit"; className?: string; size?: "md" | "sm";
 }) {
   const v = {
-    primary: "bg-primary text-white shadow-[0_6px_16px_-6px_rgba(21,23,28,0.45)] hover:opacity-90 active:opacity-100",
-    secondary: "bg-white text-foreground ring-1 ring-inset ring-line shadow-[0_1px_2px_rgba(23,32,56,0.06)] hover:bg-primary-soft",
-    ghost: "text-foreground hover:bg-primary-soft",
+    primary: "bg-primary text-white hover:brightness-110 active:brightness-95",
+    secondary: "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft",
+    ghost: "text-primary hover:bg-primary-soft",
     danger: "bg-white text-bad ring-1 ring-inset ring-red-200 hover:bg-bad-soft",
   }[variant];
-  const s = size === "sm" ? "min-h-10 px-4 text-[0.9rem]" : "min-h-11 px-5 text-[0.95rem]";
+  const s = size === "sm" ? "min-h-10 px-3 text-[0.9rem]" : "min-h-11 px-4 text-[0.95rem]";
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-full font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
+      className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
       {children}
     </button>
   );
@@ -168,8 +168,8 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
 
 /** Odkaz ve tvaru tlačítka (stejné varianty jako Button). */
 export const linkButton = (variant: "primary" | "secondary" | "ghost" = "secondary") =>
-  `inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-medium transition ${
-    variant === "primary" ? "bg-primary text-white shadow-[0_6px_16px_-6px_rgba(21,23,28,0.45)] hover:opacity-90" : variant === "secondary" ? "bg-white text-foreground ring-1 ring-inset ring-line shadow-[0_1px_2px_rgba(23,32,56,0.06)] hover:bg-primary-soft" : "text-foreground hover:bg-primary-soft"}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-[0.95rem] font-bold transition ${
+    variant === "primary" ? "bg-primary text-white hover:brightness-110" : variant === "secondary" ? "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft" : "text-primary hover:bg-primary-soft"}`;
 
 // Technické kódy chyb z API → věta pro člověka (stránka nikdy neukáže „patient_not_found“).
 const ERROR_CS: Record<string, string> = {
@@ -197,7 +197,7 @@ export const errorText = (error: string) =>
 
 export function ErrorBox({ error }: { error: string | null }) {
   if (!error) return null;
-  return <p role="alert" className="rounded-2xl border border-red-200 bg-bad-soft px-4 py-3 text-red-800">{errorText(error)}</p>;
+  return <p role="alert" className="rounded-xl border border-red-200 bg-bad-soft px-4 py-3 font-medium text-red-800">{errorText(error)}</p>;
 }
 
 export function Loading({ what = "Načítám…" }: { what?: string }) {
@@ -205,7 +205,7 @@ export function Loading({ what = "Načítám…" }: { what?: string }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-2xl border border-dashed border-slate-500/40 px-4 py-6 text-center text-muted">{children}</p>;
+  return <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center font-medium text-muted">{children}</p>;
 }
 
 /** Noční pás (docs/24 §3.4): jedno políčko = jedna noc. Plné ≥ 4 h, světlé < 4 h, prázdné = nepoužito. */
@@ -233,29 +233,71 @@ export function NightStrip({ nights, size = "md" }: { nights: { date: string; us
 
 /** Ikona v modré dlaždici (styl docs/24 §6). solid = přechod značky s bílou ikonou, jinak jemný podklad. */
 export function IconTile({ icon: Icon, solid = true, size = "md" }: { icon: LucideIcon; solid?: boolean; size?: "sm" | "md" }) {
-  const box = size === "sm" ? "size-8 rounded-full" : "size-11 rounded-full";
+  const box = size === "sm" ? "size-8 rounded-lg" : "size-11 rounded-xl";
   return (
-    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center ${box} ${solid ? "bg-primary text-white" : "bg-white text-foreground ring-1 ring-inset ring-line"}`}>
+    <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center ${box} ${solid ? "bg-primary text-white" : "bg-primary-soft text-primary"}`}>
       <Icon className={size === "sm" ? "size-4" : "size-5"} strokeWidth={2.2} />
     </span>
   );
 }
 
-/** KPI karta: popis, velké číslo, změna. Bez dekorativních ikon (docs/24 §7). */
-export function KpiCard({ label, value, delta, hint, tone }: {
-  label: string; value: ReactNode; delta?: { text: string; tone: Tone }; hint?: ReactNode; icon?: LucideIcon; tone?: Tone;
+/** Pás „čárek“ (mini graf v KPI kartě): 40 svislých čárek, barevné podle podílu segmentů, zbytek šedý. */
+const TICK_BG: Record<Tone, string> = { ok: "var(--ok)", warn: "var(--warn)", bad: "var(--bad)", info: "var(--primary)", neutral: "var(--sev-2)" };
+export function TickBar({ parts, total, left, right, label }: {
+  parts: { n: number; tone: Tone }[]; total: number; left?: ReactNode; right?: ReactNode; label: string;
+}) {
+  const N = 40;
+  const colors: string[] = [];
+  for (const p of parts) {
+    const k = total > 0 ? Math.round((p.n / total) * N) : 0;
+    for (let i = 0; i < k && colors.length < N; i++) colors.push(TICK_BG[p.tone]);
+  }
+  while (colors.length < N) colors.push("var(--sev-off)");
+  return (
+    <div className="mt-4">
+      {(left || right) && (
+        <div className="mb-1.5 flex items-baseline justify-between gap-2 text-[0.78rem] text-muted">
+          <span>{left}</span><span>{right}</span>
+        </div>
+      )}
+      <div role="img" aria-label={label} className="flex h-9 items-stretch gap-[3px]">
+        {colors.map((c, i) => <span key={i} className="flex-1 rounded-full" style={{ background: c }} />)}
+      </div>
+    </div>
+  );
+}
+
+/** KPI karta: svislý akcent u popisu, velké tučné číslo, ikona v dlaždici vpravo, štítek změny vpravo dole.
+ *  featured = zvýrazněná tmavě modrá karta (jedna na řádek, nejdůležitější číslo). */
+export function KpiCard({ label, value, delta, hint, tone, icon: Icon, featured = false, children }: {
+  label: string; value: ReactNode; delta?: { text: string; tone: Tone }; hint?: ReactNode; icon?: LucideIcon; tone?: Tone; featured?: boolean; children?: ReactNode;
 }) {
   const toneCls: Partial<Record<Tone, string>> = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
+  const valueCls = featured ? "text-[#fff]" : tone ? toneCls[tone] ?? "text-foreground" : "text-foreground";
   return (
-    <div className="rounded-[var(--radius-card)] border border-line bg-white px-6 py-5 shadow-[var(--shadow-card)]">
-      <div className="min-w-0">
-        <p className="text-[0.9rem] text-muted">{label}</p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          <span className={`whitespace-nowrap text-[clamp(1.9rem,2.4vw,2.6rem)] font-light leading-tight tracking-[-0.03em] tabular-nums ${tone ? toneCls[tone] ?? "text-foreground" : "text-foreground"}`}>{value}</span>
-          {delta && <span className={`text-[0.88rem] font-semibold ${toneCls[delta.tone] ?? "text-muted"}`}>{delta.text}</span>}
-        </p>
-        {hint && <p className="mt-0.5 text-[0.85rem] text-muted">{hint}</p>}
+    <div className={`relative flex flex-col overflow-hidden rounded-[var(--radius-card)] px-5 py-4 ${featured
+      ? "bg-[linear-gradient(135deg,#0e1f4d_0%,#1a3a8f_55%,#1e4bb8_100%)] text-[#fff] shadow-[0_14px_30px_-12px_rgba(14,31,77,0.7)]"
+      : "border border-line bg-white shadow-[var(--shadow-card)]"}`}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 border-l-[3px] pl-3" style={{ borderColor: featured ? "rgba(255,255,255,0.35)" : "var(--primary)" }}>
+          <p className={`text-[0.9rem] font-semibold ${featured ? "text-[rgba(255,255,255,0.80)]" : "text-muted"}`}>{label}</p>
+          <p className={`mt-0.5 whitespace-nowrap text-[2.2rem] font-extrabold leading-tight tracking-tight tabular-nums ${valueCls}`}>{value}</p>
+        </div>
+        {Icon && (
+          <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${featured ? "bg-[#1e4bb8] text-[#fff] ring-1 ring-[rgba(255,255,255,0.2)]" : "bg-primary-soft text-primary"}`}>
+            <Icon className="size-5" strokeWidth={2} />
+          </span>
+        )}
       </div>
+      {children}
+      {(hint || delta) && (
+        <div className="mt-auto flex items-end justify-between gap-3 pt-3">
+          {hint ? <p className={`pl-[15px] text-[0.85rem] font-medium ${featured ? "text-[rgba(255,255,255,0.70)]" : "text-muted"}`}>{hint}</p> : <span />}
+          {delta && (featured
+            ? <span className="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[0.85rem] font-bold text-[#fff] ring-1 ring-inset ring-[rgba(255,255,255,0.35)]">{delta.text}</span>
+            : <Pill tone={delta.tone} className="shrink-0 px-3 py-1">{delta.text}</Pill>)}
+        </div>
+      )}
     </div>
   );
 }
