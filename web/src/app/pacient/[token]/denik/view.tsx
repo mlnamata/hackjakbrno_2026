@@ -61,7 +61,7 @@ export function MyDiary({ token }: { token: string }) {
           <p className="mt-1 text-[17px] text-muted">Zapište si, co se děje. Když přístroj nějakou noc nepoužijete, lékař bude vědět proč.</p>
         </header>
 
-        <section className="rounded-2xl border border-line bg-white p-4">
+        <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-2 text-base font-bold">Co se děje?</legend>
             {KINDS.map(([k, l, hint]) => (
@@ -92,7 +92,7 @@ export function MyDiary({ token }: { token: string }) {
         {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-xl p-3 text-[17px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>{msg.text}</p>}
 
         {rows && rows.length > 0 && (
-          <section className="rounded-2xl border border-line bg-white p-4">
+          <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
             <h2 className="text-base font-bold">Zapsáno</h2>
             <ul className="mt-2 divide-y divide-line" data-testid="diary-list">
               {rows.map((r) => (

@@ -19,7 +19,7 @@ const DOT: Record<Tone, string> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad",
 
 export function Pill({ children, className = "", tone }: { children: ReactNode; className?: string; tone?: Tone }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-2 py-0.5 text-[0.85rem] font-medium ${tone ? TONE[tone] : ""} ${className}`}>
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[0.85rem] font-medium ${tone ? TONE[tone] : ""} ${className}`}>
       {children}
     </span>
   );
@@ -91,12 +91,12 @@ export function alertClass(sev: string) {
 
 export function Card({ title, children, actions, className = "", description }: { title?: ReactNode; children: ReactNode; actions?: ReactNode; className?: string; description?: ReactNode }) {
   return (
-    <section className={`rounded-[var(--radius-card)] border border-line bg-white p-5 md:p-6 ${className}`}>
+    <section className={`rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] p-5 md:p-6 ${className}`}>
       {(title || actions) && (
         <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
-            {title && <h2 className="text-[1.15rem] font-semibold text-foreground">{title}</h2>}
-            {description && <p className="mt-0.5 text-[0.92rem] text-muted">{description}</p>}
+            {title && <h2 className="text-[1.12rem] font-semibold tracking-[-0.01em] text-foreground">{title}</h2>}
+            {description && <p className="mt-1 text-[0.92rem] text-muted">{description}</p>}
           </div>
           {actions}
         </header>
@@ -112,9 +112,9 @@ export function PageHeader({ title, sub, actions, back, crumb }: { title: ReactN
     <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         {back}
-        {crumb && <p className="mb-1 text-[0.85rem] text-muted">{crumb}</p>}
-        <h1 className="text-[1.85rem] font-bold text-foreground">{title}</h1>
-        {sub && <p className="mt-1 max-w-3xl text-muted">{sub}</p>}
+        {crumb && <p className="mb-1.5 text-[0.85rem] font-medium text-muted">{crumb}</p>}
+        <h1 className="text-[2rem] font-bold tracking-[-0.02em] text-foreground">{title}</h1>
+        {sub && <p className="mt-1.5 max-w-3xl text-[1rem] text-muted">{sub}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </header>
@@ -124,8 +124,8 @@ export function PageHeader({ title, sub, actions, back, crumb }: { title: ReactN
 export function Kpi({ label, value, hint, tone = "default" }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "default" | "alert" | "good" }) {
   const toneCls = tone === "alert" ? "text-bad" : tone === "good" ? "text-ok" : "text-foreground";
   return (
-    <div className="rounded-[var(--radius-card)] border border-line bg-white p-4">
-      <p className="text-[0.92rem] text-muted">{label}</p>
+    <div className="rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] p-5">
+      <p className="text-[0.92rem] font-medium text-muted">{label}</p>
       <p className={`mt-1 text-3xl font-bold tabular-nums ${toneCls}`}>{value}</p>
       {hint && <p className="mt-1 text-[0.88rem] text-muted">{hint}</p>}
     </div>
@@ -136,7 +136,7 @@ export function Kpi({ label, value, hint, tone = "default" }: { label: string; v
 export function StatStrip({ items, label }: { label: string; items: { label: string; value: ReactNode; hint?: ReactNode; tone?: Tone }[] }) {
   const toneCls: Partial<Record<Tone, string>> = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
   return (
-    <section aria-label={label} className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-white sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
+    <section aria-label={label} className="grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] sm:grid-cols-[repeat(auto-fit,minmax(150px,1fr))]">
       {items.map((it) => (
         <div key={it.label} className="border-b border-r border-line px-5 py-4 [margin:0_-1px_-1px_0]">
           <p className="text-[0.9rem] text-muted">{it.label}</p>
@@ -152,15 +152,15 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
   children: ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost" | "danger"; disabled?: boolean; type?: "button" | "submit"; className?: string; size?: "md" | "sm";
 }) {
   const v = {
-    primary: "bg-primary text-white hover:brightness-110 active:brightness-95",
-    secondary: "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft",
+    primary: "bg-primary text-white shadow-[var(--shadow-brand)] hover:brightness-110 active:brightness-95",
+    secondary: "bg-white text-primary shadow-[var(--shadow-card)] ring-1 ring-inset ring-line hover:bg-primary-soft",
     ghost: "text-primary hover:bg-primary-soft",
     danger: "bg-white text-bad ring-1 ring-inset ring-red-200 hover:bg-bad-soft",
   }[variant];
   const s = size === "sm" ? "min-h-10 px-3 text-[0.9rem]" : "min-h-11 px-4 text-[0.95rem]";
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-md font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
       {children}
     </button>
   );
@@ -168,8 +168,8 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
 
 /** Odkaz ve tvaru tlačítka (stejné varianty jako Button). */
 export const linkButton = (variant: "primary" | "secondary" | "ghost" = "secondary") =>
-  `inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[0.95rem] font-semibold transition ${
-    variant === "primary" ? "bg-primary text-white hover:brightness-110" : variant === "secondary" ? "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft" : "text-primary hover:bg-primary-soft"}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[0.95rem] font-semibold transition ${
+    variant === "primary" ? "bg-primary text-white shadow-[var(--shadow-brand)] hover:brightness-110" : variant === "secondary" ? "bg-white text-primary shadow-[var(--shadow-card)] ring-1 ring-inset ring-line hover:bg-primary-soft" : "text-primary hover:bg-primary-soft"}`;
 
 // Technické kódy chyb z API → věta pro člověka (stránka nikdy neukáže „patient_not_found“).
 const ERROR_CS: Record<string, string> = {
@@ -205,7 +205,7 @@ export function Loading({ what = "Načítám…" }: { what?: string }) {
 }
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="rounded-lg border border-dashed border-line px-4 py-6 text-center text-muted">{children}</p>;
+  return <p className="rounded-xl border border-dashed border-line bg-surface/60 px-4 py-6 text-center text-muted">{children}</p>;
 }
 
 /** Noční pás (docs/24 §3.4): jedno políčko = jedna noc. Plné ≥ 4 h, světlé < 4 h, prázdné = nepoužito. */
@@ -246,15 +246,17 @@ export function KpiCard({ label, value, delta, hint, tone }: {
   label: string; value: ReactNode; delta?: { text: string; tone: Tone }; hint?: ReactNode; icon?: LucideIcon; tone?: Tone;
 }) {
   const toneCls: Partial<Record<Tone, string>> = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
+  const bar: Partial<Record<Tone, string>> = { ok: "bg-ok", warn: "bg-warn", bad: "bg-bad" };
   return (
-    <div className="rounded-[var(--radius-card)] border border-line bg-white px-5 py-4">
+    <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-line bg-white px-5 py-4 shadow-[var(--shadow-card)]">
+      {tone && bar[tone] && <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${bar[tone]}`} />}
       <div className="min-w-0">
-        <p className="text-[0.9rem] text-muted">{label}</p>
-        <p className="mt-1 flex flex-wrap items-baseline gap-x-2">
-          <span className={`whitespace-nowrap text-[1.75rem] font-bold leading-tight tabular-nums ${tone ? toneCls[tone] ?? "text-foreground" : "text-foreground"}`}>{value}</span>
-          {delta && <span className={`text-[0.88rem] font-semibold ${toneCls[delta.tone] ?? "text-muted"}`}>{delta.text}</span>}
+        <p className="text-[0.9rem] font-medium text-muted">{label}</p>
+        <p className="mt-1.5 flex flex-wrap items-baseline gap-x-2">
+          <span className={`whitespace-nowrap text-[2rem] font-bold leading-none tracking-[-0.02em] tabular-nums ${tone ? toneCls[tone] ?? "text-foreground" : "text-foreground"}`}>{value}</span>
+          {delta && <span className={`rounded-full px-2 py-0.5 text-[0.8rem] font-semibold ${TONE[delta.tone]}`}>{delta.text}</span>}
         </p>
-        {hint && <p className="mt-0.5 text-[0.85rem] text-muted">{hint}</p>}
+        {hint && <p className="mt-1.5 text-[0.85rem] text-muted">{hint}</p>}
       </div>
     </div>
   );

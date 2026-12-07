@@ -76,7 +76,7 @@ export default function SugarOverview() {
       </section>
 
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <section aria-labelledby="dm-wl" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-white p-5 md:p-6">
+        <section aria-labelledby="dm-wl" className="min-w-0 rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] p-5 md:p-6">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <h2 id="dm-wl" className="text-[1.15rem] font-semibold">Pacienti k posouzení ({clinical.length})</h2>
             <div className="flex flex-wrap gap-1 rounded-lg bg-surface p-1" role="group" aria-label="Filtr závažnosti">

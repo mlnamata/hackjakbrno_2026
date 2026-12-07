@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, KpiCard, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
 import { alertLabel } from "@/lib/labels";
-import { ChevronLeft, FilePenLine } from "lucide-react";
+import { ChevronLeft, FilePenLine, UserRound } from "lucide-react";
 import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
 import { PatientFollowup } from "@/components/patient-followup";
@@ -89,19 +89,39 @@ function PatientPage() {
           <Link href="/pacienti" className="inline-flex min-h-10 items-center gap-1 text-[0.92rem] font-semibold text-primary hover:underline">
             <ChevronLeft aria-hidden="true" className="size-4" />Pacienti
           </Link>
-          <div className="mt-1 flex flex-wrap items-end justify-between gap-4">
-            <div className="min-w-0">
-              <h1 className="text-[2rem] font-bold">{p.name ?? p.display}</h1>
-              {p.name && <p className="text-[0.95rem] text-muted" data-testid="patient-identity">{p.display}{p.rc ? ` · RČ ${p.rc}` : ""}{p.birth_date ? ` · nar. ${czDate(p.birth_date)}` : ""}</p>}
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
-                {sleep && <SeverityBadge s={p.severity} />}
-                {sleep && <AdherenceBadge c={p.adherence_category} pct={p.adherence_30d_pct} />}
-                {p.new_on_pap && <Pill tone="info">prvních 30 dní terapie</Pill>}
-                {p.dg && <span className="text-[0.95rem] text-muted"><strong className="font-semibold text-foreground">{p.dg.code}</strong> {p.dg.text}</span>}
+          {/* Hlavička pacienta (docs/24 §9): kdo to je, tíže, adherence a noční pás na jednom místě */}
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-8 gap-y-5 rounded-[var(--radius-card)] border border-line bg-white p-5 shadow-[var(--shadow-card)] md:p-6">
+            <div className="flex min-w-0 items-center gap-4">
+              <span aria-hidden="true" className="hidden size-14 shrink-0 place-items-center rounded-full bg-primary-soft text-[1.15rem] sm:grid font-bold text-primary">
+                {initialsOf(p.name ?? p.display) ?? <UserRound className="size-6" />}
+              </span>
+              <div className="min-w-0">
+                <h1 className="text-[1.85rem] font-bold leading-tight tracking-[-0.02em]">{p.name ?? p.display}</h1>
+                {p.name && <p className="text-[0.95rem] text-muted" data-testid="patient-identity">{p.display}{p.rc ? ` · RČ ${p.rc}` : ""}{p.birth_date ? ` · nar. ${czDate(p.birth_date)}` : ""}</p>}
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                  {sleep && <SeverityBadge s={p.severity} />}
+                  {sleep && <AdherenceBadge c={p.adherence_category} pct={p.adherence_30d_pct} />}
+                  {p.new_on_pap && <Pill tone="info">prvních 30 dní terapie</Pill>}
+                  {p.dg && <span className="text-[0.95rem] text-muted"><strong className="font-semibold text-foreground">{p.dg.code}</strong> {p.dg.text}</span>}
+                </div>
               </div>
             </div>
+            {last30.length > 0 && (
+              <div className="min-w-0">
+                <p className="mb-1.5 text-[0.85rem] font-medium text-muted">Posledních {last30.length} nocí</p>
+                <NightStrip nights={last30} size="sm" />
+              </div>
+            )}
           </div>
         </div>
+
+        {sleep && <section aria-label="Klíčové hodnoty" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <KpiCard label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />
+          <KpiCard label="Denní spavost (ESS)" value={p.ess_last ?? "–"}
+            delta={p.ess_delta ? { text: `${p.ess_delta > 0 ? "+" : ""}${p.ess_delta}`, tone: p.ess_delta > 0 ? "warn" : "ok" } : undefined} hint="bodů z 24, od minulého dotazníku" />
+          <KpiCard label="Užití průměrně" value={summary ? `${fmt(summary.avg_usage_h_all)} h` : "–"} hint="za noc, posledních 30 dní" />
+          <KpiCard label="Příští kontrola" value={czDate(p.next_visit)} hint={p.device ? `${p.device.manufacturer} ${p.device.model}` : "bez PAP přístroje"} />
+        </section>}
 
         <ModuleCards patientId={id} />
 
@@ -122,13 +142,6 @@ function PatientPage() {
 
         <PatientAppCard patientId={id} display={p.display} />
 
-        {sleep && <section aria-label="Klíčové hodnoty" className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard label="AHI diagnostika → léčba" value={<>{fmt(ahiDiag)} <span className="text-muted">→</span> {fmt(p.ahi_residual)}</>} hint="apnoe-hypopnoe index, /h" />
-          <KpiCard label="Denní spavost (ESS)" value={p.ess_last ?? "–"}
-            delta={p.ess_delta ? { text: `${p.ess_delta > 0 ? "+" : ""}${p.ess_delta}`, tone: p.ess_delta > 0 ? "warn" : "ok" } : undefined} hint="bodů z 24, od minulého dotazníku" />
-          <KpiCard label="Užití průměrně" value={summary ? `${fmt(summary.avg_usage_h_all)} h` : "–"} hint="za noc, posledních 30 dní" />
-          <KpiCard label="Příští kontrola" value={czDate(p.next_visit)} hint={p.device ? `${p.device.manufacturer} ${p.device.model}` : "bez PAP přístroje"} />
-        </section>}
         {last30.length > 0 && (
           <Card title="Posledních 30 nocí s přístrojem" description="jedno políčko je jedna noc">
             <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
@@ -237,6 +250,12 @@ function PatientPage() {
       {sleep && <SimilarPatients patientId={p.id} />}
     </div>
   );
+}
+
+/** Iniciály do kolečka v hlavičce (tituly vynechá, u pseudonymu „S011 · …“ vrátí null). */
+function initialsOf(label: string): string | null {
+  if (/^S\d+/.test(label)) return null; // pseudonym: ikona místo písmen
+  return label.replace(/^(MUDr|MVDr|Mgr|Bc|Ing)\.\s*/i, "").split(/\s+/).map((w) => w.match(/\p{L}/u)?.[0] ?? "").join("").slice(0, 2).toUpperCase() || "?";
 }
 
 export default function Page() {

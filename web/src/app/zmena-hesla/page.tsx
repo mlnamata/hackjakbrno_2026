@@ -32,7 +32,7 @@ export default function ChangePasswordPage() {
 
   return (
     <main className="flex min-h-dvh items-center justify-center bg-surface p-5 text-foreground">
-      <div className="w-full max-w-md rounded-[var(--radius-card)] border border-line bg-white p-8">
+      <div className="w-full max-w-md rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] p-8">
         <Brand />
         <h1 className="mt-6 text-[1.6rem] font-bold">Změna hesla</h1>
         <p className="mt-1 text-muted">Pokud jste dostali dočasné heslo od správce, nastavte si prosím vlastní. Aspoň 8 znaků.</p>

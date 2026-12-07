@@ -68,7 +68,7 @@ export function MySettings({ token }: { token: string }) {
           </p>
         )}
 
-        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-4">
+        <section className="flex flex-col gap-3 rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <label className="flex flex-col gap-1 text-base font-bold">E-mail
             <input type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => { touched.current = true; setEmail(e.target.value); }} data-testid="email-input"
               className="h-12 rounded-xl border-2 border-line px-3 text-[17px] font-normal" />

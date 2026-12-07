@@ -81,7 +81,7 @@ function InstallHint() {
   }, []);
   if (!show) return null;
   return (
-    <section className="rounded-2xl border border-line bg-white p-5" data-testid="install-hint">
+    <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-5" data-testid="install-hint">
       <h2 className="text-lg font-bold">Přidejte si aplikaci na plochu</h2>
       <p className="mt-1 text-[17px] leading-snug">
         {ios ? <>Klepněte dole na <strong>Sdílet</strong> (čtvereček se šipkou) a vyberte <strong>Přidat na plochu</strong>.</>
@@ -176,7 +176,7 @@ export function PatientApp({ token }: { token: string }) {
         </section>
       ))}
 
-      <section className="flex items-center gap-5 rounded-2xl border border-line bg-white p-5">
+      <section className="flex items-center gap-5 rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-5">
         {night && night.usage_h !== null ? <Ring value={night.usage_h} ok={night.ok} /> : <div className="size-[150px] shrink-0" />}
         <div>
           <h2 className="text-lg font-bold">Poslední noc</h2>
@@ -189,7 +189,7 @@ export function PatientApp({ token }: { token: string }) {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-white p-5">
+      <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-5">
         <h2 className="text-lg font-bold">Poslední měsíc</h2>
         <p className="mt-1 text-[17px] leading-snug">
           {pct === null ? "údaj chybí" : <>V <strong>{Math.round(pct)} %</strong> nocí jste přístroj používal(a) alespoň 4 hodiny. {pct >= 70 ? "To je dobrý výsledek." : "Cílem je alespoň 70 % nocí."}</>}
@@ -200,29 +200,29 @@ export function PatientApp({ token }: { token: string }) {
       </section>
 
       <nav aria-label="Další možnosti" className="grid grid-cols-2 gap-3 min-[420px]:grid-cols-3">
-        <Link href={`/pacient/${token}/hodnoty`} data-testid="app-values" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/hodnoty`} data-testid="app-values" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <span className="text-lg font-bold text-primary">Moje hodnoty</span><span className="text-[15px] text-muted">noci, AHI, únik, spavost</span>
         </Link>
-        <Link href={`/pacient/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/pomucky`} data-testid="app-aids" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <span className="text-lg font-bold text-primary">Pomůcky</span><span className="text-[15px] text-muted">požádat o masku, filtry</span>
         </Link>
-        <Link href={`/pacient/${token}/zpravy`} data-testid="app-messages" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/zpravy`} data-testid="app-messages" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <span className="text-lg font-bold text-primary">Zprávy</span><span className="text-[15px] text-muted">napsat lékaři a sestře</span>
         </Link>
-        <Link href={`/pacient/${token}/nastaveni`} data-testid="app-settings" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/nastaveni`} data-testid="app-settings" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <span className="text-lg font-bold text-primary">Upozornění</span><span className="text-[15px] text-muted">e-mailem, když je něco nového</span>
         </Link>
-        <Link href={`/pacient/${token}/poznamky`} data-testid="app-notes" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/poznamky`} data-testid="app-notes" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <span className="text-lg font-bold text-primary">Poznámky</span><span className="text-[15px] text-muted">jako notes, i pro lékaře</span>
         </Link>
-        <Link href={`/pacient/${token}/denik`} data-testid="app-diary" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white p-4">
+        <Link href={`/pacient/${token}/denik`} data-testid="app-diary" className="flex min-h-24 flex-col justify-center rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <span className="text-lg font-bold text-primary">Můj deník</span><span className="text-[15px] text-muted">nemoc, potíže s maskou</span>
         </Link>
       </nav>
 
       <PatientAppointments token={token} />
 
-      <section className="rounded-2xl border border-line bg-white p-5">
+      <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-5">
         <h2 className="text-lg font-bold">Další kontrola</h2>
         <p className="mt-1 text-[17px]">{data.next_visit ? fmtDate(data.next_visit) : "údaj chybí"}</p>
         {pre?.due ? (
@@ -249,7 +249,7 @@ export function PatientApp({ token }: { token: string }) {
       </section>
 
       {data.notifications.length > 0 && (
-        <section className="rounded-2xl border border-line bg-white p-5">
+        <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-5">
           <h2 className="text-lg font-bold">Zprávy z ambulance</h2>
           <ul className="mt-2 flex flex-col divide-y divide-line">
             {data.notifications.map((n) => (

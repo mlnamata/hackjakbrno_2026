@@ -61,7 +61,7 @@ export function MyAids({ token }: { token: string }) {
         </header>
 
         {comps === null ? <p className="text-xl text-muted">Načítám…</p> : comps.length > 0 && (
-          <section className="rounded-2xl border border-line bg-white p-4">
+          <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
             <fieldset className="flex flex-col gap-2">
               <legend className="mb-2 text-base font-bold">Co potřebujete</legend>
               <p className="-mt-1 mb-1 text-[15px] text-muted">Nabízíme podle vašich posledních předpisů. Co je doporučené, je už vybrané.</p>
@@ -100,7 +100,7 @@ export function MyAids({ token }: { token: string }) {
         {msg && <p role={msg.ok ? "status" : "alert"} className={`rounded-xl p-3 text-[17px] ${msg.ok ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>{msg.text}</p>}
 
         {reqs.length > 0 && (
-          <section className="rounded-2xl border border-line bg-white p-4">
+          <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
             <h2 className="text-base font-bold">Moje žádosti</h2>
             <ul className="mt-2 divide-y divide-line" data-testid="aid-requests">
               {reqs.map((r) => (

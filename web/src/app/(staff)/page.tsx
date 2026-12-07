@@ -4,8 +4,8 @@
 // to, co přišlo od pacientů. Hlavní úkol je třídit pozornost lékaře.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronRight } from "lucide-react";
-import { Card, Empty, ErrorBox, KpiCard, Loading, PageHeader, StatusDot, linkButton } from "@/components/ui";
+import { Check, ChevronRight } from "lucide-react";
+import { Card, Empty, ErrorBox, KpiCard, Loading, PageHeader, Pill, StatusDot, alertTone, linkButton } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { alertLabel, SEVERITY_LABEL } from "@/lib/labels";
 import { DoctorMessages } from "@/components/doctor-messages";
@@ -22,7 +22,6 @@ import { TimeSavedTile } from "@/components/time-saved";
 type Filter = "all" | "high" | "medium" | "low" | "new";
 const RANK = { high: 0, medium: 1, low: 2 } as const;
 const BAR: Record<string, string> = { high: "bg-bad", medium: "bg-warn", low: "bg-info" };
-const TXT: Record<string, string> = { high: "text-bad", medium: "text-warn", low: "text-info" };
 
 /** Jeden pacient = jedna položka se všemi jeho varováními (seřazená podle závažnosti). */
 function PatientAlerts({ rows, name, onAck, isNew }: { rows: Alert[]; name: string; onAck: (id: string) => void; isNew: boolean }) {
@@ -37,12 +36,12 @@ function PatientAlerts({ rows, name, onAck, isNew }: { rows: Alert[]; name: stri
         </p>
         <div className="mt-1 space-y-1">
           {rows.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-baseline gap-x-2">
+            <div key={a.id} className="flex items-center gap-x-2.5">
               <span className="sr-only">{SEVERITY_LABEL[a.severity]} závažnost:</span>
-              <span className={`font-semibold ${TXT[a.severity]}`}>{alertLabel(a.code)}</span>
-              <span className="text-[0.95rem] text-muted">{a.text}</span>
+              <Pill tone={alertTone(a.severity)} className="font-semibold">{alertLabel(a.code)}</Pill>
+              <span className="min-w-0 flex-1 text-[0.95rem] text-muted">{a.text}</span>
               <button type="button" onClick={() => onAck(a.id)} aria-label={`Vyřízeno: ${alertLabel(a.code)}, ${name}`}
-                className="ml-auto min-h-8 rounded-md px-2 text-[0.85rem] font-semibold text-primary hover:bg-primary-soft">Vyřízeno</button>
+                className="inline-flex min-h-8 shrink-0 items-center gap-1 rounded-md px-2 text-[0.85rem] font-semibold text-primary hover:bg-primary-soft"><Check aria-hidden="true" className="size-4" />Vyřízeno</button>
             </div>
           ))}
         </div>
@@ -67,6 +66,18 @@ function Group({ title, rows, onAck, newIds, names }: { title?: string; rows: Al
       <ul className="divide-y divide-line">{groups.map((g) => <PatientAlerts key={g[0].patient_id} rows={g} name={g[0].patient_name ?? nameOr(names, g[0].patient_id, g[0].patient_display)} onAck={onAck} isNew={newIds.has(g[0].patient_id)} />)}</ul>
     </div>
   );
+}
+
+/** Pozdrav podle denní doby a dnešní den nad nadpisem přehledu. Až v prohlížeči (čas serveru je v UTC). */
+function Greeting() {
+  const [text, setText] = useState("\u00a0");
+  useEffect(() => {
+    const d = new Date(), h = d.getHours();
+    const hi = h < 10 ? "Dobré ráno" : h < 18 ? "Dobrý den" : "Dobrý večer";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- čas prohlížeče, na serveru by nesouhlasil
+    setText(`${hi} · ${d.toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long" })}`);
+  }, []);
+  return <>{text}</>;
 }
 
 export default function Dashboard() {
@@ -116,7 +127,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Přehled"
+      <PageHeader title="Přehled" crumb={<Greeting />}
         sub={<>{ov ? (ov.today ? `Stav k ${czDate(ov.today)}` : "") : "Načítám…"}<SimDot show={lastSource === "offline" || (!!ov && !ov.today)} /></>}
       />
       <ErrorBox error={error} />
@@ -136,11 +147,11 @@ export default function Dashboard() {
           </section>
 
           <Card title="Adherence k PAP" description={`${adhTotal} pacientů na PAP, podíl nocí s užitím alespoň 4 hodiny za posledních 30 dní`}>
-            <div className="flex h-3 overflow-hidden rounded-sm bg-slate-100" role="img"
+            <div className="flex h-3 gap-1 overflow-hidden rounded-full" role="img"
               aria-label={`Dobrá ${adh.good ?? 0}, riziko ${adh.risk ?? 0}, nedostatečná ${adh.poor ?? 0}`}>
-              <span className="bg-ok" style={{ width: `${pct(adh.good ?? 0)}%` }} />
-              <span className="bg-warn" style={{ width: `${pct(adh.risk ?? 0)}%` }} />
-              <span className="bg-bad" style={{ width: `${pct(adh.poor ?? 0)}%` }} />
+              {pct(adh.good ?? 0) > 0 && <span className="rounded-full bg-ok" style={{ width: `${pct(adh.good ?? 0)}%` }} />}
+              {pct(adh.risk ?? 0) > 0 && <span className="rounded-full bg-warn" style={{ width: `${pct(adh.risk ?? 0)}%` }} />}
+              {pct(adh.poor ?? 0) > 0 && <span className="rounded-full bg-bad" style={{ width: `${pct(adh.poor ?? 0)}%` }} />}
             </div>
             <dl className="mt-3 flex flex-wrap gap-x-8 gap-y-2 text-[0.95rem]">
               {([["dobrá (≥ 70 % nocí)", adh.good ?? 0, "ok"], ["riziko", adh.risk ?? 0, "warn"], ["nedostatečná", adh.poor ?? 0, "bad"]] as const).map(([l, n, t]) => (
@@ -155,13 +166,13 @@ export default function Dashboard() {
       ) : !error && <Loading />}
 
       <div className="grid gap-7 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <section id="worklist" aria-labelledby="wl" className="min-w-0 scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-white p-5 md:p-6">
+        <section id="worklist" aria-labelledby="wl" className="min-w-0 scroll-mt-4 rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)] p-5 md:p-6">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
             <h2 id="wl" className="text-[1.15rem] font-semibold">Varování k vyřízení{alerts ? ` (${shown.length})` : ""}</h2>
             <div className="flex flex-wrap gap-1 rounded-lg bg-surface p-1" role="group" aria-label="Filtr závažnosti">
               {FILTERS.map(([f, l, n]) => (
                 <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)}
-                  className={`min-h-10 rounded-md px-3 text-[0.9rem] ${filter === f ? "bg-white font-semibold text-foreground shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-foreground"}`}>
+                  className={`min-h-10 rounded-md px-3 text-[0.9rem] ${filter === f ? "bg-white font-semibold text-foreground shadow-[0_0_0_1px_var(--line),var(--shadow-card)]" : "text-muted hover:text-foreground"}`}>
                   {l}{alerts && n !== null ? <span className="ml-1 tabular-nums">{n}</span> : null}
                 </button>
               ))}

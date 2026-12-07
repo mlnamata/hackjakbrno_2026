@@ -25,7 +25,7 @@ export function PatientAppointments({ token }: { token: string }) {
   }, [token]);
   if (!rows || rows.length === 0) return null; // bez termínu karta nepřekáží (další kontrola je níže)
   return (
-    <section className="rounded-2xl border border-line bg-white p-5" data-testid="app-appointments">
+    <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-5" data-testid="app-appointments">
       <h2 className="text-lg font-bold">Moje termíny</h2>
       <ul className="mt-2 flex flex-col divide-y divide-line">
         {rows.map((a) => {

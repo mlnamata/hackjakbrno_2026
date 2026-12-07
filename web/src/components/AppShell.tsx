@@ -11,9 +11,9 @@ import { AidRequestToasts } from "@/components/aid-request-toast";
 import { ToastStack } from "@/components/toast";
 import { Logo } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
-import { PURPOSES, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
+import { PURPOSES, SHOW_PURPOSE_SWITCH, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";
-import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Search, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[]; also?: string[] }; // also: další cesty téže kategorie
@@ -157,8 +157,8 @@ function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; rol
             return (
               <li key={n.href}>
                 <Link href={n.href} aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
-                  <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                  className={`relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary" : "text-foreground/75 hover:bg-surface hover:text-foreground"}`}>
+                  <n.icon aria-hidden="true" className={`size-[18px] shrink-0 ${active ? "text-primary" : ""}`} strokeWidth={2} />
                   <span className="truncate">{n.label}</span>
                   {n.href === "/zpravy-pacientu" && threads > 0 && (
                     <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
@@ -196,8 +196,11 @@ function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
 function HomeLink({ purpose }: { purpose: Purpose }) {
   return (
     <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-lg px-1 py-1">
-      <Logo />
-      <span className="text-[1.1rem] font-bold leading-tight text-foreground">ClinicFlow</span>
+      <Logo size={34} />
+      <span className="flex flex-col leading-tight">
+        <span className="text-[1.1rem] font-bold tracking-[-0.01em] text-foreground">ClinicFlow</span>
+        <span className="hidden text-[0.78rem] text-muted lg:block">{purpose === "sugar" ? "Diabetologie (náhled)" : "Spánková ambulance"}</span>
+      </span>
     </Link>
   );
 }
@@ -243,14 +246,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-canvas min-h-dvh lg:flex">
       <a href="#obsah" className="sr-only z-[60] rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Přeskočit na obsah</a>
-      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:border-b-0 lg:border-r">
+      <aside aria-label="Navigace aplikace" className="dark sidebar-night relative z-40 flex items-start border-b border-line lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:border-b-0 lg:border-r">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:py-5">
           <Suspense fallback={<HomeLink purpose="sleep" />}>
             <ActiveHomeLink />
           </Suspense>
-          <Suspense fallback={<div className="h-11" />}>
-            <ActivePurposeSwitch />
-          </Suspense>
+          {SHOW_PURPOSE_SWITCH && (
+            <Suspense fallback={<div className="h-11" />}>
+              <ActivePurposeSwitch />
+            </Suspense>
+          )}
+          {/* Hledání pacienta odkudkoli (vzor příkazové palety): stejné okno jako Alt+P */}
+          <button type="button" onClick={() => window.dispatchEvent(new Event("sf-patient-search"))} data-testid="nav-search"
+            className="hidden min-h-11 items-center gap-3 rounded-lg bg-surface px-3 text-left text-[0.95rem] text-muted ring-1 ring-inset ring-line hover:text-foreground lg:flex">
+            <Search aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+            <span className="flex-1">Hledat pacienta</span>
+            <kbd className="rounded border border-line px-1.5 font-sans text-[0.75rem]">Alt P</kbd>
+          </button>
           <div className="order-last basis-full lg:order-none lg:basis-auto">
             <Suspense fallback={<Nav path={null} role={null} />}>
               <ActiveNav role={me?.role ?? null} unread={unread} />

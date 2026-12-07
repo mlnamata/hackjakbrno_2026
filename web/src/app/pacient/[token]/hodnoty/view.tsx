@@ -43,7 +43,7 @@ function Bars({ nights, goal }: { nights: Night[]; goal: number }) {
 
 function Tile({ title, value, unit, ok, hint }: { title: string; value: string; unit?: string; ok: boolean | null; hint: string }) {
   return (
-    <section className="rounded-2xl border border-line bg-white p-4">
+    <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
       <h2 className="text-base font-bold">{title}</h2>
       <p className="mt-1 text-3xl font-bold tabular-nums">{value}{unit && value !== "údaj chybí" && <span className="ml-1 text-base font-semibold text-muted">{unit}</span>}</p>
       {ok !== null && <p className={`mt-1 text-[15px] font-semibold ${ok ? "text-ok" : "text-warn"}`}>{ok ? "V pořádku" : "Probereme na kontrole"}</p>}
@@ -87,7 +87,7 @@ export function MyValues({ token }: { token: string }) {
           <p className="mt-1 text-muted">{v.patient_display}{v.device ? ` · ${v.device.model}` : ""}{state === "cached" && " · poslední uložená data"}</p>
         </header>
 
-        <section className="rounded-2xl border border-line bg-white p-4">
+        <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <h2 className="text-base font-bold">Užívání přístroje, posledních {v.nights.length} nocí</h2>
           {v.nights.length ? <Bars nights={v.nights} goal={t.usage_h} /> : <p className="mt-1 text-muted">údaj chybí</p>}
           {s && <p className="mt-2 text-[17px] leading-snug">Průměrně <strong>{num(s.avg_usage_h_all)} h</strong> za noc. Alespoň {t.usage_h} hodiny v <strong>{Math.round(s.pct_ge4h)} %</strong> nocí (cíl {t.adherence_pct} %).</p>}
@@ -107,7 +107,7 @@ export function MyValues({ token }: { token: string }) {
         <LeakAdvisor token={token} leak={s?.leak_p95_l_min} max={t.leak_p95_max} />
 
         {v.ess.length > 1 && (
-          <section className="rounded-2xl border border-line bg-white p-4">
+          <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
             <h2 className="text-base font-bold">Vývoj denní spavosti</h2>
             <ul className="mt-2 divide-y divide-line">
               {v.ess.slice(-5).reverse().map((e) => <li key={e.date} className="flex justify-between py-2 text-[17px]"><span>{new Date(e.date).toLocaleDateString("cs-CZ")}</span><strong>{e.value} bodů</strong></li>)}

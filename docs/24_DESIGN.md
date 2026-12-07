@@ -148,3 +148,19 @@ Zůstává: písmo Atkinson Hyperlegible, noční pás, oddělené významové s
 | sestra, porota (nemají Nastavení) | **Dotazník pro pacienta** → **Nastavit toto zařízení jako tablet** (stránka nastavení tabletu `/tablet`) → název → **Spustit režim tablet** |
 
 Tablet se zaregistruje pod názvem (stejný název = stejný tablet) a čeká. Personál z jiného zařízení na stránce Dotazník pro pacienta vybere pacienta a klikne **Otevřít na tomto tabletu**. Režim tablet se ukončí na tabletu tlačítkem „Pro personál“ a heslem kohokoli z personálu. E2E: `22-tablet-prihlaseni`, `12-tablet-nastaveni`.
+
+## 9. Revize 7. 12.: „hezčí, ale pořád jednoduchý“
+
+Podle rešerše klinických dashboardů (vzdálené monitorování pacientů, nástroje na adherenci k PAP typu Care Orchestrator / AirView, sleep trackery) a zadání majitele „hezčí design, stejně přehledný“. Pravidla z §7 platí dál: žádné přechody, záře ani dekorativní ikony.
+
+| Změna | Proč |
+|---|---|
+| Postranní menu v „noční modři“ (`.sidebar-night`, tmavý panel i ve světlém režimu) | silná identita bez dekorace, pracovní plocha zůstává světlá a klidná |
+| Karty: rádius 14 px, tenký rámeček a velmi jemný stín (`--shadow-card`) | karta se odlepí od podkladu, bez modré záře |
+| KPI karta se stavem má barevný proužek vlevo, změna je štítek | stejný jazyk jako pruhy ve worklistu |
+| Worklist: typ varování jako barevný štítek, „Vyřízeno“ s ikonou | rychlejší čtení řádku |
+| Hlavička pacienta jako karta: iniciály, tíže, adherence a noční pás (30 nocí) | nejdůležitější stav pacienta na jednom místě (§3.4) |
+| Menu pacienta jako záložky s podtržením, přilepené nahoře | méně tlačítek, víc „aplikace“ |
+| Hledání pacienta v menu (Alt+P) | vzor příkazové palety z moderních pracovních aplikací |
+| Přihlášení: vlevo panel noční modři s nočním pásem | první dojem pro porotu |
+| Přepínač Spánek / Cukr schovaný (`SHOW_PURPOSE_SWITCH` v `lib/purpose.ts`) | rozhodnutí majitele 7. 12.; modul Cukr zůstává na `/diabetes` |

@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Stethoscope, UserRound, Syringe } from "lucide-react";
 import { TABLET_KEY } from "@/lib/device";
-import { PURPOSES, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
+import { PURPOSES, SHOW_PURPOSE_SWITCH, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";
 
 const USER_KEY = "sf-login-user";
@@ -32,6 +32,7 @@ export function LoginForm({ initialPurpose = "sleep" }: { initialPurpose?: Purpo
   // přišel z konkrétní stránky (vypršelé přihlášení) → účet té stránky, jinak poslední volba na zařízení
   const [purpose, setPurposeState] = useState<Purpose>(() => {
     const n = safeNext(params.get("next"));
+    if (!SHOW_PURPOSE_SWITCH) return "sleep"; // přepínač schovaný: vždy Spánek
     return n && n !== "/" ? purposeFromPath(n) : initialPurpose;
   });
   const setPurpose = (p: Purpose) => { setPurposeState(p); rememberPurpose(p); };
@@ -83,7 +84,7 @@ export function LoginForm({ initialPurpose = "sleep" }: { initialPurpose?: Purpo
   const tile = "flex min-h-16 w-full items-center gap-3 rounded-md border border-line bg-white px-4 text-left hover:border-primary hover:bg-primary-soft disabled:opacity-60";
   return (
     <div className="mt-4 flex flex-col gap-3">
-      <PurposeSwitch value={purpose} onChange={setPurpose} />
+      {SHOW_PURPOSE_SWITCH && <PurposeSwitch value={purpose} onChange={setPurpose} />}
       <p className="text-muted" data-testid="purpose-intro">{PURPOSES[purpose].intro}</p>
       <p className="mt-2 text-sm font-semibold">Vstoupit jako</p>
       <div className="flex flex-col gap-2" data-testid="quick-login">

@@ -72,7 +72,7 @@ export function MyMessages({ token }: { token: string }) {
   }
 
   const composer = (
-    <section className="rounded-2xl border border-line bg-white p-4">
+    <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
       {!open && (
         <fieldset className="mb-3">
           <legend className="mb-2 text-base font-bold">Čeho se zpráva týká?</legend>
@@ -145,7 +145,7 @@ export function MyMessages({ token }: { token: string }) {
               <ul className="flex flex-col gap-2" data-testid="msg-list">
                 {rows.map((t) => (
                   <li key={t.id}>
-                    <button type="button" onClick={() => void openThread(t.id)} className="w-full rounded-2xl border border-line bg-white p-4 text-left">
+                    <button type="button" onClick={() => void openThread(t.id)} className="w-full rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4 text-left">
                       <span className="flex items-center justify-between gap-2 text-lg font-bold">{t.topic_label}
                         {t.unread > 0 && <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm text-white">nová odpověď</span>}</span>
                       <span className="block text-base text-muted">{t.status_label} · {when(t.updated_at)}</span>

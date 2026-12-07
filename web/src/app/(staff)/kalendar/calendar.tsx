@@ -492,7 +492,7 @@ export function Calendar() {
         </div>
       </div>
 
-      <div className="overflow-x-auto rounded-xl border border-line bg-white" tabIndex={0} role="region" aria-label="Kalendář ambulance">
+      <div className="overflow-x-auto rounded-xl border border-line bg-white shadow-[var(--shadow-card)]" tabIndex={0} role="region" aria-label="Kalendář ambulance">
         <div className="grid min-w-[640px]" style={{ gridTemplateColumns: `3.5rem repeat(${days.length}, minmax(0, 1fr))` }}>
           <div />
           {days.map((d) => (

@@ -4,6 +4,9 @@
 export type Purpose = "sleep" | "sugar";
 
 export const PURPOSE_COOKIE = "cf_purpose";
+/** Přepínač Spánek / Cukr je schovaný (rozhodnutí majitele 7. 12.): aplikace běží jen jako Spánek.
+ *  Modul Cukr zůstává na adrese /diabetes, jen se na něj nedá přepnout z menu ani z přihlášení. */
+export const SHOW_PURPOSE_SWITCH = false;
 
 export const PURPOSES: Record<Purpose, { label: string; title: string; home: string; intro: string; preview: boolean }> = {
   sleep: {

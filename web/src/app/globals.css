@@ -11,8 +11,8 @@
   --background: #ffffff;   /* plochy: menu, karty, tablet */
   --foreground: #0e1a33;   /* inkoust */
   --muted: #5b6782;        /* vedlejší text, 5,7 : 1 na bílé */
-  --line: #dde3ec;
-  --surface: #f4f6f9;      /* podklad pracovní plochy, plochý */
+  --line: #e2e7ef;
+  --surface: #f3f5f9;      /* podklad pracovní plochy, plochý */
   --primary: #1e4bb8;      /* klinická modrá, 7,6 : 1 s bílou */
   --logo-bg: #1e4bb8; --logo-fg: #ffffff; /* značka (brand assets) */
   --primary-soft: #e8eef9;
@@ -32,9 +32,10 @@
 
   /* docs/24 §7: ploché plochy, tenké linky, žádné záře ani přechody */
   --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
-  --shadow-card: none;
-  --shadow-lift: none;
-  --shadow-brand: none;
+  /* docs/24 §9: tenký rámeček + velmi jemný stín, karta se odlepí od podkladu bez záře */
+  --shadow-card: 0 1px 2px rgb(14 26 51 / 0.04), 0 2px 6px -1px rgb(14 26 51 / 0.05);
+  --shadow-lift: 0 4px 16px -4px rgb(14 26 51 / 0.12), 0 1px 3px rgb(14 26 51 / 0.06);
+  --shadow-brand: 0 1px 2px rgb(14 26 51 / 0.18), inset 0 1px 0 rgb(255 255 255 / 0.12);
   --color-white: #ffffff;
   --color-slate-50: #f6f8fb;
   --color-slate-100: #eef1f6;
@@ -86,7 +87,7 @@
   --night-full: #7ea2ff; --night-short: #3b4f8c; --night-none: #1a2438;
   --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
   --shadow-card: none;
-  --shadow-lift: none;
+  --shadow-lift: 0 8px 24px -8px rgb(0 0 0 / 0.6);
   --shadow-brand: none;
   /* paleta Tailwindu pro tmavé plochy: bg-white = karta, text-white = text na světlém tlačítku */
   --color-white: #111a2a;
@@ -140,7 +141,7 @@
   --color-ai-soft: var(--ai-soft);
   --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --radius-card: 10px;
+  --radius-card: 14px;
 }
 
 html {
@@ -205,6 +206,29 @@ body {
 }
 button, a, select, summary {
   -webkit-touch-callout: none;
+}
+
+/* Postranní menu „noční modř“ (docs/24 §9): tmavý panel i ve světlém režimu. Panel nese třídu .dark (tmavá
+   paleta tokenů), tady jen vlastní odstíny plochy, aby menu působilo jako noc nad světlou pracovní plochou. */
+.sidebar-night {
+  --background: #0f1c38;
+  --surface: #182a4f;        /* hover, podklad přepínače */
+  --line: #22355a;
+  --muted: #a3b1c9;
+  --foreground: #eef2f9;
+  --primary: #b4c8ff;        /* aktivní položka: světle modrý text */
+  --primary-soft: #213a6b;
+  --color-white: #1c305a;    /* vybraná část přepínače */
+  --logo-bg: #2f62e0; --logo-fg: #ffffff;
+  background: var(--background);
+  color: var(--foreground);
+}
+.dark .sidebar-night {
+  --background: #0b1424;
+  --surface: #142139;
+  --line: #1f2d47;
+  --primary-soft: #1a2c50;
+  --color-white: #18284a;
 }
 
 /* pracovní plocha: plochý podklad bez přechodů (docs/24 §7) */

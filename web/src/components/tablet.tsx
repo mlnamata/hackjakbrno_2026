@@ -502,7 +502,7 @@ export function Tablet({ token }: { token: string }) {
       {top}
       {heading("Zkontrolujte odpovědi")}
       {error && <p role="alert" className="mt-3 rounded-xl bg-red-50 px-4 py-3 text-lg text-red-800">{error}</p>}
-      <ul className="mt-5 flex flex-col divide-y divide-line rounded-2xl border border-line bg-white">
+      <ul className="mt-5 flex flex-col divide-y divide-line rounded-2xl border border-line bg-white shadow-[var(--shadow-card)]">
         {tpl.ess && ESS_ITEMS.map((it, i) => (
           <li key={it.linkId}>
             <button type="button" onClick={() => { setStep(i); setFromReview(true); setPhase("ess"); }}

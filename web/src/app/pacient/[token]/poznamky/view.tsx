@@ -54,7 +54,7 @@ export function MyNotes({ token }: { token: string }) {
           <p className="mt-1 text-[17px] text-muted">Zapište si cokoli: jak jste spal(a), co vás trápí, na co se chcete zeptat při kontrole.</p>
         </header>
 
-        <section className="rounded-2xl border border-line bg-white p-4">
+        <section className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
           <label className="flex flex-col gap-1 text-base font-bold">{edit ? "Upravit poznámku" : "Nová poznámka"}
             <textarea value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} rows={4} data-testid="note-text"
               className="rounded-xl border-2 border-line p-3 text-[17px] font-normal" />
@@ -78,7 +78,7 @@ export function MyNotes({ token }: { token: string }) {
         {rows && rows.length > 0 && (
           <ul className="flex flex-col gap-3" data-testid="note-list">
             {rows.map((n) => (
-              <li key={n.id} className="rounded-2xl border border-line bg-white p-4">
+              <li key={n.id} className="rounded-2xl border border-line bg-white shadow-[var(--shadow-card)] p-4">
                 <div className="flex flex-wrap items-center gap-2 text-[15px] text-muted">
                   <span>{cz(n.note_date)}</span>
                   <span className={`rounded-full px-2 py-0.5 text-sm font-semibold ${n.shared ? "bg-sky-50 text-sky-900" : "bg-surface"}`}>{n.shared ? "vidí lékař" : "jen pro mě"}</span>
