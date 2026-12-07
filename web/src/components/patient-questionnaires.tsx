@@ -3,7 +3,7 @@
 // Dotazníky ve složce pacienta: všechny vyplněné dotazníky (ESS z tabletu / telefonu / aplikace, dotazník před
 // kontrolou). Kliknutím se otevře detail s odpovědí na každou otázku. Skóre a interpretaci počítá backend.
 import { Fragment, useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 import { Card, Empty, Pill } from "@/components/ui";
 import { api, fmt } from "@/lib/api";
 import { ESS_ANSWERS } from "@/lib/ess";

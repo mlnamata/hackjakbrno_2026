@@ -2,7 +2,7 @@
 
 // Společný vzhled toastů v aplikaci personálu: jeden sloupec vpravo dole (AppShell), karta s ikonou, titulkem a zavíráním.
 import type { ReactNode } from "react";
-import { X, type LucideIcon } from "lucide-react";
+import { X, type LucideIcon } from "@/components/icons";
 
 export type ToastTone = "primary" | "ok" | "info" | "warn";
 const BORDER: Record<ToastTone, string> = { primary: "border-l-primary", ok: "border-l-ok", info: "border-l-info", warn: "border-l-warn" };

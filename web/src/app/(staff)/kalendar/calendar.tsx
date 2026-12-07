@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { CalendarPlus, CalendarX, ChevronLeft, ChevronRight, Search, X } from "lucide-react";
+import { CalendarPlus, CalendarX, ChevronLeft, ChevronRight, Search, X } from "@/components/icons";
 import { PatientSearch, type Picked } from "@/components/patient-search";
 import { Button, Card, ErrorBox, PageHeader, linkButton } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";

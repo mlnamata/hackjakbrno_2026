@@ -7,7 +7,7 @@ import QRCode from "qrcode";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { PencilLine, Search } from "lucide-react";
+import { PencilLine, Search } from "@/components/icons";
 import { Button, Card, ErrorBox } from "@/components/ui";
 import { KIOSK_SEARCH_EVENT, PatientSearch, type Picked } from "@/components/patient-search";
 import { SubmissionsFeed } from "@/components/submissions";

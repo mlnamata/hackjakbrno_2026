@@ -3,7 +3,7 @@
 // Modul Cukr (náhled): přepínač účelu Spánek / Cukr, pruh času v rozmezích (TIR), denní glykemický profil (AGP)
 // a denní průběhy. Grafy v SVG bez knihoven, barvy z tokenů (docs/24), hodnoty vždy i textem.
 import { useState, type ReactNode } from "react";
-import { Droplet, FlaskConical, Moon } from "lucide-react";
+import { Droplet, FlaskConical, Moon } from "@/components/icons";
 import { PURPOSES, type Purpose } from "@/lib/purpose";
 import { DAYS, LIMITS, PER_DAY, STEP_MIN, agp, dayDate, metrics, type Metrics } from "@/lib/diabetes";
 

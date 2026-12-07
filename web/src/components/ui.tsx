@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { LucideIcon } from "@/components/icons";
 import type { AdherenceCategory, Severity } from "@/lib/types";
 
 // Základní stavebnice rozhraní (docs/24_DESIGN.md). Tři oddělené významové systémy, barvu vždy určuje kód z dat:
@@ -285,7 +285,7 @@ export function KpiCard({ label, value, delta, hint, tone, icon: Icon, featured 
         </div>
         {Icon && (
           <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${featured ? "bg-[#1e4bb8] text-[#fff] ring-1 ring-[rgba(255,255,255,0.2)]" : "bg-primary-soft text-primary"}`}>
-            <Icon className="size-5" strokeWidth={2} />
+            <Icon className="size-6" />
           </span>
         )}
       </div>

@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Search } from "lucide-react";
+import { ArrowDown, ArrowUp, Search } from "@/components/icons";
 import { AdherenceBadge, Button, Card, Empty, ErrorBox, Loading, PageHeader, SeverityBadge, StatusDot } from "@/components/ui";
 import { api, czDate, fmt } from "@/lib/api";
 import type { PatientRow } from "@/lib/types";

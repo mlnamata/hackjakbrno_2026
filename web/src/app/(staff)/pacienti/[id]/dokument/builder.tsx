@@ -4,7 +4,7 @@
 // z vyšetření…), bloky upraví, seřadí a celé to zkopíruje do NIS. Žádné přepisování čísel ručně.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, Eye, FilePlus2, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ClipboardCopy, Download, Eye, FilePlus2, Plus, Printer, RotateCcw, SlidersHorizontal, Trash2, X } from "@/components/icons";
 import { Button, Card, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import {

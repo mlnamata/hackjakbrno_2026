@@ -5,7 +5,7 @@
 // s odkazem na původní soubor a meta.security AIAST), nebo soubor převede na strukturovaná data přes Import.
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FileInput, ScanText } from "lucide-react";
+import { FileInput, ScanText } from "@/components/icons";
 import type { Attachment } from "@/components/attachment";
 import { AiBadge, Button } from "@/components/ui";
 import { ApiError, postJson } from "@/lib/api";

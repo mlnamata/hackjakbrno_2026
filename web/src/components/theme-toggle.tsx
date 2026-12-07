@@ -2,7 +2,7 @@
 
 // Přepínač vzhledu: světlý (výchozí), tmavý, podle systému. Volba se pamatuje v tomto prohlížeči.
 import { useEffect, useState } from "react";
-import { Monitor, Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "@/components/icons";
 
 type Theme = "light" | "dark" | "system";
 const OPTIONS: [Theme, string, typeof Sun][] = [["light", "Světlý", Sun], ["dark", "Tmavý", Moon], ["system", "Systém", Monitor]];

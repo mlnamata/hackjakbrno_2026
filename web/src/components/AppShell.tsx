@@ -14,7 +14,7 @@ import { setTabletMode } from "@/lib/device";
 import { PURPOSES, SUGAR_ENABLED, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";
 import { TimeSavedCard } from "@/components/time-saved";
-import { ArrowLeftRight, Bell, CalendarDays, Search, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { ArrowLeftRight, Bell, CalendarDays, Search, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "@/components/icons";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[]; also?: string[] }; // also: další cesty téže kategorie
@@ -106,7 +106,7 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
                     <li key={n.href}>
                       <Link href={n.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
                         className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
-                        <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                        <n.icon aria-hidden="true" className="size-[22px] shrink-0" />
                         <span className="truncate">{n.label}</span>
                       </Link>
                     </li>
@@ -159,7 +159,7 @@ function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; rol
               <li key={n.href}>
                 <Link href={n.href} aria-current={active ? "page" : undefined}
                   className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] transition ${active ? "bg-primary-soft font-bold text-primary" : "font-semibold text-foreground/70 hover:bg-surface hover:text-foreground"}`}>
-                  <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                  <n.icon aria-hidden="true" className="size-[22px] shrink-0" />
                   <span className="truncate">{n.label}</span>
                   {n.href === "/zpravy-pacientu" && threads > 0 && (
                     <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
@@ -235,7 +235,7 @@ function TopBar({ unread, onSearch }: { unread: number; onSearch: () => void }) 
       </button>
       <Link href="/" aria-label={unread ? `${unread} nepřečtených zpráv pro lékaře` : "Zprávy pro lékaře: nic nového"}
         className="relative ml-auto grid size-13 shrink-0 place-items-center rounded-full border border-line bg-white text-foreground shadow-[var(--shadow-card)] hover:border-primary/40">
-        <Bell aria-hidden="true" className="size-5" strokeWidth={2} />
+        <Bell aria-hidden="true" className="size-6" />
         {unread > 0 && <span aria-hidden="true" className="absolute right-3 top-3 size-2.5 rounded-full bg-primary ring-2 ring-white" />}
       </Link>
     </div>

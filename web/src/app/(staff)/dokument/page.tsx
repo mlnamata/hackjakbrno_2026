@@ -3,7 +3,7 @@
 // Tvorba dokumentu z hlavní navigace: nejdřív výběr pacienta, pak skládání dokumentu (/pacienti/[id]/dokument).
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ChevronRight, Search } from "lucide-react";
+import { ChevronRight, Search } from "@/components/icons";
 import { Card, Empty, ErrorBox, Loading, PageHeader } from "@/components/ui";
 import { api, czDate } from "@/lib/api";
 import type { PatientRow } from "@/lib/types";

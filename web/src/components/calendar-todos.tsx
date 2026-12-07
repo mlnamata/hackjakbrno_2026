@@ -3,7 +3,7 @@
 // Úkoly ambulance v kalendáři (TODO list): společný seznam pro lékaře a sestry, volitelně s termínem.
 // Prošlé úkoly jsou zvýrazněné, hotové se schovají pod „Hotové“. Data: /api/v1/todos (backend, SQLite).
 import { useCallback, useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { Plus, X } from "@/components/icons";
 import { Button, Card, ErrorBox } from "@/components/ui";
 import { api, czDate, postJson } from "@/lib/api";
 

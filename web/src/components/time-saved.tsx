@@ -3,7 +3,7 @@
 // Dlaždice „Ušetřený čas“ na přehledu (docs/05 §4.8). Když endpoint neodpoví, dlaždice se nevykreslí.
 import { useEffect, useState } from "react";
 import { KpiCard } from "@/components/ui";
-import { Clock3 } from "lucide-react";
+import { Clock3 } from "@/components/icons";
 import { api } from "@/lib/api";
 
 type TimeSaved = {

@@ -9,7 +9,7 @@
 //   ho vrátí rovnou do čekání na dotazník.
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Stethoscope, UserRound, Syringe } from "lucide-react";
+import { Stethoscope, UserRound, Syringe } from "@/components/icons";
 import { TABLET_KEY } from "@/lib/device";
 import { PURPOSES, SUGAR_ENABLED, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";

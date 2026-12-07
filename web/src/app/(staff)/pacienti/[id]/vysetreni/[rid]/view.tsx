@@ -3,7 +3,7 @@
 // Výsledkový list vyšetření ve formě FN Brno (#93), s tiskem na A4 (PG na výšku, PSG na šířku).
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronLeft, Printer } from "lucide-react";
+import { ChevronLeft, Printer } from "@/components/icons";
 import { Button, ErrorBox, Loading } from "@/components/ui";
 import { PgSheet, PsgSheet, type Study } from "@/components/study-sheet";
 import { ApiError, api } from "@/lib/api";

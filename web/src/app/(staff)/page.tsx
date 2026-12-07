@@ -4,7 +4,7 @@
 // závažnosti, vpravo adherence a dnešní program, pod tím to, co přišlo od pacientů. Hlavní úkol je třídit pozornost lékaře.
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, ChevronRight, CircleAlert, Moon, TrendingDown } from "lucide-react";
+import { AlertTriangle, CalendarDays, ChevronRight, CircleAlert, Moon, TrendingDown } from "@/components/icons";
 import { Card, Empty, ErrorBox, KpiCard, Loading, linkButton } from "@/components/ui";
 import { api, czDate, lastSource, postJson } from "@/lib/api";
 import { alertLabel, SEVERITY_LABEL } from "@/lib/labels";
@@ -195,7 +195,7 @@ export default function Dashboard() {
           <h1 className="text-[2.4rem] font-extrabold leading-[1.1] tracking-[-0.03em] text-foreground md:text-[2.9rem]">{me?.label ?? "Přehled"}</h1>
         </div>
         <p className="inline-flex min-h-12 items-center gap-2.5 rounded-2xl border border-line bg-white px-4 font-bold text-foreground shadow-[var(--shadow-card)]">
-          <CalendarDays aria-hidden="true" className="size-5 text-primary" />
+          <CalendarDays aria-hidden="true" className="size-6 text-primary" />
           {ov ? (ov.today ? `Stav k ${czDate(ov.today)}` : "Aktuální stav") : "Načítám…"}
           <SimDot show={lastSource === "offline" || (!!ov && !ov.today)} />
         </p>

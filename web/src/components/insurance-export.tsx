@@ -3,7 +3,7 @@
 // Export pro pojišťovnu při žádosti o PAP přístroj (docs/25 §5): jedno PDF se zprávou z polygrafie, titrace PSG,
 // kontroly PAP, přílohou k žádosti a nočním protokolem. Před stažením ukáže, co je podepsané, co koncept a co chybí.
 import { useEffect, useState } from "react";
-import { FileDown } from "lucide-react";
+import { FileDown } from "@/components/icons";
 import { StatusDot } from "@/components/ui";
 import { api } from "@/lib/api";
 

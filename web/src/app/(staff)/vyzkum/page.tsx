@@ -4,7 +4,7 @@
 // hledání ve zprávách a odkaz na import výzkumných dat (REDCap CSV, Excel). Jen lékař, správce a demo.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FileUp } from "lucide-react";
+import { FileUp } from "@/components/icons";
 import { AdherenceBadge, Button, Card, Empty, ErrorBox, Loading, PageHeader, SeverityBadge, linkButton } from "@/components/ui";
 import { ReportSearch } from "@/components/report-search";
 import { api, fmt } from "@/lib/api";

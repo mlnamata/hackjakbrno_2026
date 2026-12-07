@@ -5,7 +5,7 @@
 // Data jsou syntetická (lib/diabetes.ts), nálezy počítá deterministický kód podle konsenzu TIR.
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ChevronRight, Moon } from "lucide-react";
+import { ChevronRight, Moon } from "@/components/icons";
 import { Card, KpiCard, PageHeader, StatusDot, linkButton } from "@/components/ui";
 import { PreviewNotice, TirBar } from "@/components/diabetes-ui";
 import { DAYS, DX_LABEL, SEVERITY_CS, SEVERITY_RANK, TARGETS, dayDate, display, dmRows, type DmRow, type Severity } from "@/lib/diabetes";

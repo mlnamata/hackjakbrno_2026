@@ -7,7 +7,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Paperclip, Sparkles, SquarePen } from "lucide-react";
+import { Paperclip, Sparkles, SquarePen } from "@/components/icons";
 import { AttachmentView, type Attachment } from "@/components/attachment";
 import { AttachmentOcr } from "@/components/attachment-ocr";
 import { PatientSearch, type Picked } from "@/components/patient-search";

@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, TriangleAlert } from "lucide-react";
+import { ChevronLeft, TriangleAlert } from "@/components/icons";
 import { Button, Card, ErrorBox, Loading, PageHeader, StatusDot } from "@/components/ui";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
 import { noteOwnAidChange } from "@/lib/aid-own-changes";
