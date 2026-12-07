@@ -6,7 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { BeforeAfter, LineSeries, UsageBars } from "@/components/charts";
 import { AdherenceBadge, Button, Card, ErrorBox, KpiCard, Loading, NightStrip, Pill, SeverityBadge, alertClass, linkButton } from "@/components/ui";
 import { alertLabel } from "@/lib/labels";
-import { ChevronLeft, FilePenLine } from "lucide-react";
+import { ChevronLeft, FilePenLine } from "@/components/icons";
 import { ContactCard } from "@/components/contact-card";
 import { PatientQuestionnaires } from "@/components/patient-questionnaires";
 import { PatientFollowup } from "@/components/patient-followup";

@@ -3,7 +3,7 @@
 // Předčítání textu hlasem zařízení (Web Speech API, čeština). Pacienti mají v průměru 60 let a horší zrak;
 // tlačítko se zobrazí jen tam, kde prohlížeč řeč umí. Nic se neposílá po síti, čte se lokálně.
 import { useEffect, useState } from "react";
-import { Volume2, VolumeX } from "lucide-react";
+import { Volume2, VolumeX } from "@/components/icons";
 
 export function ReadAloud({ text, label = "Přečíst nahlas", className = "" }: { text: string; label?: string; className?: string }) {
   const [supported, setSupported] = useState(false);

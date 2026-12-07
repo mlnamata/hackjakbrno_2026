@@ -6,7 +6,7 @@
 // se nehlásí (lib/aid-own-changes.ts).
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { PackageCheck, PackagePlus, PackageX, type LucideIcon } from "lucide-react";
+import { PackageCheck, PackagePlus, PackageX, type LucideIcon } from "@/components/icons";
 import { api } from "@/lib/api";
 import { takeOwnAidChange } from "@/lib/aid-own-changes";
 import { nameOr, usePatientNames } from "@/lib/patient-names";

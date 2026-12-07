@@ -6,7 +6,7 @@
 import { AidRequests } from "@/components/aid-requests";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { ImagePlus, Minus, Package, Plus, Search, Trash2 } from "lucide-react";
+import { ImagePlus, Minus, Package, Plus, Search, Trash2 } from "@/components/icons";
 import { Button, Card, Empty, ErrorBox, PageHeader, Pill } from "@/components/ui";
 import { PatientSearch, type Picked } from "@/components/patient-search";
 import { ApiError, api, czDate, postJson } from "@/lib/api";

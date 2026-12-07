@@ -3,6 +3,9 @@
 // (není bezpečnostní, jen předvyplní přihlášení); který účel právě běží, určuje adresa (/diabetes = Cukr).
 export type Purpose = "sleep" | "sugar";
 
+/** Modul Cukr je zatím skrytý: míříme jen na spánková centra. Přepínač i stránky /diabetes se ukážou po změně na true. */
+export const SUGAR_ENABLED = false;
+
 export const PURPOSE_COOKIE = "cf_purpose";
 
 export const PURPOSES: Record<Purpose, { label: string; title: string; home: string; intro: string; preview: boolean }> = {
@@ -22,11 +25,11 @@ export const PURPOSES: Record<Purpose, { label: string; title: string; home: str
   },
 };
 
-export const parsePurpose = (v: string | null | undefined): Purpose => (v === "sugar" ? "sugar" : "sleep");
+export const parsePurpose = (v: string | null | undefined): Purpose => (SUGAR_ENABLED && v === "sugar" ? "sugar" : "sleep");
 
 /** Účel podle adresy stránky: vše pod /diabetes je Cukr, zbytek Spánek. */
 export const purposeFromPath = (path: string | null | undefined): Purpose =>
-  path && (path === "/diabetes" || path.startsWith("/diabetes/")) ? "sugar" : "sleep";
+  SUGAR_ENABLED && path && (path === "/diabetes" || path.startsWith("/diabetes/")) ? "sugar" : "sleep";
 
 /** Zapamatovat volbu na zařízení (rok). */
 export function rememberPurpose(p: Purpose) {

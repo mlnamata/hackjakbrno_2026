@@ -1,0 +1,98 @@
+[
+ {
+  "id": 1,
+  "patient_id": "S011",
+  "patient_display": "S011 · žena · 58 let",
+  "created_at": "2026-11-27T04:12:00+01:00",
+  "updated_at": "2026-11-27T08:36:00+01:00",
+  "components": [
+   "maska"
+  ],
+  "labels": [
+   "Maska"
+  ],
+  "note": "maska začíná praskat u nosu",
+  "status": "open",
+  "status_label": "Nová",
+  "reason": null,
+  "entitled": {
+   "maska": true
+  },
+  "due": {
+   "maska": null
+  }
+ },
+ {
+  "id": 2,
+  "patient_id": "S017",
+  "patient_display": "S017 · muž · 69 let",
+  "created_at": "2026-11-26T13:48:00+01:00",
+  "updated_at": "2026-11-27T01:24:00+01:00",
+  "components": [
+   "filtry",
+   "hadice"
+  ],
+  "labels": [
+   "Filtry",
+   "Hadice"
+  ],
+  "note": null,
+  "status": "open",
+  "status_label": "Nová",
+  "reason": null,
+  "entitled": {
+   "filtry": true,
+   "hadice": true
+  },
+  "due": {
+   "filtry": null,
+   "hadice": null
+  }
+ },
+ {
+  "id": 3,
+  "patient_id": "S029",
+  "patient_display": "S029 · muž · 57 let",
+  "created_at": "2026-11-25T09:00:00+01:00",
+  "updated_at": "2026-11-26T11:00:00+01:00",
+  "components": [
+   "zvlhcovac"
+  ],
+  "labels": [
+   "Zvlhčovač"
+  ],
+  "note": "zvlhčovač má prasklou komoru",
+  "status": "ready",
+  "status_label": "Připraveno k vyzvednutí",
+  "reason": null,
+  "entitled": {
+   "zvlhcovac": true
+  },
+  "due": {
+   "zvlhcovac": null
+  }
+ },
+ {
+  "id": 4,
+  "patient_id": "S001",
+  "patient_display": "S001 · žena · 72 let",
+  "created_at": "2026-11-24T09:00:00+01:00",
+  "updated_at": "2026-11-25T23:00:00+01:00",
+  "components": [
+   "filtry"
+  ],
+  "labels": [
+   "Filtry"
+  ],
+  "note": "filtr je šedý, vyměnil bych ho",
+  "status": "open",
+  "status_label": "Nová",
+  "reason": null,
+  "entitled": {
+   "filtry": true
+  },
+  "due": {
+   "filtry": null
+  }
+ }
+]

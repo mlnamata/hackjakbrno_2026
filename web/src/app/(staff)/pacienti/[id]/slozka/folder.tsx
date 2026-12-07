@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Braces, Download, ExternalLink, FileInput, FileText, Search, Upload, X } from "lucide-react";
+import { Braces, Download, ExternalLink, FileInput, FileText, Search, Upload, X } from "@/components/icons";
 import { KindIcon, fileSize } from "@/components/attachment";
 import { Button, Card, Empty, ErrorBox, Loading, PageHeader, Pill } from "@/components/ui";
 import { ApiError, api, czDate } from "@/lib/api";

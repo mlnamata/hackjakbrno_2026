@@ -17,7 +17,10 @@
   "adherence_30d_pct": 93.3,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-01-11"
+  "next_visit": "2027-01-11",
+  "name": "Alena Hrubá",
+  "rc": "545301/4170",
+  "birth_date": "1954-03-01"
  },
  {
   "id": "S002",
@@ -43,7 +46,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice, zvlhcovac"
    }
   ],
-  "next_visit": "2027-12-03"
+  "next_visit": "2027-12-03",
+  "name": "Petr Kratochvíl",
+  "rc": "660501/2280",
+  "birth_date": "1966-05-01"
  },
  {
   "id": "S010",
@@ -63,7 +69,10 @@
   "adherence_30d_pct": 100.0,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-04-20"
+  "next_visit": "2027-04-20",
+  "name": "Jiří Horák",
+  "rc": "730310/9754",
+  "birth_date": "1973-03-10"
  },
  {
   "id": "S011",
@@ -99,7 +108,10 @@
     "text": "ESS 5 → 9 (+4 b.)"
    }
   ],
-  "next_visit": "2027-03-31"
+  "next_visit": "2027-03-31",
+  "name": "Kateřina Pokorná",
+  "rc": "686124/7390",
+  "birth_date": "1968-11-24"
  },
  {
   "id": "S012",
@@ -145,7 +157,10 @@
     "text": "Kontrola 2026-11-30"
    }
   ],
-  "next_visit": "2026-11-30"
+  "next_visit": "2026-11-30",
+  "name": "Eva Benešová",
+  "rc": "766109/8889",
+  "birth_date": "1976-11-09"
  },
  {
   "id": "S013",
@@ -181,7 +196,10 @@
     "text": "ESS 1 → 5 (+4 b.)"
    }
   ],
-  "next_visit": "2027-09-28"
+  "next_visit": "2027-09-28",
+  "name": "Karel Hájek",
+  "rc": "511211/9890",
+  "birth_date": "1951-12-11"
  },
  {
   "id": "S014",
@@ -217,7 +235,10 @@
     "text": "ESS 9 → 13 (+4 b.)"
    }
   ],
-  "next_visit": "2027-04-29"
+  "next_visit": "2027-04-29",
+  "name": "Miroslav Kučera",
+  "rc": "720402/1447",
+  "birth_date": "1972-04-02"
  },
  {
   "id": "S015",
@@ -253,7 +274,10 @@
     "text": "ESS 9 → 13 (+4 b.)"
    }
   ],
-  "next_visit": "2027-06-17"
+  "next_visit": "2027-06-17",
+  "name": "Lucie Pokorná",
+  "rc": "805824/9586",
+  "birth_date": "1980-08-24"
  },
  {
   "id": "S016",
@@ -284,7 +308,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-11-02"
+  "next_visit": "2027-11-02",
+  "name": "Jan Horák",
+  "rc": "561109/1751",
+  "birth_date": "1956-11-09"
  },
  {
   "id": "S017",
@@ -310,7 +337,10 @@
     "text": "Únik P95 > 24 l/min 3 noci po sobě"
    }
   ],
-  "next_visit": "2027-09-28"
+  "next_visit": "2027-09-28",
+  "name": "Martin Hájek",
+  "rc": "570302/1408",
+  "birth_date": "1957-03-02"
  },
  {
   "id": "S018",
@@ -336,7 +366,10 @@
     "text": "Reziduální AHI > 10/h 3 noci po sobě (k posouzení)"
    }
   ],
-  "next_visit": "2027-02-10"
+  "next_visit": "2027-02-10",
+  "name": "Josef Procházka",
+  "rc": "740928/7581",
+  "birth_date": "1974-09-28"
  },
  {
   "id": "S019",
@@ -372,7 +405,10 @@
     "text": "Bez dat z cloudu od 2026-11-17"
    }
   ],
-  "next_visit": "2027-07-08"
+  "next_visit": "2027-07-08",
+  "name": "Tomáš Sedláček",
+  "rc": "620513/1531",
+  "birth_date": "1962-05-13"
  },
  {
   "id": "S020",
@@ -398,7 +434,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-01-19"
+  "next_visit": "2027-01-19",
+  "name": "Marie Marková",
+  "rc": "645303/1990",
+  "birth_date": "1964-03-03"
  },
  {
   "id": "S021",
@@ -424,7 +463,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-01-18"
+  "next_visit": "2027-01-18",
+  "name": "Lucie Dvořáková",
+  "rc": "515517/4820",
+  "birth_date": "1951-05-17"
  },
  {
   "id": "S022",
@@ -450,7 +492,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-01-18"
+  "next_visit": "2027-01-18",
+  "name": "Zdeněk Svoboda",
+  "rc": "740515/3521",
+  "birth_date": "1974-05-15"
  },
  {
   "id": "S023",
@@ -470,7 +515,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Jan Svoboda",
+  "rc": "650112/7137",
+  "birth_date": "1965-01-12"
  },
  {
   "id": "S024",
@@ -496,7 +544,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-09-20"
+  "next_visit": "2027-09-20",
+  "name": "Petr Doležal",
+  "rc": "860516/4153",
+  "birth_date": "1986-05-16"
  },
  {
   "id": "S025",
@@ -522,7 +573,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-07-22"
+  "next_visit": "2027-07-22",
+  "name": "Věra Dvořáková",
+  "rc": "635311/8697",
+  "birth_date": "1963-03-11"
  },
  {
   "id": "S026",
@@ -548,7 +602,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-06-18"
+  "next_visit": "2027-06-18",
+  "name": "Jitka Benešová",
+  "rc": "565904/6296",
+  "birth_date": "1956-09-04"
  },
  {
   "id": "S027",
@@ -579,7 +636,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-09-02"
+  "next_visit": "2027-09-02",
+  "name": "Jitka Černá",
+  "rc": "685610/1291",
+  "birth_date": "1968-06-10"
  },
  {
   "id": "S028",
@@ -599,7 +659,10 @@
   "adherence_30d_pct": 100.0,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-10-04"
+  "next_visit": "2027-10-04",
+  "name": "Milan Svoboda",
+  "rc": "550112/6377",
+  "birth_date": "1955-01-12"
  },
  {
   "id": "S029",
@@ -619,7 +682,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Jan Jelínek",
+  "rc": "681227/9853",
+  "birth_date": "1968-12-27"
  },
  {
   "id": "S030",
@@ -645,7 +711,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-01-18"
+  "next_visit": "2027-01-18",
+  "name": "Hana Benešová",
+  "rc": "795304/8551",
+  "birth_date": "1979-03-04"
  },
  {
   "id": "S031",
@@ -671,7 +740,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-10-14"
+  "next_visit": "2027-10-14",
+  "name": "Tomáš Dvořák",
+  "rc": "570922/5099",
+  "birth_date": "1957-09-22"
  },
  {
   "id": "S032",
@@ -702,7 +774,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-07-29"
+  "next_visit": "2027-07-29",
+  "name": "Jana Hájková",
+  "rc": "505514/4738",
+  "birth_date": "1950-05-14"
  },
  {
   "id": "S033",
@@ -722,7 +797,10 @@
   "adherence_30d_pct": 90.0,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-07-26"
+  "next_visit": "2027-07-26",
+  "name": "Hana Pokorná",
+  "rc": "825403/9852",
+  "birth_date": "1982-04-03"
  },
  {
   "id": "S034",
@@ -748,7 +826,10 @@
     "text": "Adherence 16.7 % nocí ≥ 4 h za 30 dní"
    }
   ],
-  "next_visit": "2026-12-17"
+  "next_visit": "2026-12-17",
+  "name": "Milan Pospíšil",
+  "rc": "750904/2699",
+  "birth_date": "1975-09-04"
  },
  {
   "id": "S035",
@@ -768,7 +849,10 @@
   "adherence_30d_pct": 93.3,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-03-29"
+  "next_visit": "2027-03-29",
+  "name": "Josef Dvořák",
+  "rc": "600107/9408",
+  "birth_date": "1960-01-07"
  },
  {
   "id": "S036",
@@ -794,7 +878,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-10-20"
+  "next_visit": "2027-10-20",
+  "name": "Martin Novák",
+  "rc": "620604/3405",
+  "birth_date": "1962-06-04"
  },
  {
   "id": "S037",
@@ -820,7 +907,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-08-02"
+  "next_visit": "2027-08-02",
+  "name": "Pavel Beneš",
+  "rc": "611108/8916",
+  "birth_date": "1961-11-08"
  },
  {
   "id": "S038",
@@ -840,7 +930,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Kateřina Hájková",
+  "rc": "725819/4415",
+  "birth_date": "1972-08-19"
  },
  {
   "id": "S039",
@@ -866,7 +959,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-01-01"
+  "next_visit": "2027-01-01",
+  "name": "Alena Králová",
+  "rc": "835101/1236",
+  "birth_date": "1983-01-01"
  },
  {
   "id": "S040",
@@ -886,7 +982,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Hana Králová",
+  "rc": "756115/7558",
+  "birth_date": "1975-11-15"
  },
  {
   "id": "S041",
@@ -906,7 +1005,10 @@
   "adherence_30d_pct": 93.3,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-10-01"
+  "next_visit": "2027-10-01",
+  "name": "Lucie Veselá",
+  "rc": "855901/7386",
+  "birth_date": "1985-09-01"
  },
  {
   "id": "S042",
@@ -932,7 +1034,10 @@
     "text": "Adherence 13.3 % nocí ≥ 4 h za 30 dní"
    }
   ],
-  "next_visit": "2027-06-17"
+  "next_visit": "2027-06-17",
+  "name": "Eva Pospíšilová",
+  "rc": "495106/9782",
+  "birth_date": "1949-01-06"
  },
  {
   "id": "S043",
@@ -963,7 +1068,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-10-29"
+  "next_visit": "2027-10-29",
+  "name": "Tomáš Fiala",
+  "rc": "650616/0143",
+  "birth_date": "1965-06-16"
  },
  {
   "id": "S044",
@@ -983,7 +1091,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Miroslav Beneš",
+  "rc": "580803/1333",
+  "birth_date": "1958-08-03"
  },
  {
   "id": "S045",
@@ -1019,7 +1130,10 @@
     "text": "Kontrola 2026-12-03"
    }
   ],
-  "next_visit": "2026-12-03"
+  "next_visit": "2026-12-03",
+  "name": "Pavel Král",
+  "rc": "631019/6669",
+  "birth_date": "1963-10-19"
  },
  {
   "id": "S046",
@@ -1039,7 +1153,10 @@
   "adherence_30d_pct": 93.3,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-02-19"
+  "next_visit": "2027-02-19",
+  "name": "Petr Beneš",
+  "rc": "770214/4941",
+  "birth_date": "1977-02-14"
  },
  {
   "id": "S047",
@@ -1059,7 +1176,10 @@
   "adherence_30d_pct": 93.3,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-04-27"
+  "next_visit": "2027-04-27",
+  "name": "Zdeněk Doležal",
+  "rc": "800428/5968",
+  "birth_date": "1980-04-28"
  },
  {
   "id": "S048",
@@ -1090,7 +1210,10 @@
     "text": "Adherence 26.7 % nocí ≥ 4 h za 30 dní"
    }
   ],
-  "next_visit": "2027-09-21"
+  "next_visit": "2027-09-21",
+  "name": "Kateřina Černá",
+  "rc": "525826/4983",
+  "birth_date": "1952-08-26"
  },
  {
   "id": "S049",
@@ -1116,7 +1239,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-08-24"
+  "next_visit": "2027-08-24",
+  "name": "Václav Kučera",
+  "rc": "700401/0502",
+  "birth_date": "1970-04-01"
  },
  {
   "id": "S050",
@@ -1142,7 +1268,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2026-12-16"
+  "next_visit": "2026-12-16",
+  "name": "Petr Veselý",
+  "rc": "650222/2104",
+  "birth_date": "1965-02-22"
  },
  {
   "id": "S051",
@@ -1162,7 +1291,10 @@
   "adherence_30d_pct": 100.0,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-11-22"
+  "next_visit": "2027-11-22",
+  "name": "Lenka Králová",
+  "rc": "835616/7329",
+  "birth_date": "1983-06-16"
  },
  {
   "id": "S052",
@@ -1188,7 +1320,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-01-12"
+  "next_visit": "2027-01-12",
+  "name": "Karel Pospíšil",
+  "rc": "870501/4743",
+  "birth_date": "1987-05-01"
  },
  {
   "id": "S053",
@@ -1214,7 +1349,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-10-05"
+  "next_visit": "2027-10-05",
+  "name": "Martin Pospíšil",
+  "rc": "830627/8910",
+  "birth_date": "1983-06-27"
  },
  {
   "id": "S054",
@@ -1240,7 +1378,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-08-13"
+  "next_visit": "2027-08-13",
+  "name": "Marie Veselá",
+  "rc": "416108/1676",
+  "birth_date": "1941-11-08"
  },
  {
   "id": "S055",
@@ -1266,7 +1407,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-09-27"
+  "next_visit": "2027-09-27",
+  "name": "Zdeněk Marek",
+  "rc": "710222/8659",
+  "birth_date": "1971-02-22"
  },
  {
   "id": "S056",
@@ -1286,7 +1430,10 @@
   "adherence_30d_pct": 90.0,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-11-12"
+  "next_visit": "2027-11-12",
+  "name": "Karel Sedláček",
+  "rc": "780321/6496",
+  "birth_date": "1978-03-21"
  },
  {
   "id": "S057",
@@ -1312,7 +1459,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-10-27"
+  "next_visit": "2027-10-27",
+  "name": "Jiří Král",
+  "rc": "501001/6054",
+  "birth_date": "1950-10-01"
  },
  {
   "id": "S058",
@@ -1332,7 +1482,10 @@
   "adherence_30d_pct": 100.0,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2026-12-17"
+  "next_visit": "2026-12-17",
+  "name": "Eva Horáková",
+  "rc": "565223/6401",
+  "birth_date": "1956-02-23"
  },
  {
   "id": "S059",
@@ -1352,7 +1505,10 @@
   "adherence_30d_pct": 100.0,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-08-31"
+  "next_visit": "2027-08-31",
+  "name": "Zdeněk Jelínek",
+  "rc": "730804/3784",
+  "birth_date": "1973-08-04"
  },
  {
   "id": "S060",
@@ -1372,7 +1528,10 @@
   "adherence_30d_pct": 96.7,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-07-05"
+  "next_visit": "2027-07-05",
+  "name": "Pavel Černý",
+  "rc": "570214/7542",
+  "birth_date": "1957-02-14"
  },
  {
   "id": "S061",
@@ -1398,7 +1557,10 @@
     "text": "Nárok na komponenty: maska, filtry, hadice"
    }
   ],
-  "next_visit": "2027-08-11"
+  "next_visit": "2027-08-11",
+  "name": "Jitka Sedláčková",
+  "rc": "415426/8585",
+  "birth_date": "1941-04-26"
  },
  {
   "id": "S062",
@@ -1418,7 +1580,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Karel Marek",
+  "rc": "630828/2714",
+  "birth_date": "1963-08-28"
  },
  {
   "id": "S063",
@@ -1438,7 +1603,10 @@
   "adherence_30d_pct": 96.7,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-01-29"
+  "next_visit": "2027-01-29",
+  "name": "Miroslav Procházka",
+  "rc": "410517/3599",
+  "birth_date": "1941-05-17"
  },
  {
   "id": "S064",
@@ -1458,7 +1626,10 @@
   "adherence_30d_pct": 96.7,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-10-11"
+  "next_visit": "2027-10-11",
+  "name": "Josef Horák",
+  "rc": "440618/8505",
+  "birth_date": "1944-06-18"
  },
  {
   "id": "S065",
@@ -1478,7 +1649,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Miroslav Svoboda",
+  "rc": "770414/7611",
+  "birth_date": "1977-04-14"
  },
  {
   "id": "S066",
@@ -1504,7 +1678,10 @@
     "text": "3 noci po sobě < 4 h"
    }
   ],
-  "next_visit": "2027-11-01"
+  "next_visit": "2027-11-01",
+  "name": "Eva Jelínková",
+  "rc": "665919/5768",
+  "birth_date": "1966-09-19"
  },
  {
   "id": "S067",
@@ -1524,7 +1701,10 @@
   "adherence_30d_pct": 96.7,
   "adherence_category": "good",
   "alerts": [],
-  "next_visit": "2027-09-13"
+  "next_visit": "2027-09-13",
+  "name": "Jan Kučera",
+  "rc": "720502/4137",
+  "birth_date": "1972-05-02"
  },
  {
   "id": "S068",
@@ -1544,7 +1724,10 @@
   "adherence_30d_pct": null,
   "adherence_category": null,
   "alerts": [],
-  "next_visit": null
+  "next_visit": null,
+  "name": "Jiří Procházka",
+  "rc": "690409/9592",
+  "birth_date": "1969-04-09"
  },
  {
   "id": "S069",
@@ -1575,6 +1758,9 @@
     "text": "Adherence 23.3 % nocí ≥ 4 h za 30 dní"
    }
   ],
-  "next_visit": "2027-05-04"
+  "next_visit": "2027-05-04",
+  "name": "Václav Hájek",
+  "rc": "651208/9786",
+  "birth_date": "1965-12-08"
  }
 ]

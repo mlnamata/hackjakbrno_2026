@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense } from "react";
-import { ChevronLeft, Moon } from "lucide-react";
+import { ChevronLeft, Moon } from "@/components/icons";
 import { Card, Empty, Loading, PageHeader, StatStrip, StatusDot, alertClass, linkButton } from "@/components/ui";
 import { AgpChart, DailyStrips, PreviewNotice, TirColumn } from "@/components/diabetes-ui";
 import { DAYS, DX_LABEL, SEVERITY_CS, SOURCE, TARGETS, czDay, dayDate, display, dmRows } from "@/lib/diabetes";

@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Activity, ClipboardCheck, FilePenLine, FolderOpen, LayoutGrid, MessagesSquare, Moon, Package, ReceiptText, type LucideIcon } from "lucide-react";
+import { Activity, ClipboardCheck, FilePenLine, FolderOpen, LayoutGrid, MessagesSquare, Moon, Package, ReceiptText, type LucideIcon } from "@/components/icons";
 import { api } from "@/lib/api";
 
 type Item = { href: (id: string) => string; label: string; icon: LucideIcon; match: (path: string, id: string) => boolean; nurse: boolean };
@@ -47,7 +47,7 @@ export function PatientNav({ patientId }: { patientId: string }) {
         return (
           <Link key={i.label} href={i.href(patientId)} aria-current={active ? "page" : undefined}
             className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-[0.9rem] font-semibold transition-colors ${active ? "bg-primary text-white" : "text-foreground/80 hover:bg-primary-soft hover:text-foreground"}`}>
-            <Icon aria-hidden="true" className="size-4" />{i.label}
+            <Icon aria-hidden="true" className="size-5" />{i.label}
           </Link>
         );
       })}

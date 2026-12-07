@@ -3,7 +3,7 @@
 // Úprava variant dotazníku pro tablet: předvolby jsou jen ke čtení, z nich se dělají kopie.
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "@/components/icons";
 import { Button, Card, ErrorBox, Loading, PageHeader, Pill } from "@/components/ui";
 import { api, postJson } from "@/lib/api";
 

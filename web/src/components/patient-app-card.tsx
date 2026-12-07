@@ -5,7 +5,7 @@
 // Porota (demo) dostane ukázkový odkaz demo-Sxxx, skutečné odkazy vydávat nesmí.
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/icons";
 import { Button, Card } from "@/components/ui";
 import { ApiError, api, postJson } from "@/lib/api";
 import { SimDot } from "@/components/sim-dot";

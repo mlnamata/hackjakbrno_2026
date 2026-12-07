@@ -1,5 +1,5 @@
 // Příloha zprávy nebo souboru ve složce (#92): fotka jako náhled, ostatní soubory jako karta s ikonou, názvem a velikostí.
-import { FileImage, FileSpreadsheet, FileText, FileType2, Paperclip } from "lucide-react";
+import { FileImage, FileSpreadsheet, FileText, FileType2, Paperclip } from "@/components/icons";
 
 export type Attachment = {
   id: string; name: string; content_type?: string; size?: number; kind?: string; kind_label?: string; url?: string; fhir?: string; missing?: boolean;

@@ -5,7 +5,7 @@
 // Výsledky ukazují jméno, RČ a datum narození: aplikaci používá jen personál (v demu fiktivní osoby).
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Search, X } from "@/components/icons";
 import { AdherenceBadge, SeverityBadge } from "@/components/ui";
 import { ApiError, api, czDate, postJson } from "@/lib/api";
 import type { AdherenceCategory, PatientRow, Severity } from "@/lib/types";

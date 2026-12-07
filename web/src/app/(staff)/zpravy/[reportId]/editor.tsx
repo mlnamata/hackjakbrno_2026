@@ -3,7 +3,7 @@
 // Editor zprávy (issue #37): sekce, AI návrh odlišený a potvrzovaný lékařem, kopírování do AMIS, odeslání do NIS.
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Maximize2, Sparkles, X } from "lucide-react";
+import { Maximize2, Sparkles, X } from "@/components/icons";
 import { AiBadge, Card } from "@/components/ui";
 import { aiDraft, composeMono, EXPORT_FORMATS, exportUrl, finalize, monoTable, getReport, saveSections, send, type Report } from "@/lib/reports";
 import { SimDot } from "@/components/sim-dot";

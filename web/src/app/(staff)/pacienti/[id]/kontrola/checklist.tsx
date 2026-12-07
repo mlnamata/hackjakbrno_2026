@@ -5,7 +5,7 @@
 // mezi kontrolami, nároky na komponenty, předkontrolní dotazník a poznámky pacienta „Na kontrolu“. Nic nepočítá AI.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { ChevronLeft, Printer } from "lucide-react";
+import { ChevronLeft, Printer } from "@/components/icons";
 import { Button, ErrorBox, Loading, linkButton } from "@/components/ui";
 import { api, czDate, fmt } from "@/lib/api";
 import { alertLabel } from "@/lib/labels";

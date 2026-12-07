@@ -11,9 +11,10 @@ import { AidRequestToasts } from "@/components/aid-request-toast";
 import { ToastStack } from "@/components/toast";
 import { Logo } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
-import { PURPOSES, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
+import { PURPOSES, SUGAR_ENABLED, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";
-import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
+import { TimeSavedCard } from "@/components/time-saved";
+import { ArrowLeftRight, Bell, CalendarDays, Search, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "@/components/icons";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[]; also?: string[] }; // also: další cesty téže kategorie
@@ -95,7 +96,7 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
     <div ref={ref} className="relative shrink-0 px-4 py-3 lg:border-t lg:border-line lg:px-3 lg:pb-4">
       {open && (
         <div id="profile-menu" data-testid="profile-menu"
-          className="absolute right-4 top-full z-50 mt-1 w-64 rounded-lg border border-line bg-background p-2 shadow-lg lg:inset-x-3 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0 lg:w-auto">
+          className="absolute right-4 top-full z-50 mt-1 w-64 rounded-2xl border border-line bg-background p-2 shadow-[var(--shadow-lift)] lg:inset-x-3 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0 lg:w-auto">
           {items.length > 0 && (
             <nav aria-label="Systém">
               <ul className="flex flex-col gap-0.5">
@@ -105,7 +106,7 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
                     <li key={n.href}>
                       <Link href={n.href} onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
                         className={`flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
-                        <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                        <n.icon aria-hidden="true" className="size-[22px] shrink-0" />
                         <span className="truncate">{n.label}</span>
                       </Link>
                     </li>
@@ -131,10 +132,10 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="profile-menu"
         data-testid="profile-button"
-        className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-md px-2 text-left hover:bg-surface ${open || sysActive ? "bg-surface" : ""}`}>
-        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-soft text-[0.85rem] font-bold text-primary">{initials}</span>
+        className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-xl px-2 text-left hover:bg-surface ${open || sysActive ? "bg-surface" : ""}`}>
+        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-[0.85rem] font-bold text-white">{initials}</span>
         <span className="hidden min-w-0 flex-1 lg:block">
-          <span className="block truncate text-[0.95rem] font-semibold text-foreground">{me?.label ?? "Přihlašuji…"}</span>
+          <span className="block truncate text-[0.95rem] font-bold text-foreground">{me?.label ?? "Přihlašuji…"}</span>
           {me && me.label !== ROLE_CS[me.role] && <span className="block truncate text-[0.82rem] text-muted">{ROLE_CS[me.role]}</span>}
         </span>
         {/* název tlačítka = viditelný text + popis pro čtečky (WCAG 2.5.3 Label in Name) */}
@@ -157,14 +158,14 @@ function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; rol
             return (
               <li key={n.href}>
                 <Link href={n.href} aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-11 items-center gap-3 rounded-md px-3 text-[0.95rem] ${active ? "bg-primary-soft font-semibold text-primary before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-primary" : "text-foreground/80 hover:bg-surface hover:text-foreground"}`}>
-                  <n.icon aria-hidden="true" className="size-[18px] shrink-0" strokeWidth={2} />
+                  className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] transition ${active ? "bg-primary-soft font-bold text-primary" : "font-semibold text-foreground/70 hover:bg-surface hover:text-foreground"}`}>
+                  <n.icon aria-hidden="true" className="size-[22px] shrink-0" />
                   <span className="truncate">{n.label}</span>
                   {n.href === "/zpravy-pacientu" && threads > 0 && (
-                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
+                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
                   )}
                   {n.href === "/" && unread > 0 && (
-                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-md bg-bad px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
+                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-bad px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
                   )}
                 </Link>
               </li>
@@ -195,9 +196,12 @@ function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
 /** Logo vede na úvod právě zvoleného účelu. */
 function HomeLink({ purpose }: { purpose: Purpose }) {
   return (
-    <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-lg px-1 py-1">
-      <Logo />
-      <span className="text-[1.1rem] font-bold leading-tight text-foreground">ClinicFlow</span>
+    <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-xl px-1 py-1">
+      <Logo size={38} />
+      <span className="flex flex-col leading-tight">
+        <span className="text-[1.2rem] font-extrabold tracking-tight text-foreground">ClinicFlow</span>
+        <span className="text-[0.78rem] font-medium text-muted">{purpose === "sugar" ? "Diabetologie" : "Spánkové centrum"}</span>
+      </span>
     </Link>
   );
 }
@@ -215,6 +219,25 @@ function ActivePurposeSwitch() {
       <PurposeSwitch size="sm" value={current} label="Účel aplikace: Spánek nebo Cukr"
         onChange={(p) => { if (p === current) return; rememberPurpose(p); router.push(PURPOSES[p].home); }} />
       {current === "sugar" && <p className="mt-1.5 hidden px-1 text-[0.8rem] text-muted lg:block">Cukr je náhled na syntetických datech.</p>}
+    </div>
+  );
+}
+
+/** Horní lišta (předloha Medicore): velké vyhledávání pacienta (Alt+P) a zvonek se zprávami pro lékaře. */
+function TopBar({ unread, onSearch }: { unread: number; onSearch: () => void }) {
+  return (
+    <div className="no-print mb-6 flex items-center gap-3 lg:mb-8">
+      <button type="button" onClick={onSearch} data-testid="topbar-search"
+        className="flex min-h-13 min-w-0 flex-1 items-center gap-3 rounded-full border border-line bg-white px-5 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40 lg:max-w-2xl">
+        <Search aria-hidden="true" className="size-5 shrink-0 text-foreground" strokeWidth={2.2} />
+        <span className="min-w-0 flex-1 truncate text-[0.98rem] font-medium text-muted">Hledat pacienta podle jména, rodného čísla nebo pseudonymu…</span>
+        <kbd className="hidden shrink-0 rounded-lg bg-surface px-2 py-1 font-mono text-[0.75rem] font-semibold text-muted sm:inline">Alt+P</kbd>
+      </button>
+      <Link href="/" aria-label={unread ? `${unread} nepřečtených zpráv pro lékaře` : "Zprávy pro lékaře: nic nového"}
+        className="relative ml-auto grid size-13 shrink-0 place-items-center rounded-full border border-line bg-white text-foreground shadow-[var(--shadow-card)] hover:border-primary/40">
+        <Bell aria-hidden="true" className="size-6" />
+        {unread > 0 && <span aria-hidden="true" className="absolute right-3 top-3 size-2.5 rounded-full bg-primary ring-2 ring-white" />}
+      </Link>
     </div>
   );
 }
@@ -237,32 +260,42 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener("sf-patient-search", open);
     return () => { window.removeEventListener("keydown", key); window.removeEventListener("sf-patient-search", open); };
   }, []);
+  const openSearch = () => {
+    if (window.location.pathname.startsWith("/kiosk")) window.dispatchEvent(new Event(KIOSK_SEARCH_EVENT)); // výběr pro dotazník
+    else setSearchOpen(true);
+  };
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
   }, []);
   return (
     <div className="app-canvas min-h-dvh lg:flex">
       <a href="#obsah" className="sr-only z-[60] rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Přeskočit na obsah</a>
-      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-0 lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:border-b-0 lg:border-r">
+      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-4 lg:m-4 lg:mr-0 lg:h-[calc(100dvh-2rem)] lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:rounded-3xl lg:border lg:shadow-[var(--shadow-card)]">
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:py-5">
           <Suspense fallback={<HomeLink purpose="sleep" />}>
             <ActiveHomeLink />
           </Suspense>
-          <Suspense fallback={<div className="h-11" />}>
-            <ActivePurposeSwitch />
-          </Suspense>
+          {SUGAR_ENABLED && (
+            <Suspense fallback={<div className="h-11" />}>
+              <ActivePurposeSwitch />
+            </Suspense>
+          )}
           <div className="order-last basis-full lg:order-none lg:basis-auto">
             <Suspense fallback={<Nav path={null} role={null} />}>
               <ActiveNav role={me?.role ?? null} unread={unread} />
             </Suspense>
           </div>
         </div>
+        {me && <div className="hidden px-3 pb-1 lg:block"><TimeSavedCard /></div>}
         <Suspense fallback={<div className="min-h-[4.5rem] shrink-0 lg:border-t lg:border-line" />}>
           <ProfileMenu me={me} />
         </Suspense>
       </aside>
-      <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-6 lg:px-10 lg:py-9">
-        <div className="mx-auto max-w-6xl">{children}</div>
+      <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-5 lg:px-8 lg:py-4">
+        <div className="mx-auto max-w-7xl">
+          <TopBar unread={unread} onSearch={openSearch} />
+          {children}
+        </div>
       </main>
       <PatientSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
       <ToastStack>

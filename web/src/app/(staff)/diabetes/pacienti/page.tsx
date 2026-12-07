@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
-import { Moon, Search } from "lucide-react";
+import { Moon, Search } from "@/components/icons";
 import { Card, Empty, PageHeader, StatusDot } from "@/components/ui";
 import { PreviewNotice, TirBar } from "@/components/diabetes-ui";
 import { DX_LABEL, SEVERITY_CS, SEVERITY_RANK, TARGETS, display, dmRows } from "@/lib/diabetes";

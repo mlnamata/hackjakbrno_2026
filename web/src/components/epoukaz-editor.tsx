@@ -5,7 +5,7 @@
 // Jeden poukaz = jeden zdravotnický prostředek. Vystavit vyžaduje potvrzení výstrah „Beru na vědomí“.
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Plus, TriangleAlert } from "lucide-react";
+import { Plus, TriangleAlert } from "@/components/icons";
 import { Button, Card, ErrorBox, Loading, PageHeader, Pill } from "@/components/ui";
 import { SimDot } from "@/components/sim-dot";
 import { ACTION_LABEL, ERROR_CS, ITEMS, REIMBURSEMENT, TYPES, approvalTone, stateTone, type EpkDetail, type EpkDoc, type Epk } from "@/components/epoukaz-ui";

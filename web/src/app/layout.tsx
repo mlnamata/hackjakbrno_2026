@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-// Atkinson Hyperlegible: písmo pro čtenáře se slabším zrakem, rozliší I/l/1 a 0/O (pseudonymy, hodnoty). docs/24 §3.1
+// Plus Jakarta Sans: výrazné, dobře čitelné písmo nového vzhledu. Atkinson Hyperlegible zůstává jako záloha a pro čísla (mono).
+import "@fontsource-variable/plus-jakarta-sans";
 import "@fontsource-variable/atkinson-hyperlegible-next";
 import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "./globals.css";
@@ -19,8 +20,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover", // využije celou plochu iPadu, okraje řeší safe-area v CSS
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111a2a" },
+    { media: "(prefers-color-scheme: light)", color: "#e8edf4" },
+    { media: "(prefers-color-scheme: dark)", color: "#0d1422" },
   ],
 };
 

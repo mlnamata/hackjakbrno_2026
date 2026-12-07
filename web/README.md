@@ -53,7 +53,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Vzhled a tmavý režim
 
-Vzhled podle docs/24_DESIGN.md: písmo Atkinson Hyperlegible (balíček `@fontsource-variable`, funguje offline), klinická modrá `#1E4BB8`, plochý světlý podklad, tenké rámečky bez stínů. Tíže OSA, adherence a AI mají oddělené barevné systémy. Světlý je výchozí, tmavý a „podle systému“ se přepíná v postranním panelu (`components/theme-toggle.tsx`). Barvy jsou tokeny v `src/app/globals.css`, tmavý režim přepisuje i paletu Tailwindu (`.dark`). Pacientský tablet (`/dotaznik`, `/tablet`) a aplikace (`/pacient`) zůstávají vždy světlé.
+Vzhled (prosinec 2026, navazuje na docs/24_DESIGN.md): barvy ClinicFlow (klinická modrá `#1E4BB8`, chladně šedá), světlý chladný podklad, bílé karty se zaoblením a jemným stínem, plovoucí bílý sidebar, horní lišta s vyhledáním pacienta (Alt+P) a zvonkem, výrazně tučné titulky a čísla. Písmo Plus Jakarta Sans (`@fontsource-variable/plus-jakarta-sans`, funguje offline), ikony Phosphor v řezu duotone (`@phosphor-icons/react`, mapování v `components/icons.tsx`, importovat odtud); Atkinson Hyperlegible zůstává jako záloha a pro mono. KPI karty (`KpiCard` v `components/ui.tsx`) mají ikonu, štítek změny a variantu `featured` (tmavě modrá). Tíže OSA, adherence a AI mají dál oddělené barevné systémy. Tokeny a globální úpravy karet, tlačítek a polí jsou v `src/app/globals.css`, tmavý režim přepisuje i paletu Tailwindu (`.dark`). Pacientský tablet (`/dotaznik`, `/tablet`) a aplikace (`/pacient`) zůstávají vždy světlé.
 
 ### Účty personálu (produkce)
 

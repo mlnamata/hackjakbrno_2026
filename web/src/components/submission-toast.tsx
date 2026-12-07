@@ -4,7 +4,7 @@
 // odeslané dotazníky (GET /kiosk/submissions); první načtení jen nastaví výchozí stav, toast je jen pro nové.
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ClipboardCheck } from "lucide-react";
+import { ClipboardCheck } from "@/components/icons";
 import { api } from "@/lib/api";
 import { nameOr, usePatientNames } from "@/lib/patient-names";
 import { TOAST_MS, ToastCard } from "@/components/toast";

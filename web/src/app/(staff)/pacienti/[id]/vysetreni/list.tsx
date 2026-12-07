@@ -3,7 +3,7 @@
 // Vyšetření pacienta (#93): seznam PG/PSG výsledků, každý s výsledkovým listem ve formě FN Brno.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { FileText } from "lucide-react";
+import { FileText } from "@/components/icons";
 import { Card, Empty, ErrorBox, Loading, PageHeader, Pill, linkButton } from "@/components/ui";
 import { ApiError, api, czDate } from "@/lib/api";
 

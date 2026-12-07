@@ -1,0 +1,67 @@
+[
+ {
+  "id": 1,
+  "patient_id": "S011",
+  "patient_display": "S011 · žena · 58 let",
+  "topic_label": "Maska",
+  "status": "open",
+  "unread": 1,
+  "updated_at": "2026-11-27T07:00:00+01:00",
+  "last": {
+   "author": "patient",
+   "text": "Dobrý den, maska mi v noci uniká a budí mě to. Mám ji víc utáhnout?"
+  }
+ },
+ {
+  "id": 2,
+  "patient_id": "S014",
+  "patient_display": "S014 · muž · 54 let",
+  "topic_label": "Přístroj",
+  "status": "open",
+  "unread": 1,
+  "updated_at": "2026-11-27T06:00:00+01:00",
+  "last": {
+   "author": "patient",
+   "text": "Přístroj ráno hlásí vysoký únik, ale maska sedí dobře. Je to v pořádku?"
+  }
+ },
+ {
+  "id": 3,
+  "patient_id": "S021",
+  "patient_display": "S021 · žena · 75 let",
+  "topic_label": "Termín",
+  "status": "open",
+  "unread": 1,
+  "updated_at": "2026-11-26T18:00:00+01:00",
+  "last": {
+   "author": "patient",
+   "text": "Můžu si přesunout kontrolu o týden později? Budu na služební cestě."
+  }
+ },
+ {
+  "id": 4,
+  "patient_id": "S002",
+  "patient_display": "S002 · muž · 60 let",
+  "topic_label": "Vyšetření",
+  "status": "open",
+  "unread": 1,
+  "updated_at": "2026-11-26T09:00:00+01:00",
+  "last": {
+   "author": "patient",
+   "text": "Jak dopadlo noční vyšetření? Kdy se dozvím výsledek?"
+  }
+ },
+ {
+  "id": 5,
+  "patient_id": "S033",
+  "patient_display": "S033 · žena · 44 let",
+  "topic_label": "Jiné",
+  "status": "open",
+  "unread": 1,
+  "updated_at": "2026-11-25T20:00:00+01:00",
+  "last": {
+   "author": "patient",
+   "text": "Jedu na dovolenou do Chorvatska, potřebuji potvrzení pro letiště na přístroj?"
+  }
+ }
+]

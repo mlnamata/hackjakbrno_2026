@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-/* Vzhled ve stylu Vercelu: bílá plocha, černá primární barva, tenké linky, Geist. Světlý je výchozí, tmavý přepíná
-   třída .dark na <html> (components/theme-toggle.tsx). Sémantické barvy (tíže, adherence, AI) zůstávají oddělené. */
-/* Design ClinicFlow (docs/24_DESIGN.md): „noční modř“, chladně šedý podklad, Atkinson Hyperlegible.
-   Tři oddělené významové systémy: stav (ok/warn/bad = adherence, závažnost varování), tíže OSA (ukazatel ve
+/* Design ClinicFlow (docs/24_DESIGN.md) v novém vzhledu: barvy značky zůstávají (klinická modrá #1E4BB8, chladně
+   šedá), nově světlý chladný podklad, bílé karty s jemným stínem a větším zaoblením, plovoucí bílý sidebar, horní
+   lišta s vyhledáním pacienta a výraznější tučné písmo (Plus Jakarta Sans).
+   Tři oddělené významové systémy: stav (ok/warn/bad = adherence, závažnost varování), tíže OSA (ukazatel v
    barvě inkoustu, ne semafor) a AI (fialová, přerušovaný okraj). Paleta Tailwindu níže je přemapovaná na tyto
    rodiny, aby i starší stránky mluvily stejnými barvami. Tmavý režim: třída .dark na <html>. */
 :root {
@@ -32,9 +32,12 @@
 
   /* docs/24 §7: ploché plochy, tenké linky, žádné záře ani přechody */
   --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
-  --shadow-card: none;
-  --shadow-lift: none;
-  --shadow-brand: none;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 6px 18px -8px rgba(16, 24, 40, 0.10);
+  --shadow-lift: 0 2px 6px rgba(16, 24, 40, 0.06), 0 16px 36px -12px rgba(16, 24, 40, 0.20);
+  --shadow-brand: 0 8px 18px -8px rgba(30, 75, 184, 0.55);
+  /* nový vzhled (předloha „dashboard“): světlý chladný podklad, bílé karty s jemným stínem */
+  --canvas: linear-gradient(180deg, #e8edf4 0%, #eef2f7 420px, #f3f5f9 100%) no-repeat, #f3f5f9;
+  --sidebar: #ffffff;
   --color-white: #ffffff;
   --color-slate-50: #f6f8fb;
   --color-slate-100: #eef1f6;
@@ -85,9 +88,11 @@
   --ai-soft: #1f1633;
   --night-full: #7ea2ff; --night-short: #3b4f8c; --night-none: #1a2438;
   --grad-brand: var(--primary);   /* bez přechodů (docs/24 §7) */
-  --shadow-card: none;
-  --shadow-lift: none;
-  --shadow-brand: none;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px -10px rgba(0, 0, 0, 0.55);
+  --shadow-lift: 0 2px 6px rgba(0, 0, 0, 0.35), 0 16px 36px -12px rgba(0, 0, 0, 0.65);
+  --shadow-brand: 0 8px 18px -8px rgba(0, 0, 0, 0.6);
+  --canvas: linear-gradient(180deg, #0d1422 0%, #0a101c 420px) no-repeat, #0a101c;
+  --sidebar: #111a2a;
   /* paleta Tailwindu pro tmavé plochy: bg-white = karta, text-white = text na světlém tlačítku */
   --color-white: #111a2a;
   --color-slate-50: #0f1726;
@@ -138,9 +143,15 @@
   --color-info-soft: var(--info-soft);
   --color-ai: var(--ai);
   --color-ai-soft: var(--ai-soft);
-  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Atkinson Hyperlegible Next Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --radius-card: 10px;
+  --radius-card: 20px;
+  /* větší, měkčí zaoblení v celé aplikaci */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
 }
 
 html {
@@ -151,7 +162,7 @@ html {
 }
 
 body {
-  background: var(--surface);
+  background: var(--canvas);
   color: var(--foreground);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums; /* sloupce hodnot lícují */
@@ -160,10 +171,14 @@ body {
 }
 
 h1, h2, h3 {
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   line-height: 1.2;
   text-wrap: balance;
 }
+/* Mimo vrstvy Tailwindu, aby přebilo utility na stránkách: titulky jsou výrazně tučné. */
+h1 { font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-weight: 700; }
+h3 { font-weight: 700; }
 
 ::selection {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
@@ -207,10 +222,38 @@ button, a, select, summary {
   -webkit-touch-callout: none;
 }
 
-/* pracovní plocha: plochý podklad bez přechodů (docs/24 §7) */
+/* pracovní plocha: světlý chladný podklad */
 .app-canvas {
-  background: var(--surface);
+  background: var(--canvas);
 }
+
+/* ---- Globální úpravy pro všechny stránky (mimo vrstvy, přebíjí utility) ---- */
+/* karty: bílé plochy s rámečkem dostanou jemný stín a průsvitnější linku */
+:is(section, article, div, form, aside, details, fieldset).bg-white.border,
+:is(section, article, div, form, aside, details, fieldset).bg-background.border,
+.rounded-\[var\(--radius-card\)\].bg-white {
+  box-shadow: var(--shadow-card);
+  border-color: color-mix(in srgb, var(--line) 70%, transparent);
+}
+/* karta bez vnitřního okraje (tabulky): obsah se ořízne do zaoblení */
+.rounded-\[var\(--radius-card\)\].\!p-0 { overflow: clip; }
+/* primární tlačítka s jemnou modrou září */
+:is(button, a).bg-primary:not(:disabled) { box-shadow: var(--shadow-brand); }
+/* pole formulářů: měkčí, bez tvrdé linky */
+:is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea).border {
+  border-color: color-mix(in srgb, var(--line) 90%, var(--muted) 10%);
+}
+:is(input, select, textarea).rounded-md { border-radius: 12px; }
+/* celoplošné stránky (přihlášení, pacient, tablet) dostanou stejný podklad jako aplikace */
+.min-h-dvh.bg-surface { background: var(--canvas); }
+/* zaškrtávátka a přepínače v barvě značky */
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--primary); }
+/* štítky (Pill) a odznaky */
+span.rounded-md.px-2 { border-radius: 999px; }
+/* běžný text tučnější: popisky formulářů a hlavičky */
+label.font-semibold, dt.font-semibold { font-weight: 700; }
+/* tabulky: hlavička tlumeně, řádky vzdušně */
+thead th { font-weight: 700; color: var(--muted); font-size: 0.85rem; }
 
 /* Tisk (kontrolní list před návštěvou, #65): bez navigace a ovládacích prvků, černá na bílé */
 @media print {
