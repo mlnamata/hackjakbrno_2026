@@ -206,7 +206,7 @@ export default function Dashboard() {
 
       {ov ? (
         <section aria-label="Souhrn" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard featured label="Vysoká závažnost" value={count("high")} icon={AlertTriangle}
+          <KpiCard featured={count("high") > 0} tone={count("high") ? "bad" : undefined} label="Vysoká závažnost" value={count("high")} icon={AlertTriangle}
             hint="k vyřízení" delta={{ text: `${nPatients("high")} pacientů`, tone: "bad" }} />
           <KpiCard label="Střední závažnost" value={count("medium")} icon={CircleAlert} tone={count("medium") ? "warn" : undefined}
             hint="k vyřízení" delta={{ text: `${nPatients("medium")} pacientů`, tone: "warn" }} />

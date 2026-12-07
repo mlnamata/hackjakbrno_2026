@@ -268,15 +268,18 @@ export function TickBar({ parts, total, left, right, label }: {
 }
 
 /** KPI karta: svislý akcent u popisu, velké tučné číslo, ikona v dlaždici vpravo, štítek změny vpravo dole.
- *  featured = zvýrazněná tmavě modrá karta (jedna na řádek, nejdůležitější číslo). */
+ *  featured = zvýrazněná karta (jedna na řádek, nejdůležitější číslo): tmavě modrá, s tone="bad" červená (urgentní). */
 export function KpiCard({ label, value, delta, hint, tone, icon: Icon, featured = false, children }: {
   label: string; value: ReactNode; delta?: { text: string; tone: Tone }; hint?: ReactNode; icon?: LucideIcon; tone?: Tone; featured?: boolean; children?: ReactNode;
 }) {
   const toneCls: Partial<Record<Tone, string>> = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
+  const alarm = featured && tone === "bad";
   const valueCls = featured ? "text-[#fff]" : tone ? toneCls[tone] ?? "text-foreground" : "text-foreground";
   return (
     <div className={`relative flex flex-col overflow-hidden rounded-[var(--radius-card)] px-5 py-4 ${featured
-      ? "bg-[linear-gradient(135deg,#0e1f4d_0%,#1a3a8f_55%,#1e4bb8_100%)] text-[#fff] shadow-[0_14px_30px_-12px_rgba(14,31,77,0.7)]"
+      ? alarm
+        ? "bg-[linear-gradient(135deg,#7a1610_0%,#a51f16_55%,#c8321f_100%)] text-[#fff] shadow-[0_14px_30px_-12px_rgba(143,28,19,0.65)]"
+        : "bg-[linear-gradient(135deg,#0e1f4d_0%,#1a3a8f_55%,#1e4bb8_100%)] text-[#fff] shadow-[0_14px_30px_-12px_rgba(14,31,77,0.7)]"
       : "border border-line bg-white shadow-[var(--shadow-card)]"}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 border-l-[3px] pl-3" style={{ borderColor: featured ? "rgba(255,255,255,0.35)" : "var(--primary)" }}>
@@ -284,7 +287,7 @@ export function KpiCard({ label, value, delta, hint, tone, icon: Icon, featured 
           <p className={`mt-0.5 whitespace-nowrap text-[2.2rem] font-extrabold leading-tight tracking-tight tabular-nums ${valueCls}`}>{value}</p>
         </div>
         {Icon && (
-          <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${featured ? "bg-[#1e4bb8] text-[#fff] ring-1 ring-[rgba(255,255,255,0.2)]" : "bg-primary-soft text-primary"}`}>
+          <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${featured ? `${alarm ? "bg-[rgba(255,255,255,0.16)]" : "bg-[#1e4bb8]"} text-[#fff] ring-1 ring-[rgba(255,255,255,0.25)]` : "bg-primary-soft text-primary"}`}>
             <Icon className="size-6" />
           </span>
         )}
