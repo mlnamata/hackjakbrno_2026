@@ -1,0 +1,74 @@
+{
+ "today": "2026-11-27",
+ "kinds": [
+  {
+   "code": "kontrola-pap",
+   "label": "Kontrola PAP",
+   "minutes": 30,
+   "resources": [
+    "Ambulance 1",
+    "Ambulance 2"
+   ]
+  },
+  {
+   "code": "prvni-vysetreni",
+   "label": "První vyšetření",
+   "minutes": 45,
+   "resources": [
+    "Ambulance 1",
+    "Ambulance 2"
+   ]
+  },
+  {
+   "code": "predani-pg",
+   "label": "Polygrafie: nasazení přístroje",
+   "minutes": 30,
+   "resources": [
+    "Ambulance 1",
+    "Ambulance 2"
+   ]
+  },
+  {
+   "code": "komponenty",
+   "label": "Výdej a výběr komponent",
+   "minutes": 20,
+   "resources": [
+    "Ambulance 1",
+    "Ambulance 2"
+   ]
+  },
+  {
+   "code": "psg",
+   "label": "Polysomnografie (hospitalizace)",
+   "minutes": 1080,
+   "resources": [
+    "Pokoj 1",
+    "Pokoj 2",
+    "Pokoj 3",
+    "Pokoj 4",
+    "Pokoj 5"
+   ]
+  },
+  {
+   "code": "titrace",
+   "label": "Titrace PAP (hospitalizace)",
+   "minutes": 1080,
+   "resources": [
+    "Pokoj 1",
+    "Pokoj 2",
+    "Pokoj 3",
+    "Pokoj 4",
+    "Pokoj 5"
+   ]
+  },
+  {
+   "code": "jine",
+   "label": "Jiné",
+   "minutes": 30,
+   "resources": [
+    "Ambulance 1",
+    "Ambulance 2"
+   ]
+  }
+ ]
+}

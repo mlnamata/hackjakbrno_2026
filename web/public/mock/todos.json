@@ -1,0 +1,42 @@
+{
+ "open": [
+  {
+   "id": 1,
+   "text": "Zavolat S012 kvůli 3 nocím bez přístroje",
+   "due": "2026-11-27",
+   "done": false,
+   "overdue": false,
+   "created_by": "Lékař",
+   "done_by": null
+  },
+  {
+   "id": 2,
+   "text": "Objednat S040 na první vyšetření (ESS 16)",
+   "due": "2026-11-30",
+   "done": false,
+   "overdue": false,
+   "created_by": "Sestra",
+   "done_by": null
+  },
+  {
+   "id": 3,
+   "text": "Připravit masku velikosti M pro S011",
+   "due": "2026-11-26",
+   "done": false,
+   "overdue": true,
+   "created_by": "Sestra",
+   "done_by": null
+  }
+ ],
+ "done": [
+  {
+   "id": 4,
+   "text": "Odeslat zprávu z polygrafie S002",
+   "due": null,
+   "done": true,
+   "overdue": false,
+   "created_by": "Lékař",
+   "done_by": "Lékař"
+  }
+ ]
+}

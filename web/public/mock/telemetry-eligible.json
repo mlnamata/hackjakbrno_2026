@@ -1,0 +1,54 @@
+[
+ {
+  "patient_id": "S010",
+  "patient_display": "S010 · muž · 53 let",
+  "nights": 30,
+  "last_data": "2026-11-26",
+  "summary": {
+   "pct_ge4h": 100.0,
+   "category": "good",
+   "ahi_mean": 1.7
+  },
+  "alerts": [],
+  "note": "data za 30 dní z PAP cloudu, podmínky VZP ověřit"
+ },
+ {
+  "patient_id": "S016",
+  "patient_display": "S016 · muž · 70 let",
+  "nights": 29,
+  "last_data": "2026-11-26",
+  "summary": {
+   "pct_ge4h": 90.0,
+   "category": "good",
+   "ahi_mean": 1.7
+  },
+  "alerts": [],
+  "note": "data za 30 dní z PAP cloudu, podmínky VZP ověřit"
+ },
+ {
+  "patient_id": "S001",
+  "patient_display": "S001 · žena · 72 let",
+  "nights": 30,
+  "last_data": "2026-11-26",
+  "summary": {
+   "pct_ge4h": 93.3,
+   "category": "good",
+   "ahi_mean": 1.9
+  },
+  "alerts": [],
+  "note": "data za 30 dní z PAP cloudu, podmínky VZP ověřit"
+ },
+ {
+  "patient_id": "S017",
+  "patient_display": "S017 · muž · 69 let",
+  "nights": 28,
+  "last_data": "2026-11-26",
+  "summary": {
+   "pct_ge4h": 93.0,
+   "category": "good",
+   "ahi_mean": 1.8
+  },
+  "alerts": [],
+  "note": "data za 30 dní z PAP cloudu, podmínky VZP ověřit"
+ }
+]

@@ -1,0 +1,20 @@
+{
+ "period": "today",
+ "minutes": 172,
+ "by_activity": {
+  "questionnaire": 60,
+  "diagnostics_import": 48,
+  "pap_import": 40,
+  "report": 24
+ },
+ "counts": {
+  "questionnaire": 12,
+  "diagnostics_import": 6,
+  "pap_import": 10,
+  "report": 8
+ },
+ "assumptions": {
+  "base": "1 pacient = 20 min administrativy, úspora 1 200 h ročně (údaje zadavatelky z konzultace)",
+  "split": "rozpad 5 + 8 + 4 + 3 min je odhad týmu"
+ }
+}

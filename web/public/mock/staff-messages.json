@@ -1,0 +1,20 @@
+[
+ {
+  "id": 1,
+  "created_at": "2026-11-27T07:00:00+01:00",
+  "patient_id": "S011",
+  "title": "Dotazník před kontrolou: ESS 13 (+4)",
+  "text": "Kateřina Pokorná vyplnila dotazník před dnešní kontrolou, denní spavost se zhoršila. Uvádí únik masky.",
+  "severity": "medium",
+  "read": false
+ },
+ {
+  "id": 2,
+  "created_at": "2026-11-27T06:00:00+01:00",
+  "patient_id": "S012",
+  "title": "3 noci bez přístroje",
+  "text": "Telemonitoring: přístroj nepoužit 3 noci po sobě. Doporučeno kontaktovat pacientku.",
+  "severity": "high",
+  "read": false
+ }
+]

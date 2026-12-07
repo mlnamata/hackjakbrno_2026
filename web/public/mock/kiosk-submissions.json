@@ -1,0 +1,62 @@
+[
+ {
+  "id": 1,
+  "patient_id": "S011",
+  "patient_display": "S011 · žena · 58 let",
+  "submitted_at": "2026-11-27T07:12:00+01:00",
+  "device": "tablet",
+  "ess_total": 13,
+  "label": "Středně těžká spavost",
+  "title": "Dotazník před kontrolou",
+  "bmi": 31.2,
+  "stored": "fhir"
+ },
+ {
+  "id": 2,
+  "patient_id": "S025",
+  "patient_display": "S025 · žena · 63 let",
+  "submitted_at": "2026-11-27T06:30:00+01:00",
+  "device": "telefon",
+  "ess_total": 7,
+  "label": "Normální spavost",
+  "title": "Vstupní dotazník",
+  "bmi": 27.4,
+  "stored": "fhir"
+ },
+ {
+  "id": 3,
+  "patient_id": "S040",
+  "patient_display": "S040 · žena · 51 let",
+  "submitted_at": "2026-11-26T14:42:00+01:00",
+  "device": "tablet",
+  "ess_total": 16,
+  "label": "Těžká spavost",
+  "title": "Vstupní dotazník",
+  "bmi": 34.9,
+  "stored": "fhir"
+ },
+ {
+  "id": 4,
+  "patient_id": "S018",
+  "patient_display": "S018 · muž · 52 let",
+  "submitted_at": "2026-11-26T10:12:00+01:00",
+  "device": "aplikace",
+  "ess_total": 9,
+  "label": "Hraniční spavost",
+  "title": "Dotazník před kontrolou",
+  "bmi": 29.1,
+  "stored": "fhir"
+ },
+ {
+  "id": 5,
+  "patient_id": "S052",
+  "patient_display": "S052 · muž · 39 let",
+  "submitted_at": "2026-11-25T13:24:00+01:00",
+  "device": "tablet",
+  "ess_total": 11,
+  "label": "Lehká spavost",
+  "title": "Vstupní dotazník",
+  "bmi": 26.0,
+  "stored": "fhir"
+ }
+]
