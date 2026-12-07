@@ -11,7 +11,7 @@ import { AidRequestToasts } from "@/components/aid-request-toast";
 import { ToastStack } from "@/components/toast";
 import { Logo } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
-import { PURPOSES, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
+import { PURPOSES, SUGAR_ENABLED, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";
 import { ArrowLeftRight, CalendarDays, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "lucide-react";
 
@@ -248,9 +248,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Suspense fallback={<HomeLink purpose="sleep" />}>
             <ActiveHomeLink />
           </Suspense>
-          <Suspense fallback={<div className="h-11" />}>
-            <ActivePurposeSwitch />
-          </Suspense>
+          {SUGAR_ENABLED && (
+            <Suspense fallback={<div className="h-11" />}>
+              <ActivePurposeSwitch />
+            </Suspense>
+          )}
           <div className="order-last basis-full lg:order-none lg:basis-auto">
             <Suspense fallback={<Nav path={null} role={null} />}>
               <ActiveNav role={me?.role ?? null} unread={unread} />
