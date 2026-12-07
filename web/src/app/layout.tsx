@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   applicationName: "ClinicFlow",
   // iPad: po „Přidat na plochu“ běží na celou obrazovku bez lišty Safari
   appleWebApp: { capable: true, title: "ClinicFlow", statusBarStyle: "default" },
-  icons: { icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" }, // favicon.svg = zjednodušená značka čitelná v 16 px
+  icons: { icon: [{ url: "/favicon.svg?v=3", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" }, // favicon.svg = zjednodušená značka čitelná v 16 px
   formatDetection: { telephone: false },
 };
 

@@ -1,6 +1,6 @@
 # 25 · Zadání pro logo a ikonu ClinicFlow
 
-Podklad pro grafika nebo generátor obrázků. Současná značka (srpek měsíce nad vlnou dechu v modrém čtverci) je jen provizorní.
+Podklad pro grafika nebo generátor obrázků. Nasazená značka (7. 12.): **srpek měsíce přeťatý vlnou dechu** (varianta D), soubory viz „Do aplikace patří“ níže.
 
 ## O projektu (pro kontext)
 
