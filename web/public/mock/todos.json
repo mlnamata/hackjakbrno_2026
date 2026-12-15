@@ -3,7 +3,7 @@
   {
    "id": 1,
    "text": "Zavolat S012 kvůli 3 nocím bez přístroje",
-   "due": "2026-11-27",
+   "due": "2026-12-16",
    "done": false,
    "overdue": false,
    "created_by": "Lékař",
@@ -12,7 +12,7 @@
   {
    "id": 2,
    "text": "Objednat S040 na první vyšetření (ESS 16)",
-   "due": "2026-11-30",
+   "due": "2026-12-19",
    "done": false,
    "overdue": false,
    "created_by": "Sestra",
@@ -21,7 +21,7 @@
   {
    "id": 3,
    "text": "Připravit masku velikosti M pro S011",
-   "due": "2026-11-26",
+   "due": "2026-12-15",
    "done": false,
    "overdue": true,
    "created_by": "Sestra",

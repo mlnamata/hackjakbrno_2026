@@ -1,19 +1,23 @@
 {
  "id": "S002",
  "display": "S002 · muž · 60 let",
+ "name": "Petr Kratochvíl",
+ "rc": "660501/2280",
+ "birth_date": "1966-05-01",
  "sex": "male",
  "age": 60,
  "dg": {
   "code": "G47.3",
   "text": "Zástava dýchání ve spánku (apnoe)"
  },
- "severity": null,
- "ahi_diag": null,
+ "severity": "severe",
+ "ahi_diag": 41.2,
  "ahi_residual": 1.1,
  "ess_last": 0,
- "ess_delta": null,
+ "ess_delta": -13,
  "on_pap": true,
- "adherence_30d_pct": 90.0,
+ "new_on_pap": false,
+ "adherence_30d_pct": 100.0,
  "adherence_category": "good",
  "alerts": [
   {
@@ -29,9 +33,26 @@
    "text": "Zástava dýchání ve spánku (apnoe)",
    "onset": "2022-09-01",
    "note": null
+  },
+  {
+   "code": "I10",
+   "text": "Arteriální hypertenze",
+   "onset": "2018-03-01",
+   "note": null
   }
  ],
- "medications": [],
+ "medications": [
+  {
+   "text": "Betaloc ZOK 50 mg",
+   "atc": "C07AB02",
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Tezeo 80 mg",
+   "atc": "C09CA07",
+   "dosage": "1-0-0"
+  }
+ ],
  "device": {
   "manufacturer": "Löwenstein",
   "model": "prisma SOFT max",
@@ -43,8 +64,18 @@
   "issued": "2022-11-16"
  },
  "anthropometry": {
+  "height_cm": 182.0,
+  "date": "2026-11-16",
   "weight_kg": 118,
-  "date": "2026-11-16"
+  "bmi": 36.7,
+  "neck_cm": 44.0,
+  "bp_sys": 127,
+  "bp_dia": 83,
+  "heart_rate": 66,
+  "waist_cm": 110,
+  "hip_cm": 108,
+  "waist_hip_ratio": 1.02,
+  "waist_height_ratio": 0.6
  },
  "entitlements": {
   "maska": {
@@ -64,6 +95,72 @@
    "entitled_now": true
   }
  },
+ "pap_plan": [
+  {
+   "due": "2023-02-16",
+   "months": 3,
+   "label": "Kontrola po 3 měsících",
+   "items": [],
+   "status": "missed"
+  },
+  {
+   "due": "2023-11-16",
+   "months": 12,
+   "label": "Roční kontrola",
+   "items": [
+    "hadice",
+    "filtry",
+    "maska"
+   ],
+   "status": "missed"
+  },
+  {
+   "due": "2024-11-16",
+   "months": 24,
+   "label": "Kontrola po 2 letech",
+   "items": [
+    "hadice",
+    "filtry",
+    "maska",
+    "zvlhcovac"
+   ],
+   "status": "missed"
+  },
+  {
+   "due": "2025-11-16",
+   "months": 36,
+   "label": "Kontrola po 3 letech",
+   "items": [
+    "hadice",
+    "filtry",
+    "maska"
+   ],
+   "status": "missed"
+  },
+  {
+   "due": "2026-11-16",
+   "months": 48,
+   "label": "Kontrola po 4 letech",
+   "items": [
+    "hadice",
+    "filtry",
+    "maska",
+    "zvlhcovac"
+   ],
+   "status": "done"
+  },
+  {
+   "due": "2027-11-16",
+   "months": 60,
+   "label": "Kontrola po 5 letech",
+   "items": [
+    "hadice",
+    "filtry",
+    "maska"
+   ],
+   "status": "next"
+  }
+ ],
  "vzp_code": {
   "code": "99979",
   "text": "Pacient chodí na kontroly + je dobrá spolupráce"

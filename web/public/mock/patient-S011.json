@@ -1,6 +1,9 @@
 {
  "id": "S011",
  "display": "S011 · žena · 58 let",
+ "name": "Kateřina Pokorná",
+ "rc": "686124/7390",
+ "birth_date": "1968-11-24",
  "sex": "female",
  "age": 58,
  "dg": {
@@ -13,6 +16,7 @@
  "ess_last": 9,
  "ess_delta": 4,
  "on_pap": true,
+ "new_on_pap": false,
  "adherence_30d_pct": 30.0,
  "adherence_category": "poor",
  "alerts": [
@@ -24,7 +28,7 @@
   {
    "code": "low_adherence",
    "severity": "high",
-   "text": "Adherence 30.0 % nocí ≥ 4 h za 30 dní"
+   "text": "Adherence 30,0 % nocí ≥ 4 h za 30 dní"
   },
   {
    "code": "ess_worse",
@@ -32,22 +36,39 @@
    "text": "ESS 5 → 9 (+4 b.)"
   }
  ],
- "next_visit": "2027-03-31",
+ "next_visit": "2027-04-19",
  "conditions": [
   {
    "code": "G47.3",
    "text": "Syndrom obstrukční spánkové apnoe",
-   "onset": "2025-11-20",
+   "onset": "2025-12-09",
    "note": "AHI 49.3/h"
   },
   {
    "code": "I10",
    "text": "Arteriální hypertenze",
-   "onset": "2021-12-19",
+   "onset": "2022-01-07",
+   "note": null
+  },
+  {
+   "code": "K21.9",
+   "text": "GERD",
+   "onset": "2018-11-14",
    "note": null
   }
  ],
- "medications": [],
+ "medications": [
+  {
+   "text": "Zorem 10 mg",
+   "atc": "C08CA01",
+   "dosage": "1-0-0"
+  },
+  {
+   "text": "Nolpaza 20 mg",
+   "atc": "A02BC02",
+   "dosage": "1-0-0"
+  }
+ ],
  "device": {
   "manufacturer": "ResMed",
   "model": "AirSense 10 AutoSet",
@@ -57,33 +78,60 @@
    "Tlak min": "7.8 cm H2O",
    "Tlak max": "13.8 cm H2O"
   },
-  "issued": "2026-01-30"
+  "issued": "2026-02-18"
  },
  "anthropometry": {
   "height_cm": 162.4,
-  "date": "2025-11-19",
-  "weight_kg": 79.1,
-  "bmi": 30.0,
-  "neck_cm": 38.5
+  "date": "2026-02-16",
+  "weight_kg": 77.5,
+  "bmi": 29.4,
+  "neck_cm": 38.5,
+  "bp_sys": 129,
+  "bp_dia": 86,
+  "heart_rate": 89,
+  "waist_cm": 109,
+  "hip_cm": 122,
+  "waist_hip_ratio": 0.89,
+  "waist_height_ratio": 0.67
  },
  "entitlements": {
   "maska": {
-   "due": "2027-01-30",
+   "due": "2027-02-18",
    "entitled_now": false
   },
   "filtry": {
-   "due": "2027-01-30",
+   "due": "2027-02-18",
    "entitled_now": false
   },
   "hadice": {
-   "due": "2027-01-30",
+   "due": "2027-02-18",
    "entitled_now": false
   },
   "zvlhcovac": {
-   "due": "2028-01-30",
+   "due": "2028-02-18",
    "entitled_now": false
   }
  },
+ "pap_plan": [
+  {
+   "due": "2026-05-18",
+   "months": 3,
+   "label": "Kontrola po 3 měsících",
+   "items": [],
+   "status": "done"
+  },
+  {
+   "due": "2027-02-18",
+   "months": 12,
+   "label": "Roční kontrola",
+   "items": [
+    "hadice",
+    "filtry",
+    "maska"
+   ],
+   "status": "next"
+  }
+ ],
  "vzp_code": {
   "code": "99978",
   "text": "Pacient chodí na kontroly + není dobrá spolupráce"

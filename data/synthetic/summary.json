@@ -1,11 +1,11 @@
 {
- "generated_for": "2026-11-27",
+ "generated_for": "2026-12-16",
  "patients": 65,
- "resources": 10563,
+ "resources": 10601,
  "by_type": {
   "Patient": 65,
   "QuestionnaireResponse": 231,
-  "Observation": 9279,
+  "Observation": 9317,
   "DiagnosticReport": 116,
   "Condition": 168,
   "Device": 57,
@@ -40,7 +40,7 @@
    "severity": "moderate",
    "ahi": 26.3,
    "story": "good",
-   "device_issued": "2026-02-19",
+   "device_issued": "2026-03-10",
    "device": "Löwenstein"
   },
   {
@@ -50,7 +50,7 @@
    "severity": "severe",
    "ahi": 49.3,
    "story": "declining",
-   "device_issued": "2026-01-30",
+   "device_issued": "2026-02-18",
    "device": "ResMed"
   },
   {
@@ -60,7 +60,7 @@
    "severity": "severe",
    "ahi": 72.7,
    "story": "declining",
-   "device_issued": "2025-10-01",
+   "device_issued": "2025-10-20",
    "device": "ResMed"
   },
   {
@@ -70,7 +70,7 @@
    "severity": "moderate",
    "ahi": 24.1,
    "story": "declining",
-   "device_issued": "2026-07-30",
+   "device_issued": "2026-08-18",
    "device": "Löwenstein"
   },
   {
@@ -80,7 +80,7 @@
    "severity": "severe",
    "ahi": 60.8,
    "story": "declining",
-   "device_issued": "2026-02-28",
+   "device_issued": "2026-03-19",
    "device": "Löwenstein"
   },
   {
@@ -90,7 +90,7 @@
    "severity": "severe",
    "ahi": 51.6,
    "story": "declining",
-   "device_issued": "2026-04-18",
+   "device_issued": "2026-05-07",
    "device": "Löwenstein"
   },
   {
@@ -100,7 +100,7 @@
    "severity": "moderate",
    "ahi": 22.2,
    "story": "leaky",
-   "device_issued": "2025-09-03",
+   "device_issued": "2025-09-22",
    "device": "Löwenstein"
   },
   {
@@ -110,7 +110,7 @@
    "severity": "severe",
    "ahi": 49.8,
    "story": "leaky",
-   "device_issued": "2026-07-30",
+   "device_issued": "2026-08-18",
    "device": "ResMed"
   },
   {
@@ -120,7 +120,7 @@
    "severity": "moderate",
    "ahi": 18.9,
    "story": "rising_ahi",
-   "device_issued": "2025-12-12",
+   "device_issued": "2025-12-31",
    "device": "ResMed"
   },
   {
@@ -130,7 +130,7 @@
    "severity": "moderate",
    "ahi": 29.5,
    "story": "missing",
-   "device_issued": "2026-05-09",
+   "device_issued": "2026-05-28",
    "device": "Löwenstein"
   },
   {
@@ -140,7 +140,7 @@
    "severity": "moderate",
    "ahi": 28.5,
    "story": "entitlement",
-   "device_issued": "2025-11-20",
+   "device_issued": "2025-12-09",
    "device": "ResMed"
   },
   {
@@ -150,7 +150,7 @@
    "severity": "severe",
    "ahi": 54.4,
    "story": "entitlement",
-   "device_issued": "2025-11-19",
+   "device_issued": "2025-12-08",
    "device": "ResMed"
   },
   {
@@ -160,7 +160,7 @@
    "severity": "severe",
    "ahi": 50.0,
    "story": "entitlement",
-   "device_issued": "2025-11-18",
+   "device_issued": "2025-12-07",
    "device": "Löwenstein"
   },
   {
@@ -178,7 +178,7 @@
    "severity": "moderate",
    "ahi": 17.3,
    "story": "good",
-   "device_issued": "2025-07-22",
+   "device_issued": "2025-08-10",
    "device": "ResMed"
   },
   {
@@ -188,7 +188,7 @@
    "severity": "moderate",
    "ahi": 20.6,
    "story": "good",
-   "device_issued": "2025-05-23",
+   "device_issued": "2025-06-11",
    "device": "ResMed"
   },
   {
@@ -198,7 +198,7 @@
    "severity": "severe",
    "ahi": 72.3,
    "story": "good",
-   "device_issued": "2025-04-19",
+   "device_issued": "2025-05-08",
    "device": "Löwenstein"
   },
   {
@@ -208,7 +208,7 @@
    "severity": "moderate",
    "ahi": 25.5,
    "story": "poor",
-   "device_issued": "2025-07-04",
+   "device_issued": "2025-07-23",
    "device": "ResMed"
   },
   {
@@ -218,7 +218,7 @@
    "severity": "moderate",
    "ahi": 25.3,
    "story": "good",
-   "device_issued": "2026-08-05",
+   "device_issued": "2026-08-24",
    "device": "Löwenstein"
   },
   {
@@ -236,7 +236,7 @@
    "severity": "severe",
    "ahi": 52.4,
    "story": "good",
-   "device_issued": "2025-11-18",
+   "device_issued": "2025-12-07",
    "device": "ResMed"
   },
   {
@@ -246,7 +246,7 @@
    "severity": "severe",
    "ahi": 70.3,
    "story": "good",
-   "device_issued": "2025-08-15",
+   "device_issued": "2025-09-03",
    "device": "ResMed"
   },
   {
@@ -256,7 +256,7 @@
    "severity": "moderate",
    "ahi": 26.1,
    "story": "poor",
-   "device_issued": "2025-05-30",
+   "device_issued": "2025-06-18",
    "device": "Löwenstein"
   },
   {
@@ -266,7 +266,7 @@
    "severity": "moderate",
    "ahi": 25.9,
    "story": "good",
-   "device_issued": "2026-05-27",
+   "device_issued": "2026-06-15",
    "device": "ResMed"
   },
   {
@@ -276,7 +276,7 @@
    "severity": "severe",
    "ahi": 46.7,
    "story": "poor",
-   "device_issued": "2026-10-18",
+   "device_issued": "2026-11-06",
    "device": "Löwenstein"
   },
   {
@@ -286,7 +286,7 @@
    "severity": "severe",
    "ahi": 52.4,
    "story": "good",
-   "device_issued": "2026-01-27",
+   "device_issued": "2026-02-15",
    "device": "ResMed"
   },
   {
@@ -296,7 +296,7 @@
    "severity": "moderate",
    "ahi": 23.8,
    "story": "good",
-   "device_issued": "2025-08-21",
+   "device_issued": "2025-09-09",
    "device": "ResMed"
   },
   {
@@ -306,7 +306,7 @@
    "severity": "moderate",
    "ahi": 17.8,
    "story": "good",
-   "device_issued": "2025-06-02",
+   "device_issued": "2025-06-21",
    "device": "ResMed"
   },
   {
@@ -324,7 +324,7 @@
    "severity": "severe",
    "ahi": 65.0,
    "story": "good",
-   "device_issued": "2025-11-02",
+   "device_issued": "2025-11-21",
    "device": "ResMed"
   },
   {
@@ -342,7 +342,7 @@
    "severity": "severe",
    "ahi": 71.4,
    "story": "good",
-   "device_issued": "2026-08-02",
+   "device_issued": "2026-08-21",
    "device": "Löwenstein"
   },
   {
@@ -352,7 +352,7 @@
    "severity": "moderate",
    "ahi": 20.1,
    "story": "poor",
-   "device_issued": "2026-04-18",
+   "device_issued": "2026-05-07",
    "device": "Löwenstein"
   },
   {
@@ -362,7 +362,7 @@
    "severity": "severe",
    "ahi": 49.3,
    "story": "poor",
-   "device_issued": "2025-08-30",
+   "device_issued": "2025-09-18",
    "device": "Löwenstein"
   },
   {
@@ -380,7 +380,7 @@
    "severity": "severe",
    "ahi": 32.7,
    "story": "poor",
-   "device_issued": "2025-10-04",
+   "device_issued": "2025-10-23",
    "device": "Löwenstein"
   },
   {
@@ -390,7 +390,7 @@
    "severity": "moderate",
    "ahi": 24.4,
    "story": "good",
-   "device_issued": "2025-12-21",
+   "device_issued": "2026-01-09",
    "device": "ResMed"
   },
   {
@@ -400,7 +400,7 @@
    "severity": "moderate",
    "ahi": 22.5,
    "story": "good",
-   "device_issued": "2026-02-26",
+   "device_issued": "2026-03-17",
    "device": "ResMed"
   },
   {
@@ -410,7 +410,7 @@
    "severity": "severe",
    "ahi": 33.6,
    "story": "poor",
-   "device_issued": "2026-07-23",
+   "device_issued": "2026-08-11",
    "device": "ResMed"
   },
   {
@@ -420,7 +420,7 @@
    "severity": "moderate",
    "ahi": 20.3,
    "story": "good",
-   "device_issued": "2025-06-25",
+   "device_issued": "2025-07-14",
    "device": "ResMed"
   },
   {
@@ -430,7 +430,7 @@
    "severity": "severe",
    "ahi": 67.5,
    "story": "good",
-   "device_issued": "2025-10-17",
+   "device_issued": "2025-11-05",
    "device": "ResMed"
   },
   {
@@ -440,7 +440,7 @@
    "severity": "moderate",
    "ahi": 22.0,
    "story": "good",
-   "device_issued": "2026-09-21",
+   "device_issued": "2026-10-10",
    "device": "ResMed"
   },
   {
@@ -450,7 +450,7 @@
    "severity": "severe",
    "ahi": 66.1,
    "story": "good",
-   "device_issued": "2025-11-13",
+   "device_issued": "2025-12-02",
    "device": "ResMed"
   },
   {
@@ -460,7 +460,7 @@
    "severity": "moderate",
    "ahi": 28.5,
    "story": "good",
-   "device_issued": "2025-08-06",
+   "device_issued": "2025-08-25",
    "device": "ResMed"
   },
   {
@@ -470,7 +470,7 @@
    "severity": "severe",
    "ahi": 32.7,
    "story": "good",
-   "device_issued": "2025-06-14",
+   "device_issued": "2025-07-03",
    "device": "Löwenstein"
   },
   {
@@ -480,7 +480,7 @@
    "severity": "moderate",
    "ahi": 25.3,
    "story": "good",
-   "device_issued": "2025-07-27",
+   "device_issued": "2025-08-15",
    "device": "ResMed"
   },
   {
@@ -490,7 +490,7 @@
    "severity": "moderate",
    "ahi": 29.7,
    "story": "good",
-   "device_issued": "2026-09-13",
+   "device_issued": "2026-10-02",
    "device": "Löwenstein"
   },
   {
@@ -500,7 +500,7 @@
    "severity": "severe",
    "ahi": 50.7,
    "story": "good",
-   "device_issued": "2025-08-28",
+   "device_issued": "2025-09-16",
    "device": "Löwenstein"
   },
   {
@@ -510,7 +510,7 @@
    "severity": "severe",
    "ahi": 42.1,
    "story": "good",
-   "device_issued": "2026-10-18",
+   "device_issued": "2026-11-06",
    "device": "ResMed"
   },
   {
@@ -520,7 +520,7 @@
    "severity": "moderate",
    "ahi": 16.4,
    "story": "good",
-   "device_issued": "2026-07-02",
+   "device_issued": "2026-07-21",
    "device": "Löwenstein"
   },
   {
@@ -530,7 +530,7 @@
    "severity": "moderate",
    "ahi": 29.9,
    "story": "good",
-   "device_issued": "2026-05-06",
+   "device_issued": "2026-05-25",
    "device": "Löwenstein"
   },
   {
@@ -540,7 +540,7 @@
    "severity": "severe",
    "ahi": 65.2,
    "story": "good",
-   "device_issued": "2025-06-12",
+   "device_issued": "2025-07-01",
    "device": "Löwenstein"
   },
   {
@@ -558,7 +558,7 @@
    "severity": "severe",
    "ahi": 74.9,
    "story": "good",
-   "device_issued": "2025-11-30",
+   "device_issued": "2025-12-19",
    "device": "ResMed"
   },
   {
@@ -568,7 +568,7 @@
    "severity": "moderate",
    "ahi": 26.0,
    "story": "good",
-   "device_issued": "2026-08-12",
+   "device_issued": "2026-08-31",
    "device": "ResMed"
   },
   {
@@ -586,7 +586,7 @@
    "severity": "moderate",
    "ahi": 23.1,
    "story": "good",
-   "device_issued": "2026-09-01",
+   "device_issued": "2026-09-20",
    "device": "ResMed"
   },
   {
@@ -596,7 +596,7 @@
    "severity": "severe",
    "ahi": 71.6,
    "story": "good",
-   "device_issued": "2026-07-14",
+   "device_issued": "2026-08-02",
    "device": "ResMed"
   },
   {
@@ -614,7 +614,7 @@
    "severity": "severe",
    "ahi": 58.4,
    "story": "poor",
-   "device_issued": "2026-03-05",
+   "device_issued": "2026-03-24",
    "device": "ResMed"
   },
   {

@@ -3,6 +3,7 @@
 
     python3 scripts/generate_synthetic.py            # zapíše data/synthetic/bundles/*.json + summary.json
     python3 scripts/generate_synthetic.py --check    # jen vygeneruje do paměti a ověří strukturu (CI)
+    python3 scripts/generate_synthetic.py --today 2026-11-27 --out /tmp/b   # jiný „dnešek“ a složka (testy backendu)
 
 Model a ID: docs/05_FHIR_MODEL.md. S001 a S002 přesně podle data/extrahovano/*.json.
 Všechno je syntetické (meta.tag synthetic), RČ záměrně s neplatnou kontrolní číslicí.
@@ -22,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "data/synthetic/bundles"
-TODAY = date(2026, 11, 27)
+TODAY = date(2026, 12, 16)  # středa, den ukázky
 BASE = "https://somnoflow.example.org/fhir"
 CS = f"{BASE}/CodeSystem/sleep-metric"
 TAG = {"system": f"{BASE}/tag", "code": "synthetic"}
@@ -1090,10 +1091,14 @@ def unique_names(generated: list) -> None:
 
 
 def main() -> int:
+    global TODAY, OUT
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true", help="jen vygenerovat a ověřit (CI)")
     ap.add_argument("--patients", type=int, default=60)
+    ap.add_argument("--today", type=date.fromisoformat, default=TODAY, help="„dnešek“ dat (testy: 2026-11-27)")
+    ap.add_argument("--out", type=Path, default=OUT, help="složka pro bundly")
     args = ap.parse_args()
+    TODAY, OUT = args.today, args.out.resolve()
     rng = random.Random(SEED)
     generated = [s001(), s002()] + [synthetic_patient(i, rng) for i in range(10, 10 + args.patients)]
     generated += [niv_patient(*p) for p in NIV_PATIENTS]  # modul NIV (docs/30), vlastní RNG
@@ -1113,7 +1118,7 @@ def main() -> int:
     for pid, res, _ in generated:
         (OUT / f"{pid}.json").write_text(json.dumps(bundle(res), ensure_ascii=False), encoding="utf-8")
     (OUT.parent / "summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"Zapsáno {len(generated)} bundlů ({len(all_res)} resources) do {OUT.relative_to(ROOT)}")
+    print(f"Zapsáno {len(generated)} bundlů ({len(all_res)} resources) do {OUT}")
     print(json.dumps(summary["by_type"], ensure_ascii=False))
     return 0
 

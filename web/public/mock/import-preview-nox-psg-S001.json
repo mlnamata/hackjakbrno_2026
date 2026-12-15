@@ -52,7 +52,7 @@
  "warnings": [
   {
    "code": "tst_mismatch",
-   "text": "Součet spánkových stadií (313.4 min) nesouhlasí s uvedeným TST (353 min), rozdíl 39.6 min. Ověřte ve zdrojové zprávě.",
+   "text": "Součet spánkových stadií (313,4 min) nesouhlasí s uvedeným TST (353 min), rozdíl 39,6 min. Ověřte ve zdrojové zprávě.",
    "severity": "medium"
   }
  ],

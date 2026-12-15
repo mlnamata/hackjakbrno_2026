@@ -1,157 +1,5 @@
 [
  {
-  "date": "2026-08-29",
-  "usage_h": 6.32,
-  "ahi": 1.51,
-  "leak_p95_l_min": 6.61,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-08-30",
-  "usage_h": 6.12,
-  "ahi": 0.64,
-  "leak_p95_l_min": 6.72,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-08-31",
-  "usage_h": 0,
-  "ahi": 0,
-  "leak_p95_l_min": 0,
-  "pressure_median_cmh2o": 0,
-  "humidifier": false
- },
- {
-  "date": "2026-09-01",
-  "usage_h": 9.64,
-  "ahi": 0.89,
-  "leak_p95_l_min": 3.64,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-02",
-  "usage_h": 7.7,
-  "ahi": 0.9,
-  "leak_p95_l_min": 4.8,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-03",
-  "usage_h": 0,
-  "ahi": 0,
-  "leak_p95_l_min": 0,
-  "pressure_median_cmh2o": 0,
-  "humidifier": false
- },
- {
-  "date": "2026-09-04",
-  "usage_h": 0,
-  "ahi": 0,
-  "leak_p95_l_min": 0,
-  "pressure_median_cmh2o": 0,
-  "humidifier": false
- },
- {
-  "date": "2026-09-05",
-  "usage_h": 0,
-  "ahi": 0,
-  "leak_p95_l_min": 0,
-  "pressure_median_cmh2o": 0,
-  "humidifier": false
- },
- {
-  "date": "2026-09-06",
-  "usage_h": 8.6,
-  "ahi": 0.69,
-  "leak_p95_l_min": 2.06,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": false
- },
- {
-  "date": "2026-09-07",
-  "usage_h": 7.14,
-  "ahi": 1.17,
-  "leak_p95_l_min": 4.88,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-08",
-  "usage_h": 0,
-  "ahi": 0,
-  "leak_p95_l_min": 0,
-  "pressure_median_cmh2o": 0,
-  "humidifier": false
- },
- {
-  "date": "2026-09-09",
-  "usage_h": 7.36,
-  "ahi": 1.81,
-  "leak_p95_l_min": 7.56,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-10",
-  "usage_h": 6.85,
-  "ahi": 1.35,
-  "leak_p95_l_min": 3.84,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-11",
-  "usage_h": 0,
-  "ahi": 0,
-  "leak_p95_l_min": 0,
-  "pressure_median_cmh2o": 0,
-  "humidifier": false
- },
- {
-  "date": "2026-09-12",
-  "usage_h": 0,
-  "ahi": 0,
-  "leak_p95_l_min": 0,
-  "pressure_median_cmh2o": 0,
-  "humidifier": false
- },
- {
-  "date": "2026-09-13",
-  "usage_h": 7.37,
-  "ahi": 1.16,
-  "leak_p95_l_min": 5.65,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-14",
-  "usage_h": 6.96,
-  "ahi": 0.41,
-  "leak_p95_l_min": 1.63,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-15",
-  "usage_h": 9.03,
-  "ahi": 0.37,
-  "leak_p95_l_min": 1.15,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": true
- },
- {
-  "date": "2026-09-16",
-  "usage_h": 6.83,
-  "ahi": 1.07,
-  "leak_p95_l_min": 5.62,
-  "pressure_median_cmh2o": 7.1,
-  "humidifier": false
- },
- {
   "date": "2026-09-17",
   "usage_h": 7.25,
   "ahi": 1.63,
@@ -718,5 +566,157 @@
   "leak_p95_l_min": 4.33,
   "pressure_median_cmh2o": 7.1,
   "humidifier": true
+ },
+ {
+  "date": "2026-11-27",
+  "usage_h": 7.27,
+  "ahi": 0.68,
+  "leak_p95_l_min": 2.1,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-11-28",
+  "usage_h": 8.42,
+  "ahi": 1.83,
+  "leak_p95_l_min": 0.01,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-11-29",
+  "usage_h": 7.05,
+  "ahi": 0.81,
+  "leak_p95_l_min": 4.74,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-11-30",
+  "usage_h": 7.28,
+  "ahi": 0.72,
+  "leak_p95_l_min": 0.3,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-01",
+  "usage_h": 7.44,
+  "ahi": 1.54,
+  "leak_p95_l_min": 7.16,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": false
+ },
+ {
+  "date": "2026-12-02",
+  "usage_h": 7.39,
+  "ahi": 0.34,
+  "leak_p95_l_min": 6.09,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": false
+ },
+ {
+  "date": "2026-12-03",
+  "usage_h": 7.61,
+  "ahi": 2.61,
+  "leak_p95_l_min": 5.27,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-04",
+  "usage_h": 8.05,
+  "ahi": 0.49,
+  "leak_p95_l_min": 3.61,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-05",
+  "usage_h": 7.05,
+  "ahi": 1.45,
+  "leak_p95_l_min": 3.88,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": false
+ },
+ {
+  "date": "2026-12-06",
+  "usage_h": 6.8,
+  "ahi": 2.27,
+  "leak_p95_l_min": 6.73,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-07",
+  "usage_h": 6.4,
+  "ahi": 0.85,
+  "leak_p95_l_min": 2.31,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-08",
+  "usage_h": 7.85,
+  "ahi": 0.52,
+  "leak_p95_l_min": 5.8,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-09",
+  "usage_h": 8.71,
+  "ahi": 0.51,
+  "leak_p95_l_min": 3.45,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-10",
+  "usage_h": 7.89,
+  "ahi": 0.39,
+  "leak_p95_l_min": 1.02,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-11",
+  "usage_h": 7.47,
+  "ahi": 1.01,
+  "leak_p95_l_min": 2.52,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": false
+ },
+ {
+  "date": "2026-12-12",
+  "usage_h": 7.36,
+  "ahi": 1.38,
+  "leak_p95_l_min": 4.34,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-13",
+  "usage_h": 8.04,
+  "ahi": 1.53,
+  "leak_p95_l_min": 4.59,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": false
+ },
+ {
+  "date": "2026-12-14",
+  "usage_h": 8.01,
+  "ahi": 0.54,
+  "leak_p95_l_min": 3.02,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": true
+ },
+ {
+  "date": "2026-12-15",
+  "usage_h": 5.81,
+  "ahi": 0.98,
+  "leak_p95_l_min": 6.32,
+  "pressure_median_cmh2o": 7.1,
+  "humidifier": false
  }
 ]

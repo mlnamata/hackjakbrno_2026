@@ -9,7 +9,8 @@ Jména, RČ a data narození bere z deterministické syntetické kohorty, aby of
 
 Všechno je vymyšlené (AGENTS.md §3): osoby z generátoru, RČ s neplatnou kontrolní číslicí, žádná skutečná data.
 Texty zpráv a poznámek odpovídají backendu (pi/backend/app/seed/demo_state.py). Deterministické: stejný seed,
-stejné soubory. „Dnešek“ ukázky je 27. 11. 2026 (stejně jako generátor kohorty).
+stejné soubory. „Dnešek“ ukázky je 16. 12. 2026 (stejně jako generátor kohorty). Pacienti, alerty a přehled:
+    python3 scripts/make_examples.py --today 2026-12-16 --out <tmp>, soubory zkopírovat sem, pak tento skript.
 """
 
 from __future__ import annotations
@@ -22,7 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MOCK = ROOT / "web/public/mock"
 BUNDLES = ROOT / "data/synthetic/bundles"
-TODAY = date(2026, 11, 27)  # pátek
+TODAY = date(2026, 12, 16)  # středa, den ukázky
 rng = random.Random("mediflow-web-mock")
 
 

@@ -3,8 +3,8 @@
   "id": 1,
   "patient_id": "S011",
   "patient_display": "S011 · žena · 58 let",
-  "created_at": "2026-11-27T04:12:00+01:00",
-  "updated_at": "2026-11-27T08:36:00+01:00",
+  "created_at": "2026-12-16T04:12:00+01:00",
+  "updated_at": "2026-12-16T08:36:00+01:00",
   "components": [
    "maska"
   ],
@@ -26,8 +26,8 @@
   "id": 2,
   "patient_id": "S017",
   "patient_display": "S017 · muž · 69 let",
-  "created_at": "2026-11-26T13:48:00+01:00",
-  "updated_at": "2026-11-27T01:24:00+01:00",
+  "created_at": "2026-12-15T13:48:00+01:00",
+  "updated_at": "2026-12-16T01:24:00+01:00",
   "components": [
    "filtry",
    "hadice"
@@ -53,8 +53,8 @@
   "id": 3,
   "patient_id": "S029",
   "patient_display": "S029 · muž · 57 let",
-  "created_at": "2026-11-25T09:00:00+01:00",
-  "updated_at": "2026-11-26T11:00:00+01:00",
+  "created_at": "2026-12-14T09:00:00+01:00",
+  "updated_at": "2026-12-15T11:00:00+01:00",
   "components": [
    "zvlhcovac"
   ],
@@ -76,8 +76,8 @@
   "id": 4,
   "patient_id": "S001",
   "patient_display": "S001 · žena · 72 let",
-  "created_at": "2026-11-24T09:00:00+01:00",
-  "updated_at": "2026-11-25T23:00:00+01:00",
+  "created_at": "2026-12-13T09:00:00+01:00",
+  "updated_at": "2026-12-14T23:00:00+01:00",
   "components": [
    "filtry"
   ],

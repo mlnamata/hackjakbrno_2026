@@ -6,7 +6,7 @@
   "topic_label": "Maska",
   "status": "open",
   "unread": 1,
-  "updated_at": "2026-11-27T07:00:00+01:00",
+  "updated_at": "2026-12-16T07:00:00+01:00",
   "last": {
    "author": "patient",
    "text": "Dobrý den, maska mi v noci uniká a budí mě to. Mám ji víc utáhnout?"
@@ -19,7 +19,7 @@
   "topic_label": "Přístroj",
   "status": "open",
   "unread": 1,
-  "updated_at": "2026-11-27T06:00:00+01:00",
+  "updated_at": "2026-12-16T06:00:00+01:00",
   "last": {
    "author": "patient",
    "text": "Přístroj ráno hlásí vysoký únik, ale maska sedí dobře. Je to v pořádku?"
@@ -32,7 +32,7 @@
   "topic_label": "Termín",
   "status": "open",
   "unread": 1,
-  "updated_at": "2026-11-26T18:00:00+01:00",
+  "updated_at": "2026-12-15T18:00:00+01:00",
   "last": {
    "author": "patient",
    "text": "Můžu si přesunout kontrolu o týden později? Budu na služební cestě."
@@ -45,7 +45,7 @@
   "topic_label": "Vyšetření",
   "status": "open",
   "unread": 1,
-  "updated_at": "2026-11-26T09:00:00+01:00",
+  "updated_at": "2026-12-15T09:00:00+01:00",
   "last": {
    "author": "patient",
    "text": "Jak dopadlo noční vyšetření? Kdy se dozvím výsledek?"
@@ -58,7 +58,7 @@
   "topic_label": "Jiné",
   "status": "open",
   "unread": 1,
-  "updated_at": "2026-11-25T20:00:00+01:00",
+  "updated_at": "2026-12-14T20:00:00+01:00",
   "last": {
    "author": "patient",
    "text": "Jedu na dovolenou do Chorvatska, potřebuji potvrzení pro letiště na přístroj?"

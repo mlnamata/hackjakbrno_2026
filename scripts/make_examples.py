@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Ukázkové odpovědi API (docs/04 §5) ze syntetické kohorty → shared/contracts/examples/*.json.
 
-    python3 scripts/generate_synthetic.py && python3 scripts/make_examples.py   # v prostředí backendu (pi/backend/requirements.txt)
+    python3 scripts/generate_synthetic.py --today 2026-11-27 && python3 scripts/make_examples.py   # v prostředí backendu
+    python3 scripts/make_examples.py --today 2026-12-16 --out /tmp/x   # jiný den (např. offline ukázka webu)
 
 Web je používá jako mock / offline režim, backend (C2) jako referenci tvaru. Tvary počítá přímo backend
 (app/services/patient_view.py), takže příklady = odpovědi API nad IRIS. V příkladech je jen pseudonym.
@@ -9,6 +10,7 @@ Web je používá jako mock / offline režim, backend (C2) jako referenci tvaru.
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 from collections import defaultdict
@@ -22,7 +24,7 @@ from app.services.datastore import group, load_bundles  # noqa: E402
 from app.services.patient_view import PatientView, comp  # noqa: E402
 
 OUT = ROOT / "shared/contracts/examples"
-TODAY = date(2026, 11, 27)  # = generate_synthetic.TODAY
+TODAY = date(2026, 11, 27)  # „dnešek“ kontraktních příkladů (testy backendu běží ke stejnému dni)
 
 
 def load() -> dict[str, dict[str, list[dict]]]:
@@ -95,6 +97,12 @@ def s001_imports() -> tuple[dict, dict]:
 
 
 def main() -> int:
+    global TODAY, OUT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--today", type=date.fromisoformat, default=TODAY)
+    ap.add_argument("--out", type=Path, default=OUT)
+    args = ap.parse_args()
+    TODAY, OUT = args.today, args.out.resolve()
     pts = {pid: PatientView(res, TODAY) for pid, res in load().items()}
     rows = [p.row() for p in pts.values()]
     alerts = sorted((a for p in pts.values() for a in p.alerts()),
@@ -155,7 +163,7 @@ def main() -> int:
     by_code = defaultdict(int)
     for a in alerts:
         by_code[a["code"]] += 1
-    print(f"Zapsáno {len(files)} příkladů do {OUT.relative_to(ROOT)}; varování: {dict(by_code)}")
+    print(f"Zapsáno {len(files)} příkladů do {OUT}; varování: {dict(by_code)}")
     print("Tíže:", dict(sev), "· adherence:", dict(adh), "· S001 severity", SEVERITY_CS.get(rows[0]["severity"]))
     return 0
 

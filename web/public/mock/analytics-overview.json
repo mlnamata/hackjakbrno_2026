@@ -1,18 +1,18 @@
 {
- "patients": 62,
+ "patients": 65,
  "on_pap": 54,
  "severity": {
   "mild": 1,
   "moderate": 30,
-  "severe": 30
+  "severe": 31
  },
  "adherence": {
   "good": 40,
   "risk": 1,
   "poor": 13
  },
- "ess_mean_change": -3.6,
- "open_alerts": 60,
- "minutes_saved_estimate": 1240,
- "today": "2026-11-27"
+ "ess_mean_change": -0.4,
+ "open_alerts": 61,
+ "minutes_saved_estimate": 1300,
+ "today": "2026-12-16"
 }

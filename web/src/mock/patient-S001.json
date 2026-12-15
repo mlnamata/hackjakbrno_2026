@@ -1,6 +1,9 @@
 {
  "id": "S001",
  "display": "S001 · žena · 72 let",
+ "name": "Alena Hrubá",
+ "rc": "545301/4170",
+ "birth_date": "1954-03-01",
  "sex": "female",
  "age": 72,
  "dg": {
@@ -9,11 +12,12 @@
  },
  "severity": "severe",
  "ahi_diag": 38.8,
- "ahi_residual": 1.9,
+ "ahi_residual": 2.1,
  "ess_last": 8,
  "ess_delta": null,
  "on_pap": true,
- "adherence_30d_pct": 93.3,
+ "new_on_pap": false,
+ "adherence_30d_pct": 86.7,
  "adherence_category": "good",
  "alerts": [],
  "next_visit": "2027-01-11",
@@ -74,7 +78,7 @@
   },
   {
    "text": "Betamed 20 mg",
-   "atc": null,
+   "atc": "C07AB05",
    "dosage": "1-0-0"
   },
   {
@@ -111,10 +115,17 @@
  },
  "anthropometry": {
   "height_cm": 158,
-  "date": "2026-10-29",
-  "weight_kg": 72,
-  "bmi": 28.8,
-  "neck_cm": 34
+  "date": "2026-11-10",
+  "weight_kg": 74,
+  "bmi": 29.6,
+  "neck_cm": 34,
+  "bp_sys": 121,
+  "bp_dia": 67,
+  "heart_rate": 68,
+  "waist_cm": 81,
+  "hip_cm": 112,
+  "waist_hip_ratio": 0.72,
+  "waist_height_ratio": 0.51
  },
  "entitlements": {
   "maska": {
@@ -134,6 +145,26 @@
    "entitled_now": false
   }
  },
+ "pap_plan": [
+  {
+   "due": "2027-02-12",
+   "months": 3,
+   "label": "Kontrola po 3 měsících",
+   "items": [],
+   "status": "next"
+  },
+  {
+   "due": "2027-11-12",
+   "months": 12,
+   "label": "Roční kontrola",
+   "items": [
+    "hadice",
+    "filtry",
+    "maska"
+   ],
+   "status": "planned"
+  }
+ ],
  "vzp_code": {
   "code": "99979",
   "text": "Pacient chodí na kontroly + je dobrá spolupráce"

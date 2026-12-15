@@ -8,7 +8,7 @@
   "name": "EpworthSleepinessScaleCz",
   "title": "Epworthská škála spavosti",
   "status": "active",
-  "date": "2026-11-27",
+  "date": "2026-12-16",
   "publisher": "MediFlow (Hack jak Brno 2026) dle formuláře FN Brno 4-1051/26/1",
   "description": "Dřímáte nebo usínáte v níže popsaných situacích? (nejedná se o únavu) Otázky se týkají Vašeho běžného života v poslední době. Pokud jste nějakou situaci neprožil, zkuste si představit, jak by Vás ovlivnila.",
   "copyright": "Epworth Sleepiness Scale © M. W. Johns 1990–1997. Pro produkční použití ověřit licenci českého znění (Mapi Research Trust).",
@@ -109,5 +109,5 @@
    }
   ]
  },
- "expires_at": "2026-11-27T08:15:00Z"
+ "expires_at": "2026-12-16T08:15:00Z"
 }

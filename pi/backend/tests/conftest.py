@@ -9,15 +9,20 @@ os.environ.setdefault("FHIR_TIMEOUT_S", "0.5")
 os.environ.setdefault("NOTIFY_AUTORUN", "0")
 os.environ.setdefault("CALENDAR_DEMO_SEED", "0")  # testy kalendáře si termíny zakládají samy
 
-# Čtení pacientů v testech ze syntetických bundlů (deterministické), „dnešek“ = den generování dat.
+# Čtení pacientů v testech ze syntetických bundlů (deterministické). Testy mají data i „dnešek“ pevně k 27. 11. 2026,
+# nezávisle na datu ukázky v data/synthetic/bundles (to se posouvá ke dni předvedení).
 _ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+TEST_TODAY = "2026-11-27"
 os.environ.setdefault("DATA_SOURCE", "bundles")
-os.environ.setdefault("BUNDLES_DIR", os.path.join(_ROOT, "data/synthetic/bundles"))
-os.environ.setdefault("CLOCK_TODAY", "2026-11-27")
-if not os.path.isdir(os.environ["BUNDLES_DIR"]) or not os.listdir(os.environ["BUNDLES_DIR"]):
+os.environ.setdefault("CLOCK_TODAY", TEST_TODAY)
+if "BUNDLES_DIR" not in os.environ:
     import subprocess
     import sys
-    subprocess.run([sys.executable, os.path.join(_ROOT, "scripts/generate_synthetic.py")], check=True)
+    _bundles = os.path.join(tempfile.gettempdir(), f"mediflow-test-bundles-{TEST_TODAY}", "bundles")
+    if not os.path.isdir(_bundles) or not os.listdir(_bundles):
+        subprocess.run([sys.executable, os.path.join(_ROOT, "scripts/generate_synthetic.py"),
+                        "--today", TEST_TODAY, "--out", _bundles], check=True, stdout=subprocess.DEVNULL)
+    os.environ["BUNDLES_DIR"] = _bundles
 
 
 import pytest  # noqa: E402
