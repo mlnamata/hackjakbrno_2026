@@ -9,7 +9,7 @@ import { Brand } from "@/components/logo";
 
 const STEPS = [
   ["1", "Vyplňte dotazník spavosti", "Jako pacient na telefonu nebo tabletu, asi minuta. Skóre ESS a BMI se spočítají samy."],
-  ["2", "Podívejte se do kliniky", "Vstupte jako lékař: odpovědi z telefonů jsou v přehledu, vedle nich varování a počítadlo ušetřeného času."],
+  ["2", "Podívejte se do kliniky", "Vstupte jako lékař: odpovědi z telefonů jsou v přehledu, vedle nich varování seřazená podle závažnosti."],
   ["3", "Nahrajte report z diagnostiky", "Soubor z Noxu se přiřadí pacientovi a upozorní na nesoulad v datech. Z něj vznikne zpráva s celou tabulkou."],
   ["4", "Pošlete zprávu do nemocničního systému", "Stejná zpráva do NIS-A (HL7 v2) a NIS-B (FHIR). Výměna systému = výměna jednoho konektoru."],
 ];

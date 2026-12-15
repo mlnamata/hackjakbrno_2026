@@ -14,7 +14,6 @@ const MOCK: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^\/analytics\/overview$/, () => "analytics-overview.json"],
   [/^\/patient-app\/demo-(S\d+)\/summary$/, (m) => `patient-app-summary-${m[1]}.json`],
   // provozní ukázka přehledu a kalendáře (web/scripts/make_demo_mock.py)
-  [/^\/analytics\/time-saved.*$/, () => "time-saved.json"],
   [/^\/appointments\/meta$/, () => "appointments-meta.json"],
   [/^\/appointments\?.*$/, () => "appointments.json"],
   [/^\/calendar\/closed-days\?.*$/, () => "closed-days.json"],

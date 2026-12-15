@@ -84,6 +84,7 @@ export const Stethoscope = make(P.Stethoscope, "Stethoscope");
 export const Syringe = make(P.Syringe, "Syringe");
 export const Package = make(P.Package, "Package");
 export const PackageCheck = make(P.CheckCircle, "PackageCheck");
+export const Check = make(P.Check, "Check", "bold");
 export const PackagePlus = make(P.PlusCircle, "PackagePlus");
 export const PackageX = make(P.XCircle, "PackageX");
 export const Users = make(P.Users, "Users");
