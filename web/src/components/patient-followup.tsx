@@ -54,7 +54,7 @@ export function PatientFollowup({ patientId }: { patientId: string }) {
         {d.findings.length > 0 && (
           <ul className="mb-4 space-y-2" aria-label="Nálezy za rok">
             {d.findings.map((f) => (
-              <li key={f.code} className={`rounded-lg border-l-4 px-4 py-2 ${f.severity === "info" ? "border-ok bg-ok-soft" : alertClass(f.severity)}`}>{f.text}</li>
+              <li key={f.code} className={`rounded-lg border px-4 py-2 ${f.severity === "info" ? "border-ok/30 bg-ok-soft" : alertClass(f.severity)}`}>{f.text}</li>
             ))}
           </ul>
         )}
@@ -70,7 +70,7 @@ export function PatientFollowup({ patientId }: { patientId: string }) {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-[0.92rem]">
               <thead>
-                <tr className="border-b border-line text-[0.75rem] uppercase tracking-wide text-muted">
+                <tr className="border-b border-line text-[0.75rem] text-muted">
                   <th className="py-2 pr-3 font-medium">Kolo</th><th className="py-2 pr-3 font-medium">Stav</th>
                   <th className="py-2 pr-3 font-medium">ESS</th><th className="py-2 pr-3 font-medium">Adherence</th>
                   <th className="py-2 font-medium">Reziduální AHI</th>

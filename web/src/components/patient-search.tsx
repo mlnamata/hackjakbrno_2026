@@ -155,7 +155,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
         <div role="tablist" aria-label="Registr" className="mt-2 grid grid-cols-2 border-b border-line">
           {([["local", "Lokální registr"], ["nis", "Kmenový registr"]] as const).map(([t, l]) => (
             <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => { setTab(t); setErr(null); }}
-              className={`min-h-12 border-b-2 text-[0.88rem] font-semibold uppercase tracking-wide ${tab === t ? "border-primary text-primary" : "border-transparent text-muted hover:text-foreground"}`}>{l}</button>
+              className={`min-h-12 border-b-2 text-[0.88rem] font-semibold ${tab === t ? "border-primary text-primary" : "border-transparent text-muted hover:text-foreground"}`}>{l}</button>
           ))}
         </div>
 
@@ -175,7 +175,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                   <input ref={quick} value={q} onChange={(e) => setQ(e.target.value)} data-testid="ps-quick" autoComplete="off"
                     className="h-12 w-full rounded-l-md border-2 border-primary px-3 text-[1rem] focus:outline-none" />
                 </label>
-                <button type="submit" disabled={busy} className="inline-flex h-12 items-center gap-2 rounded-r-md bg-primary px-6 font-semibold uppercase tracking-wide text-white hover:brightness-110 disabled:opacity-60">
+                <button type="submit" disabled={busy} className="inline-flex h-12 items-center gap-2 rounded-r-md bg-primary px-6 font-semibold text-white hover:brightness-110 disabled:opacity-60">
                   <Search className="size-5" aria-hidden="true" />Hledat
                 </button>
               </div>
@@ -189,7 +189,7 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
                   <input ref={quick} value={nisRc} onChange={(e) => setNisRc(e.target.value)} inputMode="numeric" autoComplete="off" placeholder="např. 751120/1000" data-testid="ps-nis-rc"
                     className="h-12 w-full rounded-l-md border-2 border-primary px-3 text-[1rem] focus:outline-none" />
                 </label>
-                <button type="submit" disabled={busy || nisRc.replace(/\D/g, "").length < 9} className="inline-flex h-12 items-center gap-2 rounded-r-md bg-primary px-6 font-semibold uppercase tracking-wide text-white hover:brightness-110 disabled:opacity-60">
+                <button type="submit" disabled={busy || nisRc.replace(/\D/g, "").length < 9} className="inline-flex h-12 items-center gap-2 rounded-r-md bg-primary px-6 font-semibold text-white hover:brightness-110 disabled:opacity-60">
                   <Search className="size-5" aria-hidden="true" />Hledat
                 </button>
               </div>
@@ -198,14 +198,14 @@ export function PatientSearch({ open, onClose, title = "Vyhledání pacienta", a
           )}
 
           <div className="mt-3 flex justify-end">
-            <button type="button" onClick={clear} className="min-h-10 rounded-md px-3 text-[0.85rem] font-semibold uppercase tracking-wide text-bad hover:bg-bad-soft">Vymazat kritéria</button>
+            <button type="button" onClick={clear} className="min-h-10 rounded-md px-3 text-[0.85rem] font-semibold text-bad hover:bg-bad-soft">Vymazat kritéria</button>
           </div>
           {err && <p role="alert" className="mt-2 text-[0.92rem] font-medium text-bad">{err}</p>}
 
           <div className="mt-2 overflow-x-auto">
             <table className="w-full min-w-[860px] text-left text-[0.92rem]">
               <thead>
-                <tr className="border-b border-line text-[0.75rem] uppercase tracking-wide text-muted">
+                <tr className="border-b border-line text-[0.75rem] text-muted">
                   <th className="py-2 pr-3 font-medium">Pacient</th><th className="py-2 pr-3 font-medium">Datum narození</th>
                   <th className="py-2 pr-3 font-medium">Rodné číslo</th><th className="py-2 pr-3 font-medium">Diagnóza · tíže</th>
                   <th className="py-2 pr-3 font-medium">PAP · adherence</th><th className="py-2 pr-3 font-medium">Kontrola</th><th className="py-2 text-right font-medium">Akce</th>

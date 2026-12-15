@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Search } from "@/components/icons";
-import { AdherenceBadge, Button, Card, Empty, ErrorBox, Loading, PageHeader, SeverityBadge, StatusDot } from "@/components/ui";
+import { AdherenceBadge, Card, Empty, ErrorBox, Loading, PageHeader, SeverityBadge, StatusDot } from "@/components/ui";
 import { api, czDate, fmt } from "@/lib/api";
 import type { PatientRow } from "@/lib/types";
 
@@ -65,8 +65,7 @@ export default function Patients() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Pacienti" sub={rows ? `${rows.length} pacientů ve spánkovém centru. Klikněte na řádek pro detail.` : "Načítám…"}
-        actions={<Button onClick={() => window.dispatchEvent(new Event("sf-patient-search"))}>Vyhledat pacienta (Alt+P)</Button>} />
+      <PageHeader title="Pacienti" sub={rows ? `${rows.length} pacientů ve spánkovém centru. Klikněte na řádek pro detail.` : "Načítám…"} />
       <div className="flex flex-wrap items-center gap-3">
         <label className="relative min-w-64 flex-1">
           <span className="sr-only">Hledat pacienta</span>
@@ -77,7 +76,7 @@ export default function Patients() {
         <div className="flex gap-1 rounded-lg bg-white p-1 ring-1 ring-inset ring-line" role="group" aria-label="Filtr pacientů">
           {(["all", "alerts", "new"] as const).map((k) => (
             <button key={k} type="button" onClick={() => setOnly(k)} aria-pressed={only === k}
-              className={`min-h-10 rounded-md px-3.5 text-[0.92rem] ${only === k ? "bg-primary font-semibold text-white" : "text-muted hover:text-foreground"}`}>
+              className={`min-h-10 rounded-md px-3.5 text-[0.92rem] ${only === k ? "bg-surface font-semibold text-foreground ring-1 ring-inset ring-line" : "text-muted hover:text-foreground"}`}>
               {{ all: "Všichni", alerts: "S varováním", new: "Nováčci (30 dní)" }[k]} <span className="tabular-nums">{counts[k]}</span>
             </button>
           ))}

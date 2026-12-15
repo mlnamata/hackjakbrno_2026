@@ -246,7 +246,7 @@ export function DocumentBuilder({ patientId }: { patientId: string }) {
               {groups.length === 0 && <p className="text-[0.9rem] text-muted">Všechny údaje z dat jsou v dokumentu.</p>}
               {groups.map(([group, items]) => (
                 <div key={group}>
-                  <h3 className="mb-2 text-[0.85rem] font-semibold uppercase tracking-wide text-muted">{group}</h3>
+                  <h3 className="mb-2 text-[0.85rem] font-semibold text-muted">{group}</h3>
                   <ul className="flex flex-col gap-2">
                     {items.map((b) => {
                       const config = blockConfig(b.kind);

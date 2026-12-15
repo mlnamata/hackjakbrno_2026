@@ -22,7 +22,7 @@ export function InsuranceExport({ patientId }: { patientId: string }) {
     <div className="mt-4 border-t border-line pt-4" data-testid="insurance-export">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <a href={`/api/v1/patients/${encodeURIComponent(patientId)}/insurance-export`} download
-          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 text-[0.95rem] font-semibold text-white hover:brightness-110">
+          className="inline-flex min-h-11 items-center gap-2 rounded-md bg-white px-4 text-[0.95rem] font-semibold text-foreground ring-1 ring-inset ring-line hover:bg-surface">
           <FileDown aria-hidden="true" className="size-4" />Export pro pojišťovnu (PDF)
         </a>
         <span className="text-[0.9rem] text-muted">jedno PDF k žádosti o přístroj, identifikaci pacienta doplní NIS</span>

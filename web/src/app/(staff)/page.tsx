@@ -22,7 +22,6 @@ import { SimDot } from "@/components/sim-dot";
 type Filter = "all" | "high" | "medium" | "low" | "new";
 const RANK = { high: 0, medium: 1, low: 2 } as const;
 const BAR: Record<string, string> = { high: "bg-bad", medium: "bg-warn", low: "bg-info" };
-const GREETING = (h: number) => (h < 10 ? "Dobré ráno," : h < 18 ? "Dobrý den," : "Dobrý večer,");
 const TXT: Record<string, string> = { high: "text-bad", medium: "text-warn", low: "text-info" };
 
 const AVATAR: Record<string, string> = { high: "bg-bad-soft text-bad", medium: "bg-warn-soft text-warn", low: "bg-info-soft text-info" };
@@ -77,7 +76,7 @@ function Group({ title, rows, onAck, newIds, names }: { title?: string; rows: Al
   return (
     <div className="mt-2">
       {title && (
-        <h3 className="mt-2 flex items-center gap-2 border-b border-line pb-2 text-[0.8rem] font-bold uppercase tracking-wide text-muted">
+        <h3 className="mt-2 flex items-center gap-2 border-b border-line pb-2 text-[0.8rem] font-bold text-muted">
           <span aria-hidden="true" className={`size-2 rounded-full ${BAR[rows[0].severity]}`} />
           {title}<span className="font-semibold normal-case tracking-normal">· {groups.length} {groups.length === 1 ? "pacient" : groups.length < 5 ? "pacienti" : "pacientů"}, {rows.length} varování</span>
         </h3>
@@ -104,7 +103,7 @@ function Tile({ label, value, sub, tone, alarm, icon: Icon, onClick, href, activ
   onClick?: () => void; href?: string; active?: boolean; children?: React.ReactNode;
 }) {
   const cls = `flex min-h-[5.25rem] w-full flex-col rounded-xl border px-3.5 py-2.5 text-left transition hover:border-primary ${
-    alarm && tone ? TILE_RING[tone] : "border-line bg-white"} ${active ? "ring-2 ring-primary" : ""} shadow-[var(--shadow-card)]`;
+    alarm && tone ? TILE_RING[tone] : "border-line bg-white"} ${active ? "ring-2 ring-primary" : ""}`;
   const body = (
     <>
       <span className="flex items-center gap-1.5 text-[0.78rem] font-semibold text-muted">
@@ -137,7 +136,7 @@ function AdherenceBar({ adh }: { adh: Record<string, number> }) {
 function Zone({ title, children, className = "", id }: { title: string; children: React.ReactNode; className?: string; id?: string }) {
   return (
     <section aria-label={title} id={id} className={`min-w-0 scroll-mt-4 ${className}`}>
-      <h2 className="mb-2 text-[0.78rem] font-bold uppercase tracking-wide text-muted">{title}</h2>
+      <h2 className="mb-2 text-[0.95rem] font-bold text-foreground">{title}</h2>
       {children}
     </section>
   );
@@ -145,10 +144,8 @@ function Zone({ title, children, className = "", id }: { title: string; children
 
 export default function Dashboard() {
   const [me, setMe] = useState<{ label: string } | null>(null);
-  const [greeting, setGreeting] = useState("Dobrý den,");
-  useEffect(() => { // pozdrav podle hodiny až v prohlížeči (Next 16: žádné new Date() při renderu)
-    fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null))
-      .finally(() => setGreeting(GREETING(new Date().getHours())));
+  useEffect(() => {
+    fetch("/api/auth/me", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then(setMe).catch(() => setMe(null));
   }, []);
   const [ov, setOv] = useState<Overview | null>(null);
   const [alerts, setAlerts] = useState<Alert[] | null>(null);
@@ -202,11 +199,11 @@ export default function Dashboard() {
   return (
     <div className="space-y-5 lg:[zoom:0.9]">
       <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-        <h1 className="min-w-0 text-[1.6rem] font-extrabold leading-tight tracking-[-0.02em] text-foreground">
-          <span className="font-semibold text-muted">{greeting}</span> {me?.label ?? "Přehled"}
+        <h1 className="min-w-0 text-[1.5rem] font-bold leading-tight tracking-tight text-foreground">
+          Přehled{me && <span className="ml-2 text-[1rem] font-medium text-muted">{me.label}</span>}
         </h1>
-        <p className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-line bg-white px-3 text-[0.9rem] font-bold text-foreground shadow-[var(--shadow-card)]">
-          <CalendarDays aria-hidden="true" className="size-5 text-primary" />
+        <p className="inline-flex items-center gap-2 text-[0.9rem] font-medium text-muted">
+          <CalendarDays aria-hidden="true" weight="regular" className="size-[18px]" />
           {ov ? (ov.today ? `Stav k ${czDate(ov.today)}` : "Aktuální stav") : "Načítám…"}
           <SimDot show={lastSource === "offline" || (!!ov && !ov.today)} />
         </p>
@@ -234,7 +231,7 @@ export default function Dashboard() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <Zone title="K vyřízení" id="worklist">
-          <div className="rounded-[var(--radius-card)] border border-line bg-white px-4 pb-3 pt-3 shadow-[var(--shadow-card)]">
+          <div className="rounded-[var(--radius-card)] border border-line bg-white px-4 pb-3 pt-3">
             <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-line">
               <h3 id="wl" className="flex items-center gap-2 text-[1.05rem] font-extrabold tracking-tight">
                 Varování

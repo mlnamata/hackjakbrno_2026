@@ -1,4 +1,4 @@
-// Sada ikon aplikace: Phosphor Icons (https://phosphoricons.com, licence MIT), řez „duotone“ (obrys + jemná
+// Sada ikon aplikace: Phosphor Icons (https://phosphoricons.com, licence MIT), řez „regular“ (tenký obrys; dřív duotone, obrys + jemná
 // výplň v barvě textu), který ladí s kartami nového vzhledu. Ikony se exportují pod názvy, které aplikace
 // používala dřív (Lucide), takže stránky stačí importovat odsud. Nová ikona = jeden řádek níže.
 // SSR varianta balíčku funguje v serverových i klientských komponentách.
@@ -10,7 +10,7 @@ import * as P from "@phosphor-icons/react/ssr";
 export type LucideIcon = Icon;
 export type AppIcon = Icon;
 
-const WEIGHT: IconWeight = "duotone";
+const WEIGHT: IconWeight = "regular"; // tenký obrys; duotone působil vygenerovaně
 
 function make(C: Icon, name: string, weight: IconWeight = WEIGHT): Icon {
   // strokeWidth z dřívějších ikon Phosphor nepotřebuje (kreslí výplní), proto ho zahodíme

@@ -35,9 +35,9 @@ export function PatientNav({ patientId }: { patientId: string }) {
   const items = ITEMS.filter((i) => role !== "nurse" || i.nurse);
   return (
     <nav aria-label="Menu pacienta" data-testid="patient-nav"
-      className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center gap-x-1 gap-y-1 rounded-[var(--radius-card)] border border-line/70 bg-white/95 px-2 py-1.5 shadow-[var(--shadow-card)] backdrop-blur">
+      className="sticky top-0 z-20 flex flex-wrap items-end gap-x-5 border-b border-line bg-[var(--canvas)]/95 backdrop-blur">
       {who && (
-        <span className="mr-2 hidden min-w-0 max-w-64 truncate px-2 text-[0.9rem] font-semibold text-foreground md:inline" title={who.display}>
+        <span className="mr-3 hidden min-h-11 min-w-0 max-w-64 items-center truncate border-r border-line pr-5 text-[0.95rem] font-bold text-foreground md:inline-flex" title={who.display}>
           {who.name ?? who.display}
         </span>
       )}
@@ -46,8 +46,8 @@ export function PatientNav({ patientId }: { patientId: string }) {
         const Icon = i.icon;
         return (
           <Link key={i.label} href={i.href(patientId)} aria-current={active ? "page" : undefined}
-            className={`inline-flex min-h-10 items-center gap-1.5 rounded-lg px-3 text-[0.9rem] font-semibold transition-colors ${active ? "bg-primary text-white" : "text-foreground/80 hover:bg-primary-soft hover:text-foreground"}`}>
-            <Icon aria-hidden="true" className="size-5" />{i.label}
+            className={`-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 text-[0.92rem] transition-colors ${active ? "border-primary font-semibold text-foreground" : "border-transparent text-muted hover:border-line hover:text-foreground"}`}>
+            <Icon aria-hidden="true" className="size-[18px]" />{i.label}
           </Link>
         );
       })}

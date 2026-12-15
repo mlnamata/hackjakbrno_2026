@@ -106,17 +106,19 @@ function PatientPage() {
         <ModuleCards patientId={id} />
 
         <Card title="Zprávy, žádosti a objednávky" description="Vše se předvyplní z dat pacienta, AI části potvrzujete vy.">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Link href={`/pacienti/${id}/dokument`} className={linkButton("primary")}><FilePenLine aria-hidden="true" className="size-4" />Tvorba dokumentu</Link>
             {sleep && TEMPLATES.map((t) => (
               <Button key={t.id} variant="secondary" disabled={busy} onClick={() => newReport(t.id)}>{t.label}</Button>
             ))}
-            <Link href={`/pacienti/${id}/kontrola`} className={linkButton("secondary")} data-testid="visit-checklist-link">Kontrolní list před návštěvou</Link>
-            <Link href={`/kalendar?novy=${id}`} className={linkButton("secondary")}>Objednat termín</Link>
-            <Link href={`/pacienti/${id}/epoukaz`} className={linkButton("secondary")}>ePoukaz</Link>
-            {sleep && <Link href={`/pacienti/${id}/protokol`} className={linkButton("secondary")}>Noční protokol (PSG)</Link>}
-            {sleep && <Link href={`/pacienti/${id}/objednavka`} className={linkButton("secondary")} data-testid="order-new">Objednat pomůcky (ePoukaz)</Link>}
           </div>
+          <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[0.92rem]">
+            <Link href={`/pacienti/${id}/kontrola`} className="font-semibold text-primary hover:underline" data-testid="visit-checklist-link">Kontrolní list před návštěvou</Link>
+            <Link href={`/kalendar?novy=${id}`} className="font-semibold text-primary hover:underline">Objednat termín</Link>
+            <Link href={`/pacienti/${id}/epoukaz`} className="font-semibold text-primary hover:underline">ePoukaz</Link>
+            {sleep && <Link href={`/pacienti/${id}/protokol`} className="font-semibold text-primary hover:underline">Noční protokol (PSG)</Link>}
+            {sleep && <Link href={`/pacienti/${id}/objednavka`} className="font-semibold text-primary hover:underline" data-testid="order-new">Objednat pomůcky</Link>}
+          </p>
           {sleep && <InsuranceExport patientId={id} />}
         </Card>
 
@@ -146,7 +148,7 @@ function PatientPage() {
         <Card title={`Varování (${p.alerts.length})`}>
           <ul className="space-y-2">
             {p.alerts.map((a) => (
-              <li key={a.code} className={`rounded-lg border-l-4 px-4 py-2.5 ${alertClass(a.severity)}`}>
+              <li key={a.code} className={`rounded-lg border px-4 py-2.5 ${alertClass(a.severity)}`}>
                 <span className="font-semibold">{alertLabel(a.code)}</span> <span className="text-foreground/80">{a.text}</span>
               </li>
             ))}

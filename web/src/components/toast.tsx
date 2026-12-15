@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { X, type LucideIcon } from "@/components/icons";
 
 export type ToastTone = "primary" | "ok" | "info" | "warn";
-const BORDER: Record<ToastTone, string> = { primary: "border-l-primary", ok: "border-l-ok", info: "border-l-info", warn: "border-l-warn" };
 const ICON: Record<ToastTone, string> = { primary: "text-primary", ok: "text-ok", info: "text-info", warn: "text-warn" };
 
 export const TOAST_MS = 12_000;
@@ -22,7 +21,7 @@ export function ToastCard({ icon: Icon, title, tone = "primary", onClose, testId
   { icon: LucideIcon; title: string; tone?: ToastTone; onClose: () => void; testId: string; children: ReactNode }) {
   return (
     <div role="status" data-testid={testId}
-      className={`pointer-events-auto flex items-start gap-3 rounded-lg border border-line border-l-4 ${BORDER[tone]} bg-white p-3 shadow-lg`}>
+      className={`pointer-events-auto flex items-start gap-3 rounded-lg border border-line bg-white p-3 shadow-[var(--shadow-lift)]`}>
       <Icon aria-hidden="true" className={`mt-0.5 size-5 shrink-0 ${ICON[tone]}`} />
       <div className="min-w-0 flex-1">
         <p className="font-semibold">{title}</p>

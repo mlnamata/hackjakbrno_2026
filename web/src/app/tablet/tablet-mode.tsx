@@ -110,7 +110,7 @@ export function TabletMode() {
       </div>
       {unlocking && <Unlock onClose={() => setUnlocking(false)} onOk={() => router.replace("/tablet?konec=1")} />}
       <div className="m-auto flex max-w-xl flex-col gap-4 text-center" role="status" aria-live="polite">
-        <p className="text-sm font-semibold uppercase tracking-wide text-muted">Tablet</p>
+        <p className="text-sm font-semibold text-muted">Tablet</p>
         <h1 className="text-5xl font-bold" data-testid="tablet-title">{tablet.name}</h1>
         <p className="text-2xl text-muted">Čeká na pokyn od personálu. Dotazník se otevře sám.</p>
         <p className={`mx-auto flex items-center gap-2 rounded-full px-4 py-2 text-base font-medium ${online ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>

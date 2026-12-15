@@ -70,7 +70,7 @@ export function VisitChecklist({ patientId }: { patientId: string }) {
       </div>
 
       <header className="border-b-2 border-foreground pb-3">
-        <p className="text-[0.8rem] font-semibold uppercase tracking-wide text-muted">Kontrolní list před návštěvou · spánkové centrum</p>
+        <p className="text-[0.8rem] font-semibold text-muted">Kontrolní list před návštěvou · spánkové centrum</p>
         <h1 className="text-[1.8rem] font-bold">{p.name ?? p.display}</h1>
         <p className="text-muted">{p.display}{p.rc ? ` · RČ ${p.rc}` : ""}{p.birth_date ? ` · nar. ${czDate(p.birth_date)}` : ""}</p>
         <p className="mt-1">Kontrola: <strong>{p.next_visit ? czDate(p.next_visit) : "termín není naplánovaný"}</strong>

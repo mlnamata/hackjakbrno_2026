@@ -197,7 +197,7 @@ export function EpoukazModule({ patientId }: { patientId: string }) {
               {warnings && warnings.length > 0 && (
                 <div className="space-y-2" data-testid="epk-warnings">
                   {warnings.map((w) => (
-                    <div key={w.key} role="alert" className="flex flex-wrap items-center gap-3 rounded-md border-l-4 border-l-warn bg-warn-soft px-4 py-3">
+                    <div key={w.key} role="alert" className="flex flex-wrap items-center gap-3 rounded-md border border-warn/30 bg-warn-soft px-4 py-3">
                       <p className="min-w-60 flex-1">{w.text}</p>
                       <label className="flex min-h-11 items-center gap-2 rounded-md bg-white px-3 font-semibold ring-1 ring-inset ring-line">
                         <input type="checkbox" className="size-5" checked={acked.has(w.key)} data-testid={`epk-ack-${w.key}`}

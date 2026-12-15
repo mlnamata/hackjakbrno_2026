@@ -95,7 +95,7 @@ export function PatientAppCard({ patientId, display }: { patientId: string; disp
   return (
     <Card title="Mobilní aplikace pacienta" description="hodnoty, upozornění, žádost o pomůcky">
       <div className="flex flex-wrap items-center gap-3">
-        <Button onClick={() => setOpen(true)}>Zobrazit QR kód pro pacienta</Button>
+        <Button variant="secondary" onClick={() => setOpen(true)}>Zobrazit QR kód pro pacienta</Button>
         <span className="text-[0.92rem] text-muted">Pacient ho naskenuje telefonem a aplikaci si přidá na plochu.</span>
       </div>
       {open && <Sheet patientId={patientId} display={display} onClose={() => setOpen(false)} />}

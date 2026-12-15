@@ -17,28 +17,34 @@ import { ArrowLeftRight, Bell, CalendarDays, Search, ChevronsUpDown, ClipboardLi
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[]; also?: string[] }; // also: další cesty téže kategorie
-// Sidebar: každodenní práce na klinice. Systémové stránky jsou v menu profilu dole (docs/24 §3.3).
-const NAV: Item[][] = [
-  [
-    { href: "/", label: "Přehled", icon: LayoutGrid, roles: ["admin", "doctor", "nurse", "demo"] },
-    { href: "/pacienti", label: "Pacienti", icon: Users, roles: ["admin", "doctor", "nurse", "demo"] },
-    { href: "/kiosk", label: "Dotazník pro pacienta", icon: Tablet, roles: ["admin", "doctor", "nurse", "demo"] },
-    { href: "/zpravy-pacientu", label: "Zprávy pacientů", icon: MessagesSquare, roles: ["admin", "doctor", "nurse", "demo"] },
-    { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ["admin", "doctor", "nurse", "demo"] },
+type Group = { title?: string; items: Item[] };
+const ALL: Role[] = ["admin", "doctor", "nurse", "demo"];
+// Sidebar: každodenní práce na klinice, seskupená podle toho, k čemu slouží. Systémové stránky jsou v menu profilu dole.
+const NAV: Group[] = [
+  { items: [
+    { href: "/", label: "Přehled", icon: LayoutGrid, roles: ALL },
+    { href: "/pacienti", label: "Pacienti", icon: Users, roles: ALL },
+    { href: "/kalendar", label: "Kalendář", icon: CalendarDays, roles: ALL },
+  ] },
+  { title: "Pacienti", items: [
+    { href: "/zpravy-pacientu", label: "Zprávy pacientů", icon: MessagesSquare, roles: ALL },
+    { href: "/kiosk", label: "Dotazník pro pacienta", icon: Tablet, roles: ALL },
     // Pomůcky a ePoukazy jsou jedna kategorie, mezi stránkami přepínají záložky (components/aids-tabs.tsx)
-    { href: "/pomucky", label: "Pomůcky a ePoukazy", icon: Package, roles: ["admin", "doctor", "nurse", "demo"], also: ["/epoukaz"] },
-    { href: "/objednavky", label: "Objednávky", icon: ClipboardList, roles: ["admin", "doctor", "nurse", "demo"] },
-    { href: "/import", label: "Import dat", icon: FileUp, roles: ["admin", "doctor", "nurse", "demo"] },
+    { href: "/pomucky", label: "Pomůcky a ePoukazy", icon: Package, roles: ALL, also: ["/epoukaz"] },
+    { href: "/objednavky", label: "Objednávky", icon: ClipboardList, roles: ALL },
+  ] },
+  { title: "Dokumenty a data", items: [
+    { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ALL },
+    { href: "/import", label: "Import dat", icon: FileUp, roles: ALL },
     { href: "/vyzkum", label: "Výzkum a kohorty", icon: FlaskConical, roles: ["admin", "doctor", "demo"] },
-    { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ["admin", "doctor", "nurse", "demo"] },
-  ],
+  ] },
 ];
 // Cukr (náhled modulu diabetologie, /diabetes): zatím jen přehled a pacienti, zbytek jádra sdílí se Spánkem.
-const NAV_SUGAR: Item[][] = [
-  [
-    { href: "/diabetes", label: "Přehled", icon: LayoutGrid, roles: ["admin", "doctor", "nurse", "demo"] },
-    { href: "/diabetes/pacienti", label: "Pacienti", icon: Users, roles: ["admin", "doctor", "nurse", "demo"] },
-  ],
+const NAV_SUGAR: Group[] = [
+  { items: [
+    { href: "/diabetes", label: "Přehled", icon: LayoutGrid, roles: ALL },
+    { href: "/diabetes/pacienti", label: "Pacienti", icon: Users, roles: ALL },
+  ] },
 ];
 const HOMES = ["/", "/diabetes"];
 const SYSTEM: Item[] = [
@@ -92,10 +98,10 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
   const sysActive = items.some((n) => path?.startsWith(n.href));
   const initials = (me?.label ?? "?").replace(/^(MUDr|MVDr|Mgr|Bc)\.\s*/i, "").replace(/\([^)]*\)/g, "").split(/\s+/).map((w) => w.match(/\p{L}/u)?.[0] ?? "").join("").slice(0, 2).toUpperCase() || "?";
   return (
-    <div ref={ref} className="relative shrink-0 px-4 py-3 lg:border-t lg:border-line lg:px-3 lg:pb-4">
+    <div ref={ref} className="relative shrink-0 px-4 py-3 lg:border-t lg:border-line lg:px-3 lg:py-2">
       {open && (
         <div id="profile-menu" data-testid="profile-menu"
-          className="absolute right-4 top-full z-50 mt-1 w-64 rounded-2xl border border-line bg-background p-2 shadow-[var(--shadow-lift)] lg:inset-x-3 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0 lg:w-auto">
+          className="absolute right-4 top-full z-50 mt-1 w-64 rounded-lg border border-line bg-background p-1.5 shadow-[var(--shadow-lift)] lg:inset-x-3 lg:bottom-full lg:top-auto lg:mb-1 lg:mt-0 lg:w-auto">
           {items.length > 0 && (
             <nav aria-label="Systém">
               <ul className="flex flex-col gap-0.5">
@@ -131,11 +137,11 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
       )}
       <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="profile-menu"
         data-testid="profile-button"
-        className={`flex min-h-12 w-full min-w-0 items-center gap-3 rounded-xl px-2 text-left hover:bg-surface ${open || sysActive ? "bg-surface" : ""}`}>
-        <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-primary text-[0.85rem] font-bold text-white">{initials}</span>
+        className={`flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md px-2 text-left hover:bg-surface ${open || sysActive ? "bg-surface" : ""}`}>
+        <span aria-hidden="true" className="grid size-8 shrink-0 place-items-center rounded-full border border-line bg-surface text-[0.75rem] font-bold text-foreground">{initials}</span>
         <span className="hidden min-w-0 flex-1 lg:block">
-          <span className="block truncate text-[0.95rem] font-bold text-foreground">{me?.label ?? "Přihlašuji…"}</span>
-          {me && me.label !== ROLE_CS[me.role] && <span className="block truncate text-[0.82rem] text-muted">{ROLE_CS[me.role]}</span>}
+          <span className="block truncate text-[0.88rem] font-semibold text-foreground">{me?.label ?? "Přihlašuji…"}</span>
+          {me && me.label !== ROLE_CS[me.role] && <span className="block truncate text-[0.75rem] text-muted">{ROLE_CS[me.role]}</span>}
         </span>
         {/* název tlačítka = viditelný text + popis pro čtečky (WCAG 2.5.3 Label in Name) */}
         <span className="sr-only lg:hidden">{me?.label ?? "Přihlašuji…"}</span>
@@ -146,32 +152,49 @@ function ProfileMenu({ me }: { me: { role: Role; label: string; ownPassword?: bo
   );
 }
 
+/** Položka menu: tenká ikona, aktivní stránku značí svislá čárka u okraje a tučné písmo, žádná barevná pilulka. */
+function NavLink({ n, active, badge }: { n: Item; active: boolean; badge?: ReactNode }) {
+  return (
+    <Link href={n.href} aria-current={active ? "page" : undefined}
+      className={`relative flex min-h-10 items-center gap-2.5 rounded-md px-2.5 text-[0.9rem] lg:min-h-9 ${active
+        ? "bg-surface font-semibold text-foreground before:absolute before:-left-3 before:top-1.5 before:bottom-1.5 before:w-[3px] before:rounded-r before:bg-primary"
+        : "font-medium text-foreground/75 hover:bg-surface hover:text-foreground"}`}>
+      <n.icon aria-hidden="true" weight="regular" className={`size-[18px] shrink-0 ${active ? "text-primary" : "text-muted"}`} />
+      <span className="truncate">{n.label}</span>
+      {badge}
+    </Link>
+  );
+}
+
+function Count({ n, tone, label, testId }: { n: number; tone: "bad" | "neutral"; label: string; testId?: string }) {
+  return (
+    <span aria-label={label} data-testid={testId}
+      className={`ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded px-1 text-[0.72rem] font-bold tabular-nums ${tone === "bad" ? "bg-bad text-white" : "bg-line text-foreground"}`}>{n}</span>
+  );
+}
+
 function Nav({ path, role, unread = 0, threads = 0 }: { path: string | null; role: Role | null; unread?: number; threads?: number }) {
   const nav = purposeFromPath(path) === "sugar" ? NAV_SUGAR : NAV;
   return (
-    <nav aria-label="Hlavní navigace" className="flex flex-wrap gap-1 lg:flex-col lg:gap-4">
-      {nav.map((group, gi) => (
-        <ul key={gi} className={`flex flex-wrap gap-1 lg:flex-col ${gi ? "lg:border-t lg:border-line lg:pt-4" : ""}`}>
-          {group.filter((n) => role === null || n.roles.includes(role)).map((n) => {
-            const active = path !== null && (HOMES.includes(n.href) ? path === n.href : [n.href, ...(n.also ?? [])].some((h) => path.startsWith(h)));
-            return (
-              <li key={n.href}>
-                <Link href={n.href} aria-current={active ? "page" : undefined}
-                  className={`relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-[0.95rem] transition ${active ? "bg-primary-soft font-bold text-primary" : "font-semibold text-foreground/70 hover:bg-surface hover:text-foreground"}`}>
-                  <n.icon aria-hidden="true" className="size-[22px] shrink-0" />
-                  <span className="truncate">{n.label}</span>
-                  {n.href === "/zpravy-pacientu" && threads > 0 && (
-                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-warn px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${threads} zpráv čeká na odpověď`} data-testid="nav-threads">{threads}</span>
-                  )}
-                  {n.href === "/" && unread > 0 && (
-                    <span className="ml-auto inline-flex min-w-6 items-center justify-center rounded-full bg-bad px-1.5 text-[0.8rem] font-bold text-white" aria-label={`${unread} nepřečtených zpráv pro lékaře`}>{unread}</span>
-                  )}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ))}
+    <nav aria-label="Hlavní navigace" className="flex flex-wrap gap-1 lg:flex-col lg:gap-5">
+      {nav.map((g, gi) => {
+        const items = g.items.filter((n) => role === null || n.roles.includes(role));
+        if (!items.length) return null;
+        return (
+          <div key={gi} className="contents lg:block">
+            {g.title && <p className="mb-1 hidden px-2.5 text-[0.75rem] font-semibold text-muted lg:block">{g.title}</p>}
+            <ul className="contents lg:flex lg:flex-col lg:gap-px">
+              {items.map((n) => {
+                const active = path !== null && (HOMES.includes(n.href) ? path === n.href : [n.href, ...(n.also ?? [])].some((h) => path.startsWith(h)));
+                const badge = n.href === "/zpravy-pacientu" && threads > 0
+                  ? <Count n={threads} tone="neutral" label={`${threads} zpráv čeká na odpověď`} testId="nav-threads" />
+                  : n.href === "/" && unread > 0 ? <Count n={unread} tone="bad" label={`${unread} nepřečtených zpráv pro lékaře`} /> : undefined;
+                return <li key={n.href}><NavLink n={n} active={active} badge={badge} /></li>;
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </nav>
   );
 }
@@ -195,11 +218,11 @@ function ActiveNav({ role, unread }: { role: Role | null; unread: number }) {
 /** Logo vede na úvod právě zvoleného účelu. */
 function HomeLink({ purpose }: { purpose: Purpose }) {
   return (
-    <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-xl px-1 py-1">
-      <Logo size={38} />
+    <Link href={PURPOSES[purpose].home} className="flex items-center gap-2.5 rounded-md px-2.5">
+      <Logo size={26} />
       <span className="flex flex-col leading-tight">
-        <Wordmark className="text-[1.2rem] font-extrabold" />
-        <span className="text-[0.78rem] font-medium text-muted">{purpose === "sugar" ? "Diabetologie" : "Spánkové centrum"}</span>
+        <Wordmark className="text-[1.05rem]" />
+        <span className="text-[0.75rem] text-muted">{purpose === "sugar" ? "Diabetologie" : "Spánkové centrum"}</span>
       </span>
     </Link>
   );
@@ -222,20 +245,20 @@ function ActivePurposeSwitch() {
   );
 }
 
-/** Horní lišta (předloha Medicore): velké vyhledávání pacienta (Alt+P) a zvonek se zprávami pro lékaře. */
+/** Horní lišta: vyhledání pacienta (Alt+P) jako obyčejné pole a zvonek se zprávami pro lékaře. */
 function TopBar({ unread, onSearch }: { unread: number; onSearch: () => void }) {
   return (
-    <div className="no-print mb-6 flex items-center gap-3 lg:mb-8">
+    <div className="no-print mb-5 flex items-center gap-3">
       <button type="button" onClick={onSearch} data-testid="topbar-search"
-        className="flex min-h-13 min-w-0 flex-1 items-center gap-3 rounded-full border border-line bg-white px-5 text-left shadow-[var(--shadow-card)] transition hover:border-primary/40 lg:max-w-2xl">
-        <Search aria-hidden="true" className="size-5 shrink-0 text-foreground" strokeWidth={2.2} />
-        <span className="min-w-0 flex-1 truncate text-[0.98rem] font-medium text-muted">Hledat pacienta podle jména, rodného čísla nebo pseudonymu…</span>
-        <kbd className="hidden shrink-0 rounded-lg bg-surface px-2 py-1 font-mono text-[0.75rem] font-semibold text-muted sm:inline">Alt+P</kbd>
+        className="flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-md border border-line bg-white px-3 text-left transition hover:border-muted lg:max-w-xl">
+        <Search aria-hidden="true" weight="regular" className="size-[18px] shrink-0 text-muted" />
+        <span className="min-w-0 flex-1 truncate text-[0.9rem] text-muted">Hledat pacienta: jméno, rodné číslo, pseudonym</span>
+        <kbd className="hidden shrink-0 rounded border border-line px-1.5 font-mono text-[0.72rem] text-muted sm:inline">Alt+P</kbd>
       </button>
       <Link href="/" aria-label={unread ? `${unread} nepřečtených zpráv pro lékaře` : "Zprávy pro lékaře: nic nového"}
-        className="relative ml-auto grid size-13 shrink-0 place-items-center rounded-full border border-line bg-white text-foreground shadow-[var(--shadow-card)] hover:border-primary/40">
-        <Bell aria-hidden="true" className="size-6" />
-        {unread > 0 && <span aria-hidden="true" className="absolute right-3 top-3 size-2.5 rounded-full bg-primary ring-2 ring-white" />}
+        className="relative ml-auto grid size-10 shrink-0 place-items-center rounded-md text-muted hover:bg-white hover:text-foreground">
+        <Bell aria-hidden="true" weight="regular" className="size-5" />
+        {unread > 0 && <span aria-hidden="true" className="absolute right-2 top-2 size-2 rounded-full bg-bad" />}
       </Link>
     </div>
   );
@@ -269,8 +292,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-canvas min-h-dvh lg:flex">
       <a href="#obsah" className="sr-only z-[60] rounded-md bg-primary px-4 py-3 font-semibold text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Přeskočit na obsah</a>
-      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-4 lg:m-4 lg:mr-0 lg:h-[calc(100dvh-2rem)] lg:w-64 lg:shrink-0 lg:flex-col lg:items-stretch lg:rounded-3xl lg:border lg:shadow-[var(--shadow-card)]">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-6 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:py-5">
+      <aside aria-label="Navigace aplikace" className="relative z-40 flex items-start border-b border-line bg-background lg:sticky lg:top-0 lg:h-dvh lg:w-60 lg:shrink-0 lg:flex-col lg:items-stretch lg:border-b-0 lg:border-r">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 lg:flex-col lg:flex-nowrap lg:items-stretch lg:gap-5 lg:overflow-y-auto lg:overflow-x-hidden lg:px-3 lg:pb-4 lg:pt-4">
           <Suspense fallback={<HomeLink purpose="sleep" />}>
             <ActiveHomeLink />
           </Suspense>
@@ -289,7 +312,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <ProfileMenu me={me} />
         </Suspense>
       </aside>
-      <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-5 lg:px-8 lg:py-4">
+      <main id="obsah" tabIndex={-1} className="min-w-0 flex-1 px-4 py-5 lg:px-8 lg:py-5">
         <div className="mx-auto max-w-7xl">
           <TopBar unread={unread} onSearch={openSearch} />
           {children}

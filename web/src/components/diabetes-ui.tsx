@@ -30,7 +30,7 @@ export function PurposeSwitch({ value, onChange, size = "md", label = "Účel ap
               on ? "bg-white text-primary shadow-[0_0_0_1px_var(--line)]" : "text-muted hover:text-foreground"}`}>
             <Icon aria-hidden="true" className={size === "sm" ? "size-4" : "size-[18px]"} strokeWidth={2.2} />
             {PURPOSES[k].label}
-            {PURPOSES[k].preview && size === "md" && <span className="rounded bg-ai-soft px-1.5 py-px text-[0.72rem] font-semibold uppercase tracking-wide text-ai">náhled</span>}
+            {PURPOSES[k].preview && size === "md" && <span className="rounded bg-ai-soft px-1.5 py-px text-[0.72rem] font-semibold text-ai">náhled</span>}
           </button>
         );
       })}

@@ -135,7 +135,7 @@ function Prescribe({ products }: { products: Product[] }) {
         </div>
         {patient && reqs.length > 0 && (
           <div className="mt-4">
-            <h3 className="mb-1 text-[0.8rem] font-semibold uppercase tracking-wide text-muted">Žádosti pacienta z aplikace</h3>
+            <h3 className="mb-1 text-[0.8rem] font-semibold text-muted">Žádosti pacienta z aplikace</h3>
             <ul className="flex flex-col gap-2">
               {reqs.map((r) => (
                 <li key={r.id}>
@@ -208,7 +208,7 @@ function Prescribe({ products }: { products: Product[] }) {
                 <div className="mt-3 space-y-2" data-testid="rx-warnings">
                   <p className="text-[0.92rem] font-semibold">Kontrola předpisu: potvrďte výstrahy</p>
                   {warnings.map((w) => (
-                    <label key={w.key} role="alert" className={`flex items-start gap-2 rounded-md border-l-4 px-3 py-2 text-[0.9rem] ${w.severity === "high" ? "border-l-bad bg-bad-soft" : w.severity === "medium" ? "border-l-warn bg-warn-soft" : "border-l-info bg-info-soft"}`}>
+                    <label key={w.key} role="alert" className={`flex items-start gap-2 rounded-md border px-3 py-2 text-[0.9rem] ${w.severity === "high" ? "border-bad/30 bg-bad-soft" : w.severity === "medium" ? "border-warn/30 bg-warn-soft" : "border-info/30 bg-info-soft"}`}>
                       <input type="checkbox" className="mt-0.5 size-5 shrink-0" checked={acked.has(w.key)}
                         onChange={(e) => setAcked((a) => { const n = new Set(a); if (e.target.checked) n.add(w.key); else n.delete(w.key); return n; })} />
                       <span>{w.text} <strong className="whitespace-nowrap">Beru na vědomí</strong></span>

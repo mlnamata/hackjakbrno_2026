@@ -50,7 +50,7 @@ function ModuleCard({ m }: { m: PatientModule }) {
             {m.findings.length > 0 && (
               <ul className="mt-4 space-y-2" aria-label={`Nálezy modulu ${m.label}`}>
                 {m.findings.map((f) => (
-                  <li key={f.code} className={`rounded-lg border-l-4 px-4 py-2 ${alertClass(f.severity)}`}>
+                  <li key={f.code} className={`rounded-lg border px-4 py-2 ${alertClass(f.severity)}`}>
                     {f.text} <span className="text-[0.8rem] text-muted">({f.verified ? "" : "práh k ověření · "}{f.source})</span>
                   </li>
                 ))}

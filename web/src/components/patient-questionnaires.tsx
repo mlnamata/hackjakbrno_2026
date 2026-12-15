@@ -41,7 +41,7 @@ function Detail({ q, onClose }: { q: Q; onClose: () => void }) {
         )}
         {q.items && (
           <table className="mt-3 w-full text-left text-[0.95rem]">
-            <thead><tr className="border-b border-line text-[0.75rem] uppercase tracking-wide text-muted"><th className="py-2 pr-3 font-medium">Situace</th><th className="py-2 pr-3 font-medium">Odpověď</th><th className="py-2 text-right font-medium">Body</th></tr></thead>
+            <thead><tr className="border-b border-line text-[0.75rem] text-muted"><th className="py-2 pr-3 font-medium">Situace</th><th className="py-2 pr-3 font-medium">Odpověď</th><th className="py-2 text-right font-medium">Body</th></tr></thead>
             <tbody>
               {q.items.map((i, n) => (
                 <tr key={i.link_id} className="border-b border-line">
@@ -95,7 +95,7 @@ export function PatientQuestionnaires({ patientId }: { patientId: string }) {
               <table className="w-full min-w-[560px] text-[0.92rem]">
                 <thead>
                   <tr className="border-b border-line">
-                    <th scope="col" className="py-2 pr-3 text-left text-[0.75rem] font-medium uppercase tracking-wide text-muted">Epworthská škála (ESS)</th>
+                    <th scope="col" className="py-2 pr-3 text-left text-[0.75rem] font-medium text-muted">Epworthská škála (ESS)</th>
                     {ess.map((q) => (
                       <th key={q.id} scope="col" className="px-2 py-1 text-center">
                         <button type="button" onClick={() => setOpen(q)} className="min-h-9 rounded-md px-2 font-semibold tabular-nums text-primary underline underline-offset-2 hover:bg-primary-soft">{short(q.date)}</button>
@@ -128,7 +128,7 @@ export function PatientQuestionnaires({ patientId }: { patientId: string }) {
           )}
           {custom.length > 0 && (
             <div>
-              <h3 className="mb-1 text-[0.75rem] font-medium uppercase tracking-wide text-muted">Další otázky z tabletu</h3>
+              <h3 className="mb-1 text-[0.75rem] font-medium text-muted">Další otázky z tabletu</h3>
               <ul className="divide-y divide-line" data-testid="patient-custom-answers">
                 {custom.map((q) => (
                   <li key={q.id} className="grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[7rem_1fr]">
@@ -143,7 +143,7 @@ export function PatientQuestionnaires({ patientId }: { patientId: string }) {
           )}
           {pre.length > 0 && (
             <div>
-              <h3 className="mb-1 text-[0.75rem] font-medium uppercase tracking-wide text-muted">Dotazník před kontrolou</h3>
+              <h3 className="mb-1 text-[0.75rem] font-medium text-muted">Dotazník před kontrolou</h3>
               <ul className="divide-y divide-line">
                 {pre.map((q) => (
                   <li key={q.id} className="grid gap-x-4 gap-y-1 py-2 sm:grid-cols-[7rem_5rem_1fr]">

@@ -81,9 +81,9 @@ export function AiBadge() {
 
 export const alertTone = (sev: string): Tone => (sev === "high" ? "bad" : sev === "medium" ? "warn" : "info");
 const ALERT: Record<string, string> = {
-  high: "border-l-bad bg-bad-soft",
-  medium: "border-l-warn bg-warn-soft",
-  low: "border-l-info bg-info-soft",
+  high: "border-bad/30 bg-bad-soft",
+  medium: "border-warn/30 bg-warn-soft",
+  low: "border-info/30 bg-info-soft",
 };
 export function alertClass(sev: string) {
   return ALERT[sev] ?? ALERT.low;
@@ -153,14 +153,14 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
 }) {
   const v = {
     primary: "bg-primary text-white hover:brightness-110 active:brightness-95",
-    secondary: "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft",
+    secondary: "bg-white text-foreground ring-1 ring-inset ring-line hover:bg-surface hover:ring-foreground/25",
     ghost: "text-primary hover:bg-primary-soft",
     danger: "bg-white text-bad ring-1 ring-inset ring-red-200 hover:bg-bad-soft",
   }[variant];
   const s = size === "sm" ? "min-h-10 px-3 text-[0.9rem]" : "min-h-11 px-4 text-[0.95rem]";
   return (
     <button type={type} onClick={onClick} disabled={disabled}
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-bold transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
+      className={`inline-flex items-center justify-center gap-2 rounded-md font-semibold transition disabled:cursor-not-allowed disabled:opacity-40 ${s} ${v} ${className}`}>
       {children}
     </button>
   );
@@ -168,8 +168,8 @@ export function Button({ children, onClick, variant = "primary", disabled, type 
 
 /** Odkaz ve tvaru tlačítka (stejné varianty jako Button). */
 export const linkButton = (variant: "primary" | "secondary" | "ghost" = "secondary") =>
-  `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-[0.95rem] font-bold transition ${
-    variant === "primary" ? "bg-primary text-white hover:brightness-110" : variant === "secondary" ? "bg-white text-primary ring-1 ring-inset ring-line hover:bg-primary-soft" : "text-primary hover:bg-primary-soft"}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[0.95rem] font-semibold transition ${
+    variant === "primary" ? "bg-primary text-white hover:brightness-110" : variant === "secondary" ? "bg-white text-foreground ring-1 ring-inset ring-line hover:bg-surface hover:ring-foreground/25" : "text-primary hover:bg-primary-soft"}`;
 
 // Technické kódy chyb z API → věta pro člověka (stránka nikdy neukáže „patient_not_found“).
 const ERROR_CS: Record<string, string> = {
@@ -272,33 +272,24 @@ export function TickBar({ parts, total, left, right, label }: {
 export function KpiCard({ label, value, delta, hint, tone, icon: Icon, featured = false, children }: {
   label: string; value: ReactNode; delta?: { text: string; tone: Tone }; hint?: ReactNode; icon?: LucideIcon; tone?: Tone; featured?: boolean; children?: ReactNode;
 }) {
+  // featured = důležité číslo: jen tónovaný rámeček a podklad (dřív barevný přechod se stínem)
   const toneCls: Partial<Record<Tone, string>> = { ok: "text-ok", warn: "text-warn", bad: "text-bad" };
-  const alarm = featured && tone === "bad";
-  const valueCls = featured ? "text-[#fff]" : tone ? toneCls[tone] ?? "text-foreground" : "text-foreground";
+  const frame: Partial<Record<Tone, string>> = { bad: "border-bad/40 bg-bad-soft", warn: "border-warn/40 bg-warn-soft", ok: "border-ok/40 bg-ok-soft" };
+  const valueCls = tone ? toneCls[tone] ?? "text-foreground" : "text-foreground";
   return (
-    <div className={`relative flex flex-col overflow-hidden rounded-[var(--radius-card)] px-5 py-4 ${featured
-      ? alarm
-        ? "bg-[linear-gradient(135deg,#7a1610_0%,#a51f16_55%,#c8321f_100%)] text-[#fff] shadow-[0_14px_30px_-12px_rgba(143,28,19,0.65)]"
-        : "bg-[linear-gradient(135deg,#0e1f4d_0%,#1a3a8f_55%,#1e4bb8_100%)] text-[#fff] shadow-[0_14px_30px_-12px_rgba(14,31,77,0.7)]"
-      : "border border-line bg-white shadow-[var(--shadow-card)]"}`}>
+    <div className={`flex flex-col rounded-[var(--radius-card)] border px-4 py-3 ${featured && tone && frame[tone] ? frame[tone] : "border-line bg-white"}`}>
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 border-l-[3px] pl-3" style={{ borderColor: featured ? "rgba(255,255,255,0.35)" : "var(--primary)" }}>
-          <p className={`text-[0.9rem] font-semibold ${featured ? "text-[rgba(255,255,255,0.80)]" : "text-muted"}`}>{label}</p>
-          <p className={`mt-0.5 whitespace-nowrap text-[2.2rem] font-extrabold leading-tight tracking-tight tabular-nums ${valueCls}`}>{value}</p>
+        <div className="min-w-0">
+          <p className="text-[0.85rem] font-semibold text-muted">{label}</p>
+          <p className={`mt-0.5 whitespace-nowrap text-[1.9rem] font-extrabold leading-tight tracking-tight tabular-nums ${valueCls}`}>{value}</p>
         </div>
-        {Icon && (
-          <span aria-hidden="true" className={`grid size-11 shrink-0 place-items-center rounded-xl ${featured ? `${alarm ? "bg-[rgba(255,255,255,0.16)]" : "bg-[#1e4bb8]"} text-[#fff] ring-1 ring-[rgba(255,255,255,0.25)]` : "bg-primary-soft text-primary"}`}>
-            <Icon className="size-6" />
-          </span>
-        )}
+        {Icon && <Icon aria-hidden="true" weight="regular" className={`size-5 shrink-0 ${tone ? toneCls[tone] ?? "text-muted" : "text-muted"}`} />}
       </div>
       {children}
       {(hint || delta) && (
-        <div className="mt-auto flex items-end justify-between gap-3 pt-3">
-          {hint ? <p className={`pl-[15px] text-[0.85rem] font-medium ${featured ? "text-[rgba(255,255,255,0.70)]" : "text-muted"}`}>{hint}</p> : <span />}
-          {delta && (featured
-            ? <span className="inline-flex shrink-0 items-center rounded-full px-3 py-1 text-[0.85rem] font-bold text-[#fff] ring-1 ring-inset ring-[rgba(255,255,255,0.35)]">{delta.text}</span>
-            : <Pill tone={delta.tone} className="shrink-0 px-3 py-1">{delta.text}</Pill>)}
+        <div className="mt-auto flex items-end justify-between gap-3 pt-2">
+          {hint ? <p className="text-[0.82rem] font-medium text-muted">{hint}</p> : <span />}
+          {delta && <Pill tone={delta.tone} className="shrink-0">{delta.text}</Pill>}
         </div>
       )}
     </div>

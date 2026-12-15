@@ -25,9 +25,9 @@ type Warning = { key: string; code: string; severity: "high" | "medium" | "low";
 type Line = { selected: boolean; qty: number; size: string };
 
 const SEV: Record<Warning["severity"], { label: string; cls: string }> = {
-  high: { label: "Vysoká", cls: "border-l-bad bg-bad-soft" },
-  medium: { label: "Střední", cls: "border-l-warn bg-warn-soft" },
-  low: { label: "Nízká", cls: "border-l-info bg-info-soft" },
+  high: { label: "Vysoká", cls: "border-bad/30 bg-bad-soft" },
+  medium: { label: "Střední", cls: "border-warn/30 bg-warn-soft" },
+  low: { label: "Nízká", cls: "border-info/30 bg-info-soft" },
 };
 
 export function OrderForm({ patientId }: { patientId: string }) {
@@ -170,7 +170,7 @@ export function OrderForm({ patientId }: { patientId: string }) {
         ) : (
           <ul className="space-y-2" data-testid="order-warnings">
             {warnings.map((w) => (
-              <li key={w.key} role="alert" className={`flex flex-wrap items-center gap-3 rounded-md border-l-4 px-4 py-3 ${SEV[w.severity].cls}`}>
+              <li key={w.key} role="alert" className={`flex flex-wrap items-center gap-3 rounded-md border px-4 py-3 ${SEV[w.severity].cls}`}>
                 <TriangleAlert aria-hidden="true" className="size-5 shrink-0" />
                 <p className="min-w-60 flex-1"><span className="font-semibold">{SEV[w.severity].label} závažnost.</span> {w.text}</p>
                 <label className="flex min-h-11 items-center gap-2 rounded-md bg-white px-3 font-semibold ring-1 ring-inset ring-line">

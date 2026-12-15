@@ -58,7 +58,7 @@ function Detail() {
           ) : (
             <ul className="space-y-2" data-testid="dm-findings">
               {f.map((x) => (
-                <li key={x.code} className={`rounded-lg border-l-4 px-4 py-2.5 ${alertClass(x.severity)}`}>
+                <li key={x.code} className={`rounded-lg border px-4 py-2.5 ${alertClass(x.severity)}`}>
                   <p className="font-semibold"><span className="sr-only">Závažnost {SEVERITY_CS[x.severity]}: </span>{x.title}</p>
                   <p className="text-[0.95rem] text-foreground/80">{x.text}</p>
                 </li>

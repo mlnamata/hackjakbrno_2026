@@ -31,7 +31,7 @@ export function StudyView({ patientId, studyId }: { patientId: string; studyId: 
           <Button onClick={() => window.print()}><Printer aria-hidden="true" className="size-4" />Tisk ({psg ? "A4 na šířku" : "A4"})</Button>
         </div>
       </div>
-      {mismatch && <p role="alert" className="rounded-lg border-l-4 border-l-warn bg-warn-soft px-4 py-3 text-[0.95rem] print:hidden">{mismatch}</p>}
+      {mismatch && <p role="alert" className="rounded-lg border border-warn/30 bg-warn-soft px-4 py-3 text-[0.95rem] print:hidden">{mismatch}</p>}
       {!s.sheet && <p className="rounded-lg bg-surface px-4 py-3 text-[0.9rem] text-muted print:hidden">Výsledek nemá uložený celý export přístroje, list je složený z hodnot a tabulek ve FHIR. Prázdná pole ve zdroji chybí.</p>}
       <div className="overflow-x-auto print:overflow-visible">{psg ? <PsgSheet s={s} /> : <PgSheet s={s} />}</div>
       <style>{`@media print { @page { size: A4 ${psg ? "landscape" : "portrait"}; margin: 8mm; } }`}</style>
