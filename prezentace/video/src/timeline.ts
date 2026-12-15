@@ -69,6 +69,6 @@ export const capTo = (c: Cap) => SHOTS[c.shot].from + c.b;
 export const ONSCREEN_EN: { from: number; to: number; en: string }[] = [
   { from: 214, to: 352, en: '20 minutes.' },
   { from: 262, to: 352, en: 'Source: consultation with FN Brno, 27 Nov 2026' },
-  { from: SHOTS.title.from + 60, to: SHOTS.title.from + 230, en: 'ClinicFlow · Digital sleep centre' },
-  { from: SHOTS.outro.from + 120, to: TOTAL, en: 'ClinicFlow. One data flow for sleep medicine.' },
+  { from: SHOTS.title.from + 60, to: SHOTS.title.from + 230, en: 'MediFlow · Digital sleep centre' },
+  { from: SHOTS.outro.from + 120, to: TOTAL, en: 'MediFlow. One data flow for sleep medicine.' },
 ];

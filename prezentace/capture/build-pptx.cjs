@@ -1,5 +1,5 @@
 // PowerPoint verze světlého decku (prezentace/deck/svetla.html): node prezentace/capture/build-pptx.cjs <node_modules s pptxgenjs a sharp>
-// Výstup: prezentace/deck/ClinicFlow-prezentace.pptx. Videa vložená (media/), spouští se sama; počítadlo pacientů
+// Výstup: prezentace/deck/MediFlow-prezentace.pptx. Videa vložená (media/), spouští se sama; počítadlo pacientů
 // je 5 slidů s přechodem Morph (nápis oboru projede přes slide, číslo se přičte). Barvy a písma jsou v motivu.
 const path = require("node:path");
 const fs = require("node:fs");
@@ -7,11 +7,11 @@ const NM = process.argv[2] || path.join(__dirname, "node_modules");
 const pptxgen = require(path.join(NM, "pptxgenjs"));
 const sharp = require(path.join(NM, "sharp"));
 const DECK = path.join(__dirname, "../deck");
-const OUT = path.join(DECK, "ClinicFlow-prezentace.pptx");
+const OUT = path.join(DECK, "MediFlow-prezentace.pptx");
 
 const HEX = { ink: "0E1A33", muted: "5B6782", line: "DDE3EC", surface: "F4F6F9", soft: "E8EEF9", soft2: "D3DCEC",
   primary: "1E4BB8", ai: "6B3FC4", aiSoft: "F1ECFA", ok: "15703F", okSoft: "E7F4EC", warn: "9A5300", warnSoft: "FBF1E4", white: "FFFFFF", pale: "C9D8FF" };
-const THEME = { name: "ClinicFlow", headFontFace: "Atkinson Hyperlegible Next", bodyFontFace: "Atkinson Hyperlegible Next",
+const THEME = { name: "MediFlow", headFontFace: "Atkinson Hyperlegible Next", bodyFontFace: "Atkinson Hyperlegible Next",
   colors: { dk1: HEX.ink, lt1: HEX.white, dk2: HEX.muted, lt2: HEX.surface, accent1: HEX.primary, accent2: HEX.ai, accent3: HEX.ok,
     accent4: HEX.warn, accent5: HEX.soft, accent6: HEX.line, hlink: HEX.primary, folHlink: HEX.ai } };
 const MONO = "Atkinson Hyperlegible Mono";
@@ -22,10 +22,9 @@ const px = (v) => +(v * K).toFixed(3);
 const fpt = (v) => Math.round(v * 0.5);
 
 // ---------- grafika značky jako PNG ----------
-const SYM = (fill = "#1E4BB8", fg = "#fff") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="104" fill="${fill}"/>
-<path d="M 68 286 L 116 286 L 144 220 L 172 286 L 216 140 L 260 378 L 298 286 L 444 286" stroke="${fg}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-<path d="M344 153Q349 173 369 178Q349 183 344 203Q339 183 319 178Q339 173 344 153Z" fill="${fg}"/><path d="M388 131Q391.5 144.5 405 148Q391.5 151.5 388 165Q384.5 151.5 371 148Q384.5 144.5 388 131Z" fill="${fg}"/>
-<path d="M388 192Q391 203 402 206Q391 209 388 220Q385 209 374 206Q385 203 388 192Z" fill="${fg}"/></svg>`;
+const SYM = (fill = "#DFE6EB", fg) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="104" fill="${fill}"/>
+<polygon points="82,337 82,108 146,108 210,252 274,108 332,108 230,337 190,337 138,220 138,337" fill="${fg ?? "#151B1D"}"/><path d="M276 108H431V156H326V203H417V243H326V337H276Z" fill="${fg ?? "#4B8B9E"}"/>
+<rect x="82" y="370" width="349" height="34" fill="${fg ?? "#2F6B55"}"/></svg>`;
 const STAR = "M20 0Q24 16 40 20Q24 24 20 40Q16 24 0 20Q16 16 20 0Z";
 const STARS = (c) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200" fill="${c}">
 <path transform="translate(0 40) scale(2.25)" d="${STAR}"/><path transform="translate(120 0) scale(1.35)" d="${STAR}"/><path transform="translate(130 110) scale(1.1)" d="${STAR}"/></svg>`;
@@ -64,7 +63,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
 
   const pres = new pptxgen();
   pres.layout = "LAYOUT_WIDE";
-  pres.title = "ClinicFlow · Digitální spánkové centrum";
+  pres.title = "MediFlow · Digitální spánkové centrum";
   pres.author = "tým Korex";
   pres.company = "Hack jak Brno 2026";
   pres.theme = { headFontFace: THEME.headFontFace, bodyFontFace: THEME.bodyFontFace };
@@ -72,8 +71,8 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
 
   // ---------- layouty: plocha + pata (logo, číslo slidu); noční pás kreslí každý slide sám (průběh) ----------
   const foot = (white) => [
-    { image: { x: px(150), y: px(1013), w: px(34), h: px(34), data: white ? G.symW : G.sym, altText: "logo ClinicFlow" } },
-    { text: { text: "ClinicFlow", options: { x: px(196), y: px(1006), w: px(200), h: px(48), margin: 0, fontSize: 15, bold: true, color: white ? C.background1 : C.text1, valign: "middle" } } },
+    { image: { x: px(150), y: px(1013), w: px(34), h: px(34), data: white ? G.symW : G.sym, altText: "logo MediFlow" } },
+    { text: { text: "MediFlow", options: { x: px(196), y: px(1006), w: px(200), h: px(48), margin: 0, fontSize: 15, bold: true, color: white ? C.background1 : C.text1, valign: "middle" } } },
   ];
   const num = (white) => ({ x: px(1640), y: px(1006), w: px(130), h: px(48), fontFace: MONO, fontSize: 10, color: white ? HEX.white : HEX.muted, align: "right", valign: "middle" });
   const L = (title, bg, white, withFoot = true) => pres.defineSlideMaster({ title, background: { color: bg },
@@ -109,8 +108,8 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   const stars = (s, x, y, w, kind = "stars") => s.addImage({ data: G[kind], x: px(x), y: px(y), w: px(w), h: px(w * 200 / 240), altText: "", objectName: "hvězdy" });
   const logo = (s, cx, cy, size, white = false) => { // symbol + wordmark, vycentrováno
     const ww = size * 5.1, x0 = cx - (size * 1.15 + size * 0.23 + ww) / 2;
-    s.addImage({ data: white ? G.symW : G.sym, x: px(x0), y: px(cy - size * 0.575), w: px(size * 1.15), h: px(size * 1.15), altText: "logo ClinicFlow" });
-    T(s, "ClinicFlow", { x: px(x0 + size * 1.38), y: px(cy - size * 0.7), w: px(ww), h: px(size * 1.4), fontSize: fpt(size), bold: true, valign: "middle", color: white ? C.background1 : C.text1, charSpacing: -1 });
+    s.addImage({ data: white ? G.symW : G.sym, x: px(x0), y: px(cy - size * 0.575), w: px(size * 1.15), h: px(size * 1.15), altText: "logo MediFlow" });
+    T(s, "MediFlow", { x: px(x0 + size * 1.38), y: px(cy - size * 0.7), w: px(ww), h: px(size * 1.4), fontSize: fpt(size), bold: true, valign: "middle", color: white ? C.background1 : C.text1, charSpacing: -1 });
   };
   const card = (s, x, y, w, h, o = {}) => s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: px(x), y: px(y), w: px(w), h: px(h), rectRadius: px(16),
     fill: { color: o.fill || C.background1 }, line: { color: o.line || C.accent6, width: o.lw || 1.5, ...(o.dash ? { dashType: "dash" } : {}) }, objectName: o.name || "karta" });
@@ -138,7 +137,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   src(s, "zdroj: konzultace FN Brno, 27. 11. 2026");
 
   // 3: Korex
-  s = add("CF bílá", null, "Jsme tým Korex. Tohle je ClinicFlow. Co tedy měníme?");
+  s = add("CF bílá", null, "Jsme tým Korex. Tohle je MediFlow. Co tedy měníme?");
   center(s, "Jsme Korex.", 300, 140, 58);
   logo(s, 960, 520, 72);
   center(s, "Co tedy měníme?", 620, 90, 32, { color: C.accent1 });
@@ -151,9 +150,9 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   s = add("CF plocha", null, "Shrnu to: místo papíru tablet, místo přepisu import, místo ručního hlídání upozornění.");
   center(s, [{ text: "Údaj vznikne " }, { text: "jednou.", options: { color: C.accent1 } }], 150, 150, 58);
   card(s, 150, 360, 790, 400, { fill: C.background1 });
-  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: px(980), y: px(360), w: px(790), h: px(400), rectRadius: px(16), fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "s ClinicFlow" });
+  s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: px(980), y: px(360), w: px(790), h: px(400), rectRadius: px(16), fill: { color: C.accent1 }, line: { color: C.accent1 }, objectName: "s MediFlow" });
   lab(s, "dnes", 200, 400, 600, { color: C.text2 });
-  lab(s, "s ClinicFlow", 1030, 400, 600, { color: HEX.pale });
+  lab(s, "s MediFlow", 1030, 400, 600, { color: HEX.pale });
   ["papírový dotazník", "přepis výsledků", "telefonování"].forEach((t, i) => T(s, t, { x: px(200), y: px(470 + i * 90), w: px(700), h: px(70), fontSize: 23, bold: true, color: C.text2, strike: "sngStrike" }));
   ["tablet a skóre hned", "import z přístroje", "upozornění samo"].forEach((t, i) => {
     s.addImage({ data: G.iw_check, x: px(1030), y: px(482 + i * 90), w: px(44), h: px(44), altText: "" });
@@ -174,7 +173,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
     ["Výsledky bez přepisu", "Export z přístroje rovnou do vašeho formuláře.", "vysledky", "vyšetření", ["Nox · PSG · PG", "pacient podle RČ", "list FN Brno"], "Výsledky vyšetření se nepřepisují. Nahrajete export z přístroje, systém najde pacienta podle rodného čísla a vznikne kompletní výsledkový list, stejný jako váš formulář."],
     ["1 zpráva,\n2\u00A0systémy", "AMIS dnes, nový NIS zítra. Mění se jen konektor.", "nis", "zprávy", ["AI návrh textu", "podpis lékaře", "konektor NIS"], "Jedna zpráva odejde do dnešního AMIS i do budoucího systému. Výměna nemocničního systému je výměna jednoho konektoru."],
     ["Složka pacienta", "PDF, fotka i sken na jednom místě, uložené ve FHIR.", "slozka", "složka", ["FHIR DocumentReference", "AI čtení skenu", "převod na data"], "Složka pacienta: všechno na jednom místě. PDF, fotka, sken, všechno se uloží do našeho FHIR a text se z toho vytáhne."],
-    ["Zprávy s\u00A0pacientem", "Fotka od pacienta, PDF od sestry, ověřená identita.", "zpravy", "zprávy s pacientem", ["místo WhatsAppu", "přílohy", "AI návrh odpovědi"], "V ClinicFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.", "místo WhatsAppu"],
+    ["Zprávy s\u00A0pacientem", "Fotka od pacienta, PDF od sestry, ověřená identita.", "zpravy", "zprávy s pacientem", ["místo WhatsAppu", "přílohy", "AI návrh odpovědi"], "V MediFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.", "místo WhatsAppu"],
     ["Kalendář", "Kontrola domluvená na pár kliků, pacient dostane SMS.", "kalendar", "kalendář", ["výběr pacienta", "SMS připomínka", "bez telefonování"], "Domluvit kontrolu? Kalendář s výběrem pacienta, bez telefonování.", "bez telefonování"],
   ];
   const feat = async (i, section) => {
@@ -200,7 +199,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
     [0, 1, 2].forEach((k) => s.addShape(pres.shapes.OVAL, { x: px(X + 22 + k * 26), y: px(Y + 18), w: px(14), h: px(14), fill: { color: C.accent6 }, line: { color: C.accent6 } }));
     s.addShape(pres.shapes.ROUNDED_RECTANGLE, { x: px(X + 110), y: px(Y + 10), w: px(900), h: px(30), rectRadius: px(8), fill: { color: C.background2 }, line: { color: C.background2 } });
     s.addImage({ data: G.sym, x: px(X + 122), y: px(Y + 15), w: px(20), h: px(20), altText: "" });
-    T(s, `clinicflow · ${url}`, { x: px(X + 152), y: px(Y + 10), w: px(800), h: px(30), fontFace: MONO, fontSize: 9, color: C.text2, valign: "middle" });
+    T(s, `mediflow · ${url}`, { x: px(X + 152), y: px(Y + 10), w: px(800), h: px(30), fontFace: MONO, fontSize: 9, color: C.text2, valign: "middle" });
     s.addShape(pres.shapes.LINE, { x: px(X), y: px(Y + 50), w: px(WW), h: 0, line: { color: C.accent6, width: 1.5 } });
     await video(s, `media/clips/${clip}.mp4`, `media/clips/${clip}-poster.png`, X + 2, Y + 52, 1040, 873, title);
   };
@@ -344,7 +343,7 @@ const imgData = (p) => "image/png;base64," + fs.readFileSync(p).toString("base64
   ekg(s, 690, true);
 
   // závěr
-  s = add("CF bílá", null, "Tohle byl ClinicFlow. Vyzkoušejte si ho, QR je na plátně.");
+  s = add("CF bílá", null, "Tohle byl MediFlow. Vyzkoušejte si ho, QR je na plátně.");
   ekg(s, 20);
   logo(s, 960, 350, 72);
   center(s, [{ text: "Jeden datový tok pro " }, { text: "spánkovou medicínu.", options: { color: C.accent1 } }], 420, 90, 32);

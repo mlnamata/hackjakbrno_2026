@@ -1,4 +1,4 @@
-"""ClinicFlow backend (FastAPI) – běží na Raspberry Pi. Kontrakty: docs/04_ARCHITEKTURA.md §5."""
+"""MediFlow backend (FastAPI) – běží na Raspberry Pi. Kontrakty: docs/04_ARCHITEKTURA.md §5."""
 
 import asyncio
 import contextlib
@@ -101,7 +101,7 @@ async def lifespan(_: FastAPI):
         task.cancel()
 
 
-app = FastAPI(title="ClinicFlow API", version=settings.app_version, docs_url="/api/docs",
+app = FastAPI(title="MediFlow API", version=settings.app_version, docs_url="/api/docs",
               openapi_url="/api/openapi.json", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_list, allow_methods=["*"], allow_headers=["*"])
 

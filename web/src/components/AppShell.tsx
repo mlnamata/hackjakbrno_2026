@@ -9,11 +9,10 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { SubmissionToasts } from "@/components/submission-toast";
 import { AidRequestToasts } from "@/components/aid-request-toast";
 import { ToastStack } from "@/components/toast";
-import { Logo } from "@/components/logo";
+import { Logo, Wordmark } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
 import { PURPOSES, SUGAR_ENABLED, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";
-import { TimeSavedCard } from "@/components/time-saved";
 import { ArrowLeftRight, Bell, CalendarDays, Search, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "@/components/icons";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
@@ -199,7 +198,7 @@ function HomeLink({ purpose }: { purpose: Purpose }) {
     <Link href={PURPOSES[purpose].home} className="flex items-center gap-3 rounded-xl px-1 py-1">
       <Logo size={38} />
       <span className="flex flex-col leading-tight">
-        <span className="text-[1.2rem] font-extrabold tracking-tight text-foreground">ClinicFlow</span>
+        <Wordmark className="text-[1.2rem] font-extrabold" />
         <span className="text-[0.78rem] font-medium text-muted">{purpose === "sugar" ? "Diabetologie" : "Spánkové centrum"}</span>
       </span>
     </Link>
@@ -286,7 +285,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </Suspense>
           </div>
         </div>
-        {me && <div className="hidden px-3 pb-1 lg:block"><TimeSavedCard /></div>}
         <Suspense fallback={<div className="min-h-[4.5rem] shrink-0 lg:border-t lg:border-line" />}>
           <ProfileMenu me={me} />
         </Suspense>

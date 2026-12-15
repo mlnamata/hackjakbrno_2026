@@ -6,11 +6,11 @@ import "@fontsource-variable/atkinson-hyperlegible-mono";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "ClinicFlow – Digitální spánkové centrum", template: "%s · ClinicFlow" },
+  title: { default: "MediFlow – Digitální spánkové centrum", template: "%s · MediFlow" },
   description: "Jeden datový tok pro spánkovou medicínu (Hack jak Brno 2026, výzva 3)",
-  applicationName: "ClinicFlow",
+  applicationName: "MediFlow",
   // iPad: po „Přidat na plochu“ běží na celou obrazovku bez lišty Safari
-  appleWebApp: { capable: true, title: "ClinicFlow", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "MediFlow", statusBarStyle: "default" },
   icons: { icon: [{ url: "/favicon.svg?v=2", type: "image/svg+xml" }], apple: "/apple-touch-icon.png" }, // favicon.svg = zjednodušená značka čitelná v 16 px
   formatDetection: { telephone: false },
 };

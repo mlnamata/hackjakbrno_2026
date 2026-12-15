@@ -9,7 +9,7 @@ const FONT_DIR = R + "/web/node_modules/@fontsource-variable/atkinson-hyperlegib
 const fontCss = fs.readFileSync(FONT_DIR + "/wght.css", "utf8")
   .replace(/font-family: '[^']+'/g, "font-family: A")
   .replace(/url\(\.\/files\/([^)]+)\)/g, (_, f) => `url(data:font/woff2;base64,${fs.readFileSync(FONT_DIR + "/files/" + f).toString("base64")})`);
-const logo = fs.readFileSync(R + "/ClinicFlow-brand-assets/svg/logo-horizontal-light.svg", "utf8");
+const logo = fs.readFileSync(R + "/MediFlow-brand-assets/svg/logo-horizontal-light.svg", "utf8");
 const base = `${fontCss}
 *{margin:0;box-sizing:border-box} body{width:1920px;height:1080px;font-family:A,sans-serif;color:#0E1A33;overflow:hidden}`;
 const pages = {

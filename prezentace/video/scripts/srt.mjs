@@ -1,4 +1,4 @@
-// Titulky .srt ze stejné časové osy jako video: node scripts/srt.mjs → ../out/clinicflow-cinematic.{en,cs}.srt
+// Titulky .srt ze stejné časové osy jako video: node scripts/srt.mjs → ../out/mediflow-cinematic.{en,cs}.srt
 import fs from 'node:fs';
 import path from 'node:path';
 import { CAPTIONS, CHAPTERS, ONSCREEN_EN, SHOTS, FPS, CARD, capFrom, capTo } from '../src/timeline.ts';
@@ -12,12 +12,12 @@ const cards = CHAPTERS.map((c) => ({ a: SHOTS[c.shot].from + 4, b: SHOTS[c.shot]
 const caps = CAPTIONS.map((c) => ({ a: capFrom(c), b: capTo(c), cz: c.cz, en: c.en }));
 const extraCz = [
   { a: 214, b: 352, cz: '20 minut.' }, { a: 262, b: 352, cz: 'Zdroj: konzultace FN Brno, 27. 11. 2026' },
-  { a: SHOTS.title.from + 60, b: SHOTS.title.from + 230, cz: 'ClinicFlow · Digitální spánkové centrum' },
-  { a: SHOTS.outro.from + 150, b: SHOTS.outro.from + 340, cz: 'ClinicFlow. Jeden datový tok pro spánkovou medicínu.' },
+  { a: SHOTS.title.from + 60, b: SHOTS.title.from + 230, cz: 'MediFlow · Digitální spánkové centrum' },
+  { a: SHOTS.outro.from + 150, b: SHOTS.outro.from + 340, cz: 'MediFlow. Jeden datový tok pro spánkovou medicínu.' },
 ];
 const write = (lang, items) => {
   const rows = items.sort((x, y) => x.a - y.a).map((x, i) => `${i + 1}\n${t(x.a)} --> ${t(x.b)}\n${x.text}\n`);
-  const out = path.resolve(import.meta.dirname, `../../out/clinicflow-cinematic.${lang}.srt`);
+  const out = path.resolve(import.meta.dirname, `../../out/mediflow-cinematic.${lang}.srt`);
   fs.writeFileSync(out, rows.join('\n'));
   console.log(out, rows.length);
 };

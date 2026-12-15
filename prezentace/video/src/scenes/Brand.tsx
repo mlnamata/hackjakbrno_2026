@@ -5,26 +5,20 @@ import { C, EASE, EASE_OUT, FONT, MONO } from '../theme';
 import { NightStrip, ramp } from '../kit';
 import { CARD, nightLit } from '../timeline';
 
-// ---------- logo: symbol (EKG vlna + tři hvězdy) se nakreslí ----------
-const WAVE = 'M 68 286 L 116 286 L 144 220 L 172 286 L 216 140 L 260 378 L 298 286 L 444 286';
-const STARS = [
-  'M 344.0 153.0 Q 349.0 173.0 369.0 178.0 Q 349.0 183.0 344.0 203.0 Q 339.0 183.0 319.0 178.0 Q 339.0 173.0 344.0 153.0 Z',
-  'M 388.0 131.0 Q 391.5 144.5 405.0 148.0 Q 391.5 151.5 388.0 165.0 Q 384.5 151.5 371.0 148.0 Q 384.5 144.5 388.0 131.0 Z',
-  'M 388.0 192.0 Q 391.0 203.0 402.0 206.0 Q 391.0 209.0 388.0 220.0 Q 385.0 209.0 374.0 206.0 Q 385.0 203.0 388.0 192.0 Z',
-];
+// ---------- logo MediFlow: dlaždice, pak M, F a zelená linka (tmavá varianta značky) ----------
+const M = '82,337 82,108 146,108 210,252 274,108 332,108 230,337 190,337 138,220 138,337';
+const F = 'M276 108H431V156H326V203H417V243H326V337H276Z';
 export const Symbol: React.FC<{ f: number; size: number; at?: number }> = ({ f, size, at = 0 }) => {
   const sq = ramp(f, at, at + 22, 0, 1, EASE_OUT);
-  const draw = ramp(f, at + 8, at + 50);
+  const m = ramp(f, at + 10, at + 30, 0, 1, EASE_OUT);
+  const fl = ramp(f, at + 22, at + 42, 0, 1, EASE_OUT);
+  const bar = ramp(f, at + 36, at + 56, 0, 1, EASE_OUT);
   return (
     <svg width={size} height={size} viewBox="0 0 512 512" style={{ opacity: sq, transform: `scale(${0.92 + 0.08 * sq})` }}>
-      <rect width="512" height="512" rx="104" fill={C.primary} />
-      <path d={WAVE} stroke="#fff" strokeWidth={26} strokeLinecap="round" strokeLinejoin="round" fill="none"
-        pathLength={1} strokeDasharray={1} strokeDashoffset={1 - draw} />
-      {STARS.map((d, i) => {
-        const k = ramp(f, at + 44 + i * 5, at + 58 + i * 5, 0, 1, EASE_OUT);
-        const cx = [344, 388, 388][i], cy = [178, 148, 206][i];
-        return <path key={i} d={d} fill="#fff" style={{ transformOrigin: `${cx}px ${cy}px`, transform: `scale(${k})` }} />;
-      })}
+      <rect width="512" height="512" rx="104" fill="#1C2A33" />
+      <polygon points={M} fill="#E8EEF2" style={{ opacity: m, transform: `translateY(${(1 - m) * 24}px)` }} />
+      <path d={F} fill="#6FB2C6" style={{ opacity: fl, transform: `translateX(${(1 - fl) * 30}px)` }} />
+      <rect x="82" y="370" width={349 * bar} height="34" fill="#4F9A7C" />
     </svg>
   );
 };
@@ -34,7 +28,7 @@ const Wordmark: React.FC<{ f: number; at: number; size: number }> = ({ f, at, si
   return (
     <div style={{ overflow: 'hidden', paddingRight: 8 }}>
       <div style={{ fontFamily: FONT, fontWeight: 700, fontSize: size, color: '#fff', letterSpacing: -2, lineHeight: 1,
-        transform: `translateX(${(1 - k) * -40}px)`, opacity: k }}>ClinicFlow</div>
+        transform: `translateX(${(1 - k) * -40}px)`, opacity: k }}>Medi<span style={{ color: '#6FB2C6' }}>Flow</span></div>
     </div>
   );
 };

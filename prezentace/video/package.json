@@ -1,10 +1,10 @@
 {
-  "name": "clinicflow-video",
+  "name": "mediflow-video",
   "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts Cinematic ../out/clinicflow-cinematic.mp4",
+    "render": "remotion render src/index.ts Cinematic ../out/mediflow-cinematic.mp4",
     "still": "remotion still src/index.ts Cinematic"
   },
   "dependencies": {

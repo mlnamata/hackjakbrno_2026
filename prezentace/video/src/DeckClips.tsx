@@ -264,7 +264,7 @@ export const CLIPS: Record<string, { cfg: SceneCfg; frames: number; slide: strin
   vysledky: { cfg: vys, frames: 300, slide: 'Výsledky bez přepisu' },
   nis: { cfg: nis, frames: 230, slide: '1 zpráva, 2 systémy' },
   slozka: { cfg: slo, frames: 210, slide: 'Složka pacienta' },
-  zpravy: { cfg: zp, frames: 270, slide: 'Zprávy (WhatsApp → ClinicFlow)' },
+  zpravy: { cfg: zp, frames: 270, slide: 'Zprávy (WhatsApp → MediFlow)' },
   kalendar: { cfg: kal, frames: 210, slide: 'Kalendář' },
 };
 

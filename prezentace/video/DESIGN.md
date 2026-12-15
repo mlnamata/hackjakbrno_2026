@@ -1,4 +1,4 @@
-# Cinematic video ClinicFlow: designová specifikace
+# Cinematic video MediFlow: designová specifikace
 
 Scénář: [../03_VIDEO_CINEMATIC.md](../03_VIDEO_CINEMATIC.md). Režim video-shotcraft: **autonomní tvorba** (rozhoduje agent, scénář je závazný).
 
@@ -6,7 +6,7 @@ Scénář: [../03_VIDEO_CINEMATIC.md](../03_VIDEO_CINEMATIC.md). Režim video-sh
 
 | | |
 |---|---|
-| Co | ClinicFlow, digitální spánkové centrum: tablet, import z přístrojů, zprávy, konektory NIS, telemonitoring PAP, výzkum |
+| Co | MediFlow, digitální spánkové centrum: tablet, import z přístrojů, zprávy, konektory NIS, telemonitoring PAP, výzkum |
 | Pro koho | člověk, který o hackathonu nic neví (porota, YouTube), bez řečníka |
 | Hlavní myšlenka | „Jeden datový tok“: údaj vznikne jednou a dál teče sám, nic se nepřepisuje |
 | Motiv | noční pás 30 buněk: na začátku prázdný, každou kapitolou se plní, na konci plný |
@@ -98,7 +98,7 @@ Kapitoly YouTube: 0:00 Úvod · 0:20 Pacient přichází · 0:44 Diagnostika · 
    (ořez obřích celostránkových snímků; bez něj render padá na paměti). Pozor: natáčení zakládá zprávy a dotazníky v datech.
 3. **Zvuk:** `python prezentace/video/scripts/synth_audio.py`, pak WAV → MP3:
    `npx remotion ffmpeg -i public/audio/music.wav -b:a 192k public/audio/music.mp3` (totéž pro `breath`).
-4. **Render** (v `prezentace/video`): `npx remotion render src/index.ts Cinematic ../out/clinicflow-cinematic.mp4`,
+4. **Render** (v `prezentace/video`): `npx remotion render src/index.ts Cinematic ../out/mediflow-cinematic.mp4`,
    bez hudby `--props=props-nobgm.json`, bez vypálených titulků `--props=props-nocaptions.json`,
-   náhled `npx remotion still src/index.ts Thumbnail ../out/clinicflow-thumbnail.png`, titulky `node scripts/srt.mjs`.
+   náhled `npx remotion still src/index.ts Thumbnail ../out/mediflow-thumbnail.png`, titulky `node scripts/srt.mjs`.
 5. **Kontrola:** `node scripts/stills.mjs <prefix> <snímky>` + `python scripts/sheet.py <prefix> <snímky>` (arch do `out/qa/`).

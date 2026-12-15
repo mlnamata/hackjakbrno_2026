@@ -11,7 +11,7 @@
   "resource": "Ambulance 1",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -26,7 +26,7 @@
   "resource": "Ambulance 1",
   "note": "výběr masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -41,7 +41,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola těsnosti masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -56,7 +56,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -71,7 +71,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -86,7 +86,7 @@
   "resource": "Ambulance 1",
   "note": "výměna filtrů a hadice",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -101,7 +101,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -116,7 +116,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -131,7 +131,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -146,7 +146,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -161,7 +161,7 @@
   "resource": "Pokoj 3",
   "note": "diagnostická noc",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -176,7 +176,7 @@
   "resource": "Pokoj 4",
   "note": "titrace tlaku",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -191,7 +191,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -206,7 +206,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -221,7 +221,7 @@
   "resource": "Ambulance 1",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -236,7 +236,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -251,7 +251,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -266,7 +266,7 @@
   "resource": "Ambulance 1",
   "note": "konzultace výsledků",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -281,7 +281,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -296,7 +296,7 @@
   "resource": "Ambulance 1",
   "note": "výběr masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -311,7 +311,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -326,7 +326,7 @@
   "resource": "Ambulance 1",
   "note": "konzultace výsledků",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -341,7 +341,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -356,7 +356,7 @@
   "resource": "Ambulance 2",
   "note": "konzultace výsledků",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -371,7 +371,7 @@
   "resource": "Ambulance 2",
   "note": "výběr masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -386,7 +386,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -401,7 +401,7 @@
   "resource": "Ambulance 2",
   "note": "výměna filtrů a hadice",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -416,7 +416,7 @@
   "resource": "Ambulance 2",
   "note": "doporučení od praktika",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -431,7 +431,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -446,7 +446,7 @@
   "resource": "Ambulance 2",
   "note": "výběr masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -461,7 +461,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -476,7 +476,7 @@
   "resource": "Ambulance 2",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -491,7 +491,7 @@
   "resource": "Ambulance 2",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -506,7 +506,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -521,7 +521,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -536,7 +536,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -551,7 +551,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -566,7 +566,7 @@
   "resource": "Ambulance 1",
   "note": "výběr masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -581,7 +581,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -596,7 +596,7 @@
   "resource": "Ambulance 1",
   "note": "výměna filtrů a hadice",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -611,7 +611,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -626,7 +626,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -641,7 +641,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -656,7 +656,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -671,7 +671,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -686,7 +686,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -701,7 +701,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -716,7 +716,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -731,7 +731,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -746,7 +746,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -761,7 +761,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola těsnosti masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -776,7 +776,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -791,7 +791,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -806,7 +806,7 @@
   "resource": "Ambulance 2",
   "note": "kontrola těsnosti masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -821,7 +821,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -836,7 +836,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -851,7 +851,7 @@
   "resource": "Ambulance 2",
   "note": "kontrola těsnosti masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -866,7 +866,7 @@
   "resource": "Ambulance 2",
   "note": "výměna filtrů a hadice",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -881,7 +881,7 @@
   "resource": "Ambulance 2",
   "note": "kontrola těsnosti masky",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -896,7 +896,7 @@
   "resource": "Ambulance 2",
   "note": "výměna filtrů a hadice",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -911,7 +911,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -926,7 +926,7 @@
   "resource": "Ambulance 2",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -941,7 +941,7 @@
   "resource": "Ambulance 2",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -956,7 +956,7 @@
   "resource": "Ambulance 2",
   "note": "po 2 měsících terapie",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -971,7 +971,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -986,7 +986,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1001,7 +1001,7 @@
   "resource": "Pokoj 3",
   "note": "diagnostická noc",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1016,7 +1016,7 @@
   "resource": "Pokoj 4",
   "note": "titrace tlaku",
   "status": "fulfilled",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1031,7 +1031,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola po 3 měsících, únik masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1046,7 +1046,7 @@
   "resource": "Ambulance 1",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1061,7 +1061,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1076,7 +1076,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1091,7 +1091,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1106,7 +1106,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1121,7 +1121,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1136,7 +1136,7 @@
   "resource": "Ambulance 1",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1151,7 +1151,7 @@
   "resource": "Ambulance 1",
   "note": "doporučení od praktika",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1166,7 +1166,7 @@
   "resource": "Ambulance 1",
   "note": "konzultace výsledků",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1181,7 +1181,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1196,7 +1196,7 @@
   "resource": "Ambulance 2",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1211,7 +1211,7 @@
   "resource": "Ambulance 2",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1226,7 +1226,7 @@
   "resource": "Ambulance 2",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1241,7 +1241,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1256,7 +1256,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1271,7 +1271,7 @@
   "resource": "Ambulance 2",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1286,7 +1286,7 @@
   "resource": "Ambulance 2",
   "note": "doporučení od praktika",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1301,7 +1301,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1316,7 +1316,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1331,7 +1331,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1346,7 +1346,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "confirmed"
  },
  {
@@ -1361,7 +1361,7 @@
   "resource": "Pokoj 3",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1376,7 +1376,7 @@
   "resource": "Ambulance 1",
   "note": "výměna filtrů a hadice",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1391,7 +1391,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1406,7 +1406,7 @@
   "resource": "Ambulance 1",
   "note": "výběr masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1421,7 +1421,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1436,7 +1436,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1451,7 +1451,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1466,7 +1466,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1481,7 +1481,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1496,7 +1496,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1511,7 +1511,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1526,7 +1526,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1541,7 +1541,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1556,7 +1556,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1571,7 +1571,7 @@
   "resource": "Pokoj 3",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1586,7 +1586,7 @@
   "resource": "Pokoj 4",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1601,7 +1601,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1616,7 +1616,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1631,7 +1631,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1646,7 +1646,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1661,7 +1661,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1676,7 +1676,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1691,7 +1691,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1706,7 +1706,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1721,7 +1721,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1736,7 +1736,7 @@
   "resource": "Ambulance 2",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1751,7 +1751,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1766,7 +1766,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1781,7 +1781,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1796,7 +1796,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1811,7 +1811,7 @@
   "resource": "Ambulance 2",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1826,7 +1826,7 @@
   "resource": "Ambulance 2",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1841,7 +1841,7 @@
   "resource": "Ambulance 2",
   "note": "výběr masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1856,7 +1856,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1871,7 +1871,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1886,7 +1886,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1901,7 +1901,7 @@
   "resource": "Pokoj 3",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1916,7 +1916,7 @@
   "resource": "Pokoj 4",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1931,7 +1931,7 @@
   "resource": "Ambulance 1",
   "note": "výměna filtrů a hadice",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1946,7 +1946,7 @@
   "resource": "Ambulance 1",
   "note": "doporučení od praktika",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1961,7 +1961,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1976,7 +1976,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -1991,7 +1991,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2006,7 +2006,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2021,7 +2021,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2036,7 +2036,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2051,7 +2051,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2066,7 +2066,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2081,7 +2081,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2096,7 +2096,7 @@
   "resource": "Pokoj 3",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2111,7 +2111,7 @@
   "resource": "Pokoj 4",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2126,7 +2126,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2141,7 +2141,7 @@
   "resource": "Ambulance 1",
   "note": "konzultace výsledků",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2156,7 +2156,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2171,7 +2171,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2186,7 +2186,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2201,7 +2201,7 @@
   "resource": "Ambulance 1",
   "note": "doporučení od praktika",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2216,7 +2216,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2231,7 +2231,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2246,7 +2246,7 @@
   "resource": "Ambulance 1",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2261,7 +2261,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2276,7 +2276,7 @@
   "resource": "Ambulance 2",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2291,7 +2291,7 @@
   "resource": "Ambulance 2",
   "note": "roční kontrola",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2306,7 +2306,7 @@
   "resource": "Ambulance 2",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2321,7 +2321,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2336,7 +2336,7 @@
   "resource": "Ambulance 2",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2351,7 +2351,7 @@
   "resource": "Ambulance 2",
   "note": "konzultace výsledků",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2366,7 +2366,7 @@
   "resource": "Ambulance 2",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2381,7 +2381,7 @@
   "resource": "Ambulance 2",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2396,7 +2396,7 @@
   "resource": "Ambulance 2",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2411,7 +2411,7 @@
   "resource": "Ambulance 2",
   "note": "výběr masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2426,7 +2426,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2441,7 +2441,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2456,7 +2456,7 @@
   "resource": "Pokoj 3",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2471,7 +2471,7 @@
   "resource": "Ambulance 1",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2486,7 +2486,7 @@
   "resource": "Ambulance 1",
   "note": "výměna filtrů a hadice",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2501,7 +2501,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2516,7 +2516,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2531,7 +2531,7 @@
   "resource": "Ambulance 1",
   "note": "kontrola těsnosti masky",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2546,7 +2546,7 @@
   "resource": "Ambulance 1",
   "note": "nasazení domácí polygrafie, poučení",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2561,7 +2561,7 @@
   "resource": "Ambulance 1",
   "note": "doporučení od praktika",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2576,7 +2576,7 @@
   "resource": "Ambulance 1",
   "note": "první návštěva, přinést zprávu praktického lékaře",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2591,7 +2591,7 @@
   "resource": "Ambulance 1",
   "note": null,
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2606,7 +2606,7 @@
   "resource": "Ambulance 1",
   "note": "po 2 měsících terapie",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2621,7 +2621,7 @@
   "resource": "Pokoj 1",
   "note": "diagnostická noc",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  },
  {
@@ -2636,7 +2636,7 @@
   "resource": "Pokoj 2",
   "note": "titrace tlaku",
   "status": "booked",
-  "source": "clinicflow",
+  "source": "mediflow",
   "confirmation": "pending"
  }
 ]

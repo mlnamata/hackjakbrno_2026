@@ -67,7 +67,7 @@ def _cover(v: PatientView, docs: list[dict]) -> str:
     now = datetime.now(UTC)
     lines = ["PODKLADY K ŽÁDOSTI O PAP PŘÍSTROJ PRO ZDRAVOTNÍ POJIŠŤOVNU", "",
              f"Pacient: {v.display} (identifikaci doplní nemocniční systém při odeslání)",
-             f"Vytvořeno: {now.day}. {now.month}. {now.year}, Spánkové centrum FN Brno (ClinicFlow)", "",
+             f"Vytvořeno: {now.day}. {now.month}. {now.year}, Spánkové centrum FN Brno (MediFlow)", "",
              "Obsah:"]
     for i, d in enumerate(docs, 1):
         lines.append(f"  {i}. {d['label']:<28} {STATUS_CS[d['status']]}")

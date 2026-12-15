@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MOCK = ROOT / "web/public/mock"
 BUNDLES = ROOT / "data/synthetic/bundles"
 TODAY = date(2026, 11, 27)  # pátek
-rng = random.Random("clinicflow-web-mock")
+rng = random.Random("mediflow-web-mock")
 
 
 def dump(name: str, data: object) -> None:
@@ -64,11 +64,6 @@ ov = json.loads((MOCK / "analytics-overview.json").read_text(encoding="utf-8"))
 ov["today"] = TODAY.isoformat()
 dump("analytics-overview.json", ov)
 
-dump("time-saved.json", {
-    "period": "today", "minutes": 172, "by_activity": {"questionnaire": 60, "diagnostics_import": 48, "pap_import": 40, "report": 24},
-    "counts": {"questionnaire": 12, "diagnostics_import": 6, "pap_import": 10, "report": 8},
-    "assumptions": {"base": "1 pacient = 20 min administrativy, úspora 1 200 h ročně (údaje zadavatelky z konzultace)",
-                    "split": "rozpad 5 + 8 + 4 + 3 min je odhad týmu"}})
 
 # ---------- kalendář: tento a příští týden ----------
 KINDS = {"kontrola-pap": ("Kontrola PAP", 30, "ambulance"), "prvni-vysetreni": ("První vyšetření", 45, "ambulance"),
@@ -104,7 +99,7 @@ def add(pid: str, kind: str, res: str, start: datetime, status: str = "booked") 
     appts.append({"id": f"demo-{len(appts) + 1:03d}", "patient_id": pid, "display": disp(pid),
                   "start": start.isoformat(timespec="minutes"), "end": end.isoformat(timespec="minutes"), "minutes": mins,
                   "kind": kind, "kind_label": KINDS[kind][0], "resource": res, "note": rng.choice(NOTES[kind]),
-                  "status": status, "source": "clinicflow",
+                  "status": status, "source": "mediflow",
                   "confirmation": ("confirmed" if start.date() <= TODAY + timedelta(days=2) and rng.random() < 0.7 else "pending")})
 
 

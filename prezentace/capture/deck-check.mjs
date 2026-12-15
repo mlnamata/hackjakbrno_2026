@@ -1,6 +1,6 @@
 // Kontrola decku a PDF záloha: node prezentace/capture/deck-check.mjs [pdf]
 // Bez argumentu: snímky slidů s klipy po 3 s přehrávání → prezentace/capture/explore/deck-*.png
-// S „pdf“: prezentace/deck/ClinicFlow-deck.pdf, videa nahrazená jejich posterem (poslední snímek).
+// S „pdf“: prezentace/deck/MediFlow-deck.pdf, videa nahrazená jejich posterem (poslední snímek).
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -16,7 +16,7 @@ if (process.argv[2] === "pdf") {
   }));
   await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {}))));
   await p.emulateMedia({ media: "print" });
-  await p.pdf({ path: path.join(HERE, "../deck/ClinicFlow-deck.pdf"), width: "1920px", height: "1080px", printBackground: true });
+  await p.pdf({ path: path.join(HERE, "../deck/MediFlow-deck.pdf"), width: "1920px", height: "1080px", printBackground: true });
   console.log("PDF hotovo");
 } else {
   await p.goto(DECK);

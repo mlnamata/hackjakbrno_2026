@@ -1,4 +1,4 @@
-# Prezentace ClinicFlow (pitch 3 min + videa)
+# Prezentace MediFlow (pitch 3 min + videa)
 
 > Stav 29. 11. 2026: **plán**. Nic z toho ještě není vytvořené. Než začneme stavět, schvaluje člověk tyto soubory.
 > Pitch a prezentaci odblokoval majitel projektu 29. 11. (dřív zákaz #79).
@@ -30,7 +30,7 @@ prezentace/
 
 ## Branding (z aplikace, ať deck i videa vypadají stejně)
 
-Zdroj: `web/src/app/globals.css` (platí revize 28. 11.), `docs/24_DESIGN.md` §7, `ClinicFlow-brand-assets/`.
+Zdroj: `web/src/app/globals.css` (platí revize 28. 11.), `docs/24_DESIGN.md` §7, `MediFlow-brand-assets/`.
 
 | Prvek | Hodnota |
 |---|---|
@@ -42,7 +42,7 @@ Zdroj: `web/src/app/globals.css` (platí revize 28. 11.), `docs/24_DESIGN.md` §
 | AI | fialová `#6B3FC4` s čárkovaným okrajem (jen tam, kde ukazujeme AI návrh) |
 | Tvar | rádius 10 px karty, 8 px ovládací prvky, **bez stínů, bez gradientů, bez glow** |
 | Podpis | „noční pás“ 30 buněk (plná noc `#1E4BB8`, krátká `#A7B9DF`, žádná `#E9EDF3`), opakovaný motiv mezi scénami |
-| Logo | `ClinicFlow-brand-assets/svg/logo-horizontal-light.svg` / `-dark.svg`, symbol `icon-symbol-only-blue.svg` / `-white.svg` (měsíc nad vlnou dechu) |
+| Logo | `MediFlow-brand-assets/svg/logo-horizontal-light.svg` / `-dark.svg`, symbol `icon-symbol-only-blue.svg` / `-white.svg` (měsíc nad vlnou dechu) |
 | Tón | česky, krátké aktivní věty, „systém připraví, lékař potvrdí“, nikdy „AI diagnostikuje“ |
 
 Deck: světlé strany jako aplikace, „dramatické“ strany (Dnes, Procitnutí, Je čas na změnu) tmavé `#111A2A` s logem `-dark`.

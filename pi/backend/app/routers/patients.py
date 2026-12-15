@@ -60,7 +60,7 @@ def intake_patient(body: IntakeIn) -> dict:
 
 @router.get("/nis/directory")
 def nis_directory_list() -> dict:
-    """Kmenový registr aktivního NIS (simulátor, fiktivní osoby) se jménem a RČ; u každého, zda už je v ClinicFlow."""
+    """Kmenový registr aktivního NIS (simulátor, fiktivní osoby) se jménem a RČ; u každého, zda už je v MediFlow."""
     known = imports.known_identities()
     rows = []
     for i, p in enumerate(nis_directory.DIRECTORY):

@@ -1,8 +1,8 @@
-Zvuk v cinematic videu ClinicFlow (prezentace/03_VIDEO_CINEMATIC.md)
+Zvuk v cinematic videu MediFlow (prezentace/03_VIDEO_CINEMATIC.md)
 
 1) Hudba (music.mp3) a atmosféra cold openu (breath.wav: dech a přístroj PAP)
    Vlastní tvorba: syntetizováno skriptem prezentace/video/scripts/synth_audio.py (numpy/scipy),
-   bez samplů a bez díla třetí strany. Volně použitelné v rámci projektu ClinicFlow.
+   bez samplů a bez díla třetí strany. Volně použitelné v rámci projektu MediFlow.
 
 2) Zvukové efekty (sfx/*.mp3)
    Mixkit (https://mixkit.co/), Mixkit Sound Effects Free License: volné komerční i nekomerční

@@ -1,5 +1,5 @@
 [Unit]
-Description=ClinicFlow autodeploy z GitHub main
+Description=MediFlow autodeploy z GitHub main
 After=network-online.target docker.service
 Wants=network-online.target
 

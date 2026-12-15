@@ -1,5 +1,5 @@
 """Dokončení PowerPointu z build-pptx.cjs: přechody (Morph na počítadle pacientů, jinak prolnutí) a automatické
-spuštění videí. pptxgenjs ani jedno neumí. Použití: python3 pptx-post.py ClinicFlow-prezentace.pptx"""
+spuštění videí. pptxgenjs ani jedno neumí. Použití: python3 pptx-post.py MediFlow-prezentace.pptx"""
 
 import json
 import re

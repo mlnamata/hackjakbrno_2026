@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClinicFlow · světlá prezentace · Hack jak Brno 2026</title>
+<title>MediFlow · světlá prezentace · Hack jak Brno 2026</title>
 <!--
-  Světlá verze decku ClinicFlow (obsah a pořadí jako deck/index.html, prezentace/01_PITCH_STRUKTURA.md).
+  Světlá verze decku MediFlow (obsah a pořadí jako deck/index.html, prezentace/01_PITCH_STRUKTURA.md).
   Barvy a písmo z aplikace (web/src/app/globals.css): bílá, plocha #F4F6F9, jemná #E8EEF9, primární #1E4BB8,
   AI #6B3FC4 čárkovaně. Grafika značky: EKG vlna, hvězdy, noční pás 30 nocí. Bez stínů a glow.
   Klipy jsou z naší aplikace (media/clips, jen vymyšlení pacienti). Ovládání: → / mezerník / klik, ← zpět, F, N poznámky.
@@ -225,11 +225,10 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 <body>
 <svg width="0" height="0" style="position:absolute">
   <symbol id="cf" viewBox="0 0 512 512">
-    <rect width="512" height="512" rx="104" fill="#1E4BB8"/>
-    <path d="M 68 286 L 116 286 L 144 220 L 172 286 L 216 140 L 260 378 L 298 286 L 444 286" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-    <path d="M344 153Q349 173 369 178Q349 183 344 203Q339 183 319 178Q339 173 344 153Z" fill="#fff"/>
-    <path d="M388 131Q391.5 144.5 405 148Q391.5 151.5 388 165Q384.5 151.5 371 148Q384.5 144.5 388 131Z" fill="#fff"/>
-    <path d="M388 192Q391 203 402 206Q391 209 388 220Q385 209 374 206Q385 203 388 192Z" fill="#fff"/>
+    <rect width="512" height="512" rx="104" fill="#DFE6EB"/>
+    <polygon points="82,337 82,108 146,108 210,252 274,108 332,108 230,337 190,337 138,220 138,337" fill="#151B1D"/>
+    <path d="M276 108H431V156H326V203H417V243H326V337H276Z" fill="#4B8B9E"/>
+    <rect x="82" y="370" width="349" height="34" fill="#2F6B55"/>
   </symbol>
 </svg>
 <svg width="0" height="0" style="position:absolute">
@@ -242,7 +241,7 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 <section class="slide center" data-notes="(ticho, nádech)">
   <svg class="ekg" style="top:700px"><path class="draw" d="M0 170 L640 170 L690 170 L720 110 L752 170 L800 20 L852 280 L892 170 L1920 170"/></svg>
   <svg class="stars" style="left:1480px;top:150px;width:240px;height:200px" viewBox="0 0 240 200"><use href="#star4" x="0" y="40" width="90" height="90"/><use href="#star4" x="120" y="0" width="54" height="54"/><use href="#star4" x="130" y="110" width="44" height="44"/></svg>
-  <span class="logo rise"><svg><use href="#cf"/></svg>ClinicFlow</span>
+  <span class="logo rise"><svg><use href="#cf"/></svg>MediFlow</span>
   <p class="sub rise d1" style="color:var(--primary);font-weight:700">Digitální spánkové centrum</p>
   <span class="lab rise d2" style="color:var(--muted);position:absolute;top:90px">tým Korex · Hack jak Brno 2026 · výzva FN Brno</span>
 </section>
@@ -256,10 +255,10 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 </section>
 
 <!-- 3 -->
-<section class="slide center" data-notes="Jsme tým Korex. Tohle je ClinicFlow. Co tedy měníme?">
+<section class="slide center" data-notes="Jsme tým Korex. Tohle je MediFlow. Co tedy měníme?">
   <span class="corner tl"></span><span class="corner br"></span>
   <h2>Jsme Korex.</h2>
-  <span class="logo sm step"><svg><use href="#cf"/></svg>ClinicFlow</span>
+  <span class="logo sm step"><svg><use href="#cf"/></svg>MediFlow</span>
   <h3 class="step blue">Co tedy měníme?</h3>
 </section>
 
@@ -273,7 +272,7 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   <h2>Údaj vznikne <span class="blue">jednou.</span></h2>
   <div class="vs">
     <div class="before"><span class="lab">dnes</span><p><i></i>papírový dotazník</p><p><i></i>přepis výsledků</p><p><i></i>telefonování</p></div>
-    <div class="after step"><span class="lab">s ClinicFlow</span><p><i></i>tablet a skóre hned</p><p><i></i>import z přístroje</p><p><i></i>upozornění samo</p></div>
+    <div class="after step"><span class="lab">s MediFlow</span><p><i></i>tablet a skóre hned</p><p><i></i>import z přístroje</p><p><i></i>upozornění samo</p></div>
   </div>
 </section>
 
@@ -287,37 +286,37 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 <section class="slide soft feat" data-notes="Pomůcky a ePoukaz: sestra vybere masku nebo filtry, vystaví ePoukaz a pacient dostane zprávu, že jsou připravené.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>01</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Pomůcky a&nbsp;ePoukaz</h2><p class="sub">Maska, filtry, hadice. Nárok pohlídá systém.</p><div class="tags"><span class="">ePoukaz</span><span class="">nárok VZP</span><span class="">SMS pacientovi</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · pomůcky</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · pomůcky</span></div>
     <div class="scr"><video src="media/clips/pomucky.mp4" poster="media/clips/pomucky-poster.png" muted playsinline preload="auto" aria-label="Pomůcky a ePoukazy"></video></div></div>
 </section>
 <section class="slide soft feat" data-notes="Upozornění: tři noci bez přístroje a lékař to má ve worklistu, pacient v telefonu.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>02</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Upozornění</h2><p class="sub">3 noci bez přístroje a&nbsp;lékař to ví.</p><div class="tags"><span class="">worklist</span><span class="">adherence PAP</span><span class="">telefon pacienta</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · přehled</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · přehled</span></div>
     <div class="scr"><video src="media/clips/upozorneni.mp4" poster="media/clips/upozorneni-poster.png" muted playsinline preload="auto" aria-label="Přehled s varováními"></video></div></div>
 </section>
 <section class="slide soft feat" data-notes="Aplikace pacienta: svoje hodnoty, upozornění, pomůcky a zprávy sestře na jednom místě.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>03</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Aplikace pacienta</h2><p class="sub">Hodnoty, upozornění a&nbsp;zprávy v&nbsp;telefonu.</p><div class="tags"><span class="">bez instalace</span><span class="">moje noci</span><span class="">pomůcky</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · aplikace pacienta</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · aplikace pacienta</span></div>
     <div class="scr"><video src="media/clips/aplikace.mp4" poster="media/clips/aplikace-poster.png" muted playsinline preload="auto" aria-label="Aplikace pacienta"></video></div></div>
 </section>
 <section class="slide soft feat" data-notes="Výsledky vyšetření se nepřepisují. Nahrajete export z přístroje, systém najde pacienta podle rodného čísla a vznikne kompletní výsledkový list, stejný jako váš formulář.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>04</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Výsledky bez přepisu</h2><p class="sub">Export z přístroje rovnou do vašeho formuláře.</p><div class="tags"><span class="">Nox · PSG · PG</span><span class="">pacient podle RČ</span><span class="">list FN Brno</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · vyšetření</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · vyšetření</span></div>
     <div class="scr"><video src="media/clips/vysledky.mp4" poster="media/clips/vysledky-poster.png" muted playsinline preload="auto" aria-label="Výsledkový list polysomnografie"></video></div></div>
 </section>
 <section class="slide soft feat" data-notes="Jedna zpráva odejde do dnešního AMIS i do budoucího systému. Výměna nemocničního systému je výměna jednoho konektoru.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>05</b>/ 08</span><span class="lab">co dalšího umí</span><h2>1 zpráva, 2&nbsp;systémy</h2><p class="sub">AMIS dnes, nový NIS zítra. Mění se jen konektor.</p><div class="tags"><span class="ai">AI návrh textu</span><span class="">podpis lékaře</span><span class="">konektor NIS</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · zprávy</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · zprávy</span></div>
     <div class="scr"><video src="media/clips/nis.mp4" poster="media/clips/nis-poster.png" muted playsinline preload="auto" aria-label="Integrace NIS-A a NIS-B"></video></div></div>
 </section>
 <section class="slide soft feat" data-notes="Složka pacienta: všechno na jednom místě. PDF, fotka, sken, všechno se uloží do našeho FHIR a text se z toho vytáhne.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>06</b>/ 08</span><span class="lab">co dalšího umí</span><h2>Složka pacienta</h2><p class="sub">PDF, fotka i&nbsp;sken na jednom místě, uložené ve FHIR.</p><div class="tags"><span class="">FHIR DocumentReference</span><span class="ai">AI čtení skenu</span><span class="">převod na data</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · složka</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · složka</span></div>
     <div class="scr"><video src="media/clips/slozka.mp4" poster="media/clips/slozka-poster.png" muted playsinline preload="auto" aria-label="Složka pacienta"></video></div></div>
 </section>
 
@@ -361,16 +360,16 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
   <p class="todo">ověřit a doplnit příběh (tým)</p>
 </section>
 
-<section class="slide soft feat" data-notes="(dodá člověk) V ClinicFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.">
+<section class="slide soft feat" data-notes="(dodá člověk) V MediFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>07</b>/ 08</span><span class="lab">místo WhatsAppu</span><h2>Zprávy s&nbsp;pacientem</h2><p class="sub">Fotka od pacienta, PDF od sestry, ověřená identita.</p><div class="tags"><span class="">místo WhatsAppu</span><span class="">přílohy</span><span class="ai">AI návrh odpovědi</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · zprávy s pacientem</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · zprávy s pacientem</span></div>
     <div class="scr"><video src="media/clips/zpravy.mp4" poster="media/clips/zpravy-poster.png" muted playsinline preload="auto" aria-label="Zprávy s pacientem"></video></div></div>
 </section>
 <section class="slide soft feat" data-notes="Domluvit kontrolu? Kalendář s výběrem pacienta, bez telefonování.">
   <svg class="stars l" style="left:60px;top:70px;width:120px;height:100px" viewBox="0 0 120 100"><use href="#star4" x="0" y="20" width="60" height="60"/><use href="#star4" x="72" y="0" width="34" height="34"/></svg>
   <div class="txt"><span class="num-big"><b>08</b>/ 08</span><span class="lab">bez telefonování</span><h2>Kalendář</h2><p class="sub">Kontrola domluvená na pár kliků, pacient dostane SMS.</p><div class="tags"><span class="">výběr pacienta</span><span class="">SMS připomínka</span><span class="">bez telefonování</span></div></div>
-  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>clinicflow · kalendář</span></div>
+  <div class="win rise"><div class="bar"><i></i><i></i><i></i><span class="url"><svg viewBox="0 0 512 512"><use href="#cf"/></svg>mediflow · kalendář</span></div>
     <div class="scr"><video src="media/clips/kalendar.mp4" poster="media/clips/kalendar-poster.png" muted playsinline preload="auto" aria-label="Kalendář objednávek"></video></div></div>
 </section>
 
@@ -437,9 +436,9 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 </section>
 
 <!-- závěr -->
-<section class="slide center" style="gap:46px" data-notes="Tohle byl ClinicFlow. Vyzkoušejte si ho, QR je na plátně.">
+<section class="slide center" style="gap:46px" data-notes="Tohle byl MediFlow. Vyzkoušejte si ho, QR je na plátně.">
   <svg class="ekg" style="top:20px"><path d="M0 170 L640 170 L690 170 L720 110 L752 170 L800 20 L852 280 L892 170 L1920 170"/></svg>
-  <span class="logo sm" style="margin-top:120px"><svg><use href="#cf"/></svg>ClinicFlow</span>
+  <span class="logo sm" style="margin-top:120px"><svg><use href="#cf"/></svg>MediFlow</span>
   <h3>Jeden datový tok pro <span class="blue">spánkovou medicínu.</span></h3>
   <div class="qrs">
     <div class="qr"><img src="media/qr-demo.png" alt="QR na demo">somnoflow.reachout.cz/demo</div>
@@ -448,7 +447,7 @@ video.full { position: absolute; inset: 0; width: 100%; height: 100%; object-fit
 </section>
 
 </div>
-<div id="foot"><span class="logo xs"><svg><use href="#cf"/></svg>ClinicFlow</span><div class="strip" id="night"></div><span id="count" style="margin-left:auto"></span></div>
+<div id="foot"><span class="logo xs"><svg><use href="#cf"/></svg>MediFlow</span><div class="strip" id="night"></div><span id="count" style="margin-left:auto"></span></div>
 <div id="notes"></div>
 <script>
 const slides = [...document.querySelectorAll(".slide")];

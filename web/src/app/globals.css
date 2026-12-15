@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design ClinicFlow (docs/24_DESIGN.md) v novém vzhledu: barvy značky zůstávají (klinická modrá #1E4BB8, chladně
+/* Design MediFlow (docs/24_DESIGN.md) v novém vzhledu: barvy značky zůstávají (klinická modrá #1E4BB8, chladně
    šedá), nově světlý chladný podklad, bílé karty s jemným stínem a větším zaoblením, plovoucí bílý sidebar, horní
    lišta s vyhledáním pacienta a výraznější tučné písmo (Plus Jakarta Sans).
    Tři oddělené významové systémy: stav (ok/warn/bad = adherence, závažnost varování), tíže OSA (ukazatel v
@@ -14,7 +14,7 @@
   --line: #dde3ec;
   --surface: #f4f6f9;      /* podklad pracovní plochy, plochý */
   --primary: #1e4bb8;      /* klinická modrá, 7,6 : 1 s bílou */
-  --logo-bg: #1e4bb8; --logo-fg: #ffffff; /* značka (brand assets) */
+  --logo-bg: #dfe6eb; --logo-ink: #151b1d; --logo-teal: #3f7d90; --logo-bar: #2f6b55; /* značka MediFlow (logo 15. 12.) */
   --primary-soft: #e8eef9;
   --accent: #1e4bb8;       /* fokus */
   /* stav */
@@ -76,7 +76,7 @@
   --line: #243149;
   --surface: #0a101c;
   --primary: #7ea2ff;
-  --logo-bg: #1a2438; --logo-fg: #a7b9df; /* tmavá varianta značky; dlaždice o odstín světlejší než podklad, aby nesplynula */
+  --logo-bg: #1c2a33; --logo-ink: #e8eef2; --logo-teal: #6fb2c6; --logo-bar: #4f9a7c; /* tmavá varianta značky; dlaždice o odstín světlejší než podklad, aby nesplynula */
   --primary-soft: #16233a;
   --accent: #7aa7ff;
   --ok: #5fd08f;  --ok-soft: #0f2a1c;

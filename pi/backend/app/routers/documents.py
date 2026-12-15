@@ -53,7 +53,7 @@ def provenance(doc_id: str, body: DocumentIn, now: str) -> dict:
             "target": [{"reference": f"DocumentReference/{doc_id}"}],
             "activity": {"text": "AI návrh potvrzen lékařem"},
             "agent": [{"type": {"text": "verifier"}, "who": {"display": records.bmp(body.signed_by)}},
-                      {"type": {"text": "author"}, "who": {"display": "AI návrh textu (ClinicFlow)"}}]}
+                      {"type": {"text": "author"}, "who": {"display": "AI návrh textu (MediFlow)"}}]}
 
 
 @router.post("/patients/{pid}/documents")

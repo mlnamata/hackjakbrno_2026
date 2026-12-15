@@ -16,9 +16,9 @@
 
 | # | Čas | Na plátně | Mluvené (návrh) | Médium |
 |---|---|---|---|---|
-| 1 | 0:00–0:03 | Logo ClinicFlow na bílé, nic jiného | (ticho, nádech) | logo `logo-horizontal-light.svg` |
+| 1 | 0:00–0:03 | Logo MediFlow na bílé, nic jiného | (ticho, nádech) | logo `logo-horizontal-light.svg` |
 | 2 | 0:03–0:15 | **Dnes.** Tmavá strana: papírový dotazník ESS, vytištěný report z přístroje, šipka do AMIS. Titulek „Přepiš to a pošli pojišťovně.“ | „Dnes pacient vyplní dotazník na papír. Sestra ho přepíše. Výsledky z přístroje se vytisknou a přepíšou znovu. A pak to celé pošlete pojišťovně. 20 minut na pacienta, 1 200 hodin ročně.“ | statický obrázek (podklady FN Brno, fiktivní identita) |
-| 3 | 0:15–0:25 | Logo → „Jsme **Korex**.“ → „Tohle je ClinicFlow.“ → „Co tedy měníme?“ (postupně) | „Jsme tým Korex. Tohle je ClinicFlow. Co tedy měníme?“ | logo + 3 nájezdy textu |
+| 3 | 0:15–0:25 | Logo → „Jsme **Korex**.“ → „Tohle je MediFlow.“ → „Co tedy měníme?“ (postupně) | „Jsme tým Korex. Tohle je MediFlow. Co tedy měníme?“ | logo + 3 nájezdy textu |
 | 4 | 0:25–0:35 | **Ode dnes.** Úvodní video (5–10 s): tablet, rychlé vyplnění, Odeslat → Přehled → notifikace „Pacient odeslal dotazník“ | „Ode dnes to začne s námi. Pacient vyplní dotazník na tabletu, odešle, a lékař ho má v přehledu dřív, než si sedne.“ | **video Intro** ([02 §1](02_VIDEA_DO_PITCHE.md)) |
 | 5 | 0:35–0:39 | „Děkuji za pozornost.“ … pauza … „nebo ještě chvilku?“ | „Děkuji za pozornost. … Nebo ještě chvilku?“ | text, 2 kroky |
 | 6 | 0:39–0:51 | Klip: **Import dat** → report z Noxu → pacient přiřazen podle RČ → upozornění „TST nesedí se součtem stadií“ → Potvrdit → **výsledkový list PSG ve formě FN Brno** | „Výsledky vyšetření se nepřepisují. Nahrajete export z přístroje, systém pacienta najde podle rodného čísla, ukáže, co nesedí, a vznikne kompletní výsledkový list, stejný jako váš formulář.“ | **klip F1** |
@@ -30,7 +30,7 @@
 | 11 | 1:25–1:30 | **Procitnutí.** Tmavá strana | „Procitnutí.“ | text |
 | 12 | 1:30–1:38 | „Řeším svoje problémy.“ | (dodá člověk) | foto / text |
 | 13 | 1:38–1:46 | „2 roky s diabetem 1. typu.“ | (dodá člověk) | foto / text |
-| 14 | 1:46–1:58 | WhatsApp se sestřičkami → **Zprávy s pacientem** v ClinicFlow: pacient pošle fotku, sestra odpoví s PDF, obojí je ve složce pacienta | (dodá člověk) + „V ClinicFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.“ | screenshot chatu (vymyšlený) → **klip F4** |
+| 14 | 1:46–1:58 | WhatsApp se sestřičkami → **Zprávy s pacientem** v MediFlow: pacient pošle fotku, sestra odpoví s PDF, obojí je ve složce pacienta | (dodá člověk) + „V MediFlow píše pacient sestře přímo, i s fotkou, s ověřenou identitou, ne přes WhatsApp. A všechno zůstane ve složce pacienta.“ | screenshot chatu (vymyšlený) → **klip F4** |
 | 15 | 1:58–2:08 | Domluvení schůzky → **Kalendář** | „Domluvit kontrolu? Kalendář s výběrem pacienta, bez telefonování.“ | **klip F5** |
 | 16 | 2:08–2:18 | Shrnutí: spánková apnoe + diabetes | „Spánková apnoe a diabetes jdou ruku v ruce: u pacientů po spánkové diagnostice má diabetes 26,5 % a vysoký tlak 63,5 % (data VoZP).“ (obecně „diabetes“, data jsou 2. typ) | 2 velká čísla |
 | 17 | 2:18–2:24 | „Tím to ale nekončí.“ Rychlá montáž (po 2 s): **Pomůcky a ePoukazy** → **Složka pacienta** → **Výzkum a kohorty**, přes ni schéma modulů: spánek → diabetes → další chronická onemocnění | „Tím to ale nekončí. Pomůcky, složka pacienta, výzkum. Stejné jádro, jiný modul, jiný nemocniční systém.“ | **klip F6** (montáž) + schéma |
@@ -38,7 +38,7 @@
 | 18b | 2:36–2:42 | **„Skoro ready to use.“ Pilot? Můžeme.** Čtyři zdroje dat: AMIS, AirView, prismaCLOUD, Noxturnal | „Jsme skoro ready to use. Aplikace běží, data jsou ve FHIR, konektory jsou připravené. Chybí jen přístupy k databázím, kde data dnes leží. Dejte nám je a můžeme do pilotu.“ | text + 4 dlaždice |
 | 19 | 2:36–2:44 | **Náš tým** (fotky, jména, role; „onemocnění“) | (dodá člověk) | fotky týmu |
 | 20 | 2:44–2:52 | „Je čas na změnu.“ → „Mám to.“ | „Je čas na změnu. … Mám to.“ | text, 2 kroky |
-| 21 | 2:52–3:00 | „Tohle byl ClinicFlow.“ + logo + QR na YouTube video a `/demo` | „Tohle byl ClinicFlow. Vyzkoušejte si ho, QR je na plátně.“ | logo + 2 QR |
+| 21 | 2:52–3:00 | „Tohle byl MediFlow.“ + logo + QR na YouTube video a `/demo` | „Tohle byl MediFlow. Vyzkoušejte si ho, QR je na plátně.“ | logo + 2 QR |
 
 ## Čísla na stranách (jen se zdrojem, viz docs/12 §3)
 
