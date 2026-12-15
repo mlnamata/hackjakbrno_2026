@@ -2,7 +2,7 @@
 
 **Hack jak Brno 2026 · výzva č. 3 · FN Brno, Spánkové centrum (MVDr. Michaela Pavlacká)**
 
-Jeden datový tok pro spánkovou medicínu: **dotazník na tabletu → diagnostika (Nox) → domácí PAP terapie (prismaCLOUD, AirView) → automatická klinická zpráva → databáze, dashboard a výzkum**. Nezávisle na nemocničním systému: k AMIS i k jeho nástupci se připojujeme vyměnitelnými konektory nad **HL7 FHIR R4**.
+Jeden datový tok pro spánkovou medicínu: **dotazník na tabletu → diagnostika (Nox) → domácí PAP terapie (prismaCLOUD, AirView) → automatická klinická zpráva → databáze a dashboard**. Nezávisle na nemocničním systému: k AMIS i k jeho nástupci se připojujeme vyměnitelnými konektory nad **HL7 FHIR R4**.
 
 **Produkce:** <https://somnoflow.reachout.cz> (personál) · bez hesla: tlačítka Lékař / Sestra / Pacient na přihlášení, porota [/demo](https://somnoflow.reachout.cz/demo) · pacientský portál [/pacient](https://somnoflow.reachout.cz/pacient). Všechna data jsou syntetická.
 
@@ -51,7 +51,7 @@ Detail: [docs/04_ARCHITEKTURA.md](docs/04_ARCHITEKTURA.md). Datový model: [docs
 | Importy | `/imports` | Nox JSON/TXT/PDF **i naskenované PDF přes OCR on-prem**, prismaTS CSV, AirView CSV, REDCap, Excel; MPI podle RČ / jména + data narození |
 | Zprávy a NIS | `/reports*`, `/connectors*`, `/sim/*` | šablony PG / PSG / kontrola PAP, odeslání do NIS-A (HL7 v2) i NIS-B (FHIR) |
 | IRIS Vector Search | `/search/reports`, `/search/similar` | hledání ve zprávách a podobní pacienti přímo v IRIS SQL (`VECTOR_COSINE`) |
-| Výzkum a provoz | `/analytics/*`, `/telemetry/*`, `/notifications/dispatch` | benchmark VoZP, kohorty, ušetřený čas, telemetrie 25268 (návrh), SMS při nepoužívání |
+| Provoz | `/analytics/*`, `/telemetry/*`, `/notifications/dispatch` | přehled, ušetřený čas, telemetrie 25268 (návrh), SMS při nepoužívání |
 | Most do MDTcore | `/connectors/mdtcore/send` | souhrn spánku jako FHIR komorbidita |
 
 Web (Next.js 16, `web/src/app`) běží na produkci: přehled s varováními, pacienti a složka pacienta, kalendář objednávek, import, editor zpráv a tvorba dokumentu, ePoukaz, pomůcky, zprávy pacientů, integrace NIS, správa uživatelů, tablet/kiosk pro dotazník a pacientský portál `/pacient`. E2E testy (Playwright): `tests/e2e`. Otevřené úkoly: GitHub issues, stav předávky: [docs/HANDOFF.md](docs/HANDOFF.md).

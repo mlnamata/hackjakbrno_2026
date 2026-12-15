@@ -13,7 +13,7 @@ import { Logo, Wordmark } from "@/components/logo";
 import { setTabletMode } from "@/lib/device";
 import { PURPOSES, SUGAR_ENABLED, purposeFromPath, rememberPurpose, type Purpose } from "@/lib/purpose";
 import { PurposeSwitch } from "@/components/diabetes-ui";
-import { ArrowLeftRight, Bell, CalendarDays, Search, ChevronsUpDown, ClipboardList, FlaskConical, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "@/components/icons";
+import { ArrowLeftRight, Bell, CalendarDays, Search, ChevronsUpDown, ClipboardList, KeyRound, FilePenLine, FileUp, LayoutGrid, LogOut, MessagesSquare, Package, Settings, Tablet, Users, type LucideIcon, UserCog } from "@/components/icons";
 
 type Role = "admin" | "doctor" | "nurse" | "demo";
 type Item = { href: string; label: string; icon: LucideIcon; roles: Role[]; also?: string[] }; // also: další cesty téže kategorie
@@ -36,7 +36,6 @@ const NAV: Group[] = [
   { title: "Dokumenty a data", items: [
     { href: "/dokument", label: "Tvorba dokumentu", icon: FilePenLine, roles: ALL },
     { href: "/import", label: "Import dat", icon: FileUp, roles: ALL },
-    { href: "/vyzkum", label: "Výzkum a kohorty", icon: FlaskConical, roles: ["admin", "doctor", "demo"] },
   ] },
 ];
 // Cukr (náhled modulu diabetologie, /diabetes): zatím jen přehled a pacienti, zbytek jádra sdílí se Spánkem.

@@ -210,13 +210,13 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 
 `Delivery = {nis, status: "delivered"|"queued"|"failed", content_type, delivery_id, payload_preview}`
 
-### 5.8 Analytika a výzkum
+### 5.8 Analytika a provoz
+
+Modul Výzkum a kohorty (stránka `/vyzkum`, `/analytics/cohort`, `/analytics/benchmark`) byl 15. 12. 2026 z projektu odstraněn.
 
 | Metoda | Cesta | Odpověď | Stav |
 |---|---|---|---|
 | GET | `/analytics/overview` | `{patients, on_pap, severity: {mild,moderate,severe}, adherence: {good,risk,poor}, ess_mean_change, open_alerts, minutes_saved_estimate}` | C2 |
-| GET | `/analytics/cohort?ahi_min=&ahi_max=&adherence_min=&adherence_max=&age_min=&age_max=&on_pap=&severity=` | `[PatientRow]` | ✅ hotovo (#30) |
-| GET | `/analytics/benchmark` | `{source, today, vozp: <data/externi/vozp_agregaty.json>, center: {stejné klíče z kohorty centra}, comparison: [{label, center, vozp, unit, note}]}` | ✅ hotovo (#19) |
 | GET | `/analytics/time-saved?period=today\|week\|all` | `{period, minutes, by_activity: {questionnaire, diagnostics_import, pap_import, report}, counts, assumptions}`: jen akce v MediFlow (ESS bez tagu synthetic, potvrzené importy, finalizované zprávy) | ✅ hotovo (#46) |
 | GET | `/telemetry/eligible` | `[{patient_id, patient_display, last_data, nights, summary, last_25268, alerts, status: "proposal", note}]` = kandidáti (≥ 14 z 30 nocí s daty, bez 25268 za `TELEMETRY_PERIOD_DAYS`=90, **podmínky neověřeny**) | ✅ hotovo (#44) |
 | POST | `/telemetry/{patient_id}/record` | `{note?, signed_by?}` → `{status, stored, procedure_id, composition_id, text}` (Procedure 25268 + Composition), 409 když není kandidát | ✅ hotovo (#44) |
@@ -238,7 +238,6 @@ Kódy varování (pravidla v `app/domain/alerts.py`, prahy v [05_FHIR_MODEL.md](
 | `/dotaznik/[token]` | pacient (tablet) | ESS krokovaně + antropometrie |
 | `/pacient/[token]` | pacient (telefon) | pacientská aplikace (PWA) |
 | `/integrace` | demo | přepínač NIS, schránky NIS-A/NIS-B vedle sebe |
-| `/vyzkum` | lékař | kohorty, benchmark VoZP, export |
 
 ### 6.1 Vzhled (rozhodnutí 27. 11.: klidný klinický styl)
 

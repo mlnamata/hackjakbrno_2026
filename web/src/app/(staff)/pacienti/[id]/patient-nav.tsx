@@ -35,10 +35,11 @@ export function PatientNav({ patientId }: { patientId: string }) {
   const items = ITEMS.filter((i) => role !== "nurse" || i.nurse);
   return (
     <nav aria-label="Menu pacienta" data-testid="patient-nav"
-      className="sticky top-0 z-20 flex flex-wrap items-end gap-x-5 border-b border-line bg-[var(--canvas)]/95 backdrop-blur">
+      className="sticky top-0 z-20 -mx-1 flex gap-x-5 overflow-x-auto border-b border-line bg-[var(--canvas)]/95 px-1 backdrop-blur lg:top-5 lg:mx-0 lg:flex-col lg:gap-0 lg:overflow-visible lg:border-b-0 lg:border-l lg:bg-transparent lg:px-0 lg:backdrop-blur-none">
       {who && (
-        <span className="mr-3 hidden min-h-11 min-w-0 max-w-64 items-center truncate border-r border-line pr-5 text-[0.95rem] font-bold text-foreground md:inline-flex" title={who.display}>
+        <span className="hidden min-w-0 truncate pb-2 pl-4 text-[0.95rem] font-bold text-foreground lg:block" title={who.display}>
           {who.name ?? who.display}
+          <span className="block truncate text-[0.82rem] font-normal text-muted">{who.display}</span>
         </span>
       )}
       {items.map((i) => {
@@ -46,8 +47,8 @@ export function PatientNav({ patientId }: { patientId: string }) {
         const Icon = i.icon;
         return (
           <Link key={i.label} href={i.href(patientId)} aria-current={active ? "page" : undefined}
-            className={`-mb-px inline-flex min-h-11 items-center gap-1.5 border-b-2 text-[0.92rem] transition-colors ${active ? "border-primary font-semibold text-foreground" : "border-transparent text-muted hover:border-line hover:text-foreground"}`}>
-            <Icon aria-hidden="true" className="size-[18px]" />{i.label}
+            className={`-mb-px inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 text-[0.92rem] transition-colors lg:-ml-px lg:mb-0 lg:min-h-10 lg:border-b-0 lg:border-l-2 lg:pl-4 ${active ? "border-primary font-semibold text-foreground" : "border-transparent text-muted hover:border-line hover:text-foreground"}`}>
+            <Icon aria-hidden="true" className="size-[18px] shrink-0" />{i.label}
           </Link>
         );
       })}
